@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_best">TỐT NHẤT</string>
+    <string name="sports_checks_all_working">Cả %1$d đều hoạt động</string>
+    <string name="sports_checks_some_working">%1$d hoạt động</string>
+    <string name="sports_checks_of_working">%1$d/%2$d hoạt động</string>
+    <string name="sports_checks_checking">Đang kiểm tra kênh…</string>
+    <string name="sports_checks_not_checked">%1$d chưa kiểm tra</string>
+    <string name="sports_checks_just_now">vừa kiểm tra</string>
+    <string name="sports_checks_minutes_ago">kiểm tra %1$d phút trước</string>
+    <string name="sports_checks_hours_ago">kiểm tra %1$d giờ trước</string>
+    <string name="sports_checks_recheck">Kiểm tra lại</string>
+</resources>

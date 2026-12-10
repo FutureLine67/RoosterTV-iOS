@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_sports_show_scores">Показване на резултатите</string>
+    <string name="livetv_channel_order_settings">Подреждане на каналите</string>
+    <string name="livetv_backup_order_groups">Предпочитани групи</string>
+    <string name="livetv_backup_order_groups_hint">Ползва реда на групите, когато каналите имат еднакъв източник и качество.</string>
+    <string name="livetv_backup_order_add_group">Добавяне на предпочитана група</string>
+    <string name="livetv_backup_order_remove_group">Премахване на %1$s</string>
+    <string name="livetv_backup_order_groups_search">Търсене на групи</string>
+    <string name="livetv_backup_order_groups_empty">Няма подходящи групи в този плейлист</string>
+</resources>

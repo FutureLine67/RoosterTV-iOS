@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_epg_choose_file">Of kies een gidsbestand (.xml of .xml.gz)</string>
+    <string name="livetv_epg_choose_newer_file">Kies een nieuwer gidsbestand</string>
+    <string name="livetv_epg_file_ready">Gidsbestand klaar: sla op om het te gebruiken</string>
+    <string name="livetv_epg_file_failed">Dat bestand is geen tv-gids (XMLTV) of kon niet volledig worden gelezen</string>
+    <string name="livetv_guide_file_other_device">Deze gids komt uit een bestand dat op een ander apparaat is gekozen. Bewerk hem hier en kies het bestand ook op deze telefoon</string>
+</resources>

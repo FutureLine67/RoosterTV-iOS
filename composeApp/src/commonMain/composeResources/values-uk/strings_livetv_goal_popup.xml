@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_goal_popups">Сповіщення про голи під час перегляду</string>
+    <string name="livetv_goal_popups_description">Невелика картка в куті, коли в матчі, який ви дивитеся, забивають, з живою таблицею; торкніться для панелі матчу</string>
+    <string name="livetv_goal_title">Гол · %1$s</string>
+    <string name="livetv_score_title">%1$s забиває!</string>
+    <string name="livetv_goal_table_place">Жива таблиця: %1$s зараз №%2$d</string>
+    <string name="livetv_goal_tap">Торкніться для панелі матчу</string>
+</resources>

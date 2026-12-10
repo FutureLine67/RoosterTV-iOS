@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_group_duplicate_channels">Dubbele zenders groeperen</string>
+    <string name="livetv_group_duplicate_channels_description">Eén rij per zender (de kopie die Zendervolgorde verkiest); de andere kopieën blijven in de reservezenders van de speler</string>
+</resources>

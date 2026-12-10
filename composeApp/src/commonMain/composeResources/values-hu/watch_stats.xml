@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="watch_stats_title">Nézési statisztika</string>
+    <string name="watch_stats_settings_description">Nézési idő és összesítés ehhez a profilhoz</string>
+    <string name="watch_stats_tracking">Nézés rögzítése</string>
+    <string name="watch_stats_tracking_description">Statisztika mentése ezen az eszközön.</string>
+    <string name="watch_stats_today">Ma</string>
+    <string name="watch_stats_this_week">Ezen a héten</string>
+    <string name="watch_stats_all_time">Összesen</string>
+    <string name="watch_stats_total">Teljes nézési idő</string>
+    <string name="watch_stats_live">Élő tévé ideje</string>
+    <string name="watch_stats_on_demand">Igény szerinti idő</string>
+    <string name="watch_stats_movies">Lejátszott filmek</string>
+    <string name="watch_stats_episodes">Lejátszott epizódok</string>
+    <string name="watch_stats_channels">Legnézettebb csatornák</string>
+    <string name="watch_stats_genres">Legnézettebb műfajok</string>
+    <string name="watch_stats_empty">Ebben az időszakban nem volt nézés.</string>
+    <string name="watch_stats_clear">Statisztika törlése</string>
+    <string name="watch_stats_clear_title">Törlöd a statisztikát?</string>
+    <string name="watch_stats_clear_description">Törlöd ennek a profilnak az összes mentett statisztikáját ezen az eszközön?</string>
+    <string name="watch_stats_load_failed">A statisztika nem tölthető be.</string>
+    <string name="watch_stats_update_failed">A statisztika nem frissíthető. Próbáld újra.</string>
+    <string name="watch_stats_duration_hours_minutes">%1$d ó %2$d p</string>
+    <string name="watch_stats_duration_minutes">%1$d p</string>
+    <string name="watch_stats_duration_seconds">%1$d mp</string>
+</resources>

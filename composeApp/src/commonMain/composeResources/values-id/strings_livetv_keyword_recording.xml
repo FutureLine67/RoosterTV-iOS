@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_rec_by_time">Menurut waktu</string>
+    <string name="livetv_rec_keyword">Kata kunci</string>
+    <string name="livetv_rec_keyword_hint">Mis. Liga 1</string>
+    <string name="livetv_rec_keyword_detail">Rekam acara mendatang di %1$s yang judul panduannya berisi frasa ini.</string>
+    <string name="livetv_rec_keyword_add_rule">Tambah aturan</string>
+    <string name="livetv_rec_keyword_added">Aturan rekaman kata kunci ditambahkan</string>
+    <string name="livetv_rec_keyword_duplicate">Saluran ini sudah punya aturan untuk frasa itu.</string>
+    <string name="livetv_rec_keyword_invalid">Masukkan frasa dengan huruf atau angka.</string>
+    <string name="livetv_rec_keyword_stop">Hentikan rekaman kata kunci</string>
+    <string name="livetv_rec_rules">Aturan</string>
+    <string name="livetv_rec_rules_empty">Tidak ada aturan rekaman.</string>
+</resources>

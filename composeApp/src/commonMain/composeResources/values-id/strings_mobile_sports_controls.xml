@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_sports_show_scores">Tampilkan skor</string>
+    <string name="livetv_channel_order_settings">Urutkan saluran</string>
+    <string name="livetv_backup_order_groups">Grup pilihan</string>
+    <string name="livetv_backup_order_groups_hint">Pakai urutan grup saat saluran punya sumber dan kualitas yang sama.</string>
+    <string name="livetv_backup_order_add_group">Tambah grup pilihan</string>
+    <string name="livetv_backup_order_remove_group">Hapus %1$s</string>
+    <string name="livetv_backup_order_groups_search">Cari grup</string>
+    <string name="livetv_backup_order_groups_empty">Tidak ada grup yang cocok di playlist ini</string>
+</resources>

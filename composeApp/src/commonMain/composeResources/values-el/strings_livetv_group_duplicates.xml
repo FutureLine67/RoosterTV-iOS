@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_group_duplicate_channels">Ομαδοποίηση διπλών καναλιών</string>
+    <string name="livetv_group_duplicate_channels_description">Μία γραμμή ανά σταθμό (το αντίγραφο που προτιμά η Σειρά καναλιών)· τα υπόλοιπα μένουν στα εφεδρικά του προγράμματος αναπαραγωγής</string>
+</resources>

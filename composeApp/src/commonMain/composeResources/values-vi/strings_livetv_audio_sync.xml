@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_audio_sync_settings">Đồng bộ âm thanh theo kênh</string>
+    <string name="livetv_audio_sync_none">Không có</string>
+    <string name="livetv_audio_sync_reset_all">%1$d kênh · Đặt lại tất cả</string>
+    <string name="livetv_audio_sync_settings_hint">Đặt khi kênh đang phát: Âm thanh › Độ trễ âm thanh trong trình phát. Lưu cho từng kênh trên thiết bị này</string>
+</resources>

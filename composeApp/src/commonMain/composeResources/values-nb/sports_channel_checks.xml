@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_checks">Kanalsjekk</string>
+    <string name="sports_channel_checks_description">Sjekker tilgjengelighet, oppløsning og FPS for foreslåtte kanaler.</string>
+    <string name="sports_channel_checks_off">Av</string>
+    <string name="sports_channel_checks_off_description">Ingen automatisk sjekk.</string>
+    <string name="sports_channel_checks_idle">Bare når ingenting spilles</string>
+    <string name="sports_channel_checks_idle_description">Sjekker på den åpne kampsiden når ingen video spilles.</string>
+    <string name="sports_channel_checks_preview">Også med forhåndsvisning</string>
+    <string name="sports_channel_checks_preview_description">Sjekker også under forhåndsvisning. Bruker en ekstra tilkobling.</string>
+    <string name="sports_channel_check_checking">Sjekker…</string>
+    <string name="sports_channel_check_available">Tilgjengelig</string>
+    <string name="sports_channel_check_unavailable">Ikke tilgjengelig</string>
+    <string name="sports_channel_check_unverified">Kunne ikke sjekke</string>
+    <string name="sports_channel_check_protected">Beskyttet</string>
+    <string name="sports_channel_preview_action">Forhåndsvis på denne siden</string>
+</resources>

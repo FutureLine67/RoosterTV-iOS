@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_sports_match_center">Meci</string>
+    <string name="livetv_sports_match_overview">Prezentare</string>
+    <string name="livetv_sports_match_timeline">Evenimente</string>
+    <string name="livetv_sports_match_stats">Statistici</string>
+    <string name="livetv_sports_match_lineups">Echipe de start</string>
+    <string name="livetv_sports_match_table">Clasament</string>
+    <string name="livetv_sports_match_loading">Se încarcă detaliile meciului…</string>
+    <string name="livetv_sports_match_timeline_empty">Încă nu sunt evenimente.</string>
+    <string name="livetv_sports_match_stats_empty">Nu există statistici pentru acest meci.</string>
+    <string name="livetv_sports_match_lineups_empty">Nu există echipe de start pentru acest meci.</string>
+    <string name="livetv_sports_match_table_empty">Nu există clasament pentru acest meci.</string>
+    <string name="livetv_sports_match_table_loading">Se încarcă clasamentul…</string>
+    <string name="livetv_sports_match_table_official">Clasament oficial</string>
+    <string name="livetv_sports_match_table_projected">Clasament live</string>
+    <string name="livetv_sports_match_table_projection_hint">Dacă scorurile actuale rămân</string>
+    <string name="livetv_sports_match_incident_score">Gol</string>
+    <string name="livetv_sports_match_incident_substitution">Schimbare</string>
+    <string name="livetv_sports_match_incident_yellow_card">Cartonaș galben</string>
+    <string name="livetv_sports_match_incident_red_card">Cartonaș roșu</string>
+    <string name="livetv_sports_match_incident_card">Cartonaș</string>
+    <string name="livetv_sports_match_incident_injury">Accidentare</string>
+    <string name="livetv_sports_match_incident_tactical_change">Schimbare tactică</string>
+</resources>

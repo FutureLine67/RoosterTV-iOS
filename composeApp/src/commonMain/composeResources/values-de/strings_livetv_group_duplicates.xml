@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_group_duplicate_channels">Doppelte Sender zusammenfassen</string>
+    <string name="livetv_group_duplicate_channels_description">Eine Zeile pro Sender (die Kopie, die die Senderreihenfolge bevorzugt); die anderen Kopien bleiben in den Ersatzsendern des Players</string>
+</resources>

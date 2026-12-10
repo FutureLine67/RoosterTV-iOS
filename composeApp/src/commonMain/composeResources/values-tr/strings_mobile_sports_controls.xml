@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_sports_show_scores">Skorları göster</string>
+    <string name="livetv_channel_order_settings">Kanalları sırala</string>
+    <string name="livetv_backup_order_groups">Tercih edilen gruplar</string>
+    <string name="livetv_backup_order_groups_hint">Kanalların kaynağı ve kalitesi aynıysa grup sırasını kullan.</string>
+    <string name="livetv_backup_order_add_group">Tercih edilen grup ekle</string>
+    <string name="livetv_backup_order_remove_group">%1$s kaldır</string>
+    <string name="livetv_backup_order_groups_search">Grup ara</string>
+    <string name="livetv_backup_order_groups_empty">Bu listede eşleşen grup yok</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_goal_popups">Notificări de gol în timpul vizionării</string>
+    <string name="livetv_goal_popups_description">Un card scurt în colț când meciul urmărit marchează, cu clasamentul live; atingeți pentru panoul meciului</string>
+    <string name="livetv_goal_title">Gol · %1$s</string>
+    <string name="livetv_score_title">%1$s înscrie!</string>
+    <string name="livetv_goal_table_place">Clasament live: %1$s acum #%2$d</string>
+    <string name="livetv_goal_tap">Atingeți pentru panoul meciului</string>
+</resources>

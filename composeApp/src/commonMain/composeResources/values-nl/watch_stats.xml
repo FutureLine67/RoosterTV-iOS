@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="watch_stats_title">Kijkstatistieken</string>
+    <string name="watch_stats_settings_description">Kijktijd en totalen voor dit profiel</string>
+    <string name="watch_stats_tracking">Kijkgedrag bijhouden</string>
+    <string name="watch_stats_tracking_description">Kijkstatistieken op dit apparaat bewaren.</string>
+    <string name="watch_stats_today">Vandaag</string>
+    <string name="watch_stats_this_week">Deze week</string>
+    <string name="watch_stats_all_time">Altijd</string>
+    <string name="watch_stats_total">Totale kijktijd</string>
+    <string name="watch_stats_live">Live tv-tijd</string>
+    <string name="watch_stats_on_demand">On Demand-tijd</string>
+    <string name="watch_stats_movies">Films afgespeeld</string>
+    <string name="watch_stats_episodes">Afleveringen afgespeeld</string>
+    <string name="watch_stats_channels">Topzenders</string>
+    <string name="watch_stats_genres">Topgenres</string>
+    <string name="watch_stats_empty">Geen activiteit in deze periode.</string>
+    <string name="watch_stats_clear">Statistieken wissen</string>
+    <string name="watch_stats_clear_title">Kijkstatistieken wissen?</string>
+    <string name="watch_stats_clear_description">Alle bewaarde kijkstatistieken van dit profiel op dit apparaat verwijderen?</string>
+    <string name="watch_stats_load_failed">Kijkstatistieken konden niet geladen worden.</string>
+    <string name="watch_stats_update_failed">Kon kijkstatistieken niet bijwerken. Probeer het opnieuw.</string>
+    <string name="watch_stats_duration_hours_minutes">%1$d u %2$d min</string>
+    <string name="watch_stats_duration_minutes">%1$d min</string>
+    <string name="watch_stats_duration_seconds">%1$d s</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_best">最佳</string>
+    <string name="sports_checks_all_working">全部 %1$d 个可用</string>
+    <string name="sports_checks_some_working">%1$d 个可用</string>
+    <string name="sports_checks_of_working">%2$d 个中 %1$d 个可用</string>
+    <string name="sports_checks_checking">正在检查频道…</string>
+    <string name="sports_checks_not_checked">%1$d 个未检查</string>
+    <string name="sports_checks_just_now">刚刚检查</string>
+    <string name="sports_checks_minutes_ago">%1$d 分钟前检查</string>
+    <string name="sports_checks_hours_ago">%1$d 小时前检查</string>
+    <string name="sports_checks_recheck">重新检查</string>
+</resources>

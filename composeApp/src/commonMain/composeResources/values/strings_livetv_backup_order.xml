@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_backups_same_channel">Same channel</string>
+    <string name="livetv_backups_addon_tag">Add-on</string>
+    <string name="livetv_backups_playlist_tag">Playlist</string>
+    <string name="livetv_backups_quality_other">Other quality</string>
+    <string name="livetv_backup_order_title">Channel Order</string>
+    <string name="livetv_backup_order_row_subtitle">Group backups and set the playlist and add-on order for Sports Hub game channels</string>
+    <string name="livetv_backup_order_group_by">Group by</string>
+    <string name="livetv_backup_order_group_by_hint">Inside each heading, channels follow the other order below</string>
+    <string name="livetv_backup_order_by_source">Playlist / add-on</string>
+    <string name="livetv_backup_order_by_quality">Quality</string>
+    <string name="livetv_backup_order_no_headings">No headings</string>
+    <string name="livetv_backup_order_sources">Playlist &amp; add-on order</string>
+    <string name="livetv_backup_order_sources_hint">the arrows move one; new ones go at the bottom</string>
+    <string name="livetv_backup_order_qualities">Quality order</string>
+    <string name="livetv_backup_order_qualities_hint">put FHD above 4K if 4K struggles on this device</string>
+    <string name="livetv_backup_order_quality_unknown">Quality not in the name</string>
+    <string name="livetv_backup_order_reset">Back to default order</string>
+    <string name="livetv_backup_order_no_sources">No playlists or add-ons yet</string>
+    <string name="livetv_game_sort_sources">Sort sources</string>
+    <string name="livetv_game_sort_sources_hint">Move the source you want first to the top. Saving this order groups game channels and player backups by playlist or add-on.</string>
+    <string name="livetv_game_sort_apply">Use this order</string>
+    <string name="livetv_game_sort_reset">Reset source order</string>
+    <string name="livetv_source_move_up">Move %1$s up</string>
+    <string name="livetv_source_move_down">Move %1$s down</string>
+</resources>

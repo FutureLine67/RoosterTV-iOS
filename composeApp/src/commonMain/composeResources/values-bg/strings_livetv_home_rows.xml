@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_rows_section_saved">Запазени</string>
+    <string name="home_rows_downloads_title">Изтеглени</string>
+    <string name="home_rows_pick_downloads_hint">Изтеглени филми и сериали, първо най-новите</string>
+    <string name="home_rows_recordings_title">Записи</string>
+    <string name="home_rows_pick_recordings_hint">Предавания, записани от телевизията на живо, първо най-новите</string>
+    <string name="home_rows_options_saved_subtitle">Запазен ред</string>
+    <string name="home_rows_source_unavailable">Запазеният източник не е наличен</string>
+    <string name="home_rows_source_unavailable_hint">Запазеният източник остава, докато не изберете друг.</string>
+</resources>

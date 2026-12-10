@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="streams_download_choose_source">Выберите источник загрузки</string>
+    <string name="streams_download_no_sources">Нет источников для загрузки</string>
+    <string name="streams_download_no_sources_message">Ни один источник не дал файл, который можно скачать.</string>
+</resources>

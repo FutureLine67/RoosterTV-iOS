@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_download_movie">Film letöltése</string>
+    <string name="playlist_download_episode">%1$d. epizód letöltése</string>
+    <string name="playlist_download_confirmation">Letöltöd?</string>
+    <string name="playlist_download_confirm">Letöltés</string>
+    <string name="playlist_download_checking_size">Méret ellenőrzése…</string>
+    <string name="playlist_download_size_exact">Méret · %1$s</string>
+    <string name="playlist_download_size_estimate">Becsült méret · %1$s</string>
+    <string name="playlist_download_size_unavailable">Ismeretlen méret</string>
+    <string name="playlist_download_folder">Lejátszási listák letöltési mappája</string>
+    <string name="playlist_download_choose">Mappa választása</string>
+    <string name="playlist_download_picker_failed">Az eszköz nem tudta megnyitni a mappaválasztót.</string>
+    <string name="playlist_download_folder_denied">Válassz egy mappát, ahová a Nuvio fájlokat menthet.</string>
+    <string name="playlist_download_unavailable">Ez a lejátszásilista-cím nem tölthető le.</string>
+    <string name="playlist_download_protected">Ezt a címet szülői felügyelet védi.</string>
+    <string name="playlist_download_reconnect">A mentett fájl nem nyitható meg. Csatlakoztasd újra ezt: %1$s, majd próbáld újra.</string>
+    <string name="downloads_playlist_already_saved">Ez a cím már a letöltések között van.</string>
+</resources>

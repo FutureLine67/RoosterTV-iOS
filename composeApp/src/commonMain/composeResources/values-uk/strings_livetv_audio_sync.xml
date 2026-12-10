@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_audio_sync_settings">Синхронізація звуку для каналів</string>
+    <string name="livetv_audio_sync_none">Немає</string>
+    <string name="livetv_audio_sync_reset_all">Каналів: %1$d · Скинути все</string>
+    <string name="livetv_audio_sync_settings_hint">Налаштовується під час відтворення каналу: Звук › Затримка звуку в плеєрі. Зберігається для кожного каналу на цьому пристрої</string>
+</resources>

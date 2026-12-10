@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_epg_choose_file">Sau alegeți un fișier de ghid (.xml sau .xml.gz)</string>
+    <string name="livetv_epg_choose_newer_file">Alegeți un fișier de ghid mai nou</string>
+    <string name="livetv_epg_file_ready">Fișierul de ghid e gata: salvați pentru a-l folosi</string>
+    <string name="livetv_epg_file_failed">Fișierul nu este un ghid TV (XMLTV) sau nu a putut fi citit complet</string>
+    <string name="livetv_guide_file_other_device">Acest ghid provine dintr-un fișier ales pe alt dispozitiv. Editați-l aici și alegeți fișierul și pe acest telefon</string>
+</resources>

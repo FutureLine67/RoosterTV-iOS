@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_checks">Kiểm tra kênh</string>
+    <string name="sports_channel_checks_description">Kiểm tra kênh gợi ý có xem được không, độ phân giải và FPS.</string>
+    <string name="sports_channel_checks_off">Tắt</string>
+    <string name="sports_channel_checks_off_description">Không kiểm tra tự động.</string>
+    <string name="sports_channel_checks_idle">Chỉ khi rảnh</string>
+    <string name="sports_channel_checks_idle_description">Kiểm tra trên trang trận đang mở khi không phát video.</string>
+    <string name="sports_channel_checks_preview">Cả khi xem trước</string>
+    <string name="sports_channel_checks_preview_description">Kiểm tra cả lúc xem trước. Dùng kết nối thứ hai.</string>
+    <string name="sports_channel_check_checking">Đang kiểm tra…</string>
+    <string name="sports_channel_check_available">Xem được</string>
+    <string name="sports_channel_check_unavailable">Không xem được</string>
+    <string name="sports_channel_check_unverified">Không kiểm tra được</string>
+    <string name="sports_channel_check_protected">Được bảo vệ</string>
+    <string name="sports_channel_preview_action">Xem trước trên trang này</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_audio_sync_settings">مزامنة الصوت لكل قناة</string>
+    <string name="livetv_audio_sync_none">لا شيء</string>
+    <string name="livetv_audio_sync_reset_all">%1$d قناة · إعادة ضبط الكل</string>
+    <string name="livetv_audio_sync_settings_hint">يُضبط أثناء تشغيل قناة: الصوت › تأخير الصوت في المشغل. يُحفظ لكل قناة على هذا الجهاز</string>
+</resources>

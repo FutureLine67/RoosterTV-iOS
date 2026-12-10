@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_subtitle_appearance">直播電視字幕</string>
+    <string name="livetv_subtitle_size">字幕大小</string>
+    <string name="livetv_subtitle_size_description">直播頻道和回看的字幕大小</string>
+    <string name="livetv_subtitle_position">字幕位置</string>
+    <string name="livetv_subtitle_position_description">調高或調低直播電視字幕</string>
+    <string name="livetv_subtitle_player_default">播放器預設</string>
+    <string name="livetv_captions_by_default">自動開啟字幕</string>
+    <string name="livetv_captions_by_default_description">頻道提供字幕時自動開啟</string>
+</resources>

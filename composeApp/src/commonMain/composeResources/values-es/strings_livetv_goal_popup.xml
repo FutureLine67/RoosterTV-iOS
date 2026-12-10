@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_goal_popups">Avisos de gol mientras ves</string>
+    <string name="livetv_goal_popups_description">Una tarjeta breve en la esquina cuando marca el partido que ves, con la clasificación en vivo; tócala para el panel del partido</string>
+    <string name="livetv_goal_title">Gol · %1$s</string>
+    <string name="livetv_score_title">¡Anota %1$s!</string>
+    <string name="livetv_goal_table_place">Clasificación en vivo: %1$s ahora #%2$d</string>
+    <string name="livetv_goal_tap">Toca para el panel del partido</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="streams_download_choose_source">Válassz letöltési forrást</string>
+    <string name="streams_download_no_sources">Nincs letölthető forrás</string>
+    <string name="streams_download_no_sources_message">Egyik forrás sem adott letölthető fájlt.</string>
+</resources>

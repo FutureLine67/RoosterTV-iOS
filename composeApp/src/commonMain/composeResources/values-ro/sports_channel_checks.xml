@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_checks">Verificarea canalelor</string>
+    <string name="sports_channel_checks_description">Verifică disponibilitatea, rezoluția și FPS-ul canalelor sugerate.</string>
+    <string name="sports_channel_checks_off">Oprită</string>
+    <string name="sports_channel_checks_off_description">Fără verificări automate.</string>
+    <string name="sports_channel_checks_idle">Doar în repaus</string>
+    <string name="sports_channel_checks_idle_description">Verifică pe pagina meciului deschisă când nu rulează niciun video.</string>
+    <string name="sports_channel_checks_preview">Și cu previzualizare</string>
+    <string name="sports_channel_checks_preview_description">Verifică și în timpul previzualizării. Folosește a doua conexiune.</string>
+    <string name="sports_channel_check_checking">Se verifică…</string>
+    <string name="sports_channel_check_available">Disponibil</string>
+    <string name="sports_channel_check_unavailable">Indisponibil</string>
+    <string name="sports_channel_check_unverified">Nu s-a putut verifica</string>
+    <string name="sports_channel_check_protected">Protejat</string>
+    <string name="sports_channel_preview_action">Previzualizare pe această pagină</string>
+</resources>

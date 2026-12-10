@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_rec_by_time">Po vremenu</string>
+    <string name="livetv_rec_keyword">Ključna riječ</string>
+    <string name="livetv_rec_keyword_hint">Npr. HNL</string>
+    <string name="livetv_rec_keyword_detail">Snimaj nadolazeće emisije na %1$s čiji naslov u vodiču sadrži ovaj izraz.</string>
+    <string name="livetv_rec_keyword_add_rule">Dodaj pravilo</string>
+    <string name="livetv_rec_keyword_added">Pravilo snimanja po ključnoj riječi dodano</string>
+    <string name="livetv_rec_keyword_duplicate">Ovaj kanal već ima pravilo za taj izraz.</string>
+    <string name="livetv_rec_keyword_invalid">Unesite izraz sa slovom ili brojem.</string>
+    <string name="livetv_rec_keyword_stop">Zaustavi snimanje po ključnoj riječi</string>
+    <string name="livetv_rec_rules">Pravila</string>
+    <string name="livetv_rec_rules_empty">Nema pravila snimanja.</string>
+</resources>

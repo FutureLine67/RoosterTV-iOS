@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="streams_download_choose_source">Pilih sumber unduhan</string>
+    <string name="streams_download_no_sources">Tidak ada sumber unduhan</string>
+    <string name="streams_download_no_sources_message">Tidak ada sumber yang memberi file yang bisa diunduh.</string>
+</resources>

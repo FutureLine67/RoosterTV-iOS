@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_sports_show_scores">Εμφάνιση σκορ</string>
+    <string name="livetv_channel_order_settings">Ταξινόμηση καναλιών</string>
+    <string name="livetv_backup_order_groups">Προτιμώμενες ομάδες</string>
+    <string name="livetv_backup_order_groups_hint">Χρήση σειράς ομάδων όταν τα κανάλια έχουν ίδια πηγή και ποιότητα.</string>
+    <string name="livetv_backup_order_add_group">Προσθήκη προτιμώμενης ομάδας</string>
+    <string name="livetv_backup_order_remove_group">Αφαίρεση %1$s</string>
+    <string name="livetv_backup_order_groups_search">Αναζήτηση ομάδων</string>
+    <string name="livetv_backup_order_groups_empty">Δεν υπάρχουν ομάδες που ταιριάζουν σε αυτή τη λίστα</string>
+</resources>

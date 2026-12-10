@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="watch_stats_title">סטטיסטיקת צפייה</string>
+    <string name="watch_stats_settings_description">זמן צפייה וסיכומים לפרופיל הזה</string>
+    <string name="watch_stats_tracking">רישום צפייה</string>
+    <string name="watch_stats_tracking_description">שמירת הסטטיסטיקה במכשיר הזה.</string>
+    <string name="watch_stats_today">היום</string>
+    <string name="watch_stats_this_week">השבוע</string>
+    <string name="watch_stats_all_time">מאז ומעולם</string>
+    <string name="watch_stats_total">זמן צפייה כולל</string>
+    <string name="watch_stats_live">זמן שידור חי</string>
+    <string name="watch_stats_on_demand">זמן לפי דרישה</string>
+    <string name="watch_stats_movies">סרטים שהופעלו</string>
+    <string name="watch_stats_episodes">פרקים שהופעלו</string>
+    <string name="watch_stats_channels">ערוצים מובילים</string>
+    <string name="watch_stats_genres">ז'אנרים מובילים</string>
+    <string name="watch_stats_empty">אין צפייה בתקופה הזו.</string>
+    <string name="watch_stats_clear">ניקוי סטטיסטיקה</string>
+    <string name="watch_stats_clear_title">לנקות את סטטיסטיקת הצפייה?</string>
+    <string name="watch_stats_clear_description">להסיר את כל הסטטיסטיקה של הפרופיל הזה במכשיר הזה?</string>
+    <string name="watch_stats_load_failed">לא ניתן לטעון את הסטטיסטיקה.</string>
+    <string name="watch_stats_update_failed">לא ניתן לעדכן את הסטטיסטיקה. נסו שוב.</string>
+    <string name="watch_stats_duration_hours_minutes">%1$d ש' %2$d דק'</string>
+    <string name="watch_stats_duration_minutes">%1$d דק'</string>
+    <string name="watch_stats_duration_seconds">%1$d שנ'</string>
+</resources>

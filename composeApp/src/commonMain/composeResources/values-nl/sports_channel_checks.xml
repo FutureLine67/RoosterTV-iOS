@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_checks">Zendercontrole</string>
+    <string name="sports_channel_checks_description">Controleert beschikbaarheid, resolutie en FPS van voorgestelde zenders.</string>
+    <string name="sports_channel_checks_off">Uit</string>
+    <string name="sports_channel_checks_off_description">Geen automatische controle.</string>
+    <string name="sports_channel_checks_idle">Alleen als niets speelt</string>
+    <string name="sports_channel_checks_idle_description">Controleert op de open wedstrijdpagina als er geen video speelt.</string>
+    <string name="sports_channel_checks_preview">Ook met voorbeeld</string>
+    <string name="sports_channel_checks_preview_description">Ook tijdens een voorbeeld controleren. Gebruikt een tweede verbinding.</string>
+    <string name="sports_channel_check_checking">Controleren…</string>
+    <string name="sports_channel_check_available">Beschikbaar</string>
+    <string name="sports_channel_check_unavailable">Niet beschikbaar</string>
+    <string name="sports_channel_check_unverified">Kon niet controleren</string>
+    <string name="sports_channel_check_protected">Beveiligd</string>
+    <string name="sports_channel_preview_action">Voorbeeld op deze pagina</string>
+</resources>

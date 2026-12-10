@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_epg_choose_file">Lub wybierz plik przewodnika (.xml lub .xml.gz)</string>
+    <string name="livetv_epg_choose_newer_file">Wybierz nowszy plik przewodnika</string>
+    <string name="livetv_epg_file_ready">Plik przewodnika gotowy: zapisz, aby go użyć</string>
+    <string name="livetv_epg_file_failed">Plik nie jest przewodnikiem TV (XMLTV) lub nie udało się go odczytać w całości</string>
+    <string name="livetv_guide_file_other_device">Ten przewodnik pochodzi z pliku wybranego na innym urządzeniu. Edytuj go tutaj i wybierz plik także na tym telefonie</string>
+</resources>

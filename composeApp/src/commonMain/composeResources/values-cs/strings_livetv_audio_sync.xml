@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_audio_sync_settings">Synchronizace zvuku pro kanál</string>
+    <string name="livetv_audio_sync_none">Žádné</string>
+    <string name="livetv_audio_sync_reset_all">%1$d kanálů · Obnovit vše</string>
+    <string name="livetv_audio_sync_settings_hint">Nastavuje se při přehrávání kanálu: Zvuk › Zpoždění zvuku v přehrávači. Ukládá se pro každý kanál v tomto zařízení</string>
+</resources>

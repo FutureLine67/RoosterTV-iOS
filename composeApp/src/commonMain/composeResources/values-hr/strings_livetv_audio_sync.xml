@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_audio_sync_settings">Sinkronizacija zvuka po kanalu</string>
+    <string name="livetv_audio_sync_none">Nije postavljeno</string>
+    <string name="livetv_audio_sync_reset_all">%1$d kanala · Poništi sve</string>
+    <string name="livetv_audio_sync_settings_hint">Postavlja se dok kanal svira: Zvuk › Kašnjenje zvuka u playeru. Sprema se za svaki kanal na ovom uređaju</string>
+</resources>

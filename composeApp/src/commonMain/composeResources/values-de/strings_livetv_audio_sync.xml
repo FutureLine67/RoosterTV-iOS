@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_audio_sync_settings">Tonsynchronisation pro Sender</string>
+    <string name="livetv_audio_sync_none">Keine</string>
+    <string name="livetv_audio_sync_reset_all">%1$d Sender · Alle zurücksetzen</string>
+    <string name="livetv_audio_sync_settings_hint">Beim Abspielen eines Senders einstellen: Audio › Audioverzögerung im Player. Wird pro Sender auf diesem Gerät gespeichert</string>
+</resources>

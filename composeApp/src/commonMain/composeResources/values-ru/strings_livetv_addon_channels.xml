@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_addon_add">Добавить каналы из дополнения</string>
+    <string name="livetv_addon_add_description">Списки каналов из установленных дополнений, например Pengu Play</string>
+    <string name="livetv_addon_pick_title">Выберите список каналов</string>
+    <string name="livetv_addon_pick_loading">Проверяем ваши дополнения…</string>
+    <string name="livetv_addon_pick_empty">Ни в одном установленном дополнении нет списка каналов. Сначала установите такое (например, Pengu Play) в разделе «Дополнения».</string>
+    <string name="livetv_addon_pick_hint">Каждый список добавляется как отдельный плейлист.</string>
+    <string name="livetv_addon_pick_added">Добавлено</string>
+    <string name="livetv_addon_guide_matching_on">Сопоставление с телегидом: Вкл.</string>
+    <string name="livetv_addon_guide_matching_off">Сопоставление с телегидом: Выкл.</string>
+</resources>

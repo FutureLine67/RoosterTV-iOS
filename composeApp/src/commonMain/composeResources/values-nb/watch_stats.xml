@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="watch_stats_title">Seerstatistikk</string>
+    <string name="watch_stats_settings_description">Seertid og summer for denne profilen</string>
+    <string name="watch_stats_tracking">Registrer seing</string>
+    <string name="watch_stats_tracking_description">Lagre statistikken på denne enheten.</string>
+    <string name="watch_stats_today">I dag</string>
+    <string name="watch_stats_this_week">Denne uken</string>
+    <string name="watch_stats_all_time">Totalt</string>
+    <string name="watch_stats_total">Total seertid</string>
+    <string name="watch_stats_live">Tid med direkte-TV</string>
+    <string name="watch_stats_on_demand">Tid med On Demand</string>
+    <string name="watch_stats_movies">Filmer spilt</string>
+    <string name="watch_stats_episodes">Episoder spilt</string>
+    <string name="watch_stats_channels">Mest sette kanaler</string>
+    <string name="watch_stats_genres">Mest sette sjangre</string>
+    <string name="watch_stats_empty">Ingen aktivitet i denne perioden.</string>
+    <string name="watch_stats_clear">Tøm statistikk</string>
+    <string name="watch_stats_clear_title">Tømme seerstatistikken?</string>
+    <string name="watch_stats_clear_description">Fjerne all lagret statistikk for denne profilen på denne enheten?</string>
+    <string name="watch_stats_load_failed">Kunne ikke laste inn statistikken.</string>
+    <string name="watch_stats_update_failed">Kunne ikke oppdatere statistikken. Prøv igjen.</string>
+    <string name="watch_stats_duration_hours_minutes">%1$d t %2$d min</string>
+    <string name="watch_stats_duration_minutes">%1$d min</string>
+    <string name="watch_stats_duration_seconds">%1$d s</string>
+</resources>

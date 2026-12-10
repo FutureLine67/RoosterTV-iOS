@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="streams_download_choose_source">Vyberte zdroj stahování</string>
+    <string name="streams_download_no_sources">Žádné zdroje ke stažení</string>
+    <string name="streams_download_no_sources_message">Žádný zdroj nevrátil soubor, který lze stáhnout.</string>
+</resources>

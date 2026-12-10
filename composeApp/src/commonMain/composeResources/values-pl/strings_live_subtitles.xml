@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_subtitle_appearance">Napisy telewizji na żywo</string>
+    <string name="livetv_subtitle_size">Rozmiar napisów</string>
+    <string name="livetv_subtitle_size_description">Rozmiar napisów dla kanałów na żywo i catch-up</string>
+    <string name="livetv_subtitle_position">Położenie napisów</string>
+    <string name="livetv_subtitle_position_description">Podnieś lub obniż napisy telewizji na żywo</string>
+    <string name="livetv_subtitle_player_default">Domyślne odtwarzacza</string>
+    <string name="livetv_captions_by_default">Włączaj napisy automatycznie</string>
+    <string name="livetv_captions_by_default_description">Włączaj napisy, gdy kanał je udostępnia</string>
+</resources>

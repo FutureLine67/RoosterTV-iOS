@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_group_duplicate_channels">Gộp các kênh trùng lặp</string>
+    <string name="livetv_group_duplicate_channels_description">Một dòng cho mỗi đài (bản mà Thứ tự kênh ưu tiên); các bản khác vẫn ở Kênh dự phòng của trình phát</string>
+</resources>

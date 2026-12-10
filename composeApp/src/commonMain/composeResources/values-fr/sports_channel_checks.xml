@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_checks">Vérification des chaînes</string>
+    <string name="sports_channel_checks_description">Vérifie la disponibilité, la résolution et les FPS des chaînes suggérées.</string>
+    <string name="sports_channel_checks_off">Désactivée</string>
+    <string name="sports_channel_checks_off_description">Pas de vérification automatique.</string>
+    <string name="sports_channel_checks_idle">Seulement au repos</string>
+    <string name="sports_channel_checks_idle_description">Vérifie sur la page du match ouverte quand aucune vidéo ne joue.</string>
+    <string name="sports_channel_checks_preview">Aussi avec l'aperçu</string>
+    <string name="sports_channel_checks_preview_description">Vérifie aussi pendant l'aperçu d'un match. Utilise une deuxième connexion.</string>
+    <string name="sports_channel_check_checking">Vérification…</string>
+    <string name="sports_channel_check_available">Disponible</string>
+    <string name="sports_channel_check_unavailable">Indisponible</string>
+    <string name="sports_channel_check_unverified">Vérification impossible</string>
+    <string name="sports_channel_check_protected">Protégée</string>
+    <string name="sports_channel_preview_action">Aperçu sur cette page</string>
+</resources>

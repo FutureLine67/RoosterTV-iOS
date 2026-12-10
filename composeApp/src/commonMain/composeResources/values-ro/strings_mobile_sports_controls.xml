@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_sports_show_scores">Arată scorurile</string>
+    <string name="livetv_channel_order_settings">Sortează canalele</string>
+    <string name="livetv_backup_order_groups">Grupuri preferate</string>
+    <string name="livetv_backup_order_groups_hint">Folosește ordinea grupurilor când canalele au aceeași sursă și calitate.</string>
+    <string name="livetv_backup_order_add_group">Adaugă un grup preferat</string>
+    <string name="livetv_backup_order_remove_group">Elimină %1$s</string>
+    <string name="livetv_backup_order_groups_search">Caută grupuri</string>
+    <string name="livetv_backup_order_groups_empty">Niciun grup potrivit în acest playlist</string>
+</resources>

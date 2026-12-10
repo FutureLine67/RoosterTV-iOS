@@ -1,0 +1,26 @@
+{
+  "name": "Nuvio iOS fork source template",
+  "subtitle": "Unsigned iOS builds for a fork",
+  "description": "Template only. Replace OWNER/REPO and the developer name, then update release metadata from each IPA before hosting this source.",
+  "apps": [
+    {
+      "name": "Nuvio",
+      "bundleIdentifier": "com.nuvio.iptv.app",
+      "developerName": "REPLACE WITH VERIFIED FORK DEVELOPER NAME",
+      "iconURL": "https://raw.githubusercontent.com/OWNER/REPO/main/iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/app-icon-1024.png",
+      "category": "entertainment",
+      "beta": true,
+      "versions": [
+        {
+          "version": "1.1.0-beta.3",
+          "buildVersion": "161",
+          "marketingVersion": "1.1.0-beta.3",
+          "localizedDescription": "Unsigned arm64 test build. Sign with your own compatible signing setup before installation.",
+          "downloadURL": "https://github.com/OWNER/REPO/releases/download/REPLACE_WITH_RELEASE_TAG/Nuvio-full-unsigned-arm64.ipa",
+          "size": 74421828
+        }
+      ]
+    }
+  ],
+  "news": []
+}

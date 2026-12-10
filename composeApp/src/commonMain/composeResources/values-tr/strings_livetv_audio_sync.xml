@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_audio_sync_settings">Kanal başına ses senkronizasyonu</string>
+    <string name="livetv_audio_sync_none">Yok</string>
+    <string name="livetv_audio_sync_reset_all">%1$d kanal · Tümünü sıfırla</string>
+    <string name="livetv_audio_sync_settings_hint">Bir kanal oynarken ayarlanır: oynatıcıda Ses › Ses gecikmesi. Bu cihazda her kanal için saklanır</string>
+</resources>

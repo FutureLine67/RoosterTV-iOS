@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_audio_sync_settings">סנכרון שמע לכל ערוץ</string>
+    <string name="livetv_audio_sync_none">אין</string>
+    <string name="livetv_audio_sync_reset_all">%1$d ערוצים · איפוס הכול</string>
+    <string name="livetv_audio_sync_settings_hint">מוגדר בזמן שערוץ מתנגן: שמע › השהיית שמע בנגן. נשמר לכל ערוץ במכשיר זה</string>
+</resources>

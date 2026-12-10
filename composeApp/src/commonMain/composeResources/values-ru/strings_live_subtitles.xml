@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_subtitle_appearance">Субтитры ТВ в эфире</string>
+    <string name="livetv_subtitle_size">Размер субтитров</string>
+    <string name="livetv_subtitle_size_description">Размер субтитров для каналов в эфире и записи эфира</string>
+    <string name="livetv_subtitle_position">Положение субтитров</string>
+    <string name="livetv_subtitle_position_description">Поднять или опустить субтитры ТВ в эфире</string>
+    <string name="livetv_subtitle_player_default">Как в плеере</string>
+    <string name="livetv_captions_by_default">Включать субтитры автоматически</string>
+    <string name="livetv_captions_by_default_description">Включать субтитры, если канал их передаёт</string>
+</resources>

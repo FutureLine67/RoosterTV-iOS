@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_guide_search_channels">Κανάλια</string>
+    <string name="livetv_guide_search_shows">Εκπομπές στον οδηγό</string>
+    <string name="livetv_guide_search_type_more">Πληκτρολογήστε τουλάχιστον 3 γράμματα για αναζήτηση στον οδηγό</string>
+    <string name="livetv_guide_search_no_shows">Δεν βρέθηκαν εκπομπές στον οδηγό</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_best">NAJBOLJI</string>
+    <string name="sports_checks_all_working">Svih %1$d radi</string>
+    <string name="sports_checks_some_working">%1$d radi</string>
+    <string name="sports_checks_of_working">%1$d od %2$d radi</string>
+    <string name="sports_checks_checking">Provjera kanala…</string>
+    <string name="sports_checks_not_checked">%1$d nije provjereno</string>
+    <string name="sports_checks_just_now">provjereno upravo</string>
+    <string name="sports_checks_minutes_ago">provjereno prije %1$d min</string>
+    <string name="sports_checks_hours_ago">provjereno prije %1$d h</string>
+    <string name="sports_checks_recheck">Ponovno provjeri</string>
+</resources>

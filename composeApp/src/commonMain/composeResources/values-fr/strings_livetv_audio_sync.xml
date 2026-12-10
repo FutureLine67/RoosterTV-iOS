@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_audio_sync_settings">Synchronisation audio par chaîne</string>
+    <string name="livetv_audio_sync_none">Aucun</string>
+    <string name="livetv_audio_sync_reset_all">%1$d chaînes · Tout réinitialiser</string>
+    <string name="livetv_audio_sync_settings_hint">Se règle pendant la lecture d’une chaîne : Audio › Décalage audio du lecteur. Gardé pour chaque chaîne sur cet appareil</string>
+</resources>

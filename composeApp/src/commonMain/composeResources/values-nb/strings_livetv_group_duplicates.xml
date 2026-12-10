@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_group_duplicate_channels">Grupper like kanaler</string>
+    <string name="livetv_group_duplicate_channels_description">Én rad per kanal (kopien Kanalrekkefølge foretrekker); de andre kopiene blir i spillerens reservekanaler</string>
+</resources>

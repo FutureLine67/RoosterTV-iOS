@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_addon_add">ایڈ آن سے چینلز شامل کریں</string>
+    <string name="livetv_addon_add_description">آپ کے انسٹال شدہ ایڈ آنز کی چینل فہرستیں، جیسے Pengu Play</string>
+    <string name="livetv_addon_pick_title">چینل فہرست منتخب کریں</string>
+    <string name="livetv_addon_pick_loading">آپ کے ایڈ آنز دیکھے جا رہے ہیں…</string>
+    <string name="livetv_addon_pick_empty">آپ کے کسی انسٹال شدہ ایڈ آن میں چینل فہرست نہیں ہے۔ پہلے ایڈ آنز میں ایک (جیسے Pengu Play) انسٹال کریں۔</string>
+    <string name="livetv_addon_pick_hint">ہر فہرست الگ پلے لسٹ کے طور پر شامل ہوتی ہے۔</string>
+    <string name="livetv_addon_pick_added">شامل کر دیا گیا</string>
+    <string name="livetv_addon_guide_matching_on">گائیڈ ملان: آن</string>
+    <string name="livetv_addon_guide_matching_off">گائیڈ ملان: آف</string>
+</resources>

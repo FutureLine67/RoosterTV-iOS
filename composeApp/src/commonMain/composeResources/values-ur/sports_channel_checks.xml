@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_checks">چینل جانچ</string>
+    <string name="sports_channel_checks_description">تجویز کردہ چینلز کی دستیابی، ریزولوشن اور FPS جانچتا ہے۔</string>
+    <string name="sports_channel_checks_off">بند</string>
+    <string name="sports_channel_checks_off_description">خودکار جانچ نہیں۔</string>
+    <string name="sports_channel_checks_idle">صرف فارغ ہونے پر</string>
+    <string name="sports_channel_checks_idle_description">ویڈیو نہ چلنے پر کھلے میچ صفحے پر جانچتا ہے۔</string>
+    <string name="sports_channel_checks_preview">پیش نظارہ کے ساتھ بھی</string>
+    <string name="sports_channel_checks_preview_description">پیش نظارہ کے دوران بھی جانچتا ہے۔ دوسرا کنکشن استعمال کرتا ہے۔</string>
+    <string name="sports_channel_check_checking">جانچ ہو رہی ہے…</string>
+    <string name="sports_channel_check_available">دستیاب</string>
+    <string name="sports_channel_check_unavailable">دستیاب نہیں</string>
+    <string name="sports_channel_check_unverified">تصدیق نہیں ہو سکی</string>
+    <string name="sports_channel_check_protected">محفوظ</string>
+    <string name="sports_channel_preview_action">اس صفحے پر پیش نظارہ</string>
+</resources>

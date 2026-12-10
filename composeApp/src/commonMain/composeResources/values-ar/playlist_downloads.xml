@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_download_movie">تنزيل الفيلم</string>
+    <string name="playlist_download_episode">تنزيل الحلقة %1$d</string>
+    <string name="playlist_download_confirmation">هل تريد التنزيل؟</string>
+    <string name="playlist_download_confirm">تنزيل</string>
+    <string name="playlist_download_checking_size">جارٍ التحقق من الحجم…</string>
+    <string name="playlist_download_size_exact">الحجم · %1$s</string>
+    <string name="playlist_download_size_estimate">الحجم التقريبي · %1$s</string>
+    <string name="playlist_download_size_unavailable">الحجم غير معروف</string>
+    <string name="playlist_download_folder">مجلد تنزيلات قوائم التشغيل</string>
+    <string name="playlist_download_choose">اختر مجلدًا</string>
+    <string name="playlist_download_picker_failed">تعذّر على جهازك فتح منتقي المجلدات.</string>
+    <string name="playlist_download_folder_denied">اختر مجلدًا يمكن لـ Nuvio حفظ الملفات فيه.</string>
+    <string name="playlist_download_unavailable">لا يمكن تنزيل هذا العنوان من القائمة.</string>
+    <string name="playlist_download_protected">هذا العنوان محمي بالرقابة الأبوية.</string>
+    <string name="playlist_download_reconnect">تعذّر فتح الملف المحفوظ. أعد توصيل %1$s وحاول مرة أخرى.</string>
+    <string name="downloads_playlist_already_saved">هذا العنوان موجود بالفعل في التنزيلات.</string>
+</resources>

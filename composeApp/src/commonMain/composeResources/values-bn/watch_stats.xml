@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="watch_stats_title">দেখার পরিসংখ্যান</string>
+    <string name="watch_stats_settings_description">এই প্রোফাইলের দেখার সময় ও মোট হিসাব</string>
+    <string name="watch_stats_tracking">দেখা রেকর্ড করুন</string>
+    <string name="watch_stats_tracking_description">এই ডিভাইসে পরিসংখ্যান রাখুন।</string>
+    <string name="watch_stats_today">আজ</string>
+    <string name="watch_stats_this_week">এই সপ্তাহ</string>
+    <string name="watch_stats_all_time">সব সময়</string>
+    <string name="watch_stats_total">মোট দেখার সময়</string>
+    <string name="watch_stats_live">লাইভ টিভির সময়</string>
+    <string name="watch_stats_on_demand">অন ডিমান্ডের সময়</string>
+    <string name="watch_stats_movies">চালানো সিনেমা</string>
+    <string name="watch_stats_episodes">চালানো পর্ব</string>
+    <string name="watch_stats_channels">সবচেয়ে বেশি দেখা চ্যানেল</string>
+    <string name="watch_stats_genres">সবচেয়ে বেশি দেখা ধরন</string>
+    <string name="watch_stats_empty">এই সময়ে কিছু দেখা হয়নি।</string>
+    <string name="watch_stats_clear">পরিসংখ্যান মুছুন</string>
+    <string name="watch_stats_clear_title">দেখার পরিসংখ্যান মুছবেন?</string>
+    <string name="watch_stats_clear_description">এই ডিভাইসে এই প্রোফাইলের সব পরিসংখ্যান সরাবেন?</string>
+    <string name="watch_stats_load_failed">পরিসংখ্যান লোড করা যায়নি।</string>
+    <string name="watch_stats_update_failed">পরিসংখ্যান হালনাগাদ করা যায়নি। আবার চেষ্টা করুন।</string>
+    <string name="watch_stats_duration_hours_minutes">%1$d ঘ %2$d মি</string>
+    <string name="watch_stats_duration_minutes">%1$d মি</string>
+    <string name="watch_stats_duration_seconds">%1$d সে</string>
+</resources>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="watch_stats_title">دیکھنے کے اعداد و شمار</string>
+    <string name="watch_stats_settings_description">اس پروفائل کا دیکھنے کا وقت اور کل</string>
+    <string name="watch_stats_tracking">دیکھنا ریکارڈ کریں</string>
+    <string name="watch_stats_tracking_description">اعداد و شمار اس آلے پر محفوظ کریں۔</string>
+    <string name="watch_stats_today">آج</string>
+    <string name="watch_stats_this_week">اس ہفتے</string>
+    <string name="watch_stats_all_time">ہر وقت</string>
+    <string name="watch_stats_total">کل دیکھنے کا وقت</string>
+    <string name="watch_stats_live">لائیو ٹی وی کا وقت</string>
+    <string name="watch_stats_on_demand">آن ڈیمانڈ کا وقت</string>
+    <string name="watch_stats_movies">چلائی گئی فلمیں</string>
+    <string name="watch_stats_episodes">چلائی گئی اقساط</string>
+    <string name="watch_stats_channels">سب سے زیادہ دیکھے چینلز</string>
+    <string name="watch_stats_genres">سب سے زیادہ دیکھی اصناف</string>
+    <string name="watch_stats_empty">اس مدت میں کچھ نہیں دیکھا گیا۔</string>
+    <string name="watch_stats_clear">اعداد و شمار صاف کریں</string>
+    <string name="watch_stats_clear_title">دیکھنے کے اعداد و شمار صاف کریں؟</string>
+    <string name="watch_stats_clear_description">اس آلے پر اس پروفائل کے سارے اعداد و شمار ہٹا دیں؟</string>
+    <string name="watch_stats_load_failed">اعداد و شمار لوڈ نہیں ہو سکے۔</string>
+    <string name="watch_stats_update_failed">اعداد و شمار اپ ڈیٹ نہیں ہو سکے۔ دوبارہ کوشش کریں۔</string>
+    <string name="watch_stats_duration_hours_minutes">%1$d گھنٹے %2$d منٹ</string>
+    <string name="watch_stats_duration_minutes">%1$d منٹ</string>
+    <string name="watch_stats_duration_seconds">%1$d سیکنڈ</string>
+</resources>

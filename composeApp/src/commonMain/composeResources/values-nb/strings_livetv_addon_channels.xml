@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_addon_add">Legg til kanaler fra et tillegg</string>
+    <string name="livetv_addon_add_description">Kanallister fra installerte tillegg, som Pengu Play</string>
+    <string name="livetv_addon_pick_title">Velg en kanalliste</string>
+    <string name="livetv_addon_pick_loading">Ser på tilleggene dine…</string>
+    <string name="livetv_addon_pick_empty">Ingen av de installerte tilleggene har en kanalliste. Installer først ett (som Pengu Play) under Tillegg.</string>
+    <string name="livetv_addon_pick_hint">Hver liste legges til som en egen spilleliste.</string>
+    <string name="livetv_addon_pick_added">Lagt til</string>
+    <string name="livetv_addon_guide_matching_on">Guidematching: På</string>
+    <string name="livetv_addon_guide_matching_off">Guidematching: Av</string>
+</resources>

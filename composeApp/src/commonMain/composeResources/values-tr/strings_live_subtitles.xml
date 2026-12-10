@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_subtitle_appearance">Canlı TV altyazıları</string>
+    <string name="livetv_subtitle_size">Altyazı boyutu</string>
+    <string name="livetv_subtitle_size_description">Canlı kanallar ve geri izleme için altyazı boyutu</string>
+    <string name="livetv_subtitle_position">Altyazı konumu</string>
+    <string name="livetv_subtitle_position_description">Canlı TV altyazılarını yukarı veya aşağı al</string>
+    <string name="livetv_subtitle_player_default">Oynatıcı varsayılanı</string>
+    <string name="livetv_captions_by_default">Altyazıları otomatik aç</string>
+    <string name="livetv_captions_by_default_description">Kanal sunduğunda altyazıları aç</string>
+</resources>

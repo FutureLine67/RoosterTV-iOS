@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_guide_search_channels">Kanallar</string>
+    <string name="livetv_guide_search_shows">Rehberdeki programlar</string>
+    <string name="livetv_guide_search_type_more">Rehberde aramak için en az 3 harf yazın</string>
+    <string name="livetv_guide_search_no_shows">Rehberde eşleşen program yok</string>
+</resources>

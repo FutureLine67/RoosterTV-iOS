@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_checks">Provjera kanala</string>
+    <string name="sports_channel_checks_description">Provjerava dostupnost, razlučivost i FPS predloženih kanala.</string>
+    <string name="sports_channel_checks_off">Isključeno</string>
+    <string name="sports_channel_checks_off_description">Bez automatske provjere.</string>
+    <string name="sports_channel_checks_idle">Samo u mirovanju</string>
+    <string name="sports_channel_checks_idle_description">Provjerava na otvorenoj stranici utakmice kad se ništa ne reproducira.</string>
+    <string name="sports_channel_checks_preview">I s pregledom</string>
+    <string name="sports_channel_checks_preview_description">Provjerava i tijekom pregleda. Koristi drugu vezu.</string>
+    <string name="sports_channel_check_checking">Provjera…</string>
+    <string name="sports_channel_check_available">Dostupno</string>
+    <string name="sports_channel_check_unavailable">Nedostupno</string>
+    <string name="sports_channel_check_unverified">Nije moguće provjeriti</string>
+    <string name="sports_channel_check_protected">Zaštićeno</string>
+    <string name="sports_channel_preview_action">Pregled na ovoj stranici</string>
+</resources>

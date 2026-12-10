@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="watch_stats_title">Statistik tontonan</string>
+    <string name="watch_stats_settings_description">Waktu menonton dan total untuk profil ini</string>
+    <string name="watch_stats_tracking">Catat tontonan</string>
+    <string name="watch_stats_tracking_description">Simpan statistik di perangkat ini.</string>
+    <string name="watch_stats_today">Hari ini</string>
+    <string name="watch_stats_this_week">Minggu ini</string>
+    <string name="watch_stats_all_time">Sepanjang waktu</string>
+    <string name="watch_stats_total">Total waktu menonton</string>
+    <string name="watch_stats_live">Waktu TV langsung</string>
+    <string name="watch_stats_on_demand">Waktu On Demand</string>
+    <string name="watch_stats_movies">Film diputar</string>
+    <string name="watch_stats_episodes">Episode diputar</string>
+    <string name="watch_stats_channels">Saluran teratas</string>
+    <string name="watch_stats_genres">Genre teratas</string>
+    <string name="watch_stats_empty">Tidak ada tontonan di periode ini.</string>
+    <string name="watch_stats_clear">Hapus statistik</string>
+    <string name="watch_stats_clear_title">Hapus statistik tontonan?</string>
+    <string name="watch_stats_clear_description">Hapus semua statistik profil ini di perangkat ini?</string>
+    <string name="watch_stats_load_failed">Statistik tidak bisa dimuat.</string>
+    <string name="watch_stats_update_failed">Statistik tidak bisa diperbarui. Coba lagi.</string>
+    <string name="watch_stats_duration_hours_minutes">%1$d j %2$d mnt</string>
+    <string name="watch_stats_duration_minutes">%1$d mnt</string>
+    <string name="watch_stats_duration_seconds">%1$d dtk</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_guide_search_channels">Kênh</string>
+    <string name="livetv_guide_search_shows">Chương trình trong lịch phát sóng</string>
+    <string name="livetv_guide_search_type_more">Nhập ít nhất 3 chữ cái để tìm trong lịch phát sóng</string>
+    <string name="livetv_guide_search_no_shows">Không có chương trình phù hợp</string>
+</resources>

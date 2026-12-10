@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_sports_match_center">போட்டி</string>
+    <string name="livetv_sports_match_overview">மேலோட்டம்</string>
+    <string name="livetv_sports_match_timeline">நிகழ்வுகள்</string>
+    <string name="livetv_sports_match_stats">புள்ளிவிவரம்</string>
+    <string name="livetv_sports_match_lineups">அணி வரிசை</string>
+    <string name="livetv_sports_match_table">புள்ளிப் பட்டியல்</string>
+    <string name="livetv_sports_match_loading">போட்டி விவரங்கள் ஏற்றப்படுகின்றன…</string>
+    <string name="livetv_sports_match_timeline_empty">இன்னும் நிகழ்வுகள் இல்லை.</string>
+    <string name="livetv_sports_match_stats_empty">இந்தப் போட்டிக்குப் புள்ளிவிவரம் இல்லை.</string>
+    <string name="livetv_sports_match_lineups_empty">இந்தப் போட்டிக்கு அணி வரிசை இல்லை.</string>
+    <string name="livetv_sports_match_table_empty">இந்தப் போட்டிக்குப் புள்ளிப் பட்டியல் இல்லை.</string>
+    <string name="livetv_sports_match_table_loading">புள்ளிப் பட்டியல் ஏற்றப்படுகிறது…</string>
+    <string name="livetv_sports_match_table_official">அதிகாரப்பூர்வ புள்ளிப் பட்டியல்</string>
+    <string name="livetv_sports_match_table_projected">நேரலை புள்ளிப் பட்டியல்</string>
+    <string name="livetv_sports_match_table_projection_hint">தற்போதைய ஸ்கோர் நீடித்தால்</string>
+    <string name="livetv_sports_match_incident_score">கோல்</string>
+    <string name="livetv_sports_match_incident_substitution">மாற்று வீரர்</string>
+    <string name="livetv_sports_match_incident_yellow_card">மஞ்சள் அட்டை</string>
+    <string name="livetv_sports_match_incident_red_card">சிவப்பு அட்டை</string>
+    <string name="livetv_sports_match_incident_card">அட்டை</string>
+    <string name="livetv_sports_match_incident_injury">காயம்</string>
+    <string name="livetv_sports_match_incident_tactical_change">உத்தி மாற்றம்</string>
+</resources>

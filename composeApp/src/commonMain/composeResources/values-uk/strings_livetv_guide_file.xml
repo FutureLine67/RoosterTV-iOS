@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_epg_choose_file">Або виберіть файл телегіду (.xml або .xml.gz)</string>
+    <string name="livetv_epg_choose_newer_file">Виберіть новіший файл телегіду</string>
+    <string name="livetv_epg_file_ready">Файл телегіду готовий: збережіть, щоб використовувати</string>
+    <string name="livetv_epg_file_failed">Файл не є телегідом (XMLTV) або його не вдалося прочитати повністю</string>
+    <string name="livetv_guide_file_other_device">Цей телегід із файлу, вибраного на іншому пристрої. Змініть його тут і виберіть файл і на цьому телефоні</string>
+</resources>

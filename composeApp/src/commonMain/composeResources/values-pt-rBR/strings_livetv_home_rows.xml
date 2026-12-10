@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_rows_section_saved">Salvos</string>
+    <string name="home_rows_downloads_title">Baixados</string>
+    <string name="home_rows_pick_downloads_hint">Filmes e séries baixados, os mais recentes primeiro</string>
+    <string name="home_rows_recordings_title">Gravações</string>
+    <string name="home_rows_pick_recordings_hint">Programas gravados da TV ao vivo, os mais recentes primeiro</string>
+    <string name="home_rows_options_saved_subtitle">Linha salva</string>
+    <string name="home_rows_source_unavailable">Fonte salva indisponível</string>
+    <string name="home_rows_source_unavailable_hint">Sua fonte salva é mantida até você escolher outra.</string>
+</resources>

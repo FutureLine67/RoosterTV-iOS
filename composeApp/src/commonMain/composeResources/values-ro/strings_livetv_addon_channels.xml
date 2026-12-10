@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_addon_add">Adaugă canale dintr-un add-on</string>
+    <string name="livetv_addon_add_description">Liste de canale din add-on-urile instalate, cum ar fi Pengu Play</string>
+    <string name="livetv_addon_pick_title">Alege o listă de canale</string>
+    <string name="livetv_addon_pick_loading">Se verifică add-on-urile…</string>
+    <string name="livetv_addon_pick_empty">Niciun add-on instalat nu are o listă de canale. Instalează mai întâi unul (de ex. Pengu Play) în Add-on-uri.</string>
+    <string name="livetv_addon_pick_hint">Fiecare listă se adaugă ca playlist separat.</string>
+    <string name="livetv_addon_pick_added">Adăugat</string>
+    <string name="livetv_addon_guide_matching_on">Potrivire cu ghidul: Activat</string>
+    <string name="livetv_addon_guide_matching_off">Potrivire cu ghidul: Dezactivat</string>
+</resources>

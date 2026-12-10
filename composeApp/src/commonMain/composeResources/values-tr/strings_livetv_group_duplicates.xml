@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_group_duplicate_channels">Yinelenen kanalları grupla</string>
+    <string name="livetv_group_duplicate_channels_description">İstasyon başına bir satır (Kanal Sırası’nın tercih ettiği kopya); diğer kopyalar oynatıcının yedek kanallarında kalır</string>
+</resources>

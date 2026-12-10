@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_checks">Проверка на каналите</string>
+    <string name="sports_channel_checks_description">Проверява наличността, резолюцията и FPS на предложените канали.</string>
+    <string name="sports_channel_checks_off">Изключено</string>
+    <string name="sports_channel_checks_off_description">Без автоматична проверка.</string>
+    <string name="sports_channel_checks_idle">Само при бездействие</string>
+    <string name="sports_channel_checks_idle_description">Проверява на отворената страница на мача, когато не върви видео.</string>
+    <string name="sports_channel_checks_preview">И с преглед</string>
+    <string name="sports_channel_checks_preview_description">Проверява и по време на преглед. Използва втора връзка.</string>
+    <string name="sports_channel_check_checking">Проверка…</string>
+    <string name="sports_channel_check_available">Наличен</string>
+    <string name="sports_channel_check_unavailable">Недостъпен</string>
+    <string name="sports_channel_check_unverified">Не може да се провери</string>
+    <string name="sports_channel_check_protected">Защитен</string>
+    <string name="sports_channel_preview_action">Преглед на тази страница</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_sports_show_scores">স্কোর দেখান</string>
+    <string name="livetv_channel_order_settings">চ্যানেল সাজান</string>
+    <string name="livetv_backup_order_groups">পছন্দের গ্রুপ</string>
+    <string name="livetv_backup_order_groups_hint">চ্যানেলের উৎস ও মান একই হলে গ্রুপের ক্রম ব্যবহার করুন।</string>
+    <string name="livetv_backup_order_add_group">পছন্দের গ্রুপ যোগ করুন</string>
+    <string name="livetv_backup_order_remove_group">%1$s সরান</string>
+    <string name="livetv_backup_order_groups_search">গ্রুপ খুঁজুন</string>
+    <string name="livetv_backup_order_groups_empty">এই প্লেলিস্টে মেলে এমন গ্রুপ নেই</string>
+</resources>

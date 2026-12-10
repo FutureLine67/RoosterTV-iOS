@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_rec_by_time">După oră</string>
+    <string name="livetv_rec_keyword">Cuvânt-cheie</string>
+    <string name="livetv_rec_keyword_hint">Ex. Superliga</string>
+    <string name="livetv_rec_keyword_detail">Înregistrează emisiunile viitoare de pe %1$s al căror titlu din ghid conține această expresie.</string>
+    <string name="livetv_rec_keyword_add_rule">Adaugă regula</string>
+    <string name="livetv_rec_keyword_added">Regulă de înregistrare după cuvânt-cheie adăugată</string>
+    <string name="livetv_rec_keyword_duplicate">Acest canal are deja o regulă pentru expresia asta.</string>
+    <string name="livetv_rec_keyword_invalid">Introdu o expresie cu o literă sau o cifră.</string>
+    <string name="livetv_rec_keyword_stop">Oprește înregistrarea după cuvânt-cheie</string>
+    <string name="livetv_rec_rules">Reguli</string>
+    <string name="livetv_rec_rules_empty">Nicio regulă de înregistrare.</string>
+</resources>

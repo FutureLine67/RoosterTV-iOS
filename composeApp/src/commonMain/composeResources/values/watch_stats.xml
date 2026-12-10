@@ -1,0 +1,25 @@
+<resources>
+    <string name="watch_stats_title">Watch Stats</string>
+    <string name="watch_stats_settings_description">Viewing time and totals for this profile</string>
+    <string name="watch_stats_tracking">Track viewing activity</string>
+    <string name="watch_stats_tracking_description">Save viewing stats on this device.</string>
+    <string name="watch_stats_today">Today</string>
+    <string name="watch_stats_this_week">This week</string>
+    <string name="watch_stats_all_time">All time</string>
+    <string name="watch_stats_total">Total viewing time</string>
+    <string name="watch_stats_live">Live TV time</string>
+    <string name="watch_stats_on_demand">On Demand time</string>
+    <string name="watch_stats_movies">Movies played</string>
+    <string name="watch_stats_episodes">Episodes played</string>
+    <string name="watch_stats_channels">Top channels</string>
+    <string name="watch_stats_genres">Top genres</string>
+    <string name="watch_stats_empty">No viewing activity for this period.</string>
+    <string name="watch_stats_clear">Clear stats</string>
+    <string name="watch_stats_clear_title">Clear Watch Stats?</string>
+    <string name="watch_stats_clear_description">Remove all saved viewing stats for this profile on this device?</string>
+    <string name="watch_stats_load_failed">Watch Stats could not be loaded.</string>
+    <string name="watch_stats_update_failed">Couldn’t update Watch Stats. Try again.</string>
+    <string name="watch_stats_duration_hours_minutes">%1$d h %2$d min</string>
+    <string name="watch_stats_duration_minutes">%1$d min</string>
+    <string name="watch_stats_duration_seconds">%1$d s</string>
+</resources>

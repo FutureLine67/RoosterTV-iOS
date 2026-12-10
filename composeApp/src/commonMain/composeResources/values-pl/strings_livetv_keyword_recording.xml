@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_rec_by_time">Według czasu</string>
+    <string name="livetv_rec_keyword">Słowo kluczowe</string>
+    <string name="livetv_rec_keyword_hint">Np. Ekstraklasa</string>
+    <string name="livetv_rec_keyword_detail">Nagrywaj nadchodzące programy na %1$s, których tytuł w przewodniku zawiera tę frazę.</string>
+    <string name="livetv_rec_keyword_add_rule">Dodaj regułę</string>
+    <string name="livetv_rec_keyword_added">Dodano regułę nagrywania według słowa</string>
+    <string name="livetv_rec_keyword_duplicate">Ten kanał ma już regułę dla tej frazy.</string>
+    <string name="livetv_rec_keyword_invalid">Wpisz frazę z literą lub cyfrą.</string>
+    <string name="livetv_rec_keyword_stop">Zatrzymaj nagrywanie według słowa</string>
+    <string name="livetv_rec_rules">Reguły</string>
+    <string name="livetv_rec_rules_empty">Brak reguł nagrywania.</string>
+</resources>

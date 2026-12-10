@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_epg_choose_file">或選擇節目表檔案（.xml 或 .xml.gz）</string>
+    <string name="livetv_epg_choose_newer_file">選擇較新的節目表檔案</string>
+    <string name="livetv_epg_file_ready">節目表檔案已就緒：儲存即可使用</string>
+    <string name="livetv_epg_file_failed">該檔案不是電視節目表（XMLTV），或無法完整讀取</string>
+    <string name="livetv_guide_file_other_device">此節目表來自在其他裝置上選擇的檔案。請在此編輯並在這支手機上也選擇該檔案</string>
+</resources>

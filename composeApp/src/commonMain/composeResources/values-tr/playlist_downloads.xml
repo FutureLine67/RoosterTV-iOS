@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_download_movie">Filmi indir</string>
+    <string name="playlist_download_episode">%1$d. bölümü indir</string>
+    <string name="playlist_download_confirmation">İndirilsin mi?</string>
+    <string name="playlist_download_confirm">İndir</string>
+    <string name="playlist_download_checking_size">Boyut kontrol ediliyor…</string>
+    <string name="playlist_download_size_exact">Boyut · %1$s</string>
+    <string name="playlist_download_size_estimate">Tahmini boyut · %1$s</string>
+    <string name="playlist_download_size_unavailable">Boyut bilinmiyor</string>
+    <string name="playlist_download_folder">Oynatma listesi indirme klasörü</string>
+    <string name="playlist_download_choose">Klasör seç</string>
+    <string name="playlist_download_picker_failed">Cihazınız klasör seçiciyi açamadı.</string>
+    <string name="playlist_download_folder_denied">Nuvio'nun dosya kaydedebileceği bir klasör seçin.</string>
+    <string name="playlist_download_unavailable">Bu liste başlığı indirilemez.</string>
+    <string name="playlist_download_protected">Bu başlık ebeveyn denetimiyle korunuyor.</string>
+    <string name="playlist_download_reconnect">Kaydedilen dosya açılamıyor. %1$s bağlantısını yeniden kurup tekrar deneyin.</string>
+    <string name="downloads_playlist_already_saved">Bu başlık zaten İndirilenler'de.</string>
+</resources>

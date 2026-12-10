@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_rows_section_saved">已儲存</string>
+    <string name="home_rows_downloads_title">已下載</string>
+    <string name="home_rows_pick_downloads_hint">你下載的電影和影集，最新的在前</string>
+    <string name="home_rows_recordings_title">錄影</string>
+    <string name="home_rows_pick_recordings_hint">你從直播電視錄製的節目，最新的在前</string>
+    <string name="home_rows_options_saved_subtitle">已儲存的列</string>
+    <string name="home_rows_source_unavailable">已儲存的來源無法使用</string>
+    <string name="home_rows_source_unavailable_hint">在你選擇其他來源之前，會保留已儲存的來源。</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_guide_search_channels">சேனல்கள்</string>
+    <string name="livetv_guide_search_shows">வழிகாட்டியில் நிகழ்ச்சிகள்</string>
+    <string name="livetv_guide_search_type_more">வழிகாட்டியில் தேட குறைந்தது 3 எழுத்துகளை உள்ளிடவும்</string>
+    <string name="livetv_guide_search_no_shows">வழிகாட்டியில் பொருந்தும் நிகழ்ச்சிகள் இல்லை</string>
+</resources>

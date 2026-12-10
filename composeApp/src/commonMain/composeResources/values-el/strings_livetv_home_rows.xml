@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_rows_section_saved">Αποθηκευμένα</string>
+    <string name="home_rows_downloads_title">Ληφθέντα</string>
+    <string name="home_rows_pick_downloads_hint">Ταινίες και σειρές που κατεβάσατε, οι νεότερες πρώτα</string>
+    <string name="home_rows_recordings_title">Εγγραφές</string>
+    <string name="home_rows_pick_recordings_hint">Εκπομπές που εγγράψατε από ζωντανή TV, οι νεότερες πρώτα</string>
+    <string name="home_rows_options_saved_subtitle">Αποθηκευμένη σειρά</string>
+    <string name="home_rows_source_unavailable">Η αποθηκευμένη πηγή δεν είναι διαθέσιμη</string>
+    <string name="home_rows_source_unavailable_hint">Η αποθηκευμένη πηγή μένει μέχρι να επιλέξετε άλλη.</string>
+</resources>

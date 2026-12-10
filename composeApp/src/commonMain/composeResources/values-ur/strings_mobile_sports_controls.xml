@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_sports_show_scores">اسکور دکھائیں</string>
+    <string name="livetv_channel_order_settings">چینلز ترتیب دیں</string>
+    <string name="livetv_backup_order_groups">پسندیدہ گروپ</string>
+    <string name="livetv_backup_order_groups_hint">جب چینلز کا ذریعہ اور معیار ایک ہو تو گروپ کی ترتیب استعمال کریں۔</string>
+    <string name="livetv_backup_order_add_group">پسندیدہ گروپ شامل کریں</string>
+    <string name="livetv_backup_order_remove_group">%1$s ہٹائیں</string>
+    <string name="livetv_backup_order_groups_search">گروپ تلاش کریں</string>
+    <string name="livetv_backup_order_groups_empty">اس پلے لسٹ میں ملتا جلتا گروپ نہیں</string>
+</resources>

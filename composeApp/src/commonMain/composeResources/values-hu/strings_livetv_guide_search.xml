@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_guide_search_channels">Csatornák</string>
+    <string name="livetv_guide_search_shows">Műsorok a műsorújságban</string>
+    <string name="livetv_guide_search_type_more">Írjon be legalább 3 betűt a kereséshez</string>
+    <string name="livetv_guide_search_no_shows">Nincs egyező műsor</string>
+</resources>

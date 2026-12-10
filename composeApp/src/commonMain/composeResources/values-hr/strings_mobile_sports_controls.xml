@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_sports_show_scores">Prikaži rezultate</string>
+    <string name="livetv_channel_order_settings">Poredaj kanale</string>
+    <string name="livetv_backup_order_groups">Željene grupe</string>
+    <string name="livetv_backup_order_groups_hint">Koristi redoslijed grupa kad kanali imaju isti izvor i kvalitetu.</string>
+    <string name="livetv_backup_order_add_group">Dodaj željenu grupu</string>
+    <string name="livetv_backup_order_remove_group">Ukloni %1$s</string>
+    <string name="livetv_backup_order_groups_search">Traži grupe</string>
+    <string name="livetv_backup_order_groups_empty">Nema odgovarajućih grupa na ovoj playlisti</string>
+</resources>

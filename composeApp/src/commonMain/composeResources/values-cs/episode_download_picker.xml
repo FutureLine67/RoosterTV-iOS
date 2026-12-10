@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_picker_choose_episode">Vyberte díl ke stažení</string>
+    <string name="download_picker_episode_load_failed">Díly se nepodařilo načíst.</string>
+    <string name="download_picker_no_episodes">Žádné díly ke stažení.</string>
+</resources>

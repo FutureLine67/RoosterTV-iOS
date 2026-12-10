@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_sports_show_scores">הצגת תוצאות</string>
+    <string name="livetv_channel_order_settings">מיון ערוצים</string>
+    <string name="livetv_backup_order_groups">קבוצות מועדפות</string>
+    <string name="livetv_backup_order_groups_hint">שימוש בסדר הקבוצות כשלערוצים אותו מקור ואותה איכות.</string>
+    <string name="livetv_backup_order_add_group">הוספת קבוצה מועדפת</string>
+    <string name="livetv_backup_order_remove_group">הסרת %1$s</string>
+    <string name="livetv_backup_order_groups_search">חיפוש קבוצות</string>
+    <string name="livetv_backup_order_groups_empty">אין קבוצות תואמות ברשימה הזו</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_best">بہترین</string>
+    <string name="sports_checks_all_working">تمام %1$d کام کر رہے ہیں</string>
+    <string name="sports_checks_some_working">%1$d کام کر رہے ہیں</string>
+    <string name="sports_checks_of_working">%2$d میں سے %1$d کام کر رہے ہیں</string>
+    <string name="sports_checks_checking">چینلز چیک ہو رہے ہیں…</string>
+    <string name="sports_checks_not_checked">%1$d چیک نہیں ہوئے</string>
+    <string name="sports_checks_just_now">ابھی چیک کیا گیا</string>
+    <string name="sports_checks_minutes_ago">%1$d منٹ پہلے چیک کیا</string>
+    <string name="sports_checks_hours_ago">%1$d گھنٹے پہلے چیک کیا</string>
+    <string name="sports_checks_recheck">دوبارہ جانچیں</string>
+</resources>

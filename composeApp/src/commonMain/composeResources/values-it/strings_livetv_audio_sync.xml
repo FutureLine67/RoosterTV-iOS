@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_audio_sync_settings">Sincronizzazione audio per canale</string>
+    <string name="livetv_audio_sync_none">Nessuno</string>
+    <string name="livetv_audio_sync_reset_all">%1$d canali · Ripristina tutto</string>
+    <string name="livetv_audio_sync_settings_hint">Si imposta mentre un canale è in riproduzione: Audio › Ritardo audio del player. Salvato per ogni canale su questo dispositivo</string>
+</resources>

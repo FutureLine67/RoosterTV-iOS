@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_best">НАЙ-ДОБЪР</string>
+    <string name="sports_checks_all_working">Всички %1$d работят</string>
+    <string name="sports_checks_some_working">%1$d работят</string>
+    <string name="sports_checks_of_working">%1$d от %2$d работят</string>
+    <string name="sports_checks_checking">Проверка на каналите…</string>
+    <string name="sports_checks_not_checked">%1$d непроверени</string>
+    <string name="sports_checks_just_now">проверени току-що</string>
+    <string name="sports_checks_minutes_ago">проверени преди %1$d мин</string>
+    <string name="sports_checks_hours_ago">проверени преди %1$d ч</string>
+    <string name="sports_checks_recheck">Нова проверка</string>
+</resources>

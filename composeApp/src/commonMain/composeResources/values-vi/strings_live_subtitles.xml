@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_subtitle_appearance">Phụ đề truyền hình trực tiếp</string>
+    <string name="livetv_subtitle_size">Cỡ phụ đề</string>
+    <string name="livetv_subtitle_size_description">Cỡ phụ đề cho kênh trực tiếp và xem lại</string>
+    <string name="livetv_subtitle_position">Vị trí phụ đề</string>
+    <string name="livetv_subtitle_position_description">Nâng hoặc hạ phụ đề truyền hình trực tiếp</string>
+    <string name="livetv_subtitle_player_default">Mặc định của trình phát</string>
+    <string name="livetv_captions_by_default">Tự bật phụ đề</string>
+    <string name="livetv_captions_by_default_description">Bật phụ đề khi kênh có</string>
+</resources>

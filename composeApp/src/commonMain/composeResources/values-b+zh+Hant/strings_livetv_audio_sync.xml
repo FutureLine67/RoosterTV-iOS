@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_audio_sync_settings">依頻道音訊同步</string>
+    <string name="livetv_audio_sync_none">無</string>
+    <string name="livetv_audio_sync_reset_all">%1$d 個頻道 · 全部重設</string>
+    <string name="livetv_audio_sync_settings_hint">頻道播放時設定：播放器的音訊 › 音訊延遲。在此裝置上依頻道保存</string>
+</resources>

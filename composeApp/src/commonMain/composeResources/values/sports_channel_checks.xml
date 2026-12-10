@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_checks">Channel checks</string>
+    <string name="sports_channel_checks_description">Check suggested channels for availability, resolution, and FPS.</string>
+    <string name="sports_channel_checks_off">Off</string>
+    <string name="sports_channel_checks_off_description">Skip automatic checks.</string>
+    <string name="sports_channel_checks_idle">Only when idle</string>
+    <string name="sports_channel_checks_idle_description">Check on the open game page when video isn’t playing.</string>
+    <string name="sports_channel_checks_preview">Allow with preview</string>
+    <string name="sports_channel_checks_preview_description">Also check during a game preview. Uses a second stream connection.</string>
+    <string name="sports_channel_check_checking">Checking…</string>
+    <string name="sports_channel_check_available">Available</string>
+    <string name="sports_channel_check_unavailable">Unavailable</string>
+    <string name="sports_channel_check_unverified">Couldn’t verify</string>
+    <string name="sports_channel_check_protected">Protected</string>
+    <string name="sports_channel_preview_action">Preview on this page</string>
+</resources>

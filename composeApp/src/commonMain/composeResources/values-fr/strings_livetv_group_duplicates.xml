@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_group_duplicate_channels">Regrouper les chaînes en double</string>
+    <string name="livetv_group_duplicate_channels_description">Une ligne par chaîne (la copie que préfère l’Ordre des chaînes) ; les autres copies restent dans les chaînes de secours du lecteur</string>
+</resources>

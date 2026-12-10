@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="watch_stats_title">Στατιστικά προβολής</string>
+    <string name="watch_stats_settings_description">Χρόνος προβολής και σύνολα για αυτό το προφίλ</string>
+    <string name="watch_stats_tracking">Καταγραφή προβολής</string>
+    <string name="watch_stats_tracking_description">Αποθήκευση στατιστικών σε αυτή τη συσκευή.</string>
+    <string name="watch_stats_today">Σήμερα</string>
+    <string name="watch_stats_this_week">Αυτή την εβδομάδα</string>
+    <string name="watch_stats_all_time">Συνολικά</string>
+    <string name="watch_stats_total">Συνολικός χρόνος</string>
+    <string name="watch_stats_live">Χρόνος ζωντανής TV</string>
+    <string name="watch_stats_on_demand">Χρόνος κατ' απαίτηση</string>
+    <string name="watch_stats_movies">Ταινίες που παίχτηκαν</string>
+    <string name="watch_stats_episodes">Επεισόδια που παίχτηκαν</string>
+    <string name="watch_stats_channels">Κορυφαία κανάλια</string>
+    <string name="watch_stats_genres">Κορυφαία είδη</string>
+    <string name="watch_stats_empty">Καμία προβολή σε αυτή την περίοδο.</string>
+    <string name="watch_stats_clear">Διαγραφή στατιστικών</string>
+    <string name="watch_stats_clear_title">Διαγραφή στατιστικών;</string>
+    <string name="watch_stats_clear_description">Να αφαιρεθούν όλα τα στατιστικά αυτού του προφίλ σε αυτή τη συσκευή;</string>
+    <string name="watch_stats_load_failed">Δεν ήταν δυνατή η φόρτωση των στατιστικών.</string>
+    <string name="watch_stats_update_failed">Δεν ήταν δυνατή η ενημέρωση των στατιστικών. Δοκιμάστε ξανά.</string>
+    <string name="watch_stats_duration_hours_minutes">%1$d ώ %2$d λ</string>
+    <string name="watch_stats_duration_minutes">%1$d λ</string>
+    <string name="watch_stats_duration_seconds">%1$d δ</string>
+</resources>

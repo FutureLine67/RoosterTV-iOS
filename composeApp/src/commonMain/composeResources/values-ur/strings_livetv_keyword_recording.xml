@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_rec_by_time">وقت کے مطابق</string>
+    <string name="livetv_rec_keyword">کلیدی لفظ</string>
+    <string name="livetv_rec_keyword_hint">مثلاً PSL</string>
+    <string name="livetv_rec_keyword_detail">%1$s پر آنے والے وہ پروگرام ریکارڈ کریں جن کے گائیڈ عنوان میں یہ جملہ ہو۔</string>
+    <string name="livetv_rec_keyword_add_rule">اصول شامل کریں</string>
+    <string name="livetv_rec_keyword_added">کلیدی لفظ ریکارڈنگ کا اصول شامل ہو گیا</string>
+    <string name="livetv_rec_keyword_duplicate">اس چینل کے لیے اس جملے کا اصول پہلے سے ہے۔</string>
+    <string name="livetv_rec_keyword_invalid">حرف یا عدد والا جملہ لکھیں۔</string>
+    <string name="livetv_rec_keyword_stop">کلیدی لفظ ریکارڈنگ روکیں</string>
+    <string name="livetv_rec_rules">اصول</string>
+    <string name="livetv_rec_rules_empty">ریکارڈنگ کا کوئی اصول نہیں۔</string>
+</resources>

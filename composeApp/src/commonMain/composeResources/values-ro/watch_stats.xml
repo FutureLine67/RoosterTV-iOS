@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="watch_stats_title">Statistici de vizionare</string>
+    <string name="watch_stats_settings_description">Timp de vizionare și totaluri pentru acest profil</string>
+    <string name="watch_stats_tracking">Înregistrează vizionarea</string>
+    <string name="watch_stats_tracking_description">Salvează statisticile pe acest dispozitiv.</string>
+    <string name="watch_stats_today">Azi</string>
+    <string name="watch_stats_this_week">Săptămâna asta</string>
+    <string name="watch_stats_all_time">Dintotdeauna</string>
+    <string name="watch_stats_total">Timp total</string>
+    <string name="watch_stats_live">Timp TV live</string>
+    <string name="watch_stats_on_demand">Timp la cerere</string>
+    <string name="watch_stats_movies">Filme pornite</string>
+    <string name="watch_stats_episodes">Episoade pornite</string>
+    <string name="watch_stats_channels">Canale de top</string>
+    <string name="watch_stats_genres">Genuri de top</string>
+    <string name="watch_stats_empty">Nicio vizionare în această perioadă.</string>
+    <string name="watch_stats_clear">Șterge statisticile</string>
+    <string name="watch_stats_clear_title">Ștergi statisticile?</string>
+    <string name="watch_stats_clear_description">Elimini toate statisticile acestui profil de pe acest dispozitiv?</string>
+    <string name="watch_stats_load_failed">Statisticile nu s-au putut încărca.</string>
+    <string name="watch_stats_update_failed">Statisticile nu s-au putut actualiza. Încearcă din nou.</string>
+    <string name="watch_stats_duration_hours_minutes">%1$d h %2$d min</string>
+    <string name="watch_stats_duration_minutes">%1$d min</string>
+    <string name="watch_stats_duration_seconds">%1$d s</string>
+</resources>

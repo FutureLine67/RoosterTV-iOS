@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_checks">فحص القنوات</string>
+    <string name="sports_channel_checks_description">يفحص توفر القنوات المقترحة ودقتها ومعدل إطاراتها.</string>
+    <string name="sports_channel_checks_off">إيقاف</string>
+    <string name="sports_channel_checks_off_description">بلا فحص تلقائي.</string>
+    <string name="sports_channel_checks_idle">عند الخمول فقط</string>
+    <string name="sports_channel_checks_idle_description">يفحص في صفحة المباراة المفتوحة حين لا يُشغَّل فيديو.</string>
+    <string name="sports_channel_checks_preview">مع المعاينة أيضًا</string>
+    <string name="sports_channel_checks_preview_description">يفحص أثناء المعاينة أيضًا. يستخدم اتصالًا ثانيًا.</string>
+    <string name="sports_channel_check_checking">جارٍ الفحص…</string>
+    <string name="sports_channel_check_available">متاحة</string>
+    <string name="sports_channel_check_unavailable">غير متاحة</string>
+    <string name="sports_channel_check_unverified">تعذّر التحقق</string>
+    <string name="sports_channel_check_protected">محمية</string>
+    <string name="sports_channel_preview_action">معاينة في هذه الصفحة</string>
+</resources>

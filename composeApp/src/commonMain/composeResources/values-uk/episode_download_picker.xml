@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_picker_choose_episode">Виберіть серію для завантаження</string>
+    <string name="download_picker_episode_load_failed">Не вдалося завантажити серії.</string>
+    <string name="download_picker_no_episodes">Немає серій для завантаження.</string>
+</resources>

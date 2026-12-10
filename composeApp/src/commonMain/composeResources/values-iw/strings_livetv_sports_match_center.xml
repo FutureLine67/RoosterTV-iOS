@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_sports_match_center">משחק</string>
+    <string name="livetv_sports_match_overview">סקירה</string>
+    <string name="livetv_sports_match_timeline">אירועים</string>
+    <string name="livetv_sports_match_stats">סטטיסטיקה</string>
+    <string name="livetv_sports_match_lineups">הרכבים</string>
+    <string name="livetv_sports_match_table">טבלה</string>
+    <string name="livetv_sports_match_loading">טוען פרטי משחק…</string>
+    <string name="livetv_sports_match_timeline_empty">עדיין אין אירועים.</string>
+    <string name="livetv_sports_match_stats_empty">אין סטטיסטיקה למשחק הזה.</string>
+    <string name="livetv_sports_match_lineups_empty">אין הרכבים למשחק הזה.</string>
+    <string name="livetv_sports_match_table_empty">אין טבלה למשחק הזה.</string>
+    <string name="livetv_sports_match_table_loading">טוען טבלה…</string>
+    <string name="livetv_sports_match_table_official">טבלה רשמית</string>
+    <string name="livetv_sports_match_table_projected">טבלה חיה</string>
+    <string name="livetv_sports_match_table_projection_hint">אם התוצאות הנוכחיות יישארו</string>
+    <string name="livetv_sports_match_incident_score">שער</string>
+    <string name="livetv_sports_match_incident_substitution">חילוף</string>
+    <string name="livetv_sports_match_incident_yellow_card">כרטיס צהוב</string>
+    <string name="livetv_sports_match_incident_red_card">כרטיס אדום</string>
+    <string name="livetv_sports_match_incident_card">כרטיס</string>
+    <string name="livetv_sports_match_incident_injury">פציעה</string>
+    <string name="livetv_sports_match_incident_tactical_change">שינוי טקטי</string>
+</resources>

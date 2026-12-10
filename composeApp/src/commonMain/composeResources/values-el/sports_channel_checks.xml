@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_checks">Έλεγχος καναλιών</string>
+    <string name="sports_channel_checks_description">Ελέγχει διαθεσιμότητα, ανάλυση και FPS των προτεινόμενων καναλιών.</string>
+    <string name="sports_channel_checks_off">Ανενεργό</string>
+    <string name="sports_channel_checks_off_description">Χωρίς αυτόματο έλεγχο.</string>
+    <string name="sports_channel_checks_idle">Μόνο σε αδράνεια</string>
+    <string name="sports_channel_checks_idle_description">Ελέγχει στην ανοιχτή σελίδα αγώνα όταν δεν παίζει βίντεο.</string>
+    <string name="sports_channel_checks_preview">Και με προεπισκόπηση</string>
+    <string name="sports_channel_checks_preview_description">Ελέγχει και κατά την προεπισκόπηση. Χρησιμοποιεί δεύτερη σύνδεση.</string>
+    <string name="sports_channel_check_checking">Έλεγχος…</string>
+    <string name="sports_channel_check_available">Διαθέσιμο</string>
+    <string name="sports_channel_check_unavailable">Μη διαθέσιμο</string>
+    <string name="sports_channel_check_unverified">Δεν ελέγχθηκε</string>
+    <string name="sports_channel_check_protected">Προστατευμένο</string>
+    <string name="sports_channel_preview_action">Προεπισκόπηση σε αυτή τη σελίδα</string>
+</resources>

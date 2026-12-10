@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_guide_search_channels">Канали</string>
+    <string name="livetv_guide_search_shows">Передачі в телегіді</string>
+    <string name="livetv_guide_search_type_more">Введіть щонайменше 3 літери для пошуку в телегіді</string>
+    <string name="livetv_guide_search_no_shows">У телегіді немає відповідних передач</string>
+</resources>

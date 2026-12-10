@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_epg_choose_file">Oppure scegli un file guida (.xml o .xml.gz)</string>
+    <string name="livetv_epg_choose_newer_file">Scegli un file guida più recente</string>
+    <string name="livetv_epg_file_ready">File guida pronto: salva per usarlo</string>
+    <string name="livetv_epg_file_failed">Il file non è una guida TV (XMLTV) o non è stato letto completamente</string>
+    <string name="livetv_guide_file_other_device">Questa guida viene da un file scelto su un altro dispositivo. Modificala qui e scegli il file anche su questo telefono</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_sports_show_scores">显示比分</string>
+    <string name="livetv_channel_order_settings">排序频道</string>
+    <string name="livetv_backup_order_groups">优先分组</string>
+    <string name="livetv_backup_order_groups_hint">频道来源和画质相同时按分组顺序排列。</string>
+    <string name="livetv_backup_order_add_group">添加优先分组</string>
+    <string name="livetv_backup_order_remove_group">移除 %1$s</string>
+    <string name="livetv_backup_order_groups_search">搜索分组</string>
+    <string name="livetv_backup_order_groups_empty">此播放列表中没有匹配的分组</string>
+</resources>

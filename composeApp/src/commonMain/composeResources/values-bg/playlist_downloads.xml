@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_download_movie">Изтегляне на филма</string>
+    <string name="playlist_download_episode">Изтегляне на епизод %1$d</string>
+    <string name="playlist_download_confirmation">Да се изтегли ли?</string>
+    <string name="playlist_download_confirm">Изтегляне</string>
+    <string name="playlist_download_checking_size">Проверка на размера…</string>
+    <string name="playlist_download_size_exact">Размер · %1$s</string>
+    <string name="playlist_download_size_estimate">Приблизителен размер · %1$s</string>
+    <string name="playlist_download_size_unavailable">Размерът е неизвестен</string>
+    <string name="playlist_download_folder">Папка за изтегляния от плейлисти</string>
+    <string name="playlist_download_choose">Избор на папка</string>
+    <string name="playlist_download_picker_failed">Устройството не можа да отвори избора на папка.</string>
+    <string name="playlist_download_folder_denied">Изберете папка, в която Nuvio може да записва файлове.</string>
+    <string name="playlist_download_unavailable">Това заглавие от плейлиста не може да се изтегли.</string>
+    <string name="playlist_download_protected">Това заглавие е защитено с родителски контрол.</string>
+    <string name="playlist_download_reconnect">Записаният файл не може да се отвори. Свържете отново %1$s и опитайте пак.</string>
+    <string name="downloads_playlist_already_saved">Това заглавие вече е в изтеглените.</string>
+</resources>

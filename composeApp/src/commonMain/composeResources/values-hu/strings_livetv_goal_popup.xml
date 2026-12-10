@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_goal_popups">Gólértesítések nézés közben</string>
+    <string name="livetv_goal_popups_description">Rövid kártya a sarokban, ha a nézett meccsen gól esik, élő tabellával; koppintson a meccspanelhez</string>
+    <string name="livetv_goal_title">Gól · %1$s</string>
+    <string name="livetv_score_title">%1$s pontot szerez!</string>
+    <string name="livetv_goal_table_place">Élő tabella: %1$s most #%2$d</string>
+    <string name="livetv_goal_tap">Koppintson a meccspanelhez</string>
+</resources>

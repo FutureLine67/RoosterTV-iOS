@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_subtitle_appearance">நேரலை டிவி வசனங்கள்</string>
+    <string name="livetv_subtitle_size">வசன அளவு</string>
+    <string name="livetv_subtitle_size_description">நேரலை சேனல்கள் மற்றும் கேட்ச்-அப் வசன அளவு</string>
+    <string name="livetv_subtitle_position">வசன இடம்</string>
+    <string name="livetv_subtitle_position_description">நேரலை டிவி வசனங்களை மேலே அல்லது கீழே நகர்த்து</string>
+    <string name="livetv_subtitle_player_default">பிளேயர் இயல்பு</string>
+    <string name="livetv_captions_by_default">வசனங்களைத் தானாக இயக்கு</string>
+    <string name="livetv_captions_by_default_description">சேனல் வழங்கும்போது வசனங்களை இயக்கு</string>
+</resources>

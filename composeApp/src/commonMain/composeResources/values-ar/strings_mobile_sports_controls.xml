@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_sports_show_scores">إظهار النتائج</string>
+    <string name="livetv_channel_order_settings">ترتيب القنوات</string>
+    <string name="livetv_backup_order_groups">المجموعات المفضلة</string>
+    <string name="livetv_backup_order_groups_hint">استخدم ترتيب المجموعات عندما يكون للقنوات نفس المصدر والجودة.</string>
+    <string name="livetv_backup_order_add_group">إضافة مجموعة مفضلة</string>
+    <string name="livetv_backup_order_remove_group">إزالة %1$s</string>
+    <string name="livetv_backup_order_groups_search">البحث في المجموعات</string>
+    <string name="livetv_backup_order_groups_empty">لا توجد مجموعات مطابقة في هذه القائمة</string>
+</resources>

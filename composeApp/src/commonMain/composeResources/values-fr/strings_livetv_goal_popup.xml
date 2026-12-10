@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_goal_popups">Alertes de but pendant le visionnage</string>
+    <string name="livetv_goal_popups_description">Une petite carte dans le coin quand le match regardé marque, avec le classement en direct ; touchez-la pour le panneau du match</string>
+    <string name="livetv_goal_title">But · %1$s</string>
+    <string name="livetv_score_title">%1$s marque !</string>
+    <string name="livetv_goal_table_place">Classement en direct : %1$s désormais #%2$d</string>
+    <string name="livetv_goal_tap">Touchez pour le panneau du match</string>
+</resources>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="watch_stats_title">Statistiques de visionnage</string>
+    <string name="watch_stats_settings_description">Temps de visionnage et totaux pour ce profil</string>
+    <string name="watch_stats_tracking">Suivre le visionnage</string>
+    <string name="watch_stats_tracking_description">Enregistrer les statistiques sur cet appareil.</string>
+    <string name="watch_stats_today">Aujourd'hui</string>
+    <string name="watch_stats_this_week">Cette semaine</string>
+    <string name="watch_stats_all_time">Depuis le début</string>
+    <string name="watch_stats_total">Temps total</string>
+    <string name="watch_stats_live">Temps de TV en direct</string>
+    <string name="watch_stats_on_demand">Temps à la demande</string>
+    <string name="watch_stats_movies">Films lus</string>
+    <string name="watch_stats_episodes">Épisodes lus</string>
+    <string name="watch_stats_channels">Chaînes préférées</string>
+    <string name="watch_stats_genres">Genres préférés</string>
+    <string name="watch_stats_empty">Aucune activité sur cette période.</string>
+    <string name="watch_stats_clear">Effacer les statistiques</string>
+    <string name="watch_stats_clear_title">Effacer les statistiques ?</string>
+    <string name="watch_stats_clear_description">Supprimer toutes les statistiques de ce profil sur cet appareil ?</string>
+    <string name="watch_stats_load_failed">Impossible de charger les statistiques.</string>
+    <string name="watch_stats_update_failed">Impossible de mettre à jour les statistiques. Réessayez.</string>
+    <string name="watch_stats_duration_hours_minutes">%1$d h %2$d min</string>
+    <string name="watch_stats_duration_minutes">%1$d min</string>
+    <string name="watch_stats_duration_seconds">%1$d s</string>
+</resources>

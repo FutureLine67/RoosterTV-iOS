@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_rec_by_time">Saate göre</string>
+    <string name="livetv_rec_keyword">Anahtar kelime</string>
+    <string name="livetv_rec_keyword_hint">Örn. Süper Lig</string>
+    <string name="livetv_rec_keyword_detail">%1$s kanalındaki, rehber başlığında bu ifade geçen gelecek programları kaydet.</string>
+    <string name="livetv_rec_keyword_add_rule">Kural ekle</string>
+    <string name="livetv_rec_keyword_added">Anahtar kelime kayıt kuralı eklendi</string>
+    <string name="livetv_rec_keyword_duplicate">Bu kanalın bu ifade için zaten bir kuralı var.</string>
+    <string name="livetv_rec_keyword_invalid">Harf veya rakam içeren bir ifade girin.</string>
+    <string name="livetv_rec_keyword_stop">Anahtar kelime kaydını durdur</string>
+    <string name="livetv_rec_rules">Kurallar</string>
+    <string name="livetv_rec_rules_empty">Kayıt kuralı yok.</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_sports_show_scores">ஸ்கோர்களைக் காட்டு</string>
+    <string name="livetv_channel_order_settings">சேனல்களை வரிசைப்படுத்து</string>
+    <string name="livetv_backup_order_groups">விருப்பக் குழுக்கள்</string>
+    <string name="livetv_backup_order_groups_hint">சேனல்களின் மூலமும் தரமும் ஒன்றாக இருந்தால் குழு வரிசையைப் பயன்படுத்து.</string>
+    <string name="livetv_backup_order_add_group">விருப்பக் குழுவைச் சேர்</string>
+    <string name="livetv_backup_order_remove_group">%1$s அகற்று</string>
+    <string name="livetv_backup_order_groups_search">குழுக்களைத் தேடு</string>
+    <string name="livetv_backup_order_groups_empty">இந்த பிளேலிஸ்டில் பொருந்தும் குழுக்கள் இல்லை</string>
+</resources>

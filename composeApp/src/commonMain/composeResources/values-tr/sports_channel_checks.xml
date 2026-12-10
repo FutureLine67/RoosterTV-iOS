@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_checks">Kanal kontrolü</string>
+    <string name="sports_channel_checks_description">Önerilen kanalların erişilebilirliğini, çözünürlüğünü ve FPS'ini kontrol eder.</string>
+    <string name="sports_channel_checks_off">Kapalı</string>
+    <string name="sports_channel_checks_off_description">Otomatik kontrol yok.</string>
+    <string name="sports_channel_checks_idle">Yalnızca boştayken</string>
+    <string name="sports_channel_checks_idle_description">Video oynamıyorken açık maç sayfasında kontrol eder.</string>
+    <string name="sports_channel_checks_preview">Önizlemeyle de</string>
+    <string name="sports_channel_checks_preview_description">Maç önizlemesinde de kontrol eder. İkinci bir bağlantı kullanır.</string>
+    <string name="sports_channel_check_checking">Kontrol ediliyor…</string>
+    <string name="sports_channel_check_available">Kullanılabilir</string>
+    <string name="sports_channel_check_unavailable">Kullanılamıyor</string>
+    <string name="sports_channel_check_unverified">Doğrulanamadı</string>
+    <string name="sports_channel_check_protected">Korumalı</string>
+    <string name="sports_channel_preview_action">Bu sayfada önizle</string>
+</resources>

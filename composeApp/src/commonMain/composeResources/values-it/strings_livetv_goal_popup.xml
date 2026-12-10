@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_goal_popups">Avvisi gol durante la visione</string>
+    <string name="livetv_goal_popups_description">Una breve scheda nell'angolo quando la partita che guardi segna, con la classifica live; toccala per il pannello partita</string>
+    <string name="livetv_goal_title">Gol · %1$s</string>
+    <string name="livetv_score_title">%1$s segna!</string>
+    <string name="livetv_goal_table_place">Classifica live: %1$s ora #%2$d</string>
+    <string name="livetv_goal_tap">Tocca per il pannello partita</string>
+</resources>

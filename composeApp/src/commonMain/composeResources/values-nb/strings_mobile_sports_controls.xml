@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_sports_show_scores">Vis resultater</string>
+    <string name="livetv_channel_order_settings">Sorter kanaler</string>
+    <string name="livetv_backup_order_groups">Foretrukne grupper</string>
+    <string name="livetv_backup_order_groups_hint">Bruk gruppenes rekkefølge når kanaler har samme kilde og kvalitet.</string>
+    <string name="livetv_backup_order_add_group">Legg til foretrukket gruppe</string>
+    <string name="livetv_backup_order_remove_group">Fjern %1$s</string>
+    <string name="livetv_backup_order_groups_search">Søk i grupper</string>
+    <string name="livetv_backup_order_groups_empty">Ingen samsvarende grupper i denne spillelisten</string>
+</resources>

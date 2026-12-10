@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_audio_sync_settings">প্রতি চ্যানেলে অডিও সিঙ্ক</string>
+    <string name="livetv_audio_sync_none">কিছু সেট নেই</string>
+    <string name="livetv_audio_sync_reset_all">%1$dটি চ্যানেল · সব রিসেট</string>
+    <string name="livetv_audio_sync_settings_hint">চ্যানেল চলার সময় সেট করুন: প্লেয়ারের অডিও › অডিও বিলম্ব। এই ডিভাইসে প্রতিটি চ্যানেলের জন্য রাখা হয়</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="streams_download_choose_source">İndirme kaynağı seçin</string>
+    <string name="streams_download_no_sources">İndirilebilir kaynak yok</string>
+    <string name="streams_download_no_sources_message">Hiçbir kaynak indirilebilecek bir dosya vermedi.</string>
+</resources>

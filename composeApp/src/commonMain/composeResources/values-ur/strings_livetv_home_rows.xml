@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_rows_section_saved">محفوظ</string>
+    <string name="home_rows_downloads_title">ڈاؤن لوڈ شدہ</string>
+    <string name="home_rows_pick_downloads_hint">آپ کی ڈاؤن لوڈ کی گئی فلمیں اور سیریز، نئی پہلے</string>
+    <string name="home_rows_recordings_title">ریکارڈنگز</string>
+    <string name="home_rows_pick_recordings_hint">لائیو ٹی وی سے آپ کے ریکارڈ کیے گئے پروگرام، نئے پہلے</string>
+    <string name="home_rows_options_saved_subtitle">محفوظ قطار</string>
+    <string name="home_rows_source_unavailable">محفوظ ذریعہ دستیاب نہیں</string>
+    <string name="home_rows_source_unavailable_hint">جب تک آپ دوسرا نہ چنیں، آپ کا محفوظ ذریعہ رہے گا۔</string>
+</resources>

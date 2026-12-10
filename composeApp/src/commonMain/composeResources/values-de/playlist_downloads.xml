@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_download_movie">Film herunterladen</string>
+    <string name="playlist_download_episode">Folge %1$d herunterladen</string>
+    <string name="playlist_download_confirmation">Herunterladen?</string>
+    <string name="playlist_download_confirm">Herunterladen</string>
+    <string name="playlist_download_checking_size">Downloadgröße wird geprüft…</string>
+    <string name="playlist_download_size_exact">Größe · %1$s</string>
+    <string name="playlist_download_size_estimate">Geschätzte Größe · %1$s</string>
+    <string name="playlist_download_size_unavailable">Größe unbekannt</string>
+    <string name="playlist_download_folder">Download-Ordner für Playlists</string>
+    <string name="playlist_download_choose">Ordner wählen</string>
+    <string name="playlist_download_picker_failed">Dein Gerät konnte die Ordnerauswahl nicht öffnen.</string>
+    <string name="playlist_download_folder_denied">Wähle einen Ordner, in dem Nuvio Dateien speichern darf.</string>
+    <string name="playlist_download_unavailable">Dieser Playlist-Titel kann nicht heruntergeladen werden.</string>
+    <string name="playlist_download_protected">Dieser Titel ist durch die Kindersicherung geschützt.</string>
+    <string name="playlist_download_reconnect">Die gespeicherte Datei lässt sich nicht öffnen. Verbinde %1$s erneut und versuch es noch mal.</string>
+    <string name="downloads_playlist_already_saved">Dieser Titel ist schon in den Downloads.</string>
+</resources>

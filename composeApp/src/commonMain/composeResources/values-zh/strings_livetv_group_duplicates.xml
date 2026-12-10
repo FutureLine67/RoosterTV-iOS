@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_group_duplicate_channels">合并重复频道</string>
+    <string name="livetv_group_duplicate_channels_description">每个电台只显示一行（频道顺序优先的版本）；其他版本保留在播放器的备用频道中</string>
+</resources>

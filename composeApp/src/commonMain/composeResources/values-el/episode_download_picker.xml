@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_picker_choose_episode">Επιλέξτε επεισόδιο για λήψη</string>
+    <string name="download_picker_episode_load_failed">Δεν ήταν δυνατή η φόρτωση των επεισοδίων.</string>
+    <string name="download_picker_no_episodes">Δεν υπάρχουν επεισόδια για λήψη.</string>
+</resources>

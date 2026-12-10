@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_best">LEGJOBB</string>
+    <string name="sports_checks_all_working">Mind a(z) %1$d működik</string>
+    <string name="sports_checks_some_working">%1$d működik</string>
+    <string name="sports_checks_of_working">%2$d közül %1$d működik</string>
+    <string name="sports_checks_checking">Csatornák ellenőrzése…</string>
+    <string name="sports_checks_not_checked">%1$d nincs ellenőrizve</string>
+    <string name="sports_checks_just_now">épp most ellenőrizve</string>
+    <string name="sports_checks_minutes_ago">%1$d perce ellenőrizve</string>
+    <string name="sports_checks_hours_ago">%1$d órája ellenőrizve</string>
+    <string name="sports_checks_recheck">Újraellenőrzés</string>
+</resources>

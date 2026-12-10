@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_picker_choose_episode">İndirilecek bölümü seçin</string>
+    <string name="download_picker_episode_load_failed">Bölümler yüklenemedi.</string>
+    <string name="download_picker_no_episodes">İndirilecek bölüm yok.</string>
+</resources>

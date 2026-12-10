@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_checks">Controllo canali</string>
+    <string name="sports_channel_checks_description">Controlla disponibilità, risoluzione e FPS dei canali suggeriti.</string>
+    <string name="sports_channel_checks_off">Disattivato</string>
+    <string name="sports_channel_checks_off_description">Nessun controllo automatico.</string>
+    <string name="sports_channel_checks_idle">Solo quando inattivo</string>
+    <string name="sports_channel_checks_idle_description">Controlla nella pagina della partita aperta quando non c'è video.</string>
+    <string name="sports_channel_checks_preview">Anche con anteprima</string>
+    <string name="sports_channel_checks_preview_description">Controlla anche durante l'anteprima. Usa una seconda connessione.</string>
+    <string name="sports_channel_check_checking">Controllo…</string>
+    <string name="sports_channel_check_available">Disponibile</string>
+    <string name="sports_channel_check_unavailable">Non disponibile</string>
+    <string name="sports_channel_check_unverified">Non verificabile</string>
+    <string name="sports_channel_check_protected">Protetto</string>
+    <string name="sports_channel_preview_action">Anteprima in questa pagina</string>
+</resources>

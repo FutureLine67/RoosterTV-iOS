@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_epg_choose_file">یا ایک گائیڈ فائل منتخب کریں (.xml یا .xml.gz)</string>
+    <string name="livetv_epg_choose_newer_file">نئی گائیڈ فائل منتخب کریں</string>
+    <string name="livetv_epg_file_ready">گائیڈ فائل تیار ہے: استعمال کے لیے محفوظ کریں</string>
+    <string name="livetv_epg_file_failed">یہ فائل ٹی وی گائیڈ (XMLTV) نہیں، یا پوری نہیں پڑھی جا سکی</string>
+    <string name="livetv_guide_file_other_device">یہ گائیڈ کسی دوسری ڈیوائس پر منتخب فائل سے ہے۔ اسے یہاں ترمیم کریں اور اس فون پر بھی فائل منتخب کریں</string>
+</resources>

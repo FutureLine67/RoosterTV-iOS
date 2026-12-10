@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_download_movie">Last ned film</string>
+    <string name="playlist_download_episode">Last ned episode %1$d</string>
+    <string name="playlist_download_confirmation">Laste ned?</string>
+    <string name="playlist_download_confirm">Last ned</string>
+    <string name="playlist_download_checking_size">Sjekker størrelsen…</string>
+    <string name="playlist_download_size_exact">Størrelse · %1$s</string>
+    <string name="playlist_download_size_estimate">Anslått størrelse · %1$s</string>
+    <string name="playlist_download_size_unavailable">Ukjent størrelse</string>
+    <string name="playlist_download_folder">Nedlastingsmappe for spillelister</string>
+    <string name="playlist_download_choose">Velg en mappe</string>
+    <string name="playlist_download_picker_failed">Enheten kunne ikke åpne mappevelgeren.</string>
+    <string name="playlist_download_folder_denied">Velg en mappe der Nuvio kan lagre filer.</string>
+    <string name="playlist_download_unavailable">Denne tittelen fra spillelisten kan ikke lastes ned.</string>
+    <string name="playlist_download_protected">Denne tittelen er beskyttet av foreldrekontroll.</string>
+    <string name="playlist_download_reconnect">Kan ikke åpne den lagrede filen. Koble til %1$s igjen og prøv på nytt.</string>
+    <string name="downloads_playlist_already_saved">Denne tittelen ligger allerede i Nedlastinger.</string>
+</resources>

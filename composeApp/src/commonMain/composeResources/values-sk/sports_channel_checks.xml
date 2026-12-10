@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_checks">Kontrola kanálov</string>
+    <string name="sports_channel_checks_description">Kontroluje dostupnosť, rozlíšenie a FPS navrhnutých kanálov.</string>
+    <string name="sports_channel_checks_off">Vypnuté</string>
+    <string name="sports_channel_checks_off_description">Bez automatickej kontroly.</string>
+    <string name="sports_channel_checks_idle">Len pri nečinnosti</string>
+    <string name="sports_channel_checks_idle_description">Kontroluje na otvorenej stránke zápasu, keď nehrá video.</string>
+    <string name="sports_channel_checks_preview">Aj s náhľadom</string>
+    <string name="sports_channel_checks_preview_description">Kontroluje aj počas náhľadu. Používa druhé pripojenie.</string>
+    <string name="sports_channel_check_checking">Kontrola…</string>
+    <string name="sports_channel_check_available">Dostupný</string>
+    <string name="sports_channel_check_unavailable">Nedostupný</string>
+    <string name="sports_channel_check_unverified">Nedá sa overiť</string>
+    <string name="sports_channel_check_protected">Chránený</string>
+    <string name="sports_channel_preview_action">Náhľad na tejto stránke</string>
+</resources>

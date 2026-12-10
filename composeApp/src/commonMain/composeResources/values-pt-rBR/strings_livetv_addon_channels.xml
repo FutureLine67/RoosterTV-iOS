@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_addon_add">Adicionar canais de um add-on</string>
+    <string name="livetv_addon_add_description">Listas de canais dos seus add-ons instalados, como o Pengu Play</string>
+    <string name="livetv_addon_pick_title">Escolha uma lista de canais</string>
+    <string name="livetv_addon_pick_loading">Verificando seus add-ons…</string>
+    <string name="livetv_addon_pick_empty">Nenhum dos seus add-ons instalados tem uma lista de canais. Instale um primeiro (como o Pengu Play) em Add-ons.</string>
+    <string name="livetv_addon_pick_hint">Cada lista é adicionada como uma playlist própria.</string>
+    <string name="livetv_addon_pick_added">Adicionada</string>
+    <string name="livetv_addon_guide_matching_on">Correspondência do guia: Ligada</string>
+    <string name="livetv_addon_guide_matching_off">Correspondência do guia: Desligada</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_guide_search_channels">頻道</string>
+    <string name="livetv_guide_search_shows">節目表中的節目</string>
+    <string name="livetv_guide_search_type_more">至少輸入 3 個字元以搜尋節目表</string>
+    <string name="livetv_guide_search_no_shows">節目表中沒有符合的節目</string>
+</resources>

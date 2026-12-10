@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_best">BESTE</string>
+    <string name="sports_checks_all_working">Alle %1$d werken</string>
+    <string name="sports_checks_some_working">%1$d werken</string>
+    <string name="sports_checks_of_working">%1$d van %2$d werken</string>
+    <string name="sports_checks_checking">Zenders controleren…</string>
+    <string name="sports_checks_not_checked">%1$d niet gecontroleerd</string>
+    <string name="sports_checks_just_now">zojuist gecontroleerd</string>
+    <string name="sports_checks_minutes_ago">%1$d min geleden gecontroleerd</string>
+    <string name="sports_checks_hours_ago">%1$d u geleden gecontroleerd</string>
+    <string name="sports_checks_recheck">Opnieuw controleren</string>
+</resources>

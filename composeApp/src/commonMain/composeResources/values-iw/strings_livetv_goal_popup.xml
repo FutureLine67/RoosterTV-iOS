@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_goal_popups">חלוניות שער בזמן צפייה</string>
+    <string name="livetv_goal_popups_description">כרטיס קצר בפינה כשהמשחק שאתם צופים בו מבקיע, עם הטבלה החיה; הקישו לפתיחת לוח המשחק</string>
+    <string name="livetv_goal_title">שער · %1$s</string>
+    <string name="livetv_score_title">%1$s קולעת!</string>
+    <string name="livetv_goal_table_place">טבלה חיה: %1$s כעת במקום %2$d</string>
+    <string name="livetv_goal_tap">הקישו ללוח המשחק</string>
+</resources>

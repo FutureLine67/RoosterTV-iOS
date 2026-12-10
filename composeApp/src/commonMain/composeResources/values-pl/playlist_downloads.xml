@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_download_movie">Pobierz film</string>
+    <string name="playlist_download_episode">Pobierz odcinek %1$d</string>
+    <string name="playlist_download_confirmation">Pobrać?</string>
+    <string name="playlist_download_confirm">Pobierz</string>
+    <string name="playlist_download_checking_size">Sprawdzanie rozmiaru…</string>
+    <string name="playlist_download_size_exact">Rozmiar · %1$s</string>
+    <string name="playlist_download_size_estimate">Szacowany rozmiar · %1$s</string>
+    <string name="playlist_download_size_unavailable">Rozmiar nieznany</string>
+    <string name="playlist_download_folder">Folder pobrań playlist</string>
+    <string name="playlist_download_choose">Wybierz folder</string>
+    <string name="playlist_download_picker_failed">Urządzenie nie mogło otworzyć wyboru folderu.</string>
+    <string name="playlist_download_folder_denied">Wybierz folder, w którym Nuvio może zapisywać pliki.</string>
+    <string name="playlist_download_unavailable">Tego tytułu z playlisty nie można pobrać.</string>
+    <string name="playlist_download_protected">Ten tytuł jest chroniony kontrolą rodzicielską.</string>
+    <string name="playlist_download_reconnect">Nie można otworzyć zapisanego pliku. Podłącz ponownie %1$s i spróbuj jeszcze raz.</string>
+    <string name="downloads_playlist_already_saved">Ten tytuł jest już w pobranych.</string>
+</resources>

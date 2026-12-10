@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="watch_stats_title">觀看統計</string>
+    <string name="watch_stats_settings_description">此設定檔的觀看時間和總計</string>
+    <string name="watch_stats_tracking">記錄觀看</string>
+    <string name="watch_stats_tracking_description">在此裝置上儲存統計。</string>
+    <string name="watch_stats_today">今天</string>
+    <string name="watch_stats_this_week">本週</string>
+    <string name="watch_stats_all_time">全部時間</string>
+    <string name="watch_stats_total">總觀看時間</string>
+    <string name="watch_stats_live">直播電視時間</string>
+    <string name="watch_stats_on_demand">隨選時間</string>
+    <string name="watch_stats_movies">播放的電影</string>
+    <string name="watch_stats_episodes">播放的劇集</string>
+    <string name="watch_stats_channels">最常看的頻道</string>
+    <string name="watch_stats_genres">最常看的類型</string>
+    <string name="watch_stats_empty">這段時間沒有觀看紀錄。</string>
+    <string name="watch_stats_clear">清除統計</string>
+    <string name="watch_stats_clear_title">清除觀看統計？</string>
+    <string name="watch_stats_clear_description">要刪除此裝置上此設定檔的所有統計嗎？</string>
+    <string name="watch_stats_load_failed">無法載入觀看統計。</string>
+    <string name="watch_stats_update_failed">無法更新觀看統計，請再試一次。</string>
+    <string name="watch_stats_duration_hours_minutes">%1$d 小時 %2$d 分鐘</string>
+    <string name="watch_stats_duration_minutes">%1$d 分鐘</string>
+    <string name="watch_stats_duration_seconds">%1$d 秒</string>
+</resources>

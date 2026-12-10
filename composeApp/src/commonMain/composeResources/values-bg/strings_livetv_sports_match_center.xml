@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_sports_match_center">Мач</string>
+    <string name="livetv_sports_match_overview">Преглед</string>
+    <string name="livetv_sports_match_timeline">Събития</string>
+    <string name="livetv_sports_match_stats">Статистика</string>
+    <string name="livetv_sports_match_lineups">Състави</string>
+    <string name="livetv_sports_match_table">Класиране</string>
+    <string name="livetv_sports_match_loading">Зареждане на подробностите за мача…</string>
+    <string name="livetv_sports_match_timeline_empty">Още няма събития.</string>
+    <string name="livetv_sports_match_stats_empty">Няма статистика за този мач.</string>
+    <string name="livetv_sports_match_lineups_empty">Няма състави за този мач.</string>
+    <string name="livetv_sports_match_table_empty">Няма класиране за този мач.</string>
+    <string name="livetv_sports_match_table_loading">Зареждане на класирането…</string>
+    <string name="livetv_sports_match_table_official">Официално класиране</string>
+    <string name="livetv_sports_match_table_projected">Класиране на живо</string>
+    <string name="livetv_sports_match_table_projection_hint">Ако сегашните резултати се запазят</string>
+    <string name="livetv_sports_match_incident_score">Гол</string>
+    <string name="livetv_sports_match_incident_substitution">Смяна</string>
+    <string name="livetv_sports_match_incident_yellow_card">Жълт картон</string>
+    <string name="livetv_sports_match_incident_red_card">Червен картон</string>
+    <string name="livetv_sports_match_incident_card">Картон</string>
+    <string name="livetv_sports_match_incident_injury">Контузия</string>
+    <string name="livetv_sports_match_incident_tactical_change">Тактическа промяна</string>
+</resources>

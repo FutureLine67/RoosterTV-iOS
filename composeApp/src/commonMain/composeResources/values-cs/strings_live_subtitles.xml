@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_subtitle_appearance">Titulky živého vysílání</string>
+    <string name="livetv_subtitle_size">Velikost titulků</string>
+    <string name="livetv_subtitle_size_description">Velikost titulků pro živé kanály a catch-up</string>
+    <string name="livetv_subtitle_position">Poloha titulků</string>
+    <string name="livetv_subtitle_position_description">Posunout titulky živého vysílání výš nebo níž</string>
+    <string name="livetv_subtitle_player_default">Výchozí přehrávače</string>
+    <string name="livetv_captions_by_default">Zapínat titulky automaticky</string>
+    <string name="livetv_captions_by_default_description">Zapnout titulky, když je kanál nabízí</string>
+</resources>

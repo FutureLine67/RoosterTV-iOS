@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_download_movie">Скачать фильм</string>
+    <string name="playlist_download_episode">Скачать серию %1$d</string>
+    <string name="playlist_download_confirmation">Скачать?</string>
+    <string name="playlist_download_confirm">Скачать</string>
+    <string name="playlist_download_checking_size">Проверка размера…</string>
+    <string name="playlist_download_size_exact">Размер · %1$s</string>
+    <string name="playlist_download_size_estimate">Примерный размер · %1$s</string>
+    <string name="playlist_download_size_unavailable">Размер неизвестен</string>
+    <string name="playlist_download_folder">Папка загрузок плейлистов</string>
+    <string name="playlist_download_choose">Выбрать папку</string>
+    <string name="playlist_download_picker_failed">Устройство не смогло открыть выбор папки.</string>
+    <string name="playlist_download_folder_denied">Выберите папку, в которую Nuvio может сохранять файлы.</string>
+    <string name="playlist_download_unavailable">Этот фильм из плейлиста нельзя скачать.</string>
+    <string name="playlist_download_protected">Этот фильм защищён родительским контролем.</string>
+    <string name="playlist_download_reconnect">Не удаётся открыть сохранённый файл. Подключите %1$s снова и повторите.</string>
+    <string name="downloads_playlist_already_saved">Это уже есть в загрузках.</string>
+</resources>

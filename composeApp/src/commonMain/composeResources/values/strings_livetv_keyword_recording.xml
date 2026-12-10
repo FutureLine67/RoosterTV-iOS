@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_rec_by_time">By time</string>
+    <string name="livetv_rec_keyword">Keyword</string>
+    <string name="livetv_rec_keyword_hint">E.g. College Football</string>
+    <string name="livetv_rec_keyword_detail">Record upcoming shows on %1$s whose guide title contains this phrase.</string>
+    <string name="livetv_rec_keyword_add_rule">Add rule</string>
+    <string name="livetv_rec_keyword_added">Keyword recording rule added</string>
+    <string name="livetv_rec_keyword_duplicate">This channel already has a rule for that phrase.</string>
+    <string name="livetv_rec_keyword_invalid">Enter a phrase that contains a letter or number.</string>
+    <string name="livetv_rec_keyword_stop">Stop keyword recording</string>
+    <string name="livetv_rec_rules">Rules</string>
+    <string name="livetv_rec_rules_empty">No recording rules.</string>
+</resources>

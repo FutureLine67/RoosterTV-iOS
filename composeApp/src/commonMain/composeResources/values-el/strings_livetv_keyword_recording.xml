@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_rec_by_time">Κατά ώρα</string>
+    <string name="livetv_rec_keyword">Λέξη-κλειδί</string>
+    <string name="livetv_rec_keyword_hint">Π.χ. Super League</string>
+    <string name="livetv_rec_keyword_detail">Εγγραφή των επόμενων εκπομπών στο %1$s που ο τίτλος τους στον οδηγό περιέχει αυτή τη φράση.</string>
+    <string name="livetv_rec_keyword_add_rule">Προσθήκη κανόνα</string>
+    <string name="livetv_rec_keyword_added">Ο κανόνας εγγραφής με λέξη-κλειδί προστέθηκε</string>
+    <string name="livetv_rec_keyword_duplicate">Αυτό το κανάλι έχει ήδη κανόνα για αυτή τη φράση.</string>
+    <string name="livetv_rec_keyword_invalid">Γράψτε φράση με γράμμα ή αριθμό.</string>
+    <string name="livetv_rec_keyword_stop">Διακοπή εγγραφής με λέξη-κλειδί</string>
+    <string name="livetv_rec_rules">Κανόνες</string>
+    <string name="livetv_rec_rules_empty">Δεν υπάρχουν κανόνες εγγραφής.</string>
+</resources>

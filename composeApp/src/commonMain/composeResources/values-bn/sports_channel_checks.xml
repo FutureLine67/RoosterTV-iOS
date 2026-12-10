@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_checks">চ্যানেল যাচাই</string>
+    <string name="sports_channel_checks_description">প্রস্তাবিত চ্যানেল চলে কি না, রেজোলিউশন ও FPS যাচাই করে।</string>
+    <string name="sports_channel_checks_off">বন্ধ</string>
+    <string name="sports_channel_checks_off_description">স্বয়ংক্রিয় যাচাই নেই।</string>
+    <string name="sports_channel_checks_idle">শুধু নিষ্ক্রিয় থাকলে</string>
+    <string name="sports_channel_checks_idle_description">ভিডিও না চললে খোলা খেলার পাতায় যাচাই করে।</string>
+    <string name="sports_channel_checks_preview">প্রিভিউতেও</string>
+    <string name="sports_channel_checks_preview_description">প্রিভিউয়ের সময়ও যাচাই করে। দ্বিতীয় সংযোগ লাগে।</string>
+    <string name="sports_channel_check_checking">যাচাই হচ্ছে…</string>
+    <string name="sports_channel_check_available">চলছে</string>
+    <string name="sports_channel_check_unavailable">চলছে না</string>
+    <string name="sports_channel_check_unverified">যাচাই করা যায়নি</string>
+    <string name="sports_channel_check_protected">সুরক্ষিত</string>
+    <string name="sports_channel_preview_action">এই পাতায় প্রিভিউ</string>
+</resources>

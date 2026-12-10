@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_picker_choose_episode">اختر حلقة لتنزيلها</string>
+    <string name="download_picker_episode_load_failed">تعذّر تحميل الحلقات.</string>
+    <string name="download_picker_no_episodes">لا توجد حلقات للتنزيل.</string>
+</resources>

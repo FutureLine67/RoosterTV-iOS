@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_sports_show_scores">Uitslagen tonen</string>
+    <string name="livetv_channel_order_settings">Zenders sorteren</string>
+    <string name="livetv_backup_order_groups">Voorkeursgroepen</string>
+    <string name="livetv_backup_order_groups_hint">Groepsvolgorde gebruiken als zenders dezelfde bron en kwaliteit hebben.</string>
+    <string name="livetv_backup_order_add_group">Voorkeursgroep toevoegen</string>
+    <string name="livetv_backup_order_remove_group">%1$s verwijderen</string>
+    <string name="livetv_backup_order_groups_search">Groepen zoeken</string>
+    <string name="livetv_backup_order_groups_empty">Geen passende groepen in deze playlist</string>
+</resources>

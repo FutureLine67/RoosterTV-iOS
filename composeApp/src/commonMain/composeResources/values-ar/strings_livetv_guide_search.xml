@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_guide_search_channels">القنوات</string>
+    <string name="livetv_guide_search_shows">البرامج في الدليل</string>
+    <string name="livetv_guide_search_type_more">اكتب 3 أحرف على الأقل للبحث في الدليل</string>
+    <string name="livetv_guide_search_no_shows">لا توجد برامج مطابقة في الدليل</string>
+</resources>

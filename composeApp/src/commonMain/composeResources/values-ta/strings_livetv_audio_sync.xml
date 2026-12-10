@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_audio_sync_settings">ஒவ்வொரு சேனலுக்கும் ஆடியோ ஒத்திசைவு</string>
+    <string name="livetv_audio_sync_none">இல்லை</string>
+    <string name="livetv_audio_sync_reset_all">%1$d சேனல்கள் · அனைத்தையும் மீட்டமை</string>
+    <string name="livetv_audio_sync_settings_hint">சேனல் இயங்கும்போது அமைக்கவும்: பிளேயரின் ஆடியோ › ஆடியோ தாமதம். இந்தச் சாதனத்தில் ஒவ்வொரு சேனலுக்கும் சேமிக்கப்படும்</string>
+</resources>

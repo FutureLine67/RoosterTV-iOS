@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_best">الأفضل</string>
+    <string name="sports_checks_all_working">جميعها تعمل (%1$d)</string>
+    <string name="sports_checks_some_working">%1$d تعمل</string>
+    <string name="sports_checks_of_working">%1$d من %2$d تعمل</string>
+    <string name="sports_checks_checking">جارٍ فحص القنوات…</string>
+    <string name="sports_checks_not_checked">%1$d لم تُفحص</string>
+    <string name="sports_checks_just_now">فُحصت للتو</string>
+    <string name="sports_checks_minutes_ago">فُحصت قبل %1$d دقيقة</string>
+    <string name="sports_checks_hours_ago">فُحصت قبل %1$d ساعة</string>
+    <string name="sports_checks_recheck">إعادة الفحص</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="streams_download_choose_source">选择下载来源</string>
+    <string name="streams_download_no_sources">没有可下载的来源</string>
+    <string name="streams_download_no_sources_message">没有来源返回可下载的文件。</string>
+</resources>

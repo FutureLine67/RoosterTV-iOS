@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_group_duplicate_channels">Kelompokkan saluran duplikat</string>
+    <string name="livetv_group_duplicate_channels_description">Satu baris per stasiun (salinan yang diutamakan Urutan Saluran); salinan lain tetap di Cadangan pemutar</string>
+</resources>

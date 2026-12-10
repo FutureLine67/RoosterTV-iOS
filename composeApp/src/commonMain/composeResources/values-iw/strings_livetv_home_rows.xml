@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_rows_section_saved">שמורים</string>
+    <string name="home_rows_downloads_title">הורדות</string>
+    <string name="home_rows_pick_downloads_hint">סרטים וסדרות שהורדת, החדשים קודם</string>
+    <string name="home_rows_recordings_title">הקלטות</string>
+    <string name="home_rows_pick_recordings_hint">תוכניות שהקלטת משידור חי, החדשות קודם</string>
+    <string name="home_rows_options_saved_subtitle">שורה שמורה</string>
+    <string name="home_rows_source_unavailable">המקור השמור לא זמין</string>
+    <string name="home_rows_source_unavailable_hint">המקור השמור נשאר עד שתבחרו מקור אחר.</string>
+</resources>

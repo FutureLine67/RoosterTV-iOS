@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="watch_stats_title">Thống kê xem</string>
+    <string name="watch_stats_settings_description">Thời gian xem và tổng cho hồ sơ này</string>
+    <string name="watch_stats_tracking">Ghi lại việc xem</string>
+    <string name="watch_stats_tracking_description">Lưu thống kê trên thiết bị này.</string>
+    <string name="watch_stats_today">Hôm nay</string>
+    <string name="watch_stats_this_week">Tuần này</string>
+    <string name="watch_stats_all_time">Mọi lúc</string>
+    <string name="watch_stats_total">Tổng thời gian xem</string>
+    <string name="watch_stats_live">Thời gian xem trực tiếp</string>
+    <string name="watch_stats_on_demand">Thời gian xem theo yêu cầu</string>
+    <string name="watch_stats_movies">Phim đã phát</string>
+    <string name="watch_stats_episodes">Tập đã phát</string>
+    <string name="watch_stats_channels">Kênh xem nhiều</string>
+    <string name="watch_stats_genres">Thể loại xem nhiều</string>
+    <string name="watch_stats_empty">Không có hoạt động trong khoảng này.</string>
+    <string name="watch_stats_clear">Xóa thống kê</string>
+    <string name="watch_stats_clear_title">Xóa thống kê xem?</string>
+    <string name="watch_stats_clear_description">Xóa toàn bộ thống kê của hồ sơ này trên thiết bị này?</string>
+    <string name="watch_stats_load_failed">Không tải được thống kê.</string>
+    <string name="watch_stats_update_failed">Không cập nhật được thống kê. Hãy thử lại.</string>
+    <string name="watch_stats_duration_hours_minutes">%1$d giờ %2$d phút</string>
+    <string name="watch_stats_duration_minutes">%1$d phút</string>
+    <string name="watch_stats_duration_seconds">%1$d giây</string>
+</resources>

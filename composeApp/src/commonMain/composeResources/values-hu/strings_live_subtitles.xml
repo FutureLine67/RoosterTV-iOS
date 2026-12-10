@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_subtitle_appearance">Élő tévé feliratai</string>
+    <string name="livetv_subtitle_size">Feliratméret</string>
+    <string name="livetv_subtitle_size_description">Feliratméret az élő csatornákhoz és a visszanézéshez</string>
+    <string name="livetv_subtitle_position">Felirat helyzete</string>
+    <string name="livetv_subtitle_position_description">Az élő tévé feliratainak feljebb vagy lejjebb tolása</string>
+    <string name="livetv_subtitle_player_default">Lejátszó alapértéke</string>
+    <string name="livetv_captions_by_default">Feliratok automatikus bekapcsolása</string>
+    <string name="livetv_captions_by_default_description">Feliratok bekapcsolása, ha a csatorna kínál ilyet</string>
+</resources>

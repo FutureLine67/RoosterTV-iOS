@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_best">EN İYİ</string>
+    <string name="sports_checks_all_working">%1$d kanalın hepsi çalışıyor</string>
+    <string name="sports_checks_some_working">%1$d çalışıyor</string>
+    <string name="sports_checks_of_working">%2$d kanaldan %1$d çalışıyor</string>
+    <string name="sports_checks_checking">Kanallar kontrol ediliyor…</string>
+    <string name="sports_checks_not_checked">%1$d kontrol edilmedi</string>
+    <string name="sports_checks_just_now">az önce kontrol edildi</string>
+    <string name="sports_checks_minutes_ago">%1$d dk önce kontrol edildi</string>
+    <string name="sports_checks_hours_ago">%1$d sa önce kontrol edildi</string>
+    <string name="sports_checks_recheck">Yeniden kontrol et</string>
+</resources>

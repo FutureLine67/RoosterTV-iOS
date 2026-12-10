@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_picker_choose_episode">ڈاؤن لوڈ کے لیے قسط منتخب کریں</string>
+    <string name="download_picker_episode_load_failed">اقساط لوڈ نہیں ہو سکیں۔</string>
+    <string name="download_picker_no_episodes">ڈاؤن لوڈ کے لیے کوئی قسط نہیں۔</string>
+</resources>

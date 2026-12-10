@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_epg_choose_file">或选择节目单文件（.xml 或 .xml.gz）</string>
+    <string name="livetv_epg_choose_newer_file">选择较新的节目单文件</string>
+    <string name="livetv_epg_file_ready">节目单文件已就绪：保存即可使用</string>
+    <string name="livetv_epg_file_failed">该文件不是电视节目单（XMLTV），或无法完整读取</string>
+    <string name="livetv_guide_file_other_device">此节目单来自在其他设备上选择的文件。请在此编辑并在这部手机上也选择该文件</string>
+</resources>

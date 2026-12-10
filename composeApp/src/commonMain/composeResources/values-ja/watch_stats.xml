@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="watch_stats_title">視聴統計</string>
+    <string name="watch_stats_settings_description">このプロフィールの視聴時間と合計</string>
+    <string name="watch_stats_tracking">視聴を記録</string>
+    <string name="watch_stats_tracking_description">統計をこの端末に保存します。</string>
+    <string name="watch_stats_today">今日</string>
+    <string name="watch_stats_this_week">今週</string>
+    <string name="watch_stats_all_time">全期間</string>
+    <string name="watch_stats_total">合計視聴時間</string>
+    <string name="watch_stats_live">ライブTVの時間</string>
+    <string name="watch_stats_on_demand">オンデマンドの時間</string>
+    <string name="watch_stats_movies">再生した映画</string>
+    <string name="watch_stats_episodes">再生したエピソード</string>
+    <string name="watch_stats_channels">よく見るチャンネル</string>
+    <string name="watch_stats_genres">よく見るジャンル</string>
+    <string name="watch_stats_empty">この期間の視聴はありません。</string>
+    <string name="watch_stats_clear">統計を消去</string>
+    <string name="watch_stats_clear_title">視聴統計を消去しますか？</string>
+    <string name="watch_stats_clear_description">この端末に保存されたこのプロフィールの統計をすべて削除しますか？</string>
+    <string name="watch_stats_load_failed">視聴統計を読み込めませんでした。</string>
+    <string name="watch_stats_update_failed">視聴統計を更新できませんでした。もう一度お試しください。</string>
+    <string name="watch_stats_duration_hours_minutes">%1$d時間%2$d分</string>
+    <string name="watch_stats_duration_minutes">%1$d分</string>
+    <string name="watch_stats_duration_seconds">%1$d秒</string>
+</resources>

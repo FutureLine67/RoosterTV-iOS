@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_guide_search_channels">Zenders</string>
+    <string name="livetv_guide_search_shows">Programma's in de gids</string>
+    <string name="livetv_guide_search_type_more">Typ minstens 3 letters om in de gids te zoeken</string>
+    <string name="livetv_guide_search_no_shows">Geen overeenkomende programma's in de gids</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_goal_popups">Goal pop-ups while watching</string>
+    <string name="livetv_goal_popups_description">A short card in the corner when the game you are watching scores, with the live table; tap it for the game panel</string>
+    <string name="livetv_goal_title">Goal · %1$s</string>
+    <string name="livetv_score_title">%1$s score!</string>
+    <string name="livetv_goal_table_place">Live table: %1$s now #%2$d</string>
+    <string name="livetv_goal_tap">Tap for the game panel</string>
+</resources>

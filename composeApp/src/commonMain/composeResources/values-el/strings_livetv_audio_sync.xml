@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_audio_sync_settings">Συγχρονισμός ήχου ανά κανάλι</string>
+    <string name="livetv_audio_sync_none">Καμία</string>
+    <string name="livetv_audio_sync_reset_all">%1$d κανάλια · Επαναφορά όλων</string>
+    <string name="livetv_audio_sync_settings_hint">Ρυθμίζεται όσο παίζει ένα κανάλι: Ήχος › Καθυστέρηση ήχου στο πρόγραμμα αναπαραγωγής. Αποθηκεύεται για κάθε κανάλι σε αυτή τη συσκευή</string>
+</resources>

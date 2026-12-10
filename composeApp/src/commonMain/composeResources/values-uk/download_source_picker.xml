@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="streams_download_choose_source">Виберіть джерело завантаження</string>
+    <string name="streams_download_no_sources">Немає джерел для завантаження</string>
+    <string name="streams_download_no_sources_message">Жодне джерело не дало файл, який можна завантажити.</string>
+</resources>

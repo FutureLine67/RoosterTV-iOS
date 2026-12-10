@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_rec_by_time">依時間</string>
+    <string name="livetv_rec_keyword">關鍵字</string>
+    <string name="livetv_rec_keyword_hint">例如：中職</string>
+    <string name="livetv_rec_keyword_detail">錄製 %1$s 上節目表標題含有此詞語的後續節目。</string>
+    <string name="livetv_rec_keyword_add_rule">新增規則</string>
+    <string name="livetv_rec_keyword_added">已新增關鍵字錄影規則</string>
+    <string name="livetv_rec_keyword_duplicate">此頻道已有這個詞語的規則。</string>
+    <string name="livetv_rec_keyword_invalid">請輸入包含字母或數字的詞語。</string>
+    <string name="livetv_rec_keyword_stop">停止關鍵字錄影</string>
+    <string name="livetv_rec_rules">規則</string>
+    <string name="livetv_rec_rules_empty">沒有錄影規則。</string>
+</resources>

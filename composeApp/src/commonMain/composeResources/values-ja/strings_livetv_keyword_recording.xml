@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_rec_by_time">時間で</string>
+    <string name="livetv_rec_keyword">キーワード</string>
+    <string name="livetv_rec_keyword_hint">例: Jリーグ</string>
+    <string name="livetv_rec_keyword_detail">番組表のタイトルにこの語句を含む %1$s の今後の番組を録画します。</string>
+    <string name="livetv_rec_keyword_add_rule">ルールを追加</string>
+    <string name="livetv_rec_keyword_added">キーワード録画のルールを追加しました</string>
+    <string name="livetv_rec_keyword_duplicate">このチャンネルにはその語句のルールがすでにあります。</string>
+    <string name="livetv_rec_keyword_invalid">文字か数字を含む語句を入力してください。</string>
+    <string name="livetv_rec_keyword_stop">キーワード録画を停止</string>
+    <string name="livetv_rec_rules">ルール</string>
+    <string name="livetv_rec_rules_empty">録画ルールはありません。</string>
+</resources>

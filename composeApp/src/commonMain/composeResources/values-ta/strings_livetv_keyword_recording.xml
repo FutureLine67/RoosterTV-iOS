@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_rec_by_time">நேரப்படி</string>
+    <string name="livetv_rec_keyword">முக்கியச் சொல்</string>
+    <string name="livetv_rec_keyword_hint">எ.கா. ஐபிஎல்</string>
+    <string name="livetv_rec_keyword_detail">%1$s இல் வழிகாட்டித் தலைப்பில் இந்தச் சொற்றொடர் உள்ள வரவிருக்கும் நிகழ்ச்சிகளைப் பதிவுசெய்.</string>
+    <string name="livetv_rec_keyword_add_rule">விதியைச் சேர்</string>
+    <string name="livetv_rec_keyword_added">முக்கியச் சொல் பதிவு விதி சேர்க்கப்பட்டது</string>
+    <string name="livetv_rec_keyword_duplicate">இந்தச் சேனலுக்கு அந்தச் சொற்றொடருக்கு ஏற்கெனவே விதி உள்ளது.</string>
+    <string name="livetv_rec_keyword_invalid">எழுத்து அல்லது எண் உள்ள சொற்றொடரை உள்ளிடவும்.</string>
+    <string name="livetv_rec_keyword_stop">முக்கியச் சொல் பதிவை நிறுத்து</string>
+    <string name="livetv_rec_rules">விதிகள்</string>
+    <string name="livetv_rec_rules_empty">பதிவு விதிகள் இல்லை.</string>
+</resources>

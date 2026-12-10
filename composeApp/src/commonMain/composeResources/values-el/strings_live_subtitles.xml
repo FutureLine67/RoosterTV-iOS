@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_subtitle_appearance">Υπότιτλοι ζωντανής TV</string>
+    <string name="livetv_subtitle_size">Μέγεθος υποτίτλων</string>
+    <string name="livetv_subtitle_size_description">Μέγεθος υποτίτλων για ζωντανά κανάλια και catch-up</string>
+    <string name="livetv_subtitle_position">Θέση υποτίτλων</string>
+    <string name="livetv_subtitle_position_description">Ανεβάστε ή κατεβάστε τους υποτίτλους της ζωντανής TV</string>
+    <string name="livetv_subtitle_player_default">Προεπιλογή του player</string>
+    <string name="livetv_captions_by_default">Αυτόματη ενεργοποίηση υποτίτλων</string>
+    <string name="livetv_captions_by_default_description">Ενεργοποίηση υποτίτλων όταν το κανάλι τους διαθέτει</string>
+</resources>

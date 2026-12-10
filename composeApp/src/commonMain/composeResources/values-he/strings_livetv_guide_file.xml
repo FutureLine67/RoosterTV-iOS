@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_epg_choose_file">או בחרו קובץ מדריך (‎.xml או ‎.xml.gz)</string>
+    <string name="livetv_epg_choose_newer_file">בחרו קובץ מדריך חדש יותר</string>
+    <string name="livetv_epg_file_ready">קובץ המדריך מוכן: שמרו כדי להשתמש בו</string>
+    <string name="livetv_epg_file_failed">הקובץ אינו מדריך טלוויזיה (XMLTV) או שלא ניתן היה לקרוא אותו במלואו</string>
+    <string name="livetv_guide_file_other_device">המדריך הזה מגיע מקובץ שנבחר במכשיר אחר. ערכו אותו כאן ובחרו את הקובץ גם בטלפון הזה</string>
+</resources>

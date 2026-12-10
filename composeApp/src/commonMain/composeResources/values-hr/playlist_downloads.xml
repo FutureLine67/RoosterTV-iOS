@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_download_movie">Preuzmi film</string>
+    <string name="playlist_download_episode">Preuzmi epizodu %1$d</string>
+    <string name="playlist_download_confirmation">Preuzeti?</string>
+    <string name="playlist_download_confirm">Preuzmi</string>
+    <string name="playlist_download_checking_size">Provjera veličine…</string>
+    <string name="playlist_download_size_exact">Veličina · %1$s</string>
+    <string name="playlist_download_size_estimate">Procijenjena veličina · %1$s</string>
+    <string name="playlist_download_size_unavailable">Veličina nepoznata</string>
+    <string name="playlist_download_folder">Mapa za preuzimanja s playlista</string>
+    <string name="playlist_download_choose">Odaberi mapu</string>
+    <string name="playlist_download_picker_failed">Uređaj nije mogao otvoriti odabir mape.</string>
+    <string name="playlist_download_folder_denied">Odaberite mapu u koju Nuvio smije spremati datoteke.</string>
+    <string name="playlist_download_unavailable">Ovaj naslov s playliste nije moguće preuzeti.</string>
+    <string name="playlist_download_protected">Ovaj naslov zaštićen je roditeljskim nadzorom.</string>
+    <string name="playlist_download_reconnect">Spremljenu datoteku nije moguće otvoriti. Ponovno spojite %1$s i pokušajte opet.</string>
+    <string name="downloads_playlist_already_saved">Ovaj naslov već je u preuzimanjima.</string>
+</resources>

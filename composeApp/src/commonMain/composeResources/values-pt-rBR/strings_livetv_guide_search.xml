@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_guide_search_channels">Canais</string>
+    <string name="livetv_guide_search_shows">Programas no guia</string>
+    <string name="livetv_guide_search_type_more">Digite pelo menos 3 letras para pesquisar no guia</string>
+    <string name="livetv_guide_search_no_shows">Nenhum programa do guia corresponde</string>
+</resources>

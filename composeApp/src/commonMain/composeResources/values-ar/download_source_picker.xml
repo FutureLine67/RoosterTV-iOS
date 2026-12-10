@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="streams_download_choose_source">اختر مصدر التنزيل</string>
+    <string name="streams_download_no_sources">لا توجد مصادر للتنزيل</string>
+    <string name="streams_download_no_sources_message">لم يقدّم أي مصدر ملفًا يمكن تنزيله.</string>
+</resources>

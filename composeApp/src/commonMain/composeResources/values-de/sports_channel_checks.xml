@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_checks">Senderprüfung</string>
+    <string name="sports_channel_checks_description">Vorgeschlagene Sender auf Verfügbarkeit, Auflösung und FPS prüfen.</string>
+    <string name="sports_channel_checks_off">Aus</string>
+    <string name="sports_channel_checks_off_description">Keine automatische Prüfung.</string>
+    <string name="sports_channel_checks_idle">Nur im Leerlauf</string>
+    <string name="sports_channel_checks_idle_description">Auf der offenen Spielseite prüfen, wenn kein Video läuft.</string>
+    <string name="sports_channel_checks_preview">Auch mit Vorschau</string>
+    <string name="sports_channel_checks_preview_description">Auch während einer Spielvorschau prüfen. Nutzt eine zweite Stream-Verbindung.</string>
+    <string name="sports_channel_check_checking">Wird geprüft…</string>
+    <string name="sports_channel_check_available">Verfügbar</string>
+    <string name="sports_channel_check_unavailable">Nicht verfügbar</string>
+    <string name="sports_channel_check_unverified">Nicht prüfbar</string>
+    <string name="sports_channel_check_protected">Geschützt</string>
+    <string name="sports_channel_preview_action">Vorschau auf dieser Seite</string>
+</resources>

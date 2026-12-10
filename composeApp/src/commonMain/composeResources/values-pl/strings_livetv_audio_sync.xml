@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_audio_sync_settings">Synchronizacja dźwięku dla kanału</string>
+    <string name="livetv_audio_sync_none">Brak</string>
+    <string name="livetv_audio_sync_reset_all">Kanały: %1$d · Resetuj wszystko</string>
+    <string name="livetv_audio_sync_settings_hint">Ustawiane podczas odtwarzania kanału: Dźwięk › Opóźnienie dźwięku w odtwarzaczu. Zapisywane dla każdego kanału na tym urządzeniu</string>
+</resources>

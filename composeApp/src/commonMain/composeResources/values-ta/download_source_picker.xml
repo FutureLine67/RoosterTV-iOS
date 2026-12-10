@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="streams_download_choose_source">பதிவிறக்க மூலத்தைத் தேர்வுசெய்க</string>
+    <string name="streams_download_no_sources">பதிவிறக்க மூலங்கள் இல்லை</string>
+    <string name="streams_download_no_sources_message">பதிவிறக்கக்கூடிய கோப்பை எந்த மூலமும் தரவில்லை.</string>
+</resources>

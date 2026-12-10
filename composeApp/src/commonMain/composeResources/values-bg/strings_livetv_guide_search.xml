@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_guide_search_channels">Канали</string>
+    <string name="livetv_guide_search_shows">Предавания в програмата</string>
+    <string name="livetv_guide_search_type_more">Въведете поне 3 букви, за да търсите в програмата</string>
+    <string name="livetv_guide_search_no_shows">Няма съвпадащи предавания в програмата</string>
+</resources>

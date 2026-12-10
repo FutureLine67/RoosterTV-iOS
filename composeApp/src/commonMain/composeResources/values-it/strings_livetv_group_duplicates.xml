@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_group_duplicate_channels">Raggruppa i canali duplicati</string>
+    <string name="livetv_group_duplicate_channels_description">Una riga per emittente (la copia preferita dall’Ordine dei canali); le altre copie restano tra i canali di riserva del player</string>
+</resources>

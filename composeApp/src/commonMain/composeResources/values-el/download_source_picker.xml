@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="streams_download_choose_source">Επιλέξτε πηγή λήψης</string>
+    <string name="streams_download_no_sources">Δεν υπάρχουν πηγές για λήψη</string>
+    <string name="streams_download_no_sources_message">Καμία πηγή δεν έδωσε αρχείο που μπορεί να ληφθεί.</string>
+</resources>

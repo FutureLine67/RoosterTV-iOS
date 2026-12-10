@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="streams_download_choose_source">ডাউনলোডের উৎস বেছে নিন</string>
+    <string name="streams_download_no_sources">ডাউনলোডযোগ্য উৎস নেই</string>
+    <string name="streams_download_no_sources_message">কোনো উৎস ডাউনলোড করার মতো ফাইল দেয়নি।</string>
+</resources>

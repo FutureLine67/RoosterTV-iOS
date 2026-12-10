@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_rec_by_time">Per orario</string>
+    <string name="livetv_rec_keyword">Parola chiave</string>
+    <string name="livetv_rec_keyword_hint">Es. Serie A</string>
+    <string name="livetv_rec_keyword_detail">Registra i prossimi programmi su %1$s il cui titolo nella guida contiene questa frase.</string>
+    <string name="livetv_rec_keyword_add_rule">Aggiungi regola</string>
+    <string name="livetv_rec_keyword_added">Regola di registrazione per parola chiave aggiunta</string>
+    <string name="livetv_rec_keyword_duplicate">Questo canale ha già una regola per questa frase.</string>
+    <string name="livetv_rec_keyword_invalid">Inserisci una frase con almeno una lettera o un numero.</string>
+    <string name="livetv_rec_keyword_stop">Ferma la registrazione per parola chiave</string>
+    <string name="livetv_rec_rules">Regole</string>
+    <string name="livetv_rec_rules_empty">Nessuna regola di registrazione.</string>
+</resources>

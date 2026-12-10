@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_add_favorite_group">Ajouter aux groupes favoris</string>
+    <string name="livetv_remove_favorite_group">Retirer des groupes favoris</string>
+    <string name="livetv_show_on_profiles">Afficher sur les profils</string>
+    <string name="livetv_show_on_profiles_value">Afficher sur les profils : %1$s</string>
+    <string name="livetv_show_on_this_profile">Afficher sur ce profil</string>
+    <string name="livetv_show_on_profiles_all">Tous</string>
+    <string name="livetv_show_on_profiles_count">%1$d sur %2$d</string>
+    <string name="livetv_show_on_profiles_description">Les profils désactivés ici ne reçoivent ni chaînes, ni On Demand, ni Sports de %1$s. La playlist reste pour tout le monde</string>
+    <string name="livetv_vod_hide_non_english">Masquer les titres non anglais</string>
+    <string name="livetv_vod_hide_non_english_description">Masque les films et séries tournés dans une autre langue (vérifié avec TMDB et les groupes et étiquettes de langue de votre fournisseur). Les titres masqués ne sont jamais chargés ni recherchés.</string>
+</resources>

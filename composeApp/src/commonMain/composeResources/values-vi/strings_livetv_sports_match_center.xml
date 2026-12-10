@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_sports_match_center">Trận đấu</string>
+    <string name="livetv_sports_match_overview">Tổng quan</string>
+    <string name="livetv_sports_match_timeline">Diễn biến</string>
+    <string name="livetv_sports_match_stats">Thống kê</string>
+    <string name="livetv_sports_match_lineups">Đội hình</string>
+    <string name="livetv_sports_match_table">Bảng xếp hạng</string>
+    <string name="livetv_sports_match_loading">Đang tải chi tiết trận…</string>
+    <string name="livetv_sports_match_timeline_empty">Chưa có diễn biến.</string>
+    <string name="livetv_sports_match_stats_empty">Trận này không có thống kê.</string>
+    <string name="livetv_sports_match_lineups_empty">Trận này không có đội hình.</string>
+    <string name="livetv_sports_match_table_empty">Trận này không có bảng xếp hạng.</string>
+    <string name="livetv_sports_match_table_loading">Đang tải bảng xếp hạng…</string>
+    <string name="livetv_sports_match_table_official">Bảng xếp hạng chính thức</string>
+    <string name="livetv_sports_match_table_projected">Bảng xếp hạng trực tiếp</string>
+    <string name="livetv_sports_match_table_projection_hint">Nếu tỷ số hiện tại giữ nguyên</string>
+    <string name="livetv_sports_match_incident_score">Bàn thắng</string>
+    <string name="livetv_sports_match_incident_substitution">Thay người</string>
+    <string name="livetv_sports_match_incident_yellow_card">Thẻ vàng</string>
+    <string name="livetv_sports_match_incident_red_card">Thẻ đỏ</string>
+    <string name="livetv_sports_match_incident_card">Thẻ</string>
+    <string name="livetv_sports_match_incident_injury">Chấn thương</string>
+    <string name="livetv_sports_match_incident_tactical_change">Thay đổi chiến thuật</string>
+</resources>

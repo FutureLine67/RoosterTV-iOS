@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="watch_stats_title">பார்வைப் புள்ளிவிவரம்</string>
+    <string name="watch_stats_settings_description">இந்தச் சுயவிவரத்தின் பார்த்த நேரமும் மொத்தமும்</string>
+    <string name="watch_stats_tracking">பார்ப்பதைப் பதிவுசெய்</string>
+    <string name="watch_stats_tracking_description">இந்தச் சாதனத்தில் புள்ளிவிவரத்தைச் சேமி.</string>
+    <string name="watch_stats_today">இன்று</string>
+    <string name="watch_stats_this_week">இந்த வாரம்</string>
+    <string name="watch_stats_all_time">எல்லா நேரமும்</string>
+    <string name="watch_stats_total">மொத்தப் பார்வை நேரம்</string>
+    <string name="watch_stats_live">நேரலை டிவி நேரம்</string>
+    <string name="watch_stats_on_demand">ஆன் டிமாண்ட் நேரம்</string>
+    <string name="watch_stats_movies">இயக்கிய திரைப்படங்கள்</string>
+    <string name="watch_stats_episodes">இயக்கிய அத்தியாயங்கள்</string>
+    <string name="watch_stats_channels">அதிகம் பார்த்த சேனல்கள்</string>
+    <string name="watch_stats_genres">அதிகம் பார்த்த வகைகள்</string>
+    <string name="watch_stats_empty">இந்தக் காலத்தில் எதுவும் பார்க்கவில்லை.</string>
+    <string name="watch_stats_clear">புள்ளிவிவரத்தை அழி</string>
+    <string name="watch_stats_clear_title">பார்வைப் புள்ளிவிவரத்தை அழிக்கவா?</string>
+    <string name="watch_stats_clear_description">இந்தச் சாதனத்தில் இந்தச் சுயவிவரத்தின் எல்லாப் புள்ளிவிவரத்தையும் அகற்றவா?</string>
+    <string name="watch_stats_load_failed">புள்ளிவிவரத்தை ஏற்ற முடியவில்லை.</string>
+    <string name="watch_stats_update_failed">புள்ளிவிவரத்தைப் புதுப்பிக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.</string>
+    <string name="watch_stats_duration_hours_minutes">%1$d ம %2$d நி</string>
+    <string name="watch_stats_duration_minutes">%1$d நி</string>
+    <string name="watch_stats_duration_seconds">%1$d வி</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_audio_sync_settings">Lydsynkronisering per kanal</string>
+    <string name="livetv_audio_sync_none">Ingen</string>
+    <string name="livetv_audio_sync_reset_all">%1$d kanaler · Tilbakestill alle</string>
+    <string name="livetv_audio_sync_settings_hint">Stilles inn mens en kanal spilles: Lyd › Lydforsinkelse i spilleren. Lagres for hver kanal på denne enheten</string>
+</resources>

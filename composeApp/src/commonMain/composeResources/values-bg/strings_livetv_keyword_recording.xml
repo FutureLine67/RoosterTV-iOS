@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_rec_by_time">По време</string>
+    <string name="livetv_rec_keyword">Ключова дума</string>
+    <string name="livetv_rec_keyword_hint">Напр. Първа лига</string>
+    <string name="livetv_rec_keyword_detail">Записва предстоящите предавания по %1$s, чието заглавие в програмата съдържа този израз.</string>
+    <string name="livetv_rec_keyword_add_rule">Добавяне на правило</string>
+    <string name="livetv_rec_keyword_added">Правилото за запис по ключова дума е добавено</string>
+    <string name="livetv_rec_keyword_duplicate">Този канал вече има правило за този израз.</string>
+    <string name="livetv_rec_keyword_invalid">Въведете израз с буква или цифра.</string>
+    <string name="livetv_rec_keyword_stop">Спиране на записа по ключова дума</string>
+    <string name="livetv_rec_rules">Правила</string>
+    <string name="livetv_rec_rules_empty">Няма правила за запис.</string>
+</resources>

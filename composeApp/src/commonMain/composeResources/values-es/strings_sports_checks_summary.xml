@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_best">MEJOR</string>
+    <string name="sports_checks_all_working">Funcionan los %1$d</string>
+    <string name="sports_checks_some_working">%1$d funcionan</string>
+    <string name="sports_checks_of_working">%1$d de %2$d funcionan</string>
+    <string name="sports_checks_checking">Comprobando canales…</string>
+    <string name="sports_checks_not_checked">%1$d sin comprobar</string>
+    <string name="sports_checks_just_now">comprobado ahora mismo</string>
+    <string name="sports_checks_minutes_ago">comprobado hace %1$d min</string>
+    <string name="sports_checks_hours_ago">comprobado hace %1$d h</string>
+    <string name="sports_checks_recheck">Volver a comprobar</string>
+</resources>

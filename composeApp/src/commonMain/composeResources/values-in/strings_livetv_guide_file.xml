@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_epg_choose_file">Atau pilih file panduan (.xml atau .xml.gz)</string>
+    <string name="livetv_epg_choose_newer_file">Pilih file panduan yang lebih baru</string>
+    <string name="livetv_epg_file_ready">File panduan siap: simpan untuk memakainya</string>
+    <string name="livetv_epg_file_failed">File itu bukan panduan TV (XMLTV) atau tidak bisa dibaca utuh</string>
+    <string name="livetv_guide_file_other_device">Panduan ini berasal dari file yang dipilih di perangkat lain. Edit di sini dan pilih file itu juga di ponsel ini</string>
+</resources>

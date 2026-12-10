@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_epg_choose_file">Eller velg en guidefil (.xml eller .xml.gz)</string>
+    <string name="livetv_epg_choose_newer_file">Velg en nyere guidefil</string>
+    <string name="livetv_epg_file_ready">Guidefilen er klar: lagre for å bruke den</string>
+    <string name="livetv_epg_file_failed">Filen er ikke en TV-guide (XMLTV), eller kunne ikke leses helt</string>
+    <string name="livetv_guide_file_other_device">Denne guiden kommer fra en fil valgt på en annen enhet. Rediger den her og velg filen på denne telefonen også</string>
+</resources>

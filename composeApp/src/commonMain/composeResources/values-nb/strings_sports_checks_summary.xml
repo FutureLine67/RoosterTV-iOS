@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_best">BEST</string>
+    <string name="sports_checks_all_working">Alle %1$d virker</string>
+    <string name="sports_checks_some_working">%1$d virker</string>
+    <string name="sports_checks_of_working">%1$d av %2$d virker</string>
+    <string name="sports_checks_checking">Sjekker kanaler…</string>
+    <string name="sports_checks_not_checked">%1$d ikke sjekket</string>
+    <string name="sports_checks_just_now">sjekket nå</string>
+    <string name="sports_checks_minutes_ago">sjekket for %1$d min siden</string>
+    <string name="sports_checks_hours_ago">sjekket for %1$d t siden</string>
+    <string name="sports_checks_recheck">Sjekk på nytt</string>
+</resources>

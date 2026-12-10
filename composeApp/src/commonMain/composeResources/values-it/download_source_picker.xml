@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="streams_download_choose_source">Scegli una fonte di download</string>
+    <string name="streams_download_no_sources">Nessuna fonte scaricabile</string>
+    <string name="streams_download_no_sources_message">Nessuna fonte ha fornito un file scaricabile.</string>
+</resources>

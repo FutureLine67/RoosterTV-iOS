@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_download_movie">הורדת הסרט</string>
+    <string name="playlist_download_episode">הורדת פרק %1$d</string>
+    <string name="playlist_download_confirmation">להוריד?</string>
+    <string name="playlist_download_confirm">הורדה</string>
+    <string name="playlist_download_checking_size">בודק גודל…</string>
+    <string name="playlist_download_size_exact">גודל · %1$s</string>
+    <string name="playlist_download_size_estimate">גודל משוער · %1$s</string>
+    <string name="playlist_download_size_unavailable">גודל לא ידוע</string>
+    <string name="playlist_download_folder">תיקיית הורדות של רשימות השמעה</string>
+    <string name="playlist_download_choose">בחירת תיקייה</string>
+    <string name="playlist_download_picker_failed">המכשיר לא הצליח לפתוח את בחירת התיקייה.</string>
+    <string name="playlist_download_folder_denied">בחרו תיקייה שבה Nuvio יכול לשמור קבצים.</string>
+    <string name="playlist_download_unavailable">אי אפשר להוריד את הכותר הזה מהרשימה.</string>
+    <string name="playlist_download_protected">הכותר הזה מוגן בבקרת הורים.</string>
+    <string name="playlist_download_reconnect">לא ניתן לפתוח את הקובץ השמור. חברו שוב את %1$s ונסו שוב.</string>
+    <string name="downloads_playlist_already_saved">הכותר הזה כבר בהורדות.</string>
+</resources>

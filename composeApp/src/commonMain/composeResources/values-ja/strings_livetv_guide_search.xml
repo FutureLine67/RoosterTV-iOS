@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_guide_search_channels">チャンネル</string>
+    <string name="livetv_guide_search_shows">番組表の番組</string>
+    <string name="livetv_guide_search_type_more">番組表を検索するには3文字以上入力してください</string>
+    <string name="livetv_guide_search_no_shows">一致する番組はありません</string>
+</resources>

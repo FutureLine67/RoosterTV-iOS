@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_subtitle_appearance">ترجمة البث المباشر</string>
+    <string name="livetv_subtitle_size">حجم الترجمة</string>
+    <string name="livetv_subtitle_size_description">حجم الترجمة لقنوات البث المباشر والإعادة</string>
+    <string name="livetv_subtitle_position">موضع الترجمة</string>
+    <string name="livetv_subtitle_position_description">رفع ترجمة البث المباشر أو خفضها</string>
+    <string name="livetv_subtitle_player_default">افتراضي المشغّل</string>
+    <string name="livetv_captions_by_default">تشغيل الترجمة تلقائيًا</string>
+    <string name="livetv_captions_by_default_description">تشغيل الترجمة عندما توفرها القناة</string>
+</resources>

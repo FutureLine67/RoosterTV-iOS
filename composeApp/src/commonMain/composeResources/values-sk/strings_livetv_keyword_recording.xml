@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_rec_by_time">Podľa času</string>
+    <string name="livetv_rec_keyword">Kľúčové slovo</string>
+    <string name="livetv_rec_keyword_hint">Napr. Niké liga</string>
+    <string name="livetv_rec_keyword_detail">Nahrávať nadchádzajúce relácie na %1$s, ktorých názov v sprievodcovi obsahuje túto frázu.</string>
+    <string name="livetv_rec_keyword_add_rule">Pridať pravidlo</string>
+    <string name="livetv_rec_keyword_added">Pravidlo nahrávania podľa slova pridané</string>
+    <string name="livetv_rec_keyword_duplicate">Tento kanál už má pravidlo pre túto frázu.</string>
+    <string name="livetv_rec_keyword_invalid">Zadajte frázu s písmenom alebo číslicou.</string>
+    <string name="livetv_rec_keyword_stop">Zastaviť nahrávanie podľa slova</string>
+    <string name="livetv_rec_rules">Pravidlá</string>
+    <string name="livetv_rec_rules_empty">Žiadne pravidlá nahrávania.</string>
+</resources>

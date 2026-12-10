@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_download_movie">Film downloaden</string>
+    <string name="playlist_download_episode">Aflevering %1$d downloaden</string>
+    <string name="playlist_download_confirmation">Downloaden?</string>
+    <string name="playlist_download_confirm">Downloaden</string>
+    <string name="playlist_download_checking_size">Grootte controleren…</string>
+    <string name="playlist_download_size_exact">Grootte · %1$s</string>
+    <string name="playlist_download_size_estimate">Geschatte grootte · %1$s</string>
+    <string name="playlist_download_size_unavailable">Grootte onbekend</string>
+    <string name="playlist_download_folder">Downloadmap voor playlists</string>
+    <string name="playlist_download_choose">Kies een map</string>
+    <string name="playlist_download_picker_failed">Je apparaat kon de mapkiezer niet openen.</string>
+    <string name="playlist_download_folder_denied">Kies een map waarin Nuvio bestanden mag opslaan.</string>
+    <string name="playlist_download_unavailable">Deze playlisttitel kan niet gedownload worden.</string>
+    <string name="playlist_download_protected">Deze titel is beveiligd met ouderlijk toezicht.</string>
+    <string name="playlist_download_reconnect">Kan het opgeslagen bestand niet openen. Verbind %1$s opnieuw en probeer het nog eens.</string>
+    <string name="downloads_playlist_already_saved">Deze titel staat al bij Downloads.</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_subtitle_appearance">Live tv-ondertiteling</string>
+    <string name="livetv_subtitle_size">Grootte ondertiteling</string>
+    <string name="livetv_subtitle_size_description">Grootte van de ondertiteling voor live zenders en terugkijken</string>
+    <string name="livetv_subtitle_position">Positie ondertiteling</string>
+    <string name="livetv_subtitle_position_description">Live tv-ondertiteling hoger of lager zetten</string>
+    <string name="livetv_subtitle_player_default">Standaard van de speler</string>
+    <string name="livetv_captions_by_default">Ondertiteling automatisch aanzetten</string>
+    <string name="livetv_captions_by_default_description">Ondertiteling aanzetten als de zender die heeft</string>
+</resources>

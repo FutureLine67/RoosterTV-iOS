@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_audio_sync_settings">Sinkronisasi audio per saluran</string>
+    <string name="livetv_audio_sync_none">Tidak ada</string>
+    <string name="livetv_audio_sync_reset_all">%1$d saluran · Atur ulang semua</string>
+    <string name="livetv_audio_sync_settings_hint">Atur saat saluran diputar: Audio › Jeda audio di pemutar. Disimpan untuk tiap saluran di perangkat ini</string>
+</resources>

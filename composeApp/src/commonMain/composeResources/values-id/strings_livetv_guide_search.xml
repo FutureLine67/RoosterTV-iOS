@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_guide_search_channels">Saluran</string>
+    <string name="livetv_guide_search_shows">Acara di panduan</string>
+    <string name="livetv_guide_search_type_more">Ketik minimal 3 huruf untuk mencari di panduan</string>
+    <string name="livetv_guide_search_no_shows">Tidak ada acara yang cocok di panduan</string>
+</resources>

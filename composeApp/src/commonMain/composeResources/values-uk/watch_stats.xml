@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="watch_stats_title">Статистика перегляду</string>
+    <string name="watch_stats_settings_description">Час перегляду й підсумки для цього профілю</string>
+    <string name="watch_stats_tracking">Враховувати перегляд</string>
+    <string name="watch_stats_tracking_description">Зберігати статистику на цьому пристрої.</string>
+    <string name="watch_stats_today">Сьогодні</string>
+    <string name="watch_stats_this_week">Цей тиждень</string>
+    <string name="watch_stats_all_time">За весь час</string>
+    <string name="watch_stats_total">Усього перегляду</string>
+    <string name="watch_stats_live">Час ТБ в ефірі</string>
+    <string name="watch_stats_on_demand">Час за запитом</string>
+    <string name="watch_stats_movies">Запущено фільмів</string>
+    <string name="watch_stats_episodes">Запущено серій</string>
+    <string name="watch_stats_channels">Топ каналів</string>
+    <string name="watch_stats_genres">Топ жанрів</string>
+    <string name="watch_stats_empty">За цей період нічого не дивилися.</string>
+    <string name="watch_stats_clear">Очистити статистику</string>
+    <string name="watch_stats_clear_title">Очистити статистику перегляду?</string>
+    <string name="watch_stats_clear_description">Видалити всю збережену статистику цього профілю на цьому пристрої?</string>
+    <string name="watch_stats_load_failed">Не вдалося завантажити статистику.</string>
+    <string name="watch_stats_update_failed">Не вдалося оновити статистику. Спробуйте ще раз.</string>
+    <string name="watch_stats_duration_hours_minutes">%1$d год %2$d хв</string>
+    <string name="watch_stats_duration_minutes">%1$d хв</string>
+    <string name="watch_stats_duration_seconds">%1$d с</string>
+</resources>

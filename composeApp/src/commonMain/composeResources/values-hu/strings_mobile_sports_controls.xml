@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_sports_show_scores">Eredmények mutatása</string>
+    <string name="livetv_channel_order_settings">Csatornák rendezése</string>
+    <string name="livetv_backup_order_groups">Előnyben részesített csoportok</string>
+    <string name="livetv_backup_order_groups_hint">Csoportsorrend használata, ha a csatornák forrása és minősége azonos.</string>
+    <string name="livetv_backup_order_add_group">Előnyben részesített csoport hozzáadása</string>
+    <string name="livetv_backup_order_remove_group">%1$s eltávolítása</string>
+    <string name="livetv_backup_order_groups_search">Csoportok keresése</string>
+    <string name="livetv_backup_order_groups_empty">Nincs egyező csoport ebben a listában</string>
+</resources>

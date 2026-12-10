@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_checks">Csatornaellenőrzés</string>
+    <string name="sports_channel_checks_description">Ellenőrzi a javasolt csatornák elérhetőségét, felbontását és FPS-ét.</string>
+    <string name="sports_channel_checks_off">Ki</string>
+    <string name="sports_channel_checks_off_description">Nincs automatikus ellenőrzés.</string>
+    <string name="sports_channel_checks_idle">Csak tétlenül</string>
+    <string name="sports_channel_checks_idle_description">A nyitott meccsoldalon ellenőriz, amikor nem megy videó.</string>
+    <string name="sports_channel_checks_preview">Előnézettel is</string>
+    <string name="sports_channel_checks_preview_description">Előnézet közben is ellenőriz. Második kapcsolatot használ.</string>
+    <string name="sports_channel_check_checking">Ellenőrzés…</string>
+    <string name="sports_channel_check_available">Elérhető</string>
+    <string name="sports_channel_check_unavailable">Nem elérhető</string>
+    <string name="sports_channel_check_unverified">Nem ellenőrizhető</string>
+    <string name="sports_channel_check_protected">Védett</string>
+    <string name="sports_channel_preview_action">Előnézet ezen az oldalon</string>
+</resources>

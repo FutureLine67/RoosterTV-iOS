@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_picker_choose_episode">Válassz letöltendő epizódot</string>
+    <string name="download_picker_episode_load_failed">Az epizódok nem tölthetők be.</string>
+    <string name="download_picker_no_episodes">Nincs letölthető epizód.</string>
+</resources>

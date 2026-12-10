@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_backups_same_channel">Saluran sama</string>
+    <string name="livetv_backups_addon_tag">Add-on</string>
+    <string name="livetv_backups_playlist_tag">Playlist</string>
+    <string name="livetv_backups_quality_other">Kualitas lain</string>
+    <string name="livetv_backup_order_title">Urutan saluran</string>
+    <string name="livetv_backup_order_group_by">Kelompokkan menurut</string>
+    <string name="livetv_backup_order_by_source">Playlist / add-on</string>
+    <string name="livetv_backup_order_by_quality">Kualitas</string>
+    <string name="livetv_backup_order_no_headings">Tanpa judul</string>
+    <string name="livetv_backup_order_sources">Urutan playlist &amp; add-on</string>
+    <string name="livetv_backup_order_sources_hint">panah memindahkan satu; yang baru masuk ke bawah</string>
+    <string name="livetv_backup_order_qualities">Urutan kualitas</string>
+    <string name="livetv_backup_order_quality_unknown">Kualitas tidak ada di nama</string>
+    <string name="livetv_backup_order_reset">Kembali ke urutan bawaan</string>
+    <string name="livetv_backup_order_no_sources">Belum ada playlist atau add-on</string>
+</resources>

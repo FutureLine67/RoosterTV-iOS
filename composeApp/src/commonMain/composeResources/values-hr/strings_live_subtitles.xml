@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_subtitle_appearance">Titlovi TV-a uživo</string>
+    <string name="livetv_subtitle_size">Veličina titlova</string>
+    <string name="livetv_subtitle_size_description">Veličina titlova za kanale uživo i catch-up</string>
+    <string name="livetv_subtitle_position">Položaj titlova</string>
+    <string name="livetv_subtitle_position_description">Podigni ili spusti titlove TV-a uživo</string>
+    <string name="livetv_subtitle_player_default">Zadano u playeru</string>
+    <string name="livetv_captions_by_default">Automatski uključi titlove</string>
+    <string name="livetv_captions_by_default_description">Uključi titlove kad ih kanal nudi</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_guide_search_channels">চ্যানেল</string>
+    <string name="livetv_guide_search_shows">গাইডের অনুষ্ঠান</string>
+    <string name="livetv_guide_search_type_more">গাইডে খুঁজতে অন্তত ৩টি অক্ষর লিখুন</string>
+    <string name="livetv_guide_search_no_shows">গাইডে কোনো মিলে যাওয়া অনুষ্ঠান নেই</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_best">最良</string>
+    <string name="sports_checks_all_working">%1$d件すべて利用可能</string>
+    <string name="sports_checks_some_working">%1$d件 利用可能</string>
+    <string name="sports_checks_of_working">%2$d件中%1$d件 利用可能</string>
+    <string name="sports_checks_checking">チャンネルを確認中…</string>
+    <string name="sports_checks_not_checked">%1$d件 未確認</string>
+    <string name="sports_checks_just_now">たった今確認</string>
+    <string name="sports_checks_minutes_ago">%1$d分前に確認</string>
+    <string name="sports_checks_hours_ago">%1$d時間前に確認</string>
+    <string name="sports_checks_recheck">再確認</string>
+</resources>

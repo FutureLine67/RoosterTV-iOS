@@ -1,0 +1,903 @@
+# Captured iOS arm64 Kotlin Multiplatform dependency report
+# Source snapshot: d00d3f81d9a0b2e7af51dec5ca512dade1cf776c
+# Model: tools/ios-gradle-inventory (Kotlin Multiplatform plugin 2.4.10 only)
+# Configuration: iosArm64CompileKlibraries
+# Command: ./gradlew -p tools/ios-gradle-inventory --no-daemon dependencies --configuration iosArm64CompileKlibraries --console=plain
+# This is an isolated source-set model, not the root project's Gradle report.
+# It performs dependency metadata resolution only; no application build or test task is run.
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.4.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build
+
+> Configure project :
+w: ⚠️ Native task 'iosSimulatorArm64Test' is disabled
+Task 'iosSimulatorArm64Test' for target 'ios_simulator_arm64' cannot run on the current host (linux-x86_64).
+Reason: simulator tests require macOS
+Solution: To suppress this warning, add 'kotlin.native.ignoreDisabledTargets=true' to gradle.properties.
+
+
+> Task :dependencies
+
+------------------------------------------------------------
+Root project 'nuvio-ios-full-gradle-graph'
+------------------------------------------------------------
+
+iosArm64CompileKlibraries - Compile classpath for 'iosArm64/main'.
++--- org.jetbrains.kotlin:kotlin-stdlib:2.4.10 -> 2.4.20
++--- io.coil-kt.coil3:coil-compose:3.6.3
+|    \--- io.coil-kt.coil3:coil-compose-iosarm64:3.6.3
+|         +--- org.jetbrains.kotlinx:atomicfu:0.33.0
+|         |    \--- org.jetbrains.kotlinx:atomicfu-iosarm64:0.33.0
+|         |         \--- org.jetbrains.kotlin:kotlin-stdlib:{prefer 2.2.21} -> 2.4.20
+|         +--- io.coil-kt.coil3:coil:3.6.3
+|         |    \--- io.coil-kt.coil3:coil-iosarm64:3.6.3
+|         |         +--- org.jetbrains.kotlinx:atomicfu:0.33.0 (*)
+|         |         +--- io.coil-kt.coil3:coil-core:3.6.3
+|         |         |    \--- io.coil-kt.coil3:coil-core-iosarm64:3.6.3
+|         |         |         +--- org.jetbrains.kotlinx:atomicfu:0.33.0 (*)
+|         |         |         +--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2 -> 1.11.0
+|         |         |         |    \--- org.jetbrains.kotlinx:kotlinx-coroutines-core-iosarm64:1.11.0
+|         |         |         |         +--- org.jetbrains.kotlinx:atomicfu:0.32.1 -> 0.33.0 (*)
+|         |         |         |         +--- org.jetbrains.kotlinx:atomicfu:0.23.1 -> 0.33.0 (*)
+|         |         |         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.2.20 -> 2.4.20
+|         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib -> 2.4.20
+|         |         |         +--- com.squareup.okio:okio:3.18.1
+|         |         |         |    \--- com.squareup.okio:okio-iosarm64:3.18.1
+|         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.2.21 -> 2.4.20
+|         |         |         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.1.21 -> 2.4.20
+|         |         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.4.10 -> 2.4.20 (c)
+|         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.4.10 -> 2.4.20
+|         +--- io.coil-kt.coil3:coil-compose-core:3.6.3
+|         |    \--- io.coil-kt.coil3:coil-compose-core-iosarm64:3.6.3
+|         |         +--- org.jetbrains.kotlinx:atomicfu:0.33.0 (*)
+|         |         +--- io.coil-kt.coil3:coil-core:3.6.3 (*)
+|         |         +--- org.jetbrains.compose.foundation:foundation:1.12.0 -> 1.13.0-beta01
+|         |         |    \--- org.jetbrains.compose.foundation:foundation-iosarm64:1.13.0-beta01
+|         |         |         +--- androidx.collection:collection:1.6.0
+|         |         |         |    \--- androidx.collection:collection-iosarm64:1.6.0
+|         |         |         |         +--- androidx.annotation:annotation:1.9.1
+|         |         |         |         |    \--- androidx.annotation:annotation-iosarm64:1.9.1
+|         |         |         |         |         \--- org.jetbrains.kotlin:kotlin-stdlib:1.9.24 -> 2.4.20
+|         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.1.20 -> 2.4.20
+|         |         |         |         \--- org.jetbrains.compose.collection-internal:collection:1.8.0 -> 1.10.0 (c)
+|         |         |         +--- androidx.graphics:graphics-shapes:1.1.0
+|         |         |         |    \--- androidx.graphics:graphics-shapes-iosarm64:1.1.0
+|         |         |         |         +--- androidx.annotation:annotation:1.9.1 (*)
+|         |         |         |         +--- androidx.collection:collection:1.5.0 -> 1.6.0 (*)
+|         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib -> 2.4.20
+|         |         |         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.0.21 -> 2.4.20 (c)
+|         |         |         +--- org.jetbrains.compose.animation:animation:1.13.0-beta01
+|         |         |         |    \--- org.jetbrains.compose.animation:animation-iosarm64:1.13.0-beta01
+|         |         |         |         +--- androidx.collection:collection:1.6.0 (*)
+|         |         |         |         +--- org.jetbrains.compose.animation:animation-core:1.13.0-beta01
+|         |         |         |         |    \--- org.jetbrains.compose.animation:animation-core-iosarm64:1.13.0-beta01
+|         |         |         |         |         +--- androidx.collection:collection:1.6.0 (*)
+|         |         |         |         |         +--- org.jetbrains.compose.collection-internal:collection:1.10.0
+|         |         |         |         |         |    \--- androidx.collection:collection:1.5.0 -> 1.6.0 (*)
+|         |         |         |         |         +--- org.jetbrains.compose.runtime:runtime:1.13.0-beta01
+|         |         |         |         |         |    \--- org.jetbrains.compose.runtime:runtime-iosarm64:1.13.0-beta01
+|         |         |         |         |         |         +--- androidx.compose.runtime:runtime:1.13.0-beta01
+|         |         |         |         |         |         |    \--- androidx.compose.runtime:runtime-iosarm64:1.13.0-beta01
+|         |         |         |         |         |         |         +--- androidx.collection:collection:1.6.0 (*)
+|         |         |         |         |         |         |         +--- androidx.compose.runtime:runtime-annotation:1.13.0-beta01
+|         |         |         |         |         |         |         |    \--- androidx.compose.runtime:runtime-annotation-iosarm64:1.13.0-beta01
+|         |         |         |         |         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.2.20 -> 2.4.20
+|         |         |         |         |         |         |         |         +--- androidx.compose.runtime:runtime:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         |         +--- androidx.compose.runtime:runtime-retain:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         |         \--- androidx.compose.runtime:runtime-saveable:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.2.20 -> 2.4.20
+|         |         |         |         |         |         |         +--- org.jetbrains.kotlinx:atomicfu:0.28.0 -> 0.33.0 (*)
+|         |         |         |         |         |         |         +--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0 -> 1.11.0 (*)
+|         |         |         |         |         |         |         +--- androidx.compose.runtime:runtime-annotation:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         +--- androidx.compose.runtime:runtime-retain:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.runtime:runtime:1.9.0 -> 1.13.0-beta01 (c)
+|         |         |         |         |         |         |         \--- androidx.compose.runtime:runtime-saveable:1.13.0-beta01 (c)
+|         |         |         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.2.20 -> 2.4.20
+|         |         |         |         |         |         \--- org.jetbrains.compose.runtime:runtime-saveable:1.13.0-beta01 (c)
+|         |         |         |         |         +--- org.jetbrains.compose.ui:ui:1.13.0-beta01
+|         |         |         |         |         |    \--- org.jetbrains.compose.ui:ui-iosarm64:1.13.0-beta01
+|         |         |         |         |         |         +--- androidx.annotation:annotation:1.9.1 (*)
+|         |         |         |         |         |         +--- androidx.collection:collection:1.6.0 (*)
+|         |         |         |         |         |         +--- androidx.compose.runtime:runtime-retain:1.13.0-beta01
+|         |         |         |         |         |         |    \--- androidx.compose.runtime:runtime-retain-iosarm64:1.13.0-beta01
+|         |         |         |         |         |         |         +--- androidx.collection:collection:1.5.0 -> 1.6.0 (*)
+|         |         |         |         |         |         |         +--- androidx.compose.runtime:runtime:1.13.0-beta01 (*)
+|         |         |         |         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.2.20 -> 2.4.20
+|         |         |         |         |         |         |         +--- org.jetbrains.kotlinx:atomicfu:0.28.0 -> 0.33.0 (*)
+|         |         |         |         |         |         |         +--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0 -> 1.11.0 (*)
+|         |         |         |         |         |         |         +--- androidx.compose.runtime:runtime:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         +--- androidx.compose.runtime:runtime-annotation:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         \--- androidx.compose.runtime:runtime-saveable:1.13.0-beta01 (c)
+|         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0
+|         |         |         |         |         |         |    \--- androidx.lifecycle:lifecycle-viewmodel-compose-iosarm64:2.11.0
+|         |         |         |         |         |         |         +--- androidx.annotation:annotation:1.9.1 (*)
+|         |         |         |         |         |         |         +--- androidx.compose.runtime:runtime:1.11.0 -> 1.13.0-beta01 (*)
+|         |         |         |         |         |         |         +--- androidx.compose.runtime:runtime-saveable:1.11.0 -> 1.13.0-beta01
+|         |         |         |         |         |         |         |    \--- androidx.compose.runtime:runtime-saveable-iosarm64:1.13.0-beta01
+|         |         |         |         |         |         |         |         +--- androidx.collection:collection:1.5.0 -> 1.6.0 (*)
+|         |         |         |         |         |         |         |         +--- androidx.compose.runtime:runtime:1.13.0-beta01 (*)
+|         |         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-runtime-compose:2.10.0 -> 2.11.0
+|         |         |         |         |         |         |         |         |    \--- androidx.lifecycle:lifecycle-runtime-compose-iosarm64:2.11.0
+|         |         |         |         |         |         |         |         |         +--- androidx.annotation:annotation:1.9.1 (*)
+|         |         |         |         |         |         |         |         |         +--- androidx.compose.runtime:runtime:1.11.0 -> 1.13.0-beta01 (*)
+|         |         |         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-runtime:2.11.0
+|         |         |         |         |         |         |         |         |         |    \--- androidx.lifecycle:lifecycle-runtime-iosarm64:2.11.0
+|         |         |         |         |         |         |         |         |         |         +--- androidx.annotation:annotation:1.9.1 (*)
+|         |         |         |         |         |         |         |         |         |         +--- androidx.collection:collection:1.5.0 -> 1.6.0 (*)
+|         |         |         |         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-common:2.11.0
+|         |         |         |         |         |         |         |         |         |         |    \--- androidx.lifecycle:lifecycle-common-iosarm64:2.11.0
+|         |         |         |         |         |         |         |         |         |         |         +--- androidx.annotation:annotation:1.9.1 (*)
+|         |         |         |         |         |         |         |         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.1.20 -> 2.4.20
+|         |         |         |         |         |         |         |         |         |         |         +--- org.jetbrains.kotlinx:atomicfu:0.28.0 -> 0.33.0 (*)
+|         |         |         |         |         |         |         |         |         |         |         +--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0 -> 1.11.0 (*)
+|         |         |         |         |         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-runtime:2.11.0 (c)
+|         |         |         |         |         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-runtime-compose:2.11.0 (c)
+|         |         |         |         |         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-viewmodel:2.11.0 (c)
+|         |         |         |         |         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0 (c)
+|         |         |         |         |         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-viewmodel-savedstate:2.11.0 (c)
+|         |         |         |         |         |         |         |         |         |         |         \--- org.jetbrains.androidx.lifecycle:lifecycle-common:2.9.5 -> 2.11.0 (c)
+|         |         |         |         |         |         |         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.1.20 -> 2.4.20
+|         |         |         |         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-common:2.11.0 (c)
+|         |         |         |         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-runtime-compose:2.11.0 (c)
+|         |         |         |         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-viewmodel:2.11.0 (c)
+|         |         |         |         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0 (c)
+|         |         |         |         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-viewmodel-savedstate:2.11.0 (c)
+|         |         |         |         |         |         |         |         |         |         \--- org.jetbrains.androidx.lifecycle:lifecycle-runtime:2.9.5 -> 2.11.0 (c)
+|         |         |         |         |         |         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.1.20 -> 2.4.20
+|         |         |         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-common:2.11.0 (c)
+|         |         |         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-runtime:2.11.0 (c)
+|         |         |         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-viewmodel:2.11.0 (c)
+|         |         |         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0 (c)
+|         |         |         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-viewmodel-savedstate:2.11.0 (c)
+|         |         |         |         |         |         |         |         |         \--- org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:2.9.5 -> 2.11.0 (c)
+|         |         |         |         |         |         |         |         +--- androidx.savedstate:savedstate-compose:1.5.0
+|         |         |         |         |         |         |         |         |    \--- androidx.savedstate:savedstate-compose-iosarm64:1.5.0
+|         |         |         |         |         |         |         |         |         +--- androidx.compose.runtime:runtime:1.11.0 -> 1.13.0-beta01 (*)
+|         |         |         |         |         |         |         |         |         +--- androidx.savedstate:savedstate:1.5.0
+|         |         |         |         |         |         |         |         |         |    \--- androidx.savedstate:savedstate-iosarm64:1.5.0
+|         |         |         |         |         |         |         |         |         |         +--- androidx.annotation:annotation:1.9.1 (*)
+|         |         |         |         |         |         |         |         |         |         +--- androidx.collection:collection:1.5.0 -> 1.6.0 (*)
+|         |         |         |         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-common:2.9.2 -> 2.11.0 (*)
+|         |         |         |         |         |         |         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.1.20 -> 2.4.20
+|         |         |         |         |         |         |         |         |         |         +--- org.jetbrains.kotlinx:atomicfu:0.28.0 -> 0.33.0 (*)
+|         |         |         |         |         |         |         |         |         |         +--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0 -> 1.11.0 (*)
+|         |         |         |         |         |         |         |         |         |         +--- org.jetbrains.kotlinx:kotlinx-serialization-core:1.7.3 -> 1.11.0
+|         |         |         |         |         |         |         |         |         |         |    \--- org.jetbrains.kotlinx:kotlinx-serialization-core-iosarm64:1.11.0
+|         |         |         |         |         |         |         |         |         |         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.3.20 -> 2.4.20
+|         |         |         |         |         |         |         |         |         |         +--- androidx.savedstate:savedstate-compose:1.5.0 (c)
+|         |         |         |         |         |         |         |         |         |         \--- org.jetbrains.androidx.savedstate:savedstate:1.3.5 -> 1.4.0 (c)
+|         |         |         |         |         |         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.1.20 -> 2.4.20
+|         |         |         |         |         |         |         |         |         +--- androidx.savedstate:savedstate:1.5.0 (c)
+|         |         |         |         |         |         |         |         |         \--- org.jetbrains.androidx.savedstate:savedstate-compose:1.3.5 -> 1.4.0 (c)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.2.20 -> 2.4.20
+|         |         |         |         |         |         |         |         +--- androidx.compose.runtime:runtime:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         |         +--- androidx.compose.runtime:runtime-annotation:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         |         +--- androidx.compose.runtime:runtime-retain:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         |         \--- org.jetbrains.compose.runtime:runtime-saveable:1.9.2 -> 1.13.0-beta01 (c)
+|         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-common:2.11.0 (*)
+|         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-runtime-compose:2.11.0 (*)
+|         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-viewmodel:2.11.0
+|         |         |         |         |         |         |         |    \--- androidx.lifecycle:lifecycle-viewmodel-iosarm64:2.11.0
+|         |         |         |         |         |         |         |         +--- androidx.annotation:annotation:1.9.1 (*)
+|         |         |         |         |         |         |         |         +--- androidx.collection:collection:1.5.0 -> 1.6.0 (*)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.1.20 -> 2.4.20
+|         |         |         |         |         |         |         |         +--- org.jetbrains.kotlinx:atomicfu:0.28.0 -> 0.33.0 (*)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0 -> 1.11.0 (*)
+|         |         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-common:2.11.0 (c)
+|         |         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-runtime:2.11.0 (c)
+|         |         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-runtime-compose:2.11.0 (c)
+|         |         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0 (c)
+|         |         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-viewmodel-savedstate:2.11.0 (c)
+|         |         |         |         |         |         |         |         \--- org.jetbrains.androidx.lifecycle:lifecycle-viewmodel:2.9.5 -> 2.11.0 (c)
+|         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-viewmodel-savedstate:2.11.0
+|         |         |         |         |         |         |         |    \--- androidx.lifecycle:lifecycle-viewmodel-savedstate-iosarm64:2.11.0
+|         |         |         |         |         |         |         |         +--- androidx.annotation:annotation:1.9.1 (*)
+|         |         |         |         |         |         |         |         +--- androidx.collection:collection:1.5.0 -> 1.6.0 (*)
+|         |         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-common:2.11.0 (*)
+|         |         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-viewmodel:2.11.0 (*)
+|         |         |         |         |         |         |         |         +--- androidx.savedstate:savedstate:1.4.0 -> 1.5.0 (*)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.1.20 -> 2.4.20
+|         |         |         |         |         |         |         |         +--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0 -> 1.11.0 (*)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.kotlinx:kotlinx-serialization-core:1.7.3 -> 1.11.0 (*)
+|         |         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-common:2.11.0 (c)
+|         |         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-runtime:2.11.0 (c)
+|         |         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-runtime-compose:2.11.0 (c)
+|         |         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-viewmodel:2.11.0 (c)
+|         |         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0 (c)
+|         |         |         |         |         |         |         |         \--- org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-savedstate:2.9.5 -> 2.11.0 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.1.20 -> 2.4.20
+|         |         |         |         |         |         |         +--- org.jetbrains.kotlinx:kotlinx-serialization-core:1.7.3 -> 1.11.0 (*)
+|         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-common:2.11.0 (c)
+|         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-runtime:2.11.0 (c)
+|         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-runtime-compose:2.11.0 (c)
+|         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-viewmodel:2.11.0 (c)
+|         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-viewmodel-savedstate:2.11.0 (c)
+|         |         |         |         |         |         |         \--- org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0-beta01 -> 2.11.0 (c)
+|         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-viewmodel-savedstate:2.11.0 (*)
+|         |         |         |         |         |         +--- androidx.savedstate:savedstate-compose:1.4.0 -> 1.5.0 (*)
+|         |         |         |         |         |         +--- org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:2.9.6 -> 2.11.0
+|         |         |         |         |         |         |    \--- org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose-iosarm64:2.11.0
+|         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-runtime-compose:2.11.0 (*)
+|         |         |         |         |         |         |         +--- org.jetbrains.androidx.lifecycle:lifecycle-common:2.11.0
+|         |         |         |         |         |         |         |    \--- org.jetbrains.androidx.lifecycle:lifecycle-common-iosarm64:2.11.0
+|         |         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-common:2.11.0 (*)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.2.20 -> 2.4.20
+|         |         |         |         |         |         |         |         +--- org.jetbrains.androidx.lifecycle:lifecycle-runtime:2.11.0 (c)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:2.11.0 (c)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.androidx.lifecycle:lifecycle-viewmodel:2.11.0 (c)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0 (c)
+|         |         |         |         |         |         |         |         \--- org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-savedstate:2.11.0 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.androidx.lifecycle:lifecycle-runtime:2.11.0
+|         |         |         |         |         |         |         |    \--- org.jetbrains.androidx.lifecycle:lifecycle-runtime-iosarm64:2.11.0
+|         |         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-runtime:2.11.0 (*)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.androidx.lifecycle:lifecycle-common:2.11.0 (*)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.2.20 -> 2.4.20
+|         |         |         |         |         |         |         |         +--- org.jetbrains.androidx.lifecycle:lifecycle-common:2.11.0 (c)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:2.11.0 (c)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.androidx.lifecycle:lifecycle-viewmodel:2.11.0 (c)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0 (c)
+|         |         |         |         |         |         |         |         \--- org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-savedstate:2.11.0 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.runtime:runtime:1.9.3 -> 1.13.0-beta01 (*)
+|         |         |         |         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.2.20 -> 2.4.20
+|         |         |         |         |         |         |         +--- org.jetbrains.androidx.lifecycle:lifecycle-common:2.11.0 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.androidx.lifecycle:lifecycle-runtime:2.11.0 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.androidx.lifecycle:lifecycle-viewmodel:2.11.0 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0 (c)
+|         |         |         |         |         |         |         \--- org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-savedstate:2.11.0 (c)
+|         |         |         |         |         |         +--- org.jetbrains.androidx.lifecycle:lifecycle-viewmodel:2.9.6 -> 2.11.0
+|         |         |         |         |         |         |    \--- org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-iosarm64:2.11.0
+|         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-viewmodel:2.11.0 (*)
+|         |         |         |         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.2.20 -> 2.4.20
+|         |         |         |         |         |         |         +--- org.jetbrains.androidx.lifecycle:lifecycle-common:2.11.0 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.androidx.lifecycle:lifecycle-runtime:2.11.0 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:2.11.0 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0 (c)
+|         |         |         |         |         |         |         \--- org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-savedstate:2.11.0 (c)
+|         |         |         |         |         |         +--- org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-savedstate:2.9.6 -> 2.11.0
+|         |         |         |         |         |         |    \--- org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-savedstate-iosarm64:2.11.0
+|         |         |         |         |         |         |         +--- androidx.lifecycle:lifecycle-viewmodel-savedstate:2.11.0 (*)
+|         |         |         |         |         |         |         +--- org.jetbrains.androidx.lifecycle:lifecycle-common:2.11.0 (*)
+|         |         |         |         |         |         |         +--- org.jetbrains.androidx.lifecycle:lifecycle-viewmodel:2.11.0 (*)
+|         |         |         |         |         |         |         +--- org.jetbrains.androidx.savedstate:savedstate:1.3.6 -> 1.4.0
+|         |         |         |         |         |         |         |    \--- androidx.savedstate:savedstate:1.4.0 -> 1.5.0 (*)
+|         |         |         |         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.2.20 -> 2.4.20
+|         |         |         |         |         |         |         +--- org.jetbrains.androidx.lifecycle:lifecycle-common:2.11.0 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.androidx.lifecycle:lifecycle-runtime:2.11.0 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:2.11.0 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.androidx.lifecycle:lifecycle-viewmodel:2.11.0 (c)
+|         |         |         |         |         |         |         \--- org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0 (c)
+|         |         |         |         |         |         +--- org.jetbrains.androidx.navigationevent:navigationevent-compose:1.1.0
+|         |         |         |         |         |         |    \--- org.jetbrains.androidx.navigationevent:navigationevent-compose-iosarm64:1.1.0
+|         |         |         |         |         |         |         +--- androidx.navigationevent:navigationevent-compose:1.1.1
+|         |         |         |         |         |         |         |    \--- androidx.navigationevent:navigationevent-compose-iosarm64:1.1.1
+|         |         |         |         |         |         |         |         +--- androidx.compose.runtime:runtime:1.11.0-rc01 -> 1.13.0-beta01 (*)
+|         |         |         |         |         |         |         |         +--- androidx.navigationevent:navigationevent:1.1.1
+|         |         |         |         |         |         |         |         |    \--- androidx.navigationevent:navigationevent-iosarm64:1.1.1
+|         |         |         |         |         |         |         |         |         +--- androidx.annotation:annotation:1.9.1 (*)
+|         |         |         |         |         |         |         |         |         +--- androidx.collection:collection:1.5.0 -> 1.6.0 (*)
+|         |         |         |         |         |         |         |         |         +--- androidx.compose.runtime:runtime-annotation:1.9.0 -> 1.13.0-beta01 (*)
+|         |         |         |         |         |         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.1.20 -> 2.4.20
+|         |         |         |         |         |         |         |         |         +--- org.jetbrains.kotlinx:atomicfu:0.28.0 -> 0.33.0 (*)
+|         |         |         |         |         |         |         |         |         +--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0 -> 1.11.0 (*)
+|         |         |         |         |         |         |         |         |         \--- androidx.navigationevent:navigationevent-compose:1.1.1 (c)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.1.20 -> 2.4.20
+|         |         |         |         |         |         |         |         +--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0 -> 1.11.0 (*)
+|         |         |         |         |         |         |         |         \--- androidx.navigationevent:navigationevent:1.1.1 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.runtime:runtime:1.11.0 -> 1.13.0-beta01 (*)
+|         |         |         |         |         |         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.2.20 -> 2.4.20
+|         |         |         |         |         |         +--- org.jetbrains.compose.annotation-internal:annotation:1.10.0
+|         |         |         |         |         |         |    \--- androidx.annotation:annotation:1.9.1 (*)
+|         |         |         |         |         |         +--- org.jetbrains.compose.collection-internal:collection:1.10.0 (*)
+|         |         |         |         |         |         +--- org.jetbrains.compose.runtime:runtime:1.13.0-beta01 (*)
+|         |         |         |         |         |         +--- org.jetbrains.compose.runtime:runtime-saveable:1.13.0-beta01
+|         |         |         |         |         |         |    \--- org.jetbrains.compose.runtime:runtime-saveable-iosarm64:1.13.0-beta01
+|         |         |         |         |         |         |         +--- androidx.compose.runtime:runtime-saveable:1.13.0-beta01 (*)
+|         |         |         |         |         |         |         +--- org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:2.9.6 -> 2.11.0 (*)
+|         |         |         |         |         |         |         +--- org.jetbrains.androidx.savedstate:savedstate-compose:1.3.6 -> 1.4.0
+|         |         |         |         |         |         |         |    \--- org.jetbrains.androidx.savedstate:savedstate-compose-uikitarm64:1.4.0
+|         |         |         |         |         |         |         |         +--- androidx.savedstate:savedstate-compose:1.4.0 -> 1.5.0 (*)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.androidx.savedstate:savedstate:1.4.0 (*)
+|         |         |         |         |         |         |         |         \--- org.jetbrains.compose.runtime:runtime:1.9.3 -> 1.13.0-beta01 (*)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.runtime:runtime:1.13.0-beta01 (*)
+|         |         |         |         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.2.20 -> 2.4.20
+|         |         |         |         |         |         |         \--- org.jetbrains.compose.runtime:runtime:1.13.0-beta01 (c)
+|         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-backhandler:1.13.0-beta01
+|         |         |         |         |         |         |    \--- org.jetbrains.compose.ui:ui-backhandler-iosarm64:1.13.0-beta01
+|         |         |         |         |         |         |         +--- androidx.annotation:annotation:1.9.1 (*)
+|         |         |         |         |         |         |         +--- org.jetbrains.androidx.navigationevent:navigationevent-compose:1.1.0 (*)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.runtime:runtime:1.13.0-beta01 (*)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-util:1.13.0-beta01
+|         |         |         |         |         |         |         |    \--- org.jetbrains.compose.ui:ui-util-iosarm64:1.13.0-beta01
+|         |         |         |         |         |         |         |         +--- androidx.collection:collection:1.6.0 (*)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.compose.collection-internal:collection:1.10.0 (*)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.compose.runtime:runtime:1.13.0-beta01 (*)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-uikit:1.13.0-beta01
+|         |         |         |         |         |         |         |         |    \--- org.jetbrains.compose.ui:ui-uikit-iosarm64:1.13.0-beta01
+|         |         |         |         |         |         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.2.20 -> 2.4.20
+|         |         |         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-geometry:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-graphics:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-text:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-tooling-preview:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-unit:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-util:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         |         |         \--- org.jetbrains.compose.ui:ui-backhandler:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.2.20 -> 2.4.20
+|         |         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-geometry:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-graphics:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-text:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-tooling-preview:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-unit:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         |         \--- org.jetbrains.compose.ui:ui-backhandler:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.2.20 -> 2.4.20
+|         |         |         |         |         |         |         +--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0 -> 1.11.0 (*)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-geometry:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-graphics:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-text:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-tooling-preview:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-unit:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         \--- org.jetbrains.compose.ui:ui-util:1.13.0-beta01 (c)
+|         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-geometry:1.13.0-beta01
+|         |         |         |         |         |         |    \--- org.jetbrains.compose.ui:ui-geometry-iosarm64:1.13.0-beta01
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.runtime:runtime:1.13.0-beta01 (*)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-util:1.13.0-beta01 (*)
+|         |         |         |         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.2.20 -> 2.4.20
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-graphics:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-text:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-tooling-preview:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-unit:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-util:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         \--- org.jetbrains.compose.ui:ui-backhandler:1.13.0-beta01 (c)
+|         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-graphics:1.13.0-beta01
+|         |         |         |         |         |         |    \--- org.jetbrains.compose.ui:ui-graphics-iosarm64:1.13.0-beta01
+|         |         |         |         |         |         |         +--- androidx.annotation:annotation:1.9.1 (*)
+|         |         |         |         |         |         |         +--- androidx.collection:collection:1.6.0 (*)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.collection-internal:collection:1.10.0 (*)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.runtime:runtime:1.13.0-beta01 (*)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-unit:1.13.0-beta01
+|         |         |         |         |         |         |         |    \--- org.jetbrains.compose.ui:ui-unit-iosarm64:1.13.0-beta01
+|         |         |         |         |         |         |         |         +--- androidx.annotation:annotation:1.9.1 (*)
+|         |         |         |         |         |         |         |         +--- androidx.collection:collection:1.6.0 (*)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.compose.annotation-internal:annotation:1.10.0 (*)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.compose.collection-internal:collection:1.10.0 (*)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.compose.runtime:runtime:1.13.0-beta01 (*)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-geometry:1.13.0-beta01 (*)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-util:1.13.0-beta01 (*)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.2.20 -> 2.4.20
+|         |         |         |         |         |         |         |         +--- org.jetbrains.kotlinx:atomicfu:0.28.0 -> 0.33.0 (*)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-geometry:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-graphics:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-text:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-tooling-preview:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-util:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         |         \--- org.jetbrains.compose.ui:ui-backhandler:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-util:1.13.0-beta01 (*)
+|         |         |         |         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.2.20 -> 2.4.20
+|         |         |         |         |         |         |         +--- org.jetbrains.kotlinx:atomicfu:0.28.0 -> 0.33.0 (*)
+|         |         |         |         |         |         |         +--- org.jetbrains.skiko:skiko:0.156.0
+|         |         |         |         |         |         |         |    \--- org.jetbrains.skiko:skiko-iosarm64:0.156.0
+|         |         |         |         |         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib -> 2.4.20
+|         |         |         |         |         |         |         |         +--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.0 -> 1.11.0 (*)
+|         |         |         |         |         |         |         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.4.20 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-geometry:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-text:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-tooling-preview:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-unit:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-util:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         \--- org.jetbrains.compose.ui:ui-backhandler:1.13.0-beta01 (c)
+|         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-skiko:1.13.0-beta01
+|         |         |         |         |         |         |    \--- org.jetbrains.compose.ui:ui-skiko-iosarm64:1.13.0-beta01
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.runtime:runtime:1.13.0-beta01 (*)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-graphics:1.13.0-beta01 (*)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-text:1.13.0-beta01
+|         |         |         |         |         |         |         |    \--- org.jetbrains.compose.ui:ui-text-iosarm64:1.13.0-beta01
+|         |         |         |         |         |         |         |         +--- androidx.collection:collection:1.6.0 (*)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.compose.collection-internal:collection:1.10.0 (*)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.compose.runtime:runtime:1.13.0-beta01 (*)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.compose.runtime:runtime-saveable:1.13.0-beta01 (*)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-graphics:1.13.0-beta01 (*)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-unit:1.13.0-beta01 (*)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-util:1.13.0-beta01 (*)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.2.20 -> 2.4.20
+|         |         |         |         |         |         |         |         +--- org.jetbrains.kotlinx:atomicfu:0.28.0 -> 0.33.0 (*)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0 -> 1.11.0 (*)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-geometry:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-graphics:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-tooling-preview:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-unit:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-util:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         |         \--- org.jetbrains.compose.ui:ui-backhandler:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-util:1.13.0-beta01 (*)
+|         |         |         |         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.2.20 -> 2.4.20
+|         |         |         |         |         |         |         +--- org.jetbrains.kotlinx:atomicfu:0.28.0 -> 0.33.0 (*)
+|         |         |         |         |         |         |         +--- org.jetbrains.skiko:skiko:0.156.0 (*)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-geometry:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-graphics:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-text:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-tooling-preview:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-unit:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-util:1.13.0-beta01 (c)
+|         |         |         |         |         |         |         \--- org.jetbrains.compose.ui:ui-backhandler:1.13.0-beta01 (c)
+|         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-text:1.13.0-beta01 (*)
+|         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-uikit:1.13.0-beta01 (*)
+|         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-unit:1.13.0-beta01 (*)
+|         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-util:1.13.0-beta01 (*)
+|         |         |         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.2.20 -> 2.4.20
+|         |         |         |         |         |         +--- org.jetbrains.kotlinx:atomicfu:0.28.0 -> 0.33.0 (*)
+|         |         |         |         |         |         +--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0 -> 1.11.0 (*)
+|         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-geometry:1.13.0-beta01 (c)
+|         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-graphics:1.13.0-beta01 (c)
+|         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-text:1.13.0-beta01 (c)
+|         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-tooling-preview:1.13.0-beta01 (c)
+|         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-unit:1.13.0-beta01 (c)
+|         |         |         |         |         |         +--- org.jetbrains.compose.ui:ui-util:1.13.0-beta01 (c)
+|         |         |         |         |         |         \--- org.jetbrains.compose.ui:ui-backhandler:1.13.0-beta01 (c)
+|         |         |         |         |         +--- org.jetbrains.compose.ui:ui-graphics:1.13.0-beta01 (*)
+|         |         |         |         |         +--- org.jetbrains.compose.ui:ui-unit:1.13.0-beta01 (*)
+|         |         |         |         |         +--- org.jetbrains.compose.ui:ui-util:1.13.0-beta01 (*)
+|         |         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.2.20 -> 2.4.20
+|         |         |         |         |         +--- org.jetbrains.kotlinx:atomicfu:0.28.0 -> 0.33.0 (*)
+|         |         |         |         |         +--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0 -> 1.11.0 (*)
+|         |         |         |         |         \--- org.jetbrains.compose.animation:animation:1.13.0-beta01 (c)
+|         |         |         |         +--- org.jetbrains.compose.foundation:foundation-layout:1.13.0-beta01
+|         |         |         |         |    \--- org.jetbrains.compose.foundation:foundation-layout-iosarm64:1.13.0-beta01
+|         |         |         |         |         +--- androidx.collection:collection:1.6.0 (*)
+|         |         |         |         |         +--- org.jetbrains.compose.runtime:runtime:1.13.0-beta01 (*)
+|         |         |         |         |         +--- org.jetbrains.compose.ui:ui:1.13.0-beta01 (*)
+|         |         |         |         |         +--- org.jetbrains.compose.ui:ui-unit:1.13.0-beta01 (*)
+|         |         |         |         |         +--- org.jetbrains.compose.ui:ui-util:1.13.0-beta01 (*)
+|         |         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.2.20 -> 2.4.20
+|         |         |         |         |         \--- org.jetbrains.compose.foundation:foundation:1.13.0-beta01 (c)
+|         |         |         |         +--- org.jetbrains.compose.runtime:runtime:1.13.0-beta01 (*)
+|         |         |         |         +--- org.jetbrains.compose.ui:ui:1.13.0-beta01 (*)
+|         |         |         |         +--- org.jetbrains.compose.ui:ui-geometry:1.13.0-beta01 (*)
+|         |         |         |         +--- org.jetbrains.compose.ui:ui-graphics:1.13.0-beta01 (*)
+|         |         |         |         +--- org.jetbrains.compose.ui:ui-util:1.13.0-beta01 (*)
+|         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.2.20 -> 2.4.20
+|         |         |         |         \--- org.jetbrains.compose.animation:animation-core:1.13.0-beta01 (c)
+|         |         |         +--- org.jetbrains.compose.foundation:foundation-layout:1.13.0-beta01 (*)
+|         |         |         +--- org.jetbrains.compose.runtime:runtime:1.13.0-beta01 (*)
+|         |         |         +--- org.jetbrains.compose.ui:ui:1.13.0-beta01 (*)
+|         |         |         +--- org.jetbrains.compose.ui:ui-skiko:1.13.0-beta01 (*)
+|         |         |         +--- org.jetbrains.compose.ui:ui-text:1.13.0-beta01 (*)
+|         |         |         +--- org.jetbrains.compose.ui:ui-uikit:1.13.0-beta01 (*)
+|         |         |         +--- org.jetbrains.compose.ui:ui-util:1.13.0-beta01 (*)
+|         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.2.20 -> 2.4.20
+|         |         |         +--- org.jetbrains.kotlinx:atomicfu:0.28.0 -> 0.33.0 (*)
+|         |         |         \--- org.jetbrains.compose.foundation:foundation-layout:1.13.0-beta01 (c)
+|         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.4.10 -> 2.4.20
+|         \--- org.jetbrains.kotlin:kotlin-stdlib:2.4.10 -> 2.4.20
++--- io.coil-kt.coil3:coil-network-ktor3:3.6.3
+|    \--- io.coil-kt.coil3:coil-network-ktor3-iosarm64:3.6.3
+|         +--- org.jetbrains.kotlinx:atomicfu:0.33.0 (*)
+|         +--- io.coil-kt.coil3:coil-core:3.6.3 (*)
+|         +--- io.coil-kt.coil3:coil-network-core:3.6.3
+|         |    \--- io.coil-kt.coil3:coil-network-core-iosarm64:3.6.3
+|         |         +--- org.jetbrains.kotlinx:atomicfu:0.33.0 (*)
+|         |         +--- io.coil-kt.coil3:coil-core:3.6.3 (*)
+|         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.4.10 -> 2.4.20
+|         +--- io.ktor:ktor-client-core:3.1.0 -> 3.4.1
+|         |    \--- io.ktor:ktor-client-core-iosarm64:3.4.1
+|         |         +--- org.jetbrains.kotlinx:atomicfu:0.31.0 -> 0.33.0 (*)
+|         |         +--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2 -> 1.11.0 (*)
+|         |         +--- io.ktor:ktor-http:3.4.1
+|         |         |    \--- io.ktor:ktor-http-iosarm64:3.4.1
+|         |         |         +--- org.jetbrains.kotlinx:atomicfu:0.31.0 -> 0.33.0 (*)
+|         |         |         +--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2 -> 1.11.0 (*)
+|         |         |         +--- io.ktor:ktor-utils:3.4.1 -> 3.6.1
+|         |         |         |    \--- io.ktor:ktor-utils-iosarm64:3.6.1
+|         |         |         |         +--- org.jetbrains.kotlinx:atomicfu:0.33.0 (*)
+|         |         |         |         +--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0 (*)
+|         |         |         |         +--- io.ktor:ktor-io:3.6.1
+|         |         |         |         |    \--- io.ktor:ktor-io-iosarm64:3.6.1
+|         |         |         |         |         +--- org.jetbrains.kotlinx:atomicfu:0.33.0 (*)
+|         |         |         |         |         +--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0 (*)
+|         |         |         |         |         +--- org.jetbrains.kotlinx:kotlinx-io-core:0.9.1 -> 0.9.2
+|         |         |         |         |         |    \--- org.jetbrains.kotlinx:kotlinx-io-core-iosarm64:0.9.2
+|         |         |         |         |         |         +--- org.jetbrains.kotlinx:kotlinx-io-bytestring:0.9.2
+|         |         |         |         |         |         |    \--- org.jetbrains.kotlinx:kotlinx-io-bytestring-iosarm64:0.9.2
+|         |         |         |         |         |         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.3.0 -> 2.4.20
+|         |         |         |         |         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.3.0 -> 2.4.20
+|         |         |         |         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.3.21 -> 2.4.20
+|         |         |         |         +--- org.jetbrains.kotlinx:kotlinx-serialization-core:1.11.0 (*)
+|         |         |         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.3.21 -> 2.4.20
+|         |         |         +--- org.jetbrains.kotlinx:kotlinx-serialization-core:1.9.0 -> 1.11.0 (*)
+|         |         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.3.0 -> 2.4.20
+|         |         +--- io.ktor:ktor-http-cio:3.4.1
+|         |         |    \--- io.ktor:ktor-http-cio-iosarm64:3.4.1
+|         |         |         +--- org.jetbrains.kotlinx:atomicfu:0.31.0 -> 0.33.0 (*)
+|         |         |         +--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2 -> 1.11.0 (*)
+|         |         |         +--- io.ktor:ktor-http:3.4.1 (*)
+|         |         |         +--- io.ktor:ktor-io:3.4.1 -> 3.6.1 (*)
+|         |         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.3.0 -> 2.4.20
+|         |         +--- io.ktor:ktor-events:3.4.1
+|         |         |    \--- io.ktor:ktor-events-iosarm64:3.4.1
+|         |         |         +--- org.jetbrains.kotlinx:atomicfu:0.31.0 -> 0.33.0 (*)
+|         |         |         +--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2 -> 1.11.0 (*)
+|         |         |         +--- io.ktor:ktor-utils:3.4.1 -> 3.6.1 (*)
+|         |         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.3.0 -> 2.4.20
+|         |         +--- io.ktor:ktor-websocket-serialization:3.4.1
+|         |         |    \--- io.ktor:ktor-websocket-serialization-iosarm64:3.4.1
+|         |         |         +--- org.jetbrains.kotlinx:atomicfu:0.31.0 -> 0.33.0 (*)
+|         |         |         +--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2 -> 1.11.0 (*)
+|         |         |         +--- io.ktor:ktor-serialization:3.4.1
+|         |         |         |    \--- io.ktor:ktor-serialization-iosarm64:3.4.1
+|         |         |         |         +--- org.jetbrains.kotlinx:atomicfu:0.31.0 -> 0.33.0 (*)
+|         |         |         |         +--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2 -> 1.11.0 (*)
+|         |         |         |         +--- io.ktor:ktor-websockets:3.4.1
+|         |         |         |         |    \--- io.ktor:ktor-websockets-iosarm64:3.4.1
+|         |         |         |         |         +--- org.jetbrains.kotlinx:atomicfu:0.31.0 -> 0.33.0 (*)
+|         |         |         |         |         +--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2 -> 1.11.0 (*)
+|         |         |         |         |         +--- io.ktor:ktor-utils:3.4.1 -> 3.6.1 (*)
+|         |         |         |         |         +--- io.ktor:ktor-http:3.4.1 (*)
+|         |         |         |         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.3.0 -> 2.4.20
+|         |         |         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.3.0 -> 2.4.20
+|         |         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.3.0 -> 2.4.20
+|         |         +--- io.ktor:ktor-sse:3.4.1
+|         |         |    \--- io.ktor:ktor-sse-iosarm64:3.4.1
+|         |         |         +--- org.jetbrains.kotlinx:atomicfu:0.31.0 -> 0.33.0 (*)
+|         |         |         +--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2 -> 1.11.0 (*)
+|         |         |         +--- io.ktor:ktor-utils:3.4.1 -> 3.6.1 (*)
+|         |         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.3.0 -> 2.4.20
+|         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.3.0 -> 2.4.20
+|         +--- org.jetbrains.kotlin:kotlin-stdlib:2.4.10 -> 2.4.20
+|         \--- org.jetbrains.kotlinx:kotlinx-io-okio:0.9.1
+|              \--- org.jetbrains.kotlinx:kotlinx-io-okio-iosarm64:0.9.1
+|                   +--- org.jetbrains.kotlinx:kotlinx-io-core:0.9.1 -> 0.9.2 (*)
+|                   +--- org.jetbrains.kotlinx:kotlinx-io-bytestring:0.9.1 -> 0.9.2 (*)
+|                   +--- com.squareup.okio:okio:3.10.2 -> 3.18.1 (*)
+|                   \--- org.jetbrains.kotlin:kotlin-stdlib:2.3.0 -> 2.4.20
++--- io.coil-kt.coil3:coil-network-cache-control:3.6.3
+|    \--- io.coil-kt.coil3:coil-network-cache-control-iosarm64:3.6.3
+|         +--- org.jetbrains.kotlinx:atomicfu:0.33.0 (*)
+|         +--- io.coil-kt.coil3:coil-core:3.6.3 (*)
+|         +--- io.coil-kt.coil3:coil-network-core:3.6.3 (*)
+|         +--- org.jetbrains.kotlinx:kotlinx-datetime:0.7.1
+|         |    \--- org.jetbrains.kotlinx:kotlinx-datetime-iosarm64:0.7.1
+|         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.1.20 -> 2.4.20
+|         |         \--- org.jetbrains.kotlinx:kotlinx-serialization-core:1.6.2 -> 1.11.0 (*)
+|         \--- org.jetbrains.kotlin:kotlin-stdlib:2.4.10 -> 2.4.20
++--- io.coil-kt.coil3:coil-svg:3.6.3
+|    \--- io.coil-kt.coil3:coil-svg-iosarm64:3.6.3
+|         +--- org.jetbrains.kotlinx:atomicfu:0.33.0 (*)
+|         +--- io.coil-kt.coil3:coil-core:3.6.3 (*)
+|         \--- org.jetbrains.kotlin:kotlin-stdlib:2.4.10 -> 2.4.20
++--- dev.chrisbanes.haze:haze:1.7.3
+|    \--- dev.chrisbanes.haze:haze-iosarm64:1.7.3
+|         +--- org.jetbrains.compose.ui:ui:1.12.0 -> 1.13.0-beta01 (*)
+|         +--- org.jetbrains.kotlin:kotlin-stdlib:2.3.20 -> 2.4.20
+|         +--- org.jetbrains.compose.foundation:foundation:1.12.0 -> 1.13.0-beta01 (*)
+|         \--- androidx.collection:collection:1.5.0 -> 1.6.0 (*)
++--- org.jetbrains.compose.runtime:runtime:1.13.0-beta01 (*)
++--- org.jetbrains.compose.foundation:foundation:1.13.0-beta01 (*)
++--- org.jetbrains.compose.material3:material3:1.13.0-beta01
+|    \--- org.jetbrains.compose.material3:material3-iosarm64:1.13.0-beta01
+|         +--- androidx.collection:collection:1.5.0 -> 1.6.0 (*)
+|         +--- androidx.graphics:graphics-shapes:1.1.0 (*)
+|         +--- org.jetbrains.compose.animation:animation-core:1.13.0-beta01 (*)
+|         +--- org.jetbrains.compose.foundation:foundation:1.13.0-beta01 (*)
+|         +--- org.jetbrains.compose.foundation:foundation-layout:1.13.0-beta01 (*)
+|         +--- org.jetbrains.compose.material:material-ripple:1.13.0-beta01
+|         |    \--- org.jetbrains.compose.material:material-ripple-iosarm64:1.13.0-beta01
+|         |         +--- androidx.collection:collection:1.5.0 -> 1.6.0 (*)
+|         |         +--- org.jetbrains.compose.animation:animation:1.13.0-beta01 (*)
+|         |         +--- org.jetbrains.compose.foundation:foundation:1.13.0-beta01 (*)
+|         |         +--- org.jetbrains.compose.runtime:runtime:1.13.0-beta01 (*)
+|         |         +--- org.jetbrains.compose.ui:ui-util:1.13.0-beta01 (*)
+|         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.2.20 -> 2.4.20
+|         +--- org.jetbrains.compose.material3:material3-ripple:1.13.0-beta01
+|         |    \--- org.jetbrains.compose.material3:material3-ripple-iosarm64:1.13.0-beta01
+|         |         +--- androidx.collection:collection:1.5.0 -> 1.6.0 (*)
+|         |         +--- androidx.lifecycle:lifecycle-runtime:2.10.0 -> 2.11.0 (*)
+|         |         +--- org.jetbrains.compose.animation:animation:1.13.0-beta01 (*)
+|         |         +--- org.jetbrains.compose.foundation:foundation:1.13.0-beta01 (*)
+|         |         +--- org.jetbrains.compose.runtime:runtime:1.13.0-beta01 (*)
+|         |         +--- org.jetbrains.compose.ui:ui-util:1.13.0-beta01 (*)
+|         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.2.20 -> 2.4.20
+|         |         \--- org.jetbrains.compose.material3:material3:1.13.0-beta01 (c)
+|         +--- org.jetbrains.compose.runtime:runtime:1.13.0-beta01 (*)
+|         +--- org.jetbrains.compose.ui:ui:1.13.0-beta01 (*)
+|         +--- org.jetbrains.compose.ui:ui-backhandler:1.13.0-beta01 (*)
+|         +--- org.jetbrains.compose.ui:ui-text:1.13.0-beta01 (*)
+|         +--- org.jetbrains.compose.ui:ui-util:1.13.0-beta01 (*)
+|         +--- org.jetbrains.kotlin:kotlin-stdlib:2.2.20 -> 2.4.20
+|         +--- org.jetbrains.kotlinx:atomicfu:0.28.0 -> 0.33.0 (*)
+|         \--- org.jetbrains.kotlinx:kotlinx-datetime:0.7.1 (*)
++--- org.jetbrains.compose.material:material-ripple:1.13.0-beta01 (*)
++--- org.jetbrains.compose.material:material-icons-extended:1.7.3
+|    \--- org.jetbrains.compose.material:material-icons-extended-uikitarm64:1.7.3
+|         +--- org.jetbrains.compose.material:material-icons-core:1.7.3
+|         |    \--- org.jetbrains.compose.material:material-icons-core-uikitarm64:1.7.3
+|         |         +--- org.jetbrains.compose.ui:ui:1.7.3 -> 1.13.0-beta01 (*)
+|         |         +--- org.jetbrains.compose.ui:ui-graphics:1.7.3 -> 1.13.0-beta01 (*)
+|         |         \--- org.jetbrains.compose.ui:ui-unit:1.7.3 -> 1.13.0-beta01 (*)
+|         +--- org.jetbrains.compose.ui:ui:1.7.3 -> 1.13.0-beta01 (*)
+|         \--- org.jetbrains.compose.ui:ui-graphics:1.7.3 -> 1.13.0-beta01 (*)
++--- org.jetbrains.compose.ui:ui:1.13.0-beta01 (*)
++--- org.jetbrains.compose.components:components-resources:1.13.0-beta01
+|    \--- org.jetbrains.compose.components:components-resources-iosArm64:1.13.0-beta01
+|         +--- org.jetbrains.kotlin:kotlin-stdlib:2.2.20 -> 2.4.20
+|         +--- org.jetbrains.compose.runtime:runtime:1.13.0-beta01 (*)
+|         +--- org.jetbrains.compose.foundation:foundation:1.13.0-beta01 (*)
+|         \--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0 (*)
++--- org.jetbrains.compose.ui:ui-tooling-preview:1.13.0-beta01
+|    \--- org.jetbrains.compose.ui:ui-tooling-preview-iosarm64:1.13.0-beta01
+|         +--- androidx.annotation:annotation:1.9.1 (*)
+|         +--- org.jetbrains.compose.annotation-internal:annotation:1.10.0 (*)
+|         +--- org.jetbrains.compose.runtime:runtime:1.13.0-beta01 (*)
+|         +--- org.jetbrains.kotlin:kotlin-stdlib:2.2.20 -> 2.4.20
+|         +--- org.jetbrains.compose.ui:ui:1.13.0-beta01 (c)
+|         +--- org.jetbrains.compose.ui:ui-geometry:1.13.0-beta01 (c)
+|         +--- org.jetbrains.compose.ui:ui-graphics:1.13.0-beta01 (c)
+|         +--- org.jetbrains.compose.ui:ui-text:1.13.0-beta01 (c)
+|         +--- org.jetbrains.compose.ui:ui-unit:1.13.0-beta01 (c)
+|         +--- org.jetbrains.compose.ui:ui-util:1.13.0-beta01 (c)
+|         \--- org.jetbrains.compose.ui:ui-backhandler:1.13.0-beta01 (c)
++--- org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0
+|    \--- org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose-iosarm64:2.11.0
+|         +--- androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0 (*)
+|         +--- org.jetbrains.androidx.lifecycle:lifecycle-common:2.11.0 (*)
+|         +--- org.jetbrains.androidx.lifecycle:lifecycle-viewmodel:2.11.0 (*)
+|         +--- org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-savedstate:2.11.0 (*)
+|         +--- org.jetbrains.compose.runtime:runtime:1.11.0 -> 1.13.0-beta01 (*)
+|         +--- org.jetbrains.compose.runtime:runtime-saveable:1.11.0 -> 1.13.0-beta01 (*)
+|         +--- org.jetbrains.kotlin:kotlin-stdlib:2.2.20 -> 2.4.20
+|         +--- org.jetbrains.androidx.lifecycle:lifecycle-common:2.11.0 (c)
+|         +--- org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:2.11.0 (c)
+|         +--- org.jetbrains.androidx.lifecycle:lifecycle-viewmodel:2.11.0 (c)
+|         +--- org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-savedstate:2.11.0 (c)
+|         \--- org.jetbrains.androidx.lifecycle:lifecycle-runtime:2.11.0 (c)
++--- org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:2.11.0 (*)
++--- org.jetbrains.androidx.savedstate:savedstate:1.4.0 (*)
++--- org.jetbrains.androidx.savedstate:savedstate-compose:1.4.0 (*)
++--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2 -> 1.11.0 (*)
++--- org.jetbrains.kotlinx:kotlinx-serialization-json:1.10.0
+|    \--- org.jetbrains.kotlinx:kotlinx-serialization-json-iosarm64:1.10.0
+|         +--- org.jetbrains.kotlin:kotlin-stdlib:2.3.0 -> 2.4.20
+|         \--- org.jetbrains.kotlinx:kotlinx-serialization-core:1.10.0 -> 1.11.0 (*)
++--- org.jetbrains.kotlinx:atomicfu:0.32.1 -> 0.33.0 (*)
++--- com.materialkolor.palette:core:4.0.0-beta02
+|    \--- com.materialkolor.palette:core-iosarm64:4.0.0-beta02
+|         +--- com.materialkolor.palette:androidx-palette:4.0.0-beta02
+|         |    \--- com.materialkolor.palette:androidx-palette-iosarm64:4.0.0-beta02
+|         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.3.10 -> 2.4.20
+|         |         +--- dev.drewhamilton.poko:poko-annotations:0.21.3
+|         |         |    \--- dev.drewhamilton.poko:poko-annotations-iosarm64:0.21.3
+|         |         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.3.10 -> 2.4.20
+|         |         \--- androidx.annotation:annotation:1.9.1 (*)
+|         +--- com.materialkolor.palette:kmpalette-loader:4.0.0-beta02
+|         |    \--- com.materialkolor.palette:kmpalette-loader-iosarm64:4.0.0-beta02
+|         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.3.10 -> 2.4.20
+|         |         +--- dev.drewhamilton.poko:poko-annotations:0.21.3 (*)
+|         |         \--- org.jetbrains.compose.ui:ui:1.10.1 -> 1.13.0-beta01 (*)
+|         +--- org.jetbrains.kotlin:kotlin-stdlib:2.3.10 -> 2.4.20
+|         +--- dev.drewhamilton.poko:poko-annotations:0.21.3 (*)
+|         +--- org.jetbrains.compose.ui:ui:1.10.1 -> 1.13.0-beta01 (*)
+|         +--- org.jetbrains.compose.material3:material3:1.9.0 -> 1.13.0-beta01 (*)
+|         +--- org.jetbrains.compose.components:components-resources:1.10.1 -> 1.13.0-beta01 (*)
+|         +--- org.jetbrains.compose.runtime:runtime:1.10.1 -> 1.13.0-beta01 (*)
+|         +--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2 -> 1.11.0 (*)
+|         \--- androidx.collection:collection:1.5.0 -> 1.6.0 (*)
++--- org.jetbrains.androidx.navigation3:navigation3-ui:1.2.0
+|    \--- org.jetbrains.androidx.navigation3:navigation3-ui-iosarm64:1.2.0
+|         +--- androidx.annotation:annotation:1.9.1 (*)
+|         +--- androidx.collection:collection:1.5.0 -> 1.6.0 (*)
+|         +--- androidx.lifecycle:lifecycle-runtime:2.10.0 -> 2.11.0 (*)
+|         +--- androidx.lifecycle:lifecycle-runtime-compose:2.10.0 -> 2.11.0 (*)
+|         +--- androidx.navigation3:navigation3-runtime:1.2.0
+|         |    \--- androidx.navigation3:navigation3-runtime-iosarm64:1.2.0
+|         |         +--- androidx.collection:collection:1.5.0 -> 1.6.0 (*)
+|         |         +--- androidx.compose.runtime:runtime:1.9.5 -> 1.13.0-beta01 (*)
+|         |         +--- androidx.compose.runtime:runtime-saveable:1.9.5 -> 1.13.0-beta01 (*)
+|         |         +--- androidx.lifecycle:lifecycle-runtime:2.10.0 -> 2.11.0 (*)
+|         |         +--- androidx.navigationevent:navigationevent:1.1.1 (*)
+|         |         +--- androidx.savedstate:savedstate:1.4.0 -> 1.5.0 (*)
+|         |         +--- androidx.savedstate:savedstate-compose:1.4.0 -> 1.5.0 (*)
+|         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.1.20 -> 2.4.20
+|         |         \--- org.jetbrains.kotlinx:kotlinx-serialization-core:1.7.3 -> 1.11.0 (*)
+|         +--- androidx.savedstate:savedstate:1.4.0 -> 1.5.0 (*)
+|         +--- androidx.savedstate:savedstate-compose:1.4.0 -> 1.5.0 (*)
+|         +--- org.jetbrains.androidx.navigationevent:navigationevent-compose:1.1.0 (*)
+|         +--- org.jetbrains.compose.animation:animation:1.10.0 -> 1.13.0-beta01 (*)
+|         +--- org.jetbrains.compose.runtime:runtime:1.10.0 -> 1.13.0-beta01 (*)
+|         +--- org.jetbrains.compose.runtime:runtime-saveable:1.10.0 -> 1.13.0-beta01 (*)
+|         +--- org.jetbrains.compose.ui:ui:1.10.0 -> 1.13.0-beta01 (*)
+|         \--- org.jetbrains.kotlin:kotlin-stdlib:2.2.20 -> 2.4.20
++--- co.touchlab:kermit:2.0.5 -> 2.0.8
+|    \--- co.touchlab:kermit-iosarm64:2.0.8
+|         +--- co.touchlab:kermit-core:2.0.8
+|         |    \--- co.touchlab:kermit-core-iosarm64:2.0.8
+|         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.2.0 -> 2.4.20
+|         \--- org.jetbrains.kotlin:kotlin-stdlib:2.2.0 -> 2.4.20
++--- io.github.jan-tennert.supabase:postgrest-kt:3.4.1
+|    \--- io.github.jan-tennert.supabase:postgrest-kt-iosarm64:3.4.1
+|         +--- io.github.jan-tennert.supabase:auth-kt:3.4.1
+|         |    \--- io.github.jan-tennert.supabase:auth-kt-iosarm64:3.4.1
+|         |         +--- io.github.jan-tennert.supabase:supabase-kt:3.4.1
+|         |         |    \--- io.github.jan-tennert.supabase:supabase-kt-iosarm64:3.4.1
+|         |         |         +--- org.jetbrains.kotlinx:kotlinx-datetime:0.7.1 (*)
+|         |         |         +--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2 -> 1.11.0 (*)
+|         |         |         +--- co.touchlab:kermit:2.0.8 (*)
+|         |         |         +--- io.ktor:ktor-client-core:3.4.0 -> 3.4.1 (*)
+|         |         |         +--- io.ktor:ktor-client-content-negotiation:3.4.0
+|         |         |         |    \--- io.ktor:ktor-client-content-negotiation-iosarm64:3.4.0
+|         |         |         |         +--- org.jetbrains.kotlinx:atomicfu:0.29.0 -> 0.33.0 (*)
+|         |         |         |         +--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2 -> 1.11.0 (*)
+|         |         |         |         +--- io.ktor:ktor-client-core:3.4.0 -> 3.4.1 (*)
+|         |         |         |         +--- io.ktor:ktor-serialization:3.4.0 -> 3.4.1 (*)
+|         |         |         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.3.0 -> 2.4.20
+|         |         |         +--- io.ktor:ktor-serialization-kotlinx-json:3.4.0
+|         |         |         |    \--- io.ktor:ktor-serialization-kotlinx-json-iosarm64:3.4.0
+|         |         |         |         +--- org.jetbrains.kotlinx:atomicfu:0.29.0 -> 0.33.0 (*)
+|         |         |         |         +--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2 -> 1.11.0 (*)
+|         |         |         |         +--- io.ktor:ktor-serialization-kotlinx:3.4.0
+|         |         |         |         |    \--- io.ktor:ktor-serialization-kotlinx-iosarm64:3.4.0
+|         |         |         |         |         +--- org.jetbrains.kotlinx:atomicfu:0.29.0 -> 0.33.0 (*)
+|         |         |         |         |         +--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2 -> 1.11.0 (*)
+|         |         |         |         |         +--- io.ktor:ktor-serialization:3.4.0 -> 3.4.1 (*)
+|         |         |         |         |         +--- org.jetbrains.kotlinx:kotlinx-serialization-core:1.9.0 -> 1.11.0 (*)
+|         |         |         |         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.3.0 -> 2.4.20
+|         |         |         |         +--- org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0 -> 1.10.0 (*)
+|         |         |         |         +--- org.jetbrains.kotlinx:kotlinx-serialization-json-io:1.9.0
+|         |         |         |         |    \--- org.jetbrains.kotlinx:kotlinx-serialization-json-io-iosarm64:1.9.0
+|         |         |         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.2.0 -> 2.4.20
+|         |         |         |         |         +--- org.jetbrains.kotlinx:kotlinx-serialization-core:1.9.0 -> 1.11.0 (*)
+|         |         |         |         |         +--- org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0 -> 1.10.0 (*)
+|         |         |         |         |         \--- org.jetbrains.kotlinx:kotlinx-io-core:0.6.0 -> 0.9.2 (*)
+|         |         |         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.3.0 -> 2.4.20
+|         |         |         +--- org.jetbrains.kotlinx:kotlinx-serialization-json:1.10.0 (*)
+|         |         |         +--- org.jetbrains.kotlinx:kotlinx-collections-immutable:0.4.0
+|         |         |         |    \--- org.jetbrains.kotlinx:kotlinx-collections-immutable-iosarm64:0.4.0
+|         |         |         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.1.20 -> 2.4.20
+|         |         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.3.10 -> 2.4.20
+|         |         +--- com.squareup.okio:okio:3.16.4 -> 3.18.1 (*)
+|         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.3.10 -> 2.4.20
+|         |         +--- com.russhwolf:multiplatform-settings-no-arg:1.3.0
+|         |         |    \--- com.russhwolf:multiplatform-settings-no-arg-iosarm64:1.3.0
+|         |         |         +--- com.russhwolf:multiplatform-settings:1.3.0
+|         |         |         |    \--- com.russhwolf:multiplatform-settings-iosarm64:1.3.0
+|         |         |         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.1.0 -> 2.4.20
+|         |         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.1.0 -> 2.4.20
+|         |         +--- com.russhwolf:multiplatform-settings-coroutines:1.3.0
+|         |         |    \--- com.russhwolf:multiplatform-settings-coroutines-iosarm64:1.3.0
+|         |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.1.0 -> 2.4.20
+|         |         |         +--- com.russhwolf:multiplatform-settings:1.3.0 (*)
+|         |         |         \--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0 -> 1.11.0 (*)
+|         |         +--- dev.whyoleg.cryptography:cryptography-core:0.5.0
+|         |         |    \--- dev.whyoleg.cryptography:cryptography-core-iosarm64:0.5.0
+|         |         |         +--- dev.whyoleg.cryptography:cryptography-bigint:0.5.0
+|         |         |         |    \--- dev.whyoleg.cryptography:cryptography-bigint-iosarm64:0.5.0
+|         |         |         |         +--- org.jetbrains.kotlinx:kotlinx-serialization-core:1.8.1 -> 1.11.0 (*)
+|         |         |         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.2.0 -> 2.4.20
+|         |         |         +--- dev.whyoleg.cryptography:cryptography-random:0.5.0
+|         |         |         |    \--- dev.whyoleg.cryptography:cryptography-random-iosarm64:0.5.0
+|         |         |         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.2.0 -> 2.4.20
+|         |         |         +--- org.jetbrains.kotlinx:kotlinx-io-core:0.8.0 -> 0.9.2 (*)
+|         |         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.2.0 -> 2.4.20
+|         |         \--- dev.whyoleg.cryptography:cryptography-provider-optimal:0.5.0
+|         |              \--- dev.whyoleg.cryptography:cryptography-provider-optimal-iosarm64:0.5.0
+|         |                   +--- dev.whyoleg.cryptography:cryptography-core:0.5.0 (*)
+|         |                   +--- org.jetbrains.kotlin:kotlin-stdlib:2.2.0 -> 2.4.20
+|         |                   +--- dev.whyoleg.cryptography:cryptography-provider-cryptokit:0.5.0
+|         |                   |    \--- dev.whyoleg.cryptography:cryptography-provider-cryptokit-iosarm64:0.5.0
+|         |                   |         +--- dev.whyoleg.cryptography:cryptography-core:0.5.0 (*)
+|         |                   |         +--- org.jetbrains.kotlin:kotlin-stdlib:2.2.0 -> 2.4.20
+|         |                   |         \--- dev.whyoleg.cryptography:cryptography-provider-base:0.5.0
+|         |                   |              \--- dev.whyoleg.cryptography:cryptography-provider-base-iosarm64:0.5.0
+|         |                   |                   +--- dev.whyoleg.cryptography:cryptography-core:0.5.0 (*)
+|         |                   |                   +--- dev.whyoleg.cryptography:cryptography-serialization-pem:0.5.0
+|         |                   |                   |    \--- dev.whyoleg.cryptography:cryptography-serialization-pem-iosarm64:0.5.0
+|         |                   |                   |         +--- org.jetbrains.kotlinx:kotlinx-io-core:0.8.0 -> 0.9.2 (*)
+|         |                   |                   |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.2.0 -> 2.4.20
+|         |                   |                   +--- dev.whyoleg.cryptography:cryptography-serialization-asn1:0.5.0
+|         |                   |                   |    \--- dev.whyoleg.cryptography:cryptography-serialization-asn1-iosarm64:0.5.0
+|         |                   |                   |         +--- dev.whyoleg.cryptography:cryptography-bigint:0.5.0 (*)
+|         |                   |                   |         +--- org.jetbrains.kotlinx:kotlinx-serialization-core:1.8.1 -> 1.11.0 (*)
+|         |                   |                   |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.2.0 -> 2.4.20
+|         |                   |                   +--- dev.whyoleg.cryptography:cryptography-serialization-asn1-modules:0.5.0
+|         |                   |                   |    \--- dev.whyoleg.cryptography:cryptography-serialization-asn1-modules-iosarm64:0.5.0
+|         |                   |                   |         +--- dev.whyoleg.cryptography:cryptography-serialization-asn1:0.5.0 (*)
+|         |                   |                   |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.2.0 -> 2.4.20
+|         |                   |                   \--- org.jetbrains.kotlin:kotlin-stdlib:2.2.0 -> 2.4.20
+|         |                   \--- dev.whyoleg.cryptography:cryptography-provider-apple:0.5.0
+|         |                        \--- dev.whyoleg.cryptography:cryptography-provider-apple-iosarm64:0.5.0
+|         |                             +--- dev.whyoleg.cryptography:cryptography-core:0.5.0 (*)
+|         |                             +--- org.jetbrains.kotlin:kotlin-stdlib:2.2.0 -> 2.4.20
+|         |                             \--- dev.whyoleg.cryptography:cryptography-provider-base:0.5.0 (*)
+|         +--- org.jetbrains.kotlin:kotlin-reflect:2.3.10
+|         |    \--- org.jetbrains.kotlin:kotlin-stdlib:2.3.10 -> 2.4.20
+|         \--- org.jetbrains.kotlin:kotlin-stdlib:2.3.10 -> 2.4.20
++--- io.github.jan-tennert.supabase:auth-kt:3.4.1 (*)
++--- io.github.jan-tennert.supabase:functions-kt:3.4.1
+|    \--- io.github.jan-tennert.supabase:functions-kt-iosarm64:3.4.1
+|         +--- io.github.jan-tennert.supabase:auth-kt:3.4.1 (*)
+|         +--- io.github.jan-tennert.supabase:supabase-kt:3.4.1 (*)
+|         \--- org.jetbrains.kotlin:kotlin-stdlib:2.3.10 -> 2.4.20
++--- io.github.jan-tennert.supabase:storage-kt:3.4.1
+|    \--- io.github.jan-tennert.supabase:storage-kt-iosarm64:3.4.1
+|         +--- io.github.jan-tennert.supabase:auth-kt:3.4.1 (*)
+|         +--- org.jetbrains.kotlin:kotlin-stdlib:2.3.10 -> 2.4.20
+|         +--- com.russhwolf:multiplatform-settings-no-arg:1.3.0 (*)
+|         \--- com.russhwolf:multiplatform-settings-coroutines:1.3.0 (*)
++--- io.github.jan-tennert.supabase:realtime-kt:3.4.1
+|    \--- io.github.jan-tennert.supabase:realtime-kt-iosarm64:3.4.1
+|         +--- io.github.jan-tennert.supabase:auth-kt:3.4.1 (*)
+|         +--- io.github.jan-tennert.supabase:postgrest-kt:3.4.1 (*)
+|         +--- io.ktor:ktor-client-websockets:3.4.0
+|         |    \--- io.ktor:ktor-client-websockets-iosarm64:3.4.0
+|         |         +--- org.jetbrains.kotlinx:atomicfu:0.29.0 -> 0.33.0 (*)
+|         |         +--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2 -> 1.11.0 (*)
+|         |         +--- io.ktor:ktor-client-core:3.4.0 -> 3.4.1 (*)
+|         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.3.0 -> 2.4.20
+|         \--- org.jetbrains.kotlin:kotlin-stdlib:2.3.10 -> 2.4.20
++--- sh.calvin.reorderable:reorderable:3.0.0
+|    \--- sh.calvin.reorderable:reorderable-iosarm64:3.0.0
+|         +--- org.jetbrains.compose.runtime:runtime:1.7.0 -> 1.13.0-beta01 (*)
+|         +--- org.jetbrains.compose.animation:animation:1.7.0 -> 1.13.0-beta01 (*)
+|         \--- org.jetbrains.compose.foundation:foundation:1.7.0 -> 1.13.0-beta01 (*)
++--- io.ktor:ktor-client-darwin:3.4.1
+|    \--- io.ktor:ktor-client-darwin-iosarm64:3.4.1
+|         +--- org.jetbrains.kotlinx:atomicfu:0.31.0 -> 0.33.0 (*)
+|         +--- io.ktor:ktor-client-core:3.4.1 (*)
+|         +--- io.ktor:ktor-network-tls:3.4.1
+|         |    \--- io.ktor:ktor-network-tls-iosarm64:3.4.1
+|         |         +--- org.jetbrains.kotlinx:atomicfu:0.31.0 -> 0.33.0 (*)
+|         |         +--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2 -> 1.11.0 (*)
+|         |         +--- io.ktor:ktor-http:3.4.1 (*)
+|         |         +--- io.ktor:ktor-network:3.4.1 -> 3.6.1
+|         |         |    \--- io.ktor:ktor-network-iosarm64:3.6.1
+|         |         |         +--- org.jetbrains.kotlinx:atomicfu:0.33.0 (*)
+|         |         |         +--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0 (*)
+|         |         |         +--- io.ktor:ktor-utils:3.6.1 (*)
+|         |         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.3.21 -> 2.4.20
+|         |         +--- io.ktor:ktor-utils:3.4.1 -> 3.6.1 (*)
+|         |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.3.0 -> 2.4.20
+|         +--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2 -> 1.11.0 (*)
+|         \--- org.jetbrains.kotlin:kotlin-stdlib:2.3.0 -> 2.4.20
++--- com.sorrowblue.kmcifs:kmcifs-client:0.2.0
+|    \--- com.sorrowblue.kmcifs:kmcifs-client-iosarm64:0.2.0
+|         +--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0 (*)
+|         +--- org.jetbrains.kotlinx:kotlinx-io-core:0.9.2 (*)
+|         +--- io.ktor:ktor-network:3.6.1 (*)
+|         \--- org.jetbrains.kotlin:kotlin-stdlib:2.4.20
++--- io.github.dokar3:quickjs-kt:1.0.15
+|    \--- io.github.dokar3:quickjs-kt-iosarm64:1.0.15
+|         +--- org.jetbrains.kotlin:kotlin-stdlib:2.4.10 -> 2.4.20
+|         \--- org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0 (*)
+\--- com.fleeksoft.ksoup:ksoup:0.2.6
+     \--- com.fleeksoft.ksoup:ksoup-iosarm64:0.2.6
+          +--- com.fleeksoft.io:io-core:0.0.8
+          |    \--- com.fleeksoft.io:io-core-iosarm64:0.0.8
+          |         +--- org.jetbrains.kotlinx:atomicfu:0.31.0 -> 0.33.0 (*)
+          |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.3.10 -> 2.4.20
+          +--- com.fleeksoft.charset:charset:0.0.8
+          |    \--- com.fleeksoft.charset:charset-iosarm64:0.0.8
+          |         +--- org.jetbrains.kotlinx:atomicfu:0.31.0 -> 0.33.0 (*)
+          |         +--- co.touchlab:stately-concurrency:2.1.0
+          |         |    \--- co.touchlab:stately-concurrency-iosarm64:2.1.0
+          |         |         +--- org.jetbrains.kotlin:kotlin-stdlib:1.9.23 -> 2.4.20
+          |         |         \--- co.touchlab:stately-strict:2.1.0
+          |         |              \--- co.touchlab:stately-strict-iosarm64:2.1.0
+          |         |                   \--- org.jetbrains.kotlin:kotlin-stdlib:1.9.23 -> 2.4.20
+          |         +--- com.fleeksoft.io:io-core:0.0.8 (*)
+          |         \--- org.jetbrains.kotlin:kotlin-stdlib:2.3.10 -> 2.4.20
+          +--- org.jetbrains.kotlin:kotlin-stdlib:2.3.10 -> 2.4.20
+          \--- co.touchlab:stately-concurrency:2.1.0 (*)
+
+(c) - A dependency constraint, not a dependency. The dependency affected by the constraint occurs elsewhere in the tree.
+(*) - Indicates repeated occurrences of a transitive dependency subtree. Gradle expands transitive dependency subtrees only once per project; repeat occurrences only display the root of the subtree, followed by this annotation.
+
+A web-based, searchable dependency report is available by adding the --scan option.
+
+[Incubating] A machine-local Problems report was generated and is not included in this repository.
+
+BUILD SUCCESSFUL in 9s
+1 actionable task: 1 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.4.1/userguide/configuration_cache_enabling.html

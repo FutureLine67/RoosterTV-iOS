@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_sports_match_center">Game</string>
+    <string name="livetv_sports_match_overview">Overview</string>
+    <string name="livetv_sports_match_timeline">Events</string>
+    <string name="livetv_sports_match_stats">Stats</string>
+    <string name="livetv_sports_match_lineups">Line-ups</string>
+    <string name="livetv_sports_match_table">Table</string>
+    <string name="livetv_sports_match_loading">Loading match details…</string>
+    <string name="livetv_sports_match_timeline_empty">No events reported yet.</string>
+    <string name="livetv_sports_match_stats_empty">No stats are available for this match.</string>
+    <string name="livetv_sports_match_lineups_empty">No line-ups are available for this match.</string>
+    <string name="livetv_sports_match_table_empty">No standings are available for this match.</string>
+    <string name="livetv_sports_match_table_loading">Loading standings…</string>
+    <string name="livetv_sports_match_table_official">Official standings</string>
+    <string name="livetv_sports_match_table_projected">Live table</string>
+    <string name="livetv_sports_match_table_projection_hint">If the current scores hold</string>
+    <string name="livetv_sports_match_incident_score">Score</string>
+    <string name="livetv_sports_match_incident_substitution">Substitution</string>
+    <string name="livetv_sports_match_incident_yellow_card">Yellow card</string>
+    <string name="livetv_sports_match_incident_red_card">Red card</string>
+    <string name="livetv_sports_match_incident_card">Card</string>
+    <string name="livetv_sports_match_incident_injury">Injury</string>
+    <string name="livetv_sports_match_incident_tactical_change">Tactical change</string>
+</resources>

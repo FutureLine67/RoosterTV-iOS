@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_rec_by_time">সময় অনুযায়ী</string>
+    <string name="livetv_rec_keyword">কীওয়ার্ড</string>
+    <string name="livetv_rec_keyword_hint">যেমন: আইপিএল</string>
+    <string name="livetv_rec_keyword_detail">%1$s-এ আসন্ন যেসব অনুষ্ঠানের গাইড শিরোনামে এই শব্দ আছে সেগুলো রেকর্ড করুন।</string>
+    <string name="livetv_rec_keyword_add_rule">নিয়ম যোগ করুন</string>
+    <string name="livetv_rec_keyword_added">কীওয়ার্ড রেকর্ডিং নিয়ম যোগ হয়েছে</string>
+    <string name="livetv_rec_keyword_duplicate">এই চ্যানেলে ওই শব্দের নিয়ম আগেই আছে।</string>
+    <string name="livetv_rec_keyword_invalid">অক্ষর বা সংখ্যা আছে এমন শব্দ লিখুন।</string>
+    <string name="livetv_rec_keyword_stop">কীওয়ার্ড রেকর্ডিং বন্ধ করুন</string>
+    <string name="livetv_rec_rules">নিয়ম</string>
+    <string name="livetv_rec_rules_empty">কোনো রেকর্ডিং নিয়ম নেই।</string>
+</resources>

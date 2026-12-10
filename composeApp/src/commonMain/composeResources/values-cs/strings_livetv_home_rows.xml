@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_rows_section_saved">Uložené</string>
+    <string name="home_rows_downloads_title">Stažené</string>
+    <string name="home_rows_pick_downloads_hint">Stažené filmy a seriály, nejnovější první</string>
+    <string name="home_rows_recordings_title">Nahrávky</string>
+    <string name="home_rows_pick_recordings_hint">Pořady nahrané z živého vysílání, nejnovější první</string>
+    <string name="home_rows_options_saved_subtitle">Uložený řádek</string>
+    <string name="home_rows_source_unavailable">Uložený zdroj není k dispozici</string>
+    <string name="home_rows_source_unavailable_hint">Uložený zdroj zůstává, dokud nevyberete jiný.</string>
+</resources>

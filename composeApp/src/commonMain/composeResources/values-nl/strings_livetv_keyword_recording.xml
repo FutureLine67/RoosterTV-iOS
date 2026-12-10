@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_rec_by_time">Op tijd</string>
+    <string name="livetv_rec_keyword">Trefwoord</string>
+    <string name="livetv_rec_keyword_hint">Bijv. Eredivisie</string>
+    <string name="livetv_rec_keyword_detail">Neem komende programma's op %1$s op waarvan de gidstitel deze woorden bevat.</string>
+    <string name="livetv_rec_keyword_add_rule">Regel toevoegen</string>
+    <string name="livetv_rec_keyword_added">Trefwoordregel toegevoegd</string>
+    <string name="livetv_rec_keyword_duplicate">Deze zender heeft al een regel voor die woorden.</string>
+    <string name="livetv_rec_keyword_invalid">Voer woorden in met minstens een letter of cijfer.</string>
+    <string name="livetv_rec_keyword_stop">Opnemen op trefwoord stoppen</string>
+    <string name="livetv_rec_rules">Regels</string>
+    <string name="livetv_rec_rules_empty">Geen opnameregels.</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_rec_by_time">За часом</string>
+    <string name="livetv_rec_keyword">Ключове слово</string>
+    <string name="livetv_rec_keyword_hint">Напр. УПЛ</string>
+    <string name="livetv_rec_keyword_detail">Записувати майбутні передачі на %1$s, якщо в назві в телегіді є ця фраза.</string>
+    <string name="livetv_rec_keyword_add_rule">Додати правило</string>
+    <string name="livetv_rec_keyword_added">Правило запису за ключовим словом додано</string>
+    <string name="livetv_rec_keyword_duplicate">Цей канал уже має правило для цієї фрази.</string>
+    <string name="livetv_rec_keyword_invalid">Введіть фразу з літерою або цифрою.</string>
+    <string name="livetv_rec_keyword_stop">Зупинити запис за ключовим словом</string>
+    <string name="livetv_rec_rules">Правила</string>
+    <string name="livetv_rec_rules_empty">Немає правил запису.</string>
+</resources>

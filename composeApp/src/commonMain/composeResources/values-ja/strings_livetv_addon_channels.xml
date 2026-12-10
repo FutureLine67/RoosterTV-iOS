@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_addon_add">アドオンからチャンネルを追加</string>
+    <string name="livetv_addon_add_description">インストール済みアドオンのチャンネルリスト（Pengu Play など）</string>
+    <string name="livetv_addon_pick_title">チャンネルリストを選択</string>
+    <string name="livetv_addon_pick_loading">アドオンを確認中…</string>
+    <string name="livetv_addon_pick_empty">インストール済みのアドオンにチャンネルリストがありません。まずアドオンで1つ（Pengu Play など）をインストールしてください。</string>
+    <string name="livetv_addon_pick_hint">リストごとに個別のプレイリストとして追加されます。</string>
+    <string name="livetv_addon_pick_added">追加済み</string>
+    <string name="livetv_addon_guide_matching_on">番組表の照合: オン</string>
+    <string name="livetv_addon_guide_matching_off">番組表の照合: オフ</string>
+</resources>

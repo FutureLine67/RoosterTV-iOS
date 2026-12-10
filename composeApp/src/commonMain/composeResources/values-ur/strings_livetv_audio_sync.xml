@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_audio_sync_settings">ہر چینل کے لیے آڈیو ہم آہنگی</string>
+    <string name="livetv_audio_sync_none">کوئی نہیں</string>
+    <string name="livetv_audio_sync_reset_all">%1$d چینلز · سب ری سیٹ کریں</string>
+    <string name="livetv_audio_sync_settings_hint">چینل چلتے وقت سیٹ کریں: پلیئر میں آڈیو › آڈیو تاخیر۔ اس ڈیوائس پر ہر چینل کے لیے محفوظ</string>
+</resources>

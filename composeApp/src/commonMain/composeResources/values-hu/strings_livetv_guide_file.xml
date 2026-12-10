@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_epg_choose_file">Vagy válasszon műsorfájlt (.xml vagy .xml.gz)</string>
+    <string name="livetv_epg_choose_newer_file">Újabb műsorfájl kiválasztása</string>
+    <string name="livetv_epg_file_ready">A műsorfájl kész: mentse a használathoz</string>
+    <string name="livetv_epg_file_failed">A fájl nem tévéműsor (XMLTV), vagy nem olvasható be teljesen</string>
+    <string name="livetv_guide_file_other_device">Ez a műsor egy másik eszközön kiválasztott fájlból származik. Szerkessze itt, és ezen a telefonon is válassza ki a fájlt</string>
+</resources>

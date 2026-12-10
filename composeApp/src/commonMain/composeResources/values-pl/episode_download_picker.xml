@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_picker_choose_episode">Wybierz odcinek do pobrania</string>
+    <string name="download_picker_episode_load_failed">Nie udało się wczytać odcinków.</string>
+    <string name="download_picker_no_episodes">Brak odcinków do pobrania.</string>
+</resources>

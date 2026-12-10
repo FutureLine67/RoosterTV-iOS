@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path
+        name="nuvio_updates"
+        path="updates/" />
+    <cache-path
+        name="nuvio_subtitles"
+        path="subtitles/" />
+    <cache-path
+        name="nuvio_startup_reports"
+        path="startup-reports/" />
+    <files-path
+        name="nuvio_downloads"
+        path="downloads/" />
+</paths>

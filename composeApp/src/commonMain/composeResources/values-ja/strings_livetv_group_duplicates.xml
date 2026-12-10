@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_group_duplicate_channels">重複チャンネルをまとめる</string>
+    <string name="livetv_group_duplicate_channels_description">局ごとに1行（チャンネル順で優先されるもの）。他のコピーはプレーヤーの予備チャンネルに残ります</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_epg_choose_file">அல்லது ஒரு வழிகாட்டி கோப்பைத் தேர்ந்தெடுக்கவும் (.xml அல்லது .xml.gz)</string>
+    <string name="livetv_epg_choose_newer_file">புதிய வழிகாட்டி கோப்பைத் தேர்ந்தெடுக்கவும்</string>
+    <string name="livetv_epg_file_ready">வழிகாட்டி கோப்பு தயார்: பயன்படுத்தச் சேமிக்கவும்</string>
+    <string name="livetv_epg_file_failed">அந்தக் கோப்பு டிவி வழிகாட்டி (XMLTV) அல்ல, அல்லது முழுமையாகப் படிக்க முடியவில்லை</string>
+    <string name="livetv_guide_file_other_device">இந்த வழிகாட்டி வேறு சாதனத்தில் தேர்ந்தெடுத்த கோப்பிலிருந்து வருகிறது. இங்கே திருத்தி இந்த ஃபோனிலும் கோப்பைத் தேர்ந்தெடுக்கவும்</string>
+</resources>

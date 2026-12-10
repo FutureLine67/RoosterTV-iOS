@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_best">CEL MAI BUN</string>
+    <string name="sports_checks_all_working">Toate cele %1$d funcționează</string>
+    <string name="sports_checks_some_working">%1$d funcționează</string>
+    <string name="sports_checks_of_working">%1$d din %2$d funcționează</string>
+    <string name="sports_checks_checking">Se verifică canalele…</string>
+    <string name="sports_checks_not_checked">%1$d neverificate</string>
+    <string name="sports_checks_just_now">verificat acum</string>
+    <string name="sports_checks_minutes_ago">verificat acum %1$d min</string>
+    <string name="sports_checks_hours_ago">verificat acum %1$d h</string>
+    <string name="sports_checks_recheck">Reverifică</string>
+</resources>

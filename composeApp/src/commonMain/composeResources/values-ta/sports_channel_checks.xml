@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_checks">சேனல் சரிபார்ப்பு</string>
+    <string name="sports_channel_checks_description">பரிந்துரைத்த சேனல்கள் இயங்குகிறதா, தெளிவுத்திறன், FPS ஆகியவற்றைச் சரிபார்க்கும்.</string>
+    <string name="sports_channel_checks_off">முடக்கம்</string>
+    <string name="sports_channel_checks_off_description">தானியங்கு சரிபார்ப்பு இல்லை.</string>
+    <string name="sports_channel_checks_idle">சும்மா இருக்கும்போது மட்டும்</string>
+    <string name="sports_channel_checks_idle_description">வீடியோ இயங்காதபோது திறந்த போட்டிப் பக்கத்தில் சரிபார்க்கும்.</string>
+    <string name="sports_channel_checks_preview">முன்னோட்டத்திலும்</string>
+    <string name="sports_channel_checks_preview_description">முன்னோட்டத்தின்போதும் சரிபார்க்கும். இரண்டாவது இணைப்பைப் பயன்படுத்தும்.</string>
+    <string name="sports_channel_check_checking">சரிபார்க்கப்படுகிறது…</string>
+    <string name="sports_channel_check_available">இயங்குகிறது</string>
+    <string name="sports_channel_check_unavailable">இயங்கவில்லை</string>
+    <string name="sports_channel_check_unverified">சரிபார்க்க முடியவில்லை</string>
+    <string name="sports_channel_check_protected">பாதுகாக்கப்பட்டது</string>
+    <string name="sports_channel_preview_action">இந்தப் பக்கத்தில் முன்னோட்டம்</string>
+</resources>

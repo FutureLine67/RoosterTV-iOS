@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="streams_download_choose_source">Kies een downloadbron</string>
+    <string name="streams_download_no_sources">Geen downloadbare bronnen</string>
+    <string name="streams_download_no_sources_message">Geen enkele bron gaf een bestand dat gedownload kan worden.</string>
+</resources>

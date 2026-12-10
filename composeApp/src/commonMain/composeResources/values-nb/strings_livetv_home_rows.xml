@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_rows_section_saved">Lagret</string>
+    <string name="home_rows_downloads_title">Nedlastet</string>
+    <string name="home_rows_pick_downloads_hint">Filmer og serier du har lastet ned, nyeste først</string>
+    <string name="home_rows_recordings_title">Opptak</string>
+    <string name="home_rows_pick_recordings_hint">Programmer du har tatt opp fra direkte-TV, nyeste først</string>
+    <string name="home_rows_options_saved_subtitle">Lagret rad</string>
+    <string name="home_rows_source_unavailable">Lagret kilde er utilgjengelig</string>
+    <string name="home_rows_source_unavailable_hint">Den lagrede kilden beholdes til du velger en annen.</string>
+</resources>

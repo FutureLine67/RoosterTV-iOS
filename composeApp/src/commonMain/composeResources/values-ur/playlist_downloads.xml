@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_download_movie">فلم ڈاؤن لوڈ کریں</string>
+    <string name="playlist_download_episode">قسط %1$d ڈاؤن لوڈ کریں</string>
+    <string name="playlist_download_confirmation">ڈاؤن لوڈ کریں؟</string>
+    <string name="playlist_download_confirm">ڈاؤن لوڈ</string>
+    <string name="playlist_download_checking_size">سائز دیکھا جا رہا ہے…</string>
+    <string name="playlist_download_size_exact">سائز · %1$s</string>
+    <string name="playlist_download_size_estimate">اندازاً سائز · %1$s</string>
+    <string name="playlist_download_size_unavailable">سائز معلوم نہیں</string>
+    <string name="playlist_download_folder">پلے لسٹ ڈاؤن لوڈ فولڈر</string>
+    <string name="playlist_download_choose">فولڈر منتخب کریں</string>
+    <string name="playlist_download_picker_failed">آپ کا آلہ فولڈر چننے والا نہیں کھول سکا۔</string>
+    <string name="playlist_download_folder_denied">ایسا فولڈر منتخب کریں جہاں Nuvio فائلیں محفوظ کر سکے۔</string>
+    <string name="playlist_download_unavailable">پلے لسٹ کا یہ عنوان ڈاؤن لوڈ نہیں ہو سکتا۔</string>
+    <string name="playlist_download_protected">یہ عنوان والدین کے کنٹرول سے محفوظ ہے۔</string>
+    <string name="playlist_download_reconnect">محفوظ فائل نہیں کھل رہی۔ %1$s دوبارہ جوڑیں اور پھر کوشش کریں۔</string>
+    <string name="downloads_playlist_already_saved">یہ عنوان پہلے سے ڈاؤن لوڈز میں ہے۔</string>
+</resources>

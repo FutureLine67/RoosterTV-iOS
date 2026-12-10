@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_epg_choose_file">または番組表ファイルを選択（.xml または .xml.gz）</string>
+    <string name="livetv_epg_choose_newer_file">新しい番組表ファイルを選択</string>
+    <string name="livetv_epg_file_ready">番組表ファイルの準備完了：保存して使用</string>
+    <string name="livetv_epg_file_failed">このファイルは番組表（XMLTV）ではないか、最後まで読めませんでした</string>
+    <string name="livetv_guide_file_other_device">この番組表は別の端末で選んだファイルです。ここで編集し、このスマホでもファイルを選んでください</string>
+</resources>

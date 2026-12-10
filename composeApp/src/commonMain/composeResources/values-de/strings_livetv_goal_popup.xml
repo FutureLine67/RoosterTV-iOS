@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_goal_popups">Tor-Hinweise beim Zuschauen</string>
+    <string name="livetv_goal_popups_description">Eine kurze Karte in der Ecke, wenn im laufenden Spiel ein Tor fällt, mit der Live-Tabelle; antippen für das Spiel-Panel</string>
+    <string name="livetv_goal_title">Tor · %1$s</string>
+    <string name="livetv_score_title">%1$s punktet!</string>
+    <string name="livetv_goal_table_place">Live-Tabelle: %1$s jetzt Platz %2$d</string>
+    <string name="livetv_goal_tap">Antippen für das Spiel-Panel</string>
+</resources>

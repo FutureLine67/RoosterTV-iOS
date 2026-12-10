@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_sports_show_scores">スコアを表示</string>
+    <string name="livetv_channel_order_settings">チャンネルを並べ替え</string>
+    <string name="livetv_backup_order_groups">優先グループ</string>
+    <string name="livetv_backup_order_groups_hint">ソースと画質が同じチャンネルはグループの順番で並べます。</string>
+    <string name="livetv_backup_order_add_group">優先グループを追加</string>
+    <string name="livetv_backup_order_remove_group">%1$s を削除</string>
+    <string name="livetv_backup_order_groups_search">グループを検索</string>
+    <string name="livetv_backup_order_groups_empty">このプレイリストに一致するグループはありません</string>
+</resources>

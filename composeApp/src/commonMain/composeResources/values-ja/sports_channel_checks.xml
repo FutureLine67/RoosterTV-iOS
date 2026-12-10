@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_checks">チャンネルチェック</string>
+    <string name="sports_channel_checks_description">おすすめチャンネルの視聴可否、解像度、FPS を確認します。</string>
+    <string name="sports_channel_checks_off">オフ</string>
+    <string name="sports_channel_checks_off_description">自動チェックしません。</string>
+    <string name="sports_channel_checks_idle">アイドル時のみ</string>
+    <string name="sports_channel_checks_idle_description">動画を再生していないときに、開いている試合ページで確認します。</string>
+    <string name="sports_channel_checks_preview">プレビュー中も</string>
+    <string name="sports_channel_checks_preview_description">試合のプレビュー中も確認します。接続をもう1本使います。</string>
+    <string name="sports_channel_check_checking">確認中…</string>
+    <string name="sports_channel_check_available">視聴可</string>
+    <string name="sports_channel_check_unavailable">視聴不可</string>
+    <string name="sports_channel_check_unverified">確認できません</string>
+    <string name="sports_channel_check_protected">保護あり</string>
+    <string name="sports_channel_preview_action">このページでプレビュー</string>
+</resources>

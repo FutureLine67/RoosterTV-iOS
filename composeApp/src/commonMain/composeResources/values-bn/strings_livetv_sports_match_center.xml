@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_sports_match_center">খেলা</string>
+    <string name="livetv_sports_match_overview">সারসংক্ষেপ</string>
+    <string name="livetv_sports_match_timeline">ঘটনা</string>
+    <string name="livetv_sports_match_stats">পরিসংখ্যান</string>
+    <string name="livetv_sports_match_lineups">দল</string>
+    <string name="livetv_sports_match_table">পয়েন্ট তালিকা</string>
+    <string name="livetv_sports_match_loading">খেলার বিবরণ লোড হচ্ছে…</string>
+    <string name="livetv_sports_match_timeline_empty">এখনো কোনো ঘটনা নেই।</string>
+    <string name="livetv_sports_match_stats_empty">এই খেলার পরিসংখ্যান নেই।</string>
+    <string name="livetv_sports_match_lineups_empty">এই খেলার দল নেই।</string>
+    <string name="livetv_sports_match_table_empty">এই খেলার পয়েন্ট তালিকা নেই।</string>
+    <string name="livetv_sports_match_table_loading">পয়েন্ট তালিকা লোড হচ্ছে…</string>
+    <string name="livetv_sports_match_table_official">অফিসিয়াল পয়েন্ট তালিকা</string>
+    <string name="livetv_sports_match_table_projected">লাইভ পয়েন্ট তালিকা</string>
+    <string name="livetv_sports_match_table_projection_hint">বর্তমান স্কোর থাকলে</string>
+    <string name="livetv_sports_match_incident_score">গোল</string>
+    <string name="livetv_sports_match_incident_substitution">বদলি</string>
+    <string name="livetv_sports_match_incident_yellow_card">হলুদ কার্ড</string>
+    <string name="livetv_sports_match_incident_red_card">লাল কার্ড</string>
+    <string name="livetv_sports_match_incident_card">কার্ড</string>
+    <string name="livetv_sports_match_incident_injury">চোট</string>
+    <string name="livetv_sports_match_incident_tactical_change">কৌশল বদল</string>
+</resources>

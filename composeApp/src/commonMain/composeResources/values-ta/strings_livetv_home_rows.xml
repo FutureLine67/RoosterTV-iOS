@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_rows_section_saved">சேமித்தவை</string>
+    <string name="home_rows_downloads_title">பதிவிறக்கியவை</string>
+    <string name="home_rows_pick_downloads_hint">நீங்கள் பதிவிறக்கிய திரைப்படங்கள், தொடர்கள், புதியவை முதலில்</string>
+    <string name="home_rows_recordings_title">பதிவுகள்</string>
+    <string name="home_rows_pick_recordings_hint">நேரலை டிவியிலிருந்து நீங்கள் பதிவுசெய்த நிகழ்ச்சிகள், புதியவை முதலில்</string>
+    <string name="home_rows_options_saved_subtitle">சேமித்த வரிசை</string>
+    <string name="home_rows_source_unavailable">சேமித்த மூலம் கிடைக்கவில்லை</string>
+    <string name="home_rows_source_unavailable_hint">வேறொன்றைத் தேர்ந்தெடுக்கும் வரை உங்கள் சேமித்த மூலம் இருக்கும்.</string>
+</resources>

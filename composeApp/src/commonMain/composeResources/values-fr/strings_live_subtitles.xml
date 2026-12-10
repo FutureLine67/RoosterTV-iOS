@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_subtitle_appearance">Sous-titres TV en direct</string>
+    <string name="livetv_subtitle_size">Taille des sous-titres</string>
+    <string name="livetv_subtitle_size_description">Taille des sous-titres pour les chaînes en direct et le replay</string>
+    <string name="livetv_subtitle_position">Position des sous-titres</string>
+    <string name="livetv_subtitle_position_description">Monter ou descendre les sous-titres de la TV en direct</string>
+    <string name="livetv_subtitle_player_default">Par défaut du lecteur</string>
+    <string name="livetv_captions_by_default">Activer les sous-titres automatiquement</string>
+    <string name="livetv_captions_by_default_description">Activer les sous-titres quand la chaîne en propose</string>
+</resources>

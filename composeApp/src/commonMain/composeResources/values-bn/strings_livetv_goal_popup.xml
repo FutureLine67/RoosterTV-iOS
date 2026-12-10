@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_goal_popups">দেখার সময় গোলের পপ-আপ</string>
+    <string name="livetv_goal_popups_description">আপনি যে খেলা দেখছেন তাতে গোল হলে কোণে একটি ছোট কার্ড, লাইভ টেবিলসহ; খেলার প্যানেলের জন্য ট্যাপ করুন</string>
+    <string name="livetv_goal_title">গোল · %1$s</string>
+    <string name="livetv_score_title">%1$s স্কোর করেছে!</string>
+    <string name="livetv_goal_table_place">লাইভ টেবিল: %1$s এখন #%2$d</string>
+    <string name="livetv_goal_tap">খেলার প্যানেলের জন্য ট্যাপ করুন</string>
+</resources>

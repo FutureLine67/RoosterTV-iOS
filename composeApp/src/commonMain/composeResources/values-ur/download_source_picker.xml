@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="streams_download_choose_source">ڈاؤن لوڈ کا ذریعہ منتخب کریں</string>
+    <string name="streams_download_no_sources">ڈاؤن لوڈ کے قابل کوئی ذریعہ نہیں</string>
+    <string name="streams_download_no_sources_message">کسی ذریعے نے ڈاؤن لوڈ کے قابل فائل نہیں دی۔</string>
+</resources>

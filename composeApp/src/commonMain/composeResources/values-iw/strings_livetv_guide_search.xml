@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_guide_search_channels">ערוצים</string>
+    <string name="livetv_guide_search_shows">תוכניות במדריך</string>
+    <string name="livetv_guide_search_type_more">הקלידו לפחות 3 אותיות כדי לחפש במדריך</string>
+    <string name="livetv_guide_search_no_shows">אין תוכניות תואמות במדריך</string>
+</resources>

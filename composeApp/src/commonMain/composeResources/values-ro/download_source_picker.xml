@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="streams_download_choose_source">Alege o sursă de descărcare</string>
+    <string name="streams_download_no_sources">Nicio sursă de descărcat</string>
+    <string name="streams_download_no_sources_message">Nicio sursă nu a oferit un fișier care se poate descărca.</string>
+</resources>

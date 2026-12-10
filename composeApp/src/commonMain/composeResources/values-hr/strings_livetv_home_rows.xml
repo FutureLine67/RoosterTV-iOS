@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_rows_section_saved">Spremljeno</string>
+    <string name="home_rows_downloads_title">Preuzeto</string>
+    <string name="home_rows_pick_downloads_hint">Preuzeti filmovi i serije, najnoviji prvi</string>
+    <string name="home_rows_recordings_title">Snimke</string>
+    <string name="home_rows_pick_recordings_hint">Emisije snimljene s TV-a uživo, najnovije prve</string>
+    <string name="home_rows_options_saved_subtitle">Spremljeni redak</string>
+    <string name="home_rows_source_unavailable">Spremljeni izvor nije dostupan</string>
+    <string name="home_rows_source_unavailable_hint">Spremljeni izvor ostaje dok ne odaberete drugi.</string>
+</resources>

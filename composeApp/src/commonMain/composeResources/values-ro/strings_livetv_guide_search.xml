@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_guide_search_channels">Canale</string>
+    <string name="livetv_guide_search_shows">Emisiuni din ghid</string>
+    <string name="livetv_guide_search_type_more">Scrieți cel puțin 3 litere pentru a căuta în ghid</string>
+    <string name="livetv_guide_search_no_shows">Nicio emisiune din ghid nu se potrivește</string>
+</resources>

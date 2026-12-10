@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_best">সেরা</string>
+    <string name="sports_checks_all_working">সব %1$dটি চলছে</string>
+    <string name="sports_checks_some_working">%1$dটি চলছে</string>
+    <string name="sports_checks_of_working">%2$dটির মধ্যে %1$dটি চলছে</string>
+    <string name="sports_checks_checking">চ্যানেল যাচাই হচ্ছে…</string>
+    <string name="sports_checks_not_checked">%1$dটি যাচাই হয়নি</string>
+    <string name="sports_checks_just_now">এইমাত্র যাচাই করা হয়েছে</string>
+    <string name="sports_checks_minutes_ago">%1$d মিনিট আগে যাচাই</string>
+    <string name="sports_checks_hours_ago">%1$d ঘণ্টা আগে যাচাই</string>
+    <string name="sports_checks_recheck">আবার যাচাই করুন</string>
+</resources>

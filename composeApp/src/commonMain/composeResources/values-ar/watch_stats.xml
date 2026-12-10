@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="watch_stats_title">إحصائيات المشاهدة</string>
+    <string name="watch_stats_settings_description">وقت المشاهدة والمجاميع لهذا الملف الشخصي</string>
+    <string name="watch_stats_tracking">تسجيل المشاهدة</string>
+    <string name="watch_stats_tracking_description">حفظ الإحصائيات على هذا الجهاز.</string>
+    <string name="watch_stats_today">اليوم</string>
+    <string name="watch_stats_this_week">هذا الأسبوع</string>
+    <string name="watch_stats_all_time">كل الوقت</string>
+    <string name="watch_stats_total">إجمالي المشاهدة</string>
+    <string name="watch_stats_live">وقت البث المباشر</string>
+    <string name="watch_stats_on_demand">وقت المحتوى عند الطلب</string>
+    <string name="watch_stats_movies">الأفلام المشغّلة</string>
+    <string name="watch_stats_episodes">الحلقات المشغّلة</string>
+    <string name="watch_stats_channels">أكثر القنوات مشاهدة</string>
+    <string name="watch_stats_genres">أكثر الأنواع مشاهدة</string>
+    <string name="watch_stats_empty">لا توجد مشاهدة في هذه الفترة.</string>
+    <string name="watch_stats_clear">مسح الإحصائيات</string>
+    <string name="watch_stats_clear_title">مسح إحصائيات المشاهدة؟</string>
+    <string name="watch_stats_clear_description">إزالة كل إحصائيات هذا الملف الشخصي على هذا الجهاز؟</string>
+    <string name="watch_stats_load_failed">تعذّر تحميل الإحصائيات.</string>
+    <string name="watch_stats_update_failed">تعذّر تحديث الإحصائيات. حاول مرة أخرى.</string>
+    <string name="watch_stats_duration_hours_minutes">%1$d س %2$d د</string>
+    <string name="watch_stats_duration_minutes">%1$d د</string>
+    <string name="watch_stats_duration_seconds">%1$d ث</string>
+</resources>

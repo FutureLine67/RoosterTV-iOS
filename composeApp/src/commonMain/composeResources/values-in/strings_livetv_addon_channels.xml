@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_addon_add">Tambah saluran dari add-on</string>
+    <string name="livetv_addon_add_description">Daftar saluran dari add-on yang terpasang, seperti Pengu Play</string>
+    <string name="livetv_addon_pick_title">Pilih daftar saluran</string>
+    <string name="livetv_addon_pick_loading">Memeriksa add-on Anda…</string>
+    <string name="livetv_addon_pick_empty">Tidak ada add-on terpasang yang memiliki daftar saluran. Pasang satu dulu (seperti Pengu Play) di Add-on.</string>
+    <string name="livetv_addon_pick_hint">Setiap daftar ditambahkan sebagai playlist tersendiri.</string>
+    <string name="livetv_addon_pick_added">Ditambahkan</string>
+    <string name="livetv_addon_guide_matching_on">Pencocokan panduan: Aktif</string>
+    <string name="livetv_addon_guide_matching_off">Pencocokan panduan: Nonaktif</string>
+</resources>

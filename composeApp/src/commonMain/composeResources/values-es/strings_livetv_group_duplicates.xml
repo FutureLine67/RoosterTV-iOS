@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_group_duplicate_channels">Agrupar canales duplicados</string>
+    <string name="livetv_group_duplicate_channels_description">Una fila por emisora (la copia que prefiere el Orden de canales); las demás copias siguen en los canales de respaldo del reproductor</string>
+</resources>

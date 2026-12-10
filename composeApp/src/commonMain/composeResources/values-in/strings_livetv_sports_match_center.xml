@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_sports_match_center">Pertandingan</string>
+    <string name="livetv_sports_match_overview">Ringkasan</string>
+    <string name="livetv_sports_match_timeline">Kejadian</string>
+    <string name="livetv_sports_match_stats">Statistik</string>
+    <string name="livetv_sports_match_lineups">Susunan pemain</string>
+    <string name="livetv_sports_match_table">Klasemen</string>
+    <string name="livetv_sports_match_loading">Memuat detail pertandingan…</string>
+    <string name="livetv_sports_match_timeline_empty">Belum ada kejadian.</string>
+    <string name="livetv_sports_match_stats_empty">Tidak ada statistik untuk pertandingan ini.</string>
+    <string name="livetv_sports_match_lineups_empty">Tidak ada susunan pemain untuk pertandingan ini.</string>
+    <string name="livetv_sports_match_table_empty">Tidak ada klasemen untuk pertandingan ini.</string>
+    <string name="livetv_sports_match_table_loading">Memuat klasemen…</string>
+    <string name="livetv_sports_match_table_official">Klasemen resmi</string>
+    <string name="livetv_sports_match_table_projected">Klasemen langsung</string>
+    <string name="livetv_sports_match_table_projection_hint">Jika skor saat ini bertahan</string>
+    <string name="livetv_sports_match_incident_score">Gol</string>
+    <string name="livetv_sports_match_incident_substitution">Pergantian</string>
+    <string name="livetv_sports_match_incident_yellow_card">Kartu kuning</string>
+    <string name="livetv_sports_match_incident_red_card">Kartu merah</string>
+    <string name="livetv_sports_match_incident_card">Kartu</string>
+    <string name="livetv_sports_match_incident_injury">Cedera</string>
+    <string name="livetv_sports_match_incident_tactical_change">Perubahan taktik</string>
+</resources>

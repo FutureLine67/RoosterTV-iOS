@@ -1,0 +1,5 @@
+<resources>
+    <string name="streams_download_choose_source">Choose a download source</string>
+    <string name="streams_download_no_sources">No downloadable sources</string>
+    <string name="streams_download_no_sources_message">No source returned a file that can be downloaded.</string>
+</resources>

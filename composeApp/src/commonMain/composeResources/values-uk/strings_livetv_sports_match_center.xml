@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_sports_match_center">Матч</string>
+    <string name="livetv_sports_match_overview">Огляд</string>
+    <string name="livetv_sports_match_timeline">Події</string>
+    <string name="livetv_sports_match_stats">Статистика</string>
+    <string name="livetv_sports_match_lineups">Склади</string>
+    <string name="livetv_sports_match_table">Таблиця</string>
+    <string name="livetv_sports_match_loading">Завантаження подробиць матчу…</string>
+    <string name="livetv_sports_match_timeline_empty">Подій поки немає.</string>
+    <string name="livetv_sports_match_stats_empty">Немає статистики для цього матчу.</string>
+    <string name="livetv_sports_match_lineups_empty">Немає складів для цього матчу.</string>
+    <string name="livetv_sports_match_table_empty">Немає таблиці для цього матчу.</string>
+    <string name="livetv_sports_match_table_loading">Завантаження таблиці…</string>
+    <string name="livetv_sports_match_table_official">Офіційна таблиця</string>
+    <string name="livetv_sports_match_table_projected">Таблиця наживо</string>
+    <string name="livetv_sports_match_table_projection_hint">Якщо поточний рахунок збережеться</string>
+    <string name="livetv_sports_match_incident_score">Гол</string>
+    <string name="livetv_sports_match_incident_substitution">Заміна</string>
+    <string name="livetv_sports_match_incident_yellow_card">Жовта картка</string>
+    <string name="livetv_sports_match_incident_red_card">Червона картка</string>
+    <string name="livetv_sports_match_incident_card">Картка</string>
+    <string name="livetv_sports_match_incident_injury">Травма</string>
+    <string name="livetv_sports_match_incident_tactical_change">Тактична зміна</string>
+</resources>

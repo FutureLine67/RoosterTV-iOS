@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_guide_search_channels">Kanály</string>
+    <string name="livetv_guide_search_shows">Relácie v sprievodcovi</string>
+    <string name="livetv_guide_search_type_more">Na hľadanie v sprievodcovi napíšte aspoň 3 písmená</string>
+    <string name="livetv_guide_search_no_shows">V sprievodcovi nie sú žiadne zodpovedajúce relácie</string>
+</resources>

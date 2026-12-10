@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_sports_match_center">Utakmica</string>
+    <string name="livetv_sports_match_overview">Pregled</string>
+    <string name="livetv_sports_match_timeline">Događaji</string>
+    <string name="livetv_sports_match_stats">Statistika</string>
+    <string name="livetv_sports_match_lineups">Postave</string>
+    <string name="livetv_sports_match_table">Tablica</string>
+    <string name="livetv_sports_match_loading">Učitavanje detalja utakmice…</string>
+    <string name="livetv_sports_match_timeline_empty">Još nema događaja.</string>
+    <string name="livetv_sports_match_stats_empty">Nema statistike za ovu utakmicu.</string>
+    <string name="livetv_sports_match_lineups_empty">Nema postava za ovu utakmicu.</string>
+    <string name="livetv_sports_match_table_empty">Nema tablice za ovu utakmicu.</string>
+    <string name="livetv_sports_match_table_loading">Učitavanje tablice…</string>
+    <string name="livetv_sports_match_table_official">Službena tablica</string>
+    <string name="livetv_sports_match_table_projected">Tablica uživo</string>
+    <string name="livetv_sports_match_table_projection_hint">Ako trenutačni rezultati ostanu</string>
+    <string name="livetv_sports_match_incident_score">Gol</string>
+    <string name="livetv_sports_match_incident_substitution">Izmjena</string>
+    <string name="livetv_sports_match_incident_yellow_card">Žuti karton</string>
+    <string name="livetv_sports_match_incident_red_card">Crveni karton</string>
+    <string name="livetv_sports_match_incident_card">Karton</string>
+    <string name="livetv_sports_match_incident_injury">Ozljeda</string>
+    <string name="livetv_sports_match_incident_tactical_change">Taktička promjena</string>
+</resources>

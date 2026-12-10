@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_rows_section_saved">Salvate</string>
+    <string name="home_rows_downloads_title">Descărcate</string>
+    <string name="home_rows_pick_downloads_hint">Filme și seriale descărcate, cele mai noi primele</string>
+    <string name="home_rows_recordings_title">Înregistrări</string>
+    <string name="home_rows_pick_recordings_hint">Emisiuni înregistrate de la TV live, cele mai noi primele</string>
+    <string name="home_rows_options_saved_subtitle">Rând salvat</string>
+    <string name="home_rows_source_unavailable">Sursa salvată nu e disponibilă</string>
+    <string name="home_rows_source_unavailable_hint">Sursa salvată rămâne până alegi alta.</string>
+</resources>

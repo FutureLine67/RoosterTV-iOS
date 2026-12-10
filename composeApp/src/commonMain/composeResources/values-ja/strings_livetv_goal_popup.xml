@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_goal_popups">視聴中のゴール通知</string>
+    <string name="livetv_goal_popups_description">視聴中の試合で得点があると隅に小さなカードとライブ順位表を表示。タップで試合パネル</string>
+    <string name="livetv_goal_title">ゴール · %1$s</string>
+    <string name="livetv_score_title">%1$s 得点！</string>
+    <string name="livetv_goal_table_place">ライブ順位表：%1$s 現在%2$d位</string>
+    <string name="livetv_goal_tap">タップで試合パネル</string>
+</resources>

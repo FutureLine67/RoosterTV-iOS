@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_checks">Проверка каналов</string>
+    <string name="sports_channel_checks_description">Проверяет доступность, разрешение и FPS предложенных каналов.</string>
+    <string name="sports_channel_checks_off">Выкл.</string>
+    <string name="sports_channel_checks_off_description">Без автоматической проверки.</string>
+    <string name="sports_channel_checks_idle">Только в простое</string>
+    <string name="sports_channel_checks_idle_description">Проверять на открытой странице матча, когда видео не играет.</string>
+    <string name="sports_channel_checks_preview">Также с предпросмотром</string>
+    <string name="sports_channel_checks_preview_description">Проверять и во время предпросмотра. Нужно второе подключение.</string>
+    <string name="sports_channel_check_checking">Проверка…</string>
+    <string name="sports_channel_check_available">Доступен</string>
+    <string name="sports_channel_check_unavailable">Недоступен</string>
+    <string name="sports_channel_check_unverified">Не удалось проверить</string>
+    <string name="sports_channel_check_protected">Защищён</string>
+    <string name="sports_channel_preview_action">Предпросмотр на этой странице</string>
+</resources>

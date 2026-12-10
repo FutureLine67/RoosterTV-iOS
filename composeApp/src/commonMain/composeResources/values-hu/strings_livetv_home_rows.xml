@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_rows_section_saved">Mentett</string>
+    <string name="home_rows_downloads_title">Letöltött</string>
+    <string name="home_rows_pick_downloads_hint">Letöltött filmek és sorozatok, a legújabbak elöl</string>
+    <string name="home_rows_recordings_title">Felvételek</string>
+    <string name="home_rows_pick_recordings_hint">Élő TV-ből felvett műsorok, a legújabbak elöl</string>
+    <string name="home_rows_options_saved_subtitle">Mentett sor</string>
+    <string name="home_rows_source_unavailable">A mentett forrás nem érhető el</string>
+    <string name="home_rows_source_unavailable_hint">A mentett forrás megmarad, amíg másikat nem választ.</string>
+</resources>

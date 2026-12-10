@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_checks">Перевірка каналів</string>
+    <string name="sports_channel_checks_description">Перевіряє доступність, роздільність і FPS запропонованих каналів.</string>
+    <string name="sports_channel_checks_off">Вимк.</string>
+    <string name="sports_channel_checks_off_description">Без автоматичної перевірки.</string>
+    <string name="sports_channel_checks_idle">Лише в простої</string>
+    <string name="sports_channel_checks_idle_description">Перевіряти на відкритій сторінці матчу, коли відео не грає.</string>
+    <string name="sports_channel_checks_preview">Також із попереднім переглядом</string>
+    <string name="sports_channel_checks_preview_description">Перевіряти й під час попереднього перегляду. Потрібне друге з’єднання.</string>
+    <string name="sports_channel_check_checking">Перевірка…</string>
+    <string name="sports_channel_check_available">Доступний</string>
+    <string name="sports_channel_check_unavailable">Недоступний</string>
+    <string name="sports_channel_check_unverified">Не вдалося перевірити</string>
+    <string name="sports_channel_check_protected">Захищений</string>
+    <string name="sports_channel_preview_action">Попередній перегляд на цій сторінці</string>
+</resources>

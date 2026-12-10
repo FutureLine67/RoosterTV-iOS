@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_rec_by_time">Nach Zeit</string>
+    <string name="livetv_rec_keyword">Stichwort</string>
+    <string name="livetv_rec_keyword_hint">z. B. Bundesliga</string>
+    <string name="livetv_rec_keyword_detail">Kommende Sendungen auf %1$s aufnehmen, deren Titel im Programm diesen Begriff enthält.</string>
+    <string name="livetv_rec_keyword_add_rule">Regel hinzufügen</string>
+    <string name="livetv_rec_keyword_added">Stichwort-Aufnahmeregel hinzugefügt</string>
+    <string name="livetv_rec_keyword_duplicate">Für diesen Sender gibt es schon eine Regel mit diesem Begriff.</string>
+    <string name="livetv_rec_keyword_invalid">Gib einen Begriff mit mindestens einem Buchstaben oder einer Zahl ein.</string>
+    <string name="livetv_rec_keyword_stop">Stichwort-Aufnahme beenden</string>
+    <string name="livetv_rec_rules">Regeln</string>
+    <string name="livetv_rec_rules_empty">Keine Aufnahmeregeln.</string>
+</resources>

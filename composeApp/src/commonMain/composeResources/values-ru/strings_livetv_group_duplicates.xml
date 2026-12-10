@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_group_duplicate_channels">Группировать дубли каналов</string>
+    <string name="livetv_group_duplicate_channels_description">Одна строка на станцию (копия, которую предпочитает порядок каналов); остальные копии остаются в резервных каналах плеера</string>
+</resources>

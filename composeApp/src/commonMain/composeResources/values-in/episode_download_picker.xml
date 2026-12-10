@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_picker_choose_episode">Pilih episode untuk diunduh</string>
+    <string name="download_picker_episode_load_failed">Episode tidak bisa dimuat.</string>
+    <string name="download_picker_no_episodes">Tidak ada episode untuk diunduh.</string>
+</resources>

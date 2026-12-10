@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_checks">频道检查</string>
+    <string name="sports_channel_checks_description">检查推荐频道是否可用、分辨率和帧率。</string>
+    <string name="sports_channel_checks_off">关闭</string>
+    <string name="sports_channel_checks_off_description">不自动检查。</string>
+    <string name="sports_channel_checks_idle">仅在空闲时</string>
+    <string name="sports_channel_checks_idle_description">没有播放视频时在打开的比赛页面检查。</string>
+    <string name="sports_channel_checks_preview">预览时也检查</string>
+    <string name="sports_channel_checks_preview_description">比赛预览时也检查，会多用一个连接。</string>
+    <string name="sports_channel_check_checking">正在检查…</string>
+    <string name="sports_channel_check_available">可用</string>
+    <string name="sports_channel_check_unavailable">不可用</string>
+    <string name="sports_channel_check_unverified">无法确认</string>
+    <string name="sports_channel_check_protected">受保护</string>
+    <string name="sports_channel_preview_action">在此页面预览</string>
+</resources>

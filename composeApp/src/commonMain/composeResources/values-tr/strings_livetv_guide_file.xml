@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_epg_choose_file">Ya da bir rehber dosyası seçin (.xml veya .xml.gz)</string>
+    <string name="livetv_epg_choose_newer_file">Daha yeni bir rehber dosyası seçin</string>
+    <string name="livetv_epg_file_ready">Rehber dosyası hazır: kullanmak için kaydedin</string>
+    <string name="livetv_epg_file_failed">Dosya bir TV rehberi (XMLTV) değil ya da tamamen okunamadı</string>
+    <string name="livetv_guide_file_other_device">Bu rehber başka bir cihazda seçilen bir dosyadan geliyor. Burada düzenleyip dosyayı bu telefonda da seçin</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_rows_section_saved">সংরক্ষিত</string>
+    <string name="home_rows_downloads_title">ডাউনলোড করা</string>
+    <string name="home_rows_pick_downloads_hint">আপনার ডাউনলোড করা মুভি ও সিরিজ, নতুনগুলো আগে</string>
+    <string name="home_rows_recordings_title">রেকর্ডিং</string>
+    <string name="home_rows_pick_recordings_hint">লাইভ টিভি থেকে রেকর্ড করা অনুষ্ঠান, নতুনগুলো আগে</string>
+    <string name="home_rows_options_saved_subtitle">সংরক্ষিত সারি</string>
+    <string name="home_rows_source_unavailable">সংরক্ষিত উৎস পাওয়া যাচ্ছে না</string>
+    <string name="home_rows_source_unavailable_hint">অন্যটি না বাছা পর্যন্ত আপনার সংরক্ষিত উৎস থাকবে।</string>
+</resources>

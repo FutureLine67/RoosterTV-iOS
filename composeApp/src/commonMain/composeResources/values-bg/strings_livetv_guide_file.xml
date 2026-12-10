@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_epg_choose_file">Или изберете файл с програма (.xml или .xml.gz)</string>
+    <string name="livetv_epg_choose_newer_file">Изберете по-нов файл с програма</string>
+    <string name="livetv_epg_file_ready">Файлът е готов: запазете, за да го използвате</string>
+    <string name="livetv_epg_file_failed">Файлът не е телевизионна програма (XMLTV) или не можа да се прочете изцяло</string>
+    <string name="livetv_guide_file_other_device">Тази програма идва от файл, избран на друго устройство. Редактирайте я тук и изберете файла и на този телефон</string>
+</resources>

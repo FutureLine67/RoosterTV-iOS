@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_sports_show_scores">Zobrazit skóre</string>
+    <string name="livetv_channel_order_settings">Seřadit kanály</string>
+    <string name="livetv_backup_order_groups">Preferované skupiny</string>
+    <string name="livetv_backup_order_groups_hint">Použít pořadí skupin, když mají kanály stejný zdroj a kvalitu.</string>
+    <string name="livetv_backup_order_add_group">Přidat preferovanou skupinu</string>
+    <string name="livetv_backup_order_remove_group">Odebrat %1$s</string>
+    <string name="livetv_backup_order_groups_search">Hledat skupiny</string>
+    <string name="livetv_backup_order_groups_empty">V tomto playlistu nejsou odpovídající skupiny</string>
+</resources>

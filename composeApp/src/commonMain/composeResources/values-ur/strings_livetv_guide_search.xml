@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_guide_search_channels">چینلز</string>
+    <string name="livetv_guide_search_shows">گائیڈ میں پروگرام</string>
+    <string name="livetv_guide_search_type_more">گائیڈ میں تلاش کے لیے کم از کم 3 حروف لکھیں</string>
+    <string name="livetv_guide_search_no_shows">گائیڈ میں کوئی مماثل پروگرام نہیں</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_rec_by_time">Podle času</string>
+    <string name="livetv_rec_keyword">Klíčové slovo</string>
+    <string name="livetv_rec_keyword_hint">Např. Chance Liga</string>
+    <string name="livetv_rec_keyword_detail">Nahrávat nadcházející pořady na %1$s, jejichž název v průvodci obsahuje tuto frázi.</string>
+    <string name="livetv_rec_keyword_add_rule">Přidat pravidlo</string>
+    <string name="livetv_rec_keyword_added">Pravidlo nahrávání podle slova přidáno</string>
+    <string name="livetv_rec_keyword_duplicate">Tento kanál už má pravidlo pro tuto frázi.</string>
+    <string name="livetv_rec_keyword_invalid">Zadejte frázi s písmenem nebo číslicí.</string>
+    <string name="livetv_rec_keyword_stop">Zastavit nahrávání podle slova</string>
+    <string name="livetv_rec_rules">Pravidla</string>
+    <string name="livetv_rec_rules_empty">Žádná pravidla nahrávání.</string>
+</resources>

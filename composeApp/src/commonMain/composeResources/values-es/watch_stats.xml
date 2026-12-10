@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="watch_stats_title">Estadísticas de visualización</string>
+    <string name="watch_stats_settings_description">Tiempo de visualización y totales de este perfil</string>
+    <string name="watch_stats_tracking">Registrar la actividad</string>
+    <string name="watch_stats_tracking_description">Guardar estadísticas en este dispositivo.</string>
+    <string name="watch_stats_today">Hoy</string>
+    <string name="watch_stats_this_week">Esta semana</string>
+    <string name="watch_stats_all_time">Desde siempre</string>
+    <string name="watch_stats_total">Tiempo total</string>
+    <string name="watch_stats_live">Tiempo de TV en directo</string>
+    <string name="watch_stats_on_demand">Tiempo a la carta</string>
+    <string name="watch_stats_movies">Películas reproducidas</string>
+    <string name="watch_stats_episodes">Episodios reproducidos</string>
+    <string name="watch_stats_channels">Canales más vistos</string>
+    <string name="watch_stats_genres">Géneros más vistos</string>
+    <string name="watch_stats_empty">No hay actividad en este periodo.</string>
+    <string name="watch_stats_clear">Borrar estadísticas</string>
+    <string name="watch_stats_clear_title">¿Borrar estadísticas?</string>
+    <string name="watch_stats_clear_description">¿Quitar todas las estadísticas guardadas de este perfil en este dispositivo?</string>
+    <string name="watch_stats_load_failed">No se pudieron cargar las estadísticas.</string>
+    <string name="watch_stats_update_failed">No se pudieron actualizar las estadísticas. Inténtalo de nuevo.</string>
+    <string name="watch_stats_duration_hours_minutes">%1$d h %2$d min</string>
+    <string name="watch_stats_duration_minutes">%1$d min</string>
+    <string name="watch_stats_duration_seconds">%1$d s</string>
+</resources>

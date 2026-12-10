@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_sports_match_center">Αγώνας</string>
+    <string name="livetv_sports_match_overview">Σύνοψη</string>
+    <string name="livetv_sports_match_timeline">Γεγονότα</string>
+    <string name="livetv_sports_match_stats">Στατιστικά</string>
+    <string name="livetv_sports_match_lineups">Συνθέσεις</string>
+    <string name="livetv_sports_match_table">Βαθμολογία</string>
+    <string name="livetv_sports_match_loading">Φόρτωση στοιχείων αγώνα…</string>
+    <string name="livetv_sports_match_timeline_empty">Δεν υπάρχουν γεγονότα ακόμα.</string>
+    <string name="livetv_sports_match_stats_empty">Δεν υπάρχουν στατιστικά για αυτόν τον αγώνα.</string>
+    <string name="livetv_sports_match_lineups_empty">Δεν υπάρχουν συνθέσεις για αυτόν τον αγώνα.</string>
+    <string name="livetv_sports_match_table_empty">Δεν υπάρχει βαθμολογία για αυτόν τον αγώνα.</string>
+    <string name="livetv_sports_match_table_loading">Φόρτωση βαθμολογίας…</string>
+    <string name="livetv_sports_match_table_official">Επίσημη βαθμολογία</string>
+    <string name="livetv_sports_match_table_projected">Ζωντανή βαθμολογία</string>
+    <string name="livetv_sports_match_table_projection_hint">Αν κρατήσουν τα τρέχοντα σκορ</string>
+    <string name="livetv_sports_match_incident_score">Γκολ</string>
+    <string name="livetv_sports_match_incident_substitution">Αλλαγή</string>
+    <string name="livetv_sports_match_incident_yellow_card">Κίτρινη κάρτα</string>
+    <string name="livetv_sports_match_incident_red_card">Κόκκινη κάρτα</string>
+    <string name="livetv_sports_match_incident_card">Κάρτα</string>
+    <string name="livetv_sports_match_incident_injury">Τραυματισμός</string>
+    <string name="livetv_sports_match_incident_tactical_change">Τακτική αλλαγή</string>
+</resources>

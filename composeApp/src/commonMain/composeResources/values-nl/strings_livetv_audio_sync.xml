@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_audio_sync_settings">Geluidssynchronisatie per zender</string>
+    <string name="livetv_audio_sync_none">Geen</string>
+    <string name="livetv_audio_sync_reset_all">%1$d zenders · Alles herstellen</string>
+    <string name="livetv_audio_sync_settings_hint">Instellen terwijl een zender speelt: Audio › Audiovertraging in de speler. Bewaard per zender op dit apparaat</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_rec_by_time">לפי שעה</string>
+    <string name="livetv_rec_keyword">מילת מפתח</string>
+    <string name="livetv_rec_keyword_hint">למשל: ליגת העל</string>
+    <string name="livetv_rec_keyword_detail">הקלטת תוכניות קרובות ב-%1$s שהכותרת שלהן במדריך מכילה את הביטוי הזה.</string>
+    <string name="livetv_rec_keyword_add_rule">הוספת כלל</string>
+    <string name="livetv_rec_keyword_added">נוסף כלל הקלטה לפי מילת מפתח</string>
+    <string name="livetv_rec_keyword_duplicate">לערוץ הזה כבר יש כלל לביטוי הזה.</string>
+    <string name="livetv_rec_keyword_invalid">הזינו ביטוי עם אות או מספר.</string>
+    <string name="livetv_rec_keyword_stop">עצירת הקלטה לפי מילת מפתח</string>
+    <string name="livetv_rec_rules">כללים</string>
+    <string name="livetv_rec_rules_empty">אין כללי הקלטה.</string>
+</resources>

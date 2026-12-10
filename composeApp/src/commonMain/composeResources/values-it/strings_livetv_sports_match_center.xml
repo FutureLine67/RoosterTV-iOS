@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_sports_match_center">Partita</string>
+    <string name="livetv_sports_match_overview">Panoramica</string>
+    <string name="livetv_sports_match_timeline">Eventi</string>
+    <string name="livetv_sports_match_stats">Statistiche</string>
+    <string name="livetv_sports_match_lineups">Formazioni</string>
+    <string name="livetv_sports_match_table">Classifica</string>
+    <string name="livetv_sports_match_loading">Caricamento dettagli partita…</string>
+    <string name="livetv_sports_match_timeline_empty">Nessun evento ancora.</string>
+    <string name="livetv_sports_match_stats_empty">Nessuna statistica per questa partita.</string>
+    <string name="livetv_sports_match_lineups_empty">Nessuna formazione per questa partita.</string>
+    <string name="livetv_sports_match_table_empty">Nessuna classifica per questa partita.</string>
+    <string name="livetv_sports_match_table_loading">Caricamento classifica…</string>
+    <string name="livetv_sports_match_table_official">Classifica ufficiale</string>
+    <string name="livetv_sports_match_table_projected">Classifica live</string>
+    <string name="livetv_sports_match_table_projection_hint">Se i risultati attuali restano così</string>
+    <string name="livetv_sports_match_incident_score">Gol</string>
+    <string name="livetv_sports_match_incident_substitution">Sostituzione</string>
+    <string name="livetv_sports_match_incident_yellow_card">Cartellino giallo</string>
+    <string name="livetv_sports_match_incident_red_card">Cartellino rosso</string>
+    <string name="livetv_sports_match_incident_card">Cartellino</string>
+    <string name="livetv_sports_match_incident_injury">Infortunio</string>
+    <string name="livetv_sports_match_incident_tactical_change">Cambio tattico</string>
+</resources>

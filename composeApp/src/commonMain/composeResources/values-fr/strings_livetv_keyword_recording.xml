@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_rec_by_time">Par horaire</string>
+    <string name="livetv_rec_keyword">Mot-clé</string>
+    <string name="livetv_rec_keyword_hint">Ex. Ligue 1</string>
+    <string name="livetv_rec_keyword_detail">Enregistrer les émissions à venir sur %1$s dont le titre du guide contient cette expression.</string>
+    <string name="livetv_rec_keyword_add_rule">Ajouter la règle</string>
+    <string name="livetv_rec_keyword_added">Règle d'enregistrement par mot-clé ajoutée</string>
+    <string name="livetv_rec_keyword_duplicate">Cette chaîne a déjà une règle pour cette expression.</string>
+    <string name="livetv_rec_keyword_invalid">Saisissez une expression contenant une lettre ou un chiffre.</string>
+    <string name="livetv_rec_keyword_stop">Arrêter l'enregistrement par mot-clé</string>
+    <string name="livetv_rec_rules">Règles</string>
+    <string name="livetv_rec_rules_empty">Aucune règle d'enregistrement.</string>
+</resources>

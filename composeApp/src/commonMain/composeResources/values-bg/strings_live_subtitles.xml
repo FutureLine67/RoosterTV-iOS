@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_subtitle_appearance">Субтитри на телевизия на живо</string>
+    <string name="livetv_subtitle_size">Размер на субтитрите</string>
+    <string name="livetv_subtitle_size_description">Размер на субтитрите за каналите на живо и catch-up</string>
+    <string name="livetv_subtitle_position">Позиция на субтитрите</string>
+    <string name="livetv_subtitle_position_description">Повдигане или сваляне на субтитрите на живо</string>
+    <string name="livetv_subtitle_player_default">По подразбиране за плейъра</string>
+    <string name="livetv_captions_by_default">Автоматично включване на субтитрите</string>
+    <string name="livetv_captions_by_default_description">Включва субтитрите, когато каналът ги предлага</string>
+</resources>

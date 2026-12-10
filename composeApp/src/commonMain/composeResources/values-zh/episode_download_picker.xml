@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_picker_choose_episode">选择要下载的一集</string>
+    <string name="download_picker_episode_load_failed">无法加载剧集。</string>
+    <string name="download_picker_no_episodes">没有可下载的剧集。</string>
+</resources>

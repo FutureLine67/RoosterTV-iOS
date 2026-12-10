@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_goal_popups">Powiadomienia o golach podczas oglądania</string>
+    <string name="livetv_goal_popups_description">Krótka karta w rogu, gdy w oglądanym meczu padnie gol, z tabelą na żywo; dotknij, by otworzyć panel meczu</string>
+    <string name="livetv_goal_title">Gol · %1$s</string>
+    <string name="livetv_score_title">%1$s zdobywa punkty!</string>
+    <string name="livetv_goal_table_place">Tabela na żywo: %1$s teraz #%2$d</string>
+    <string name="livetv_goal_tap">Dotknij, aby otworzyć panel meczu</string>
+</resources>

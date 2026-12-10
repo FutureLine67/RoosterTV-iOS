@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_rec_by_time">Por hora</string>
+    <string name="livetv_rec_keyword">Palabra clave</string>
+    <string name="livetv_rec_keyword_hint">P. ej., LaLiga</string>
+    <string name="livetv_rec_keyword_detail">Grabar los próximos programas de %1$s cuyo título en la guía contenga esta frase.</string>
+    <string name="livetv_rec_keyword_add_rule">Añadir regla</string>
+    <string name="livetv_rec_keyword_added">Regla de grabación por palabra clave añadida</string>
+    <string name="livetv_rec_keyword_duplicate">Este canal ya tiene una regla para esa frase.</string>
+    <string name="livetv_rec_keyword_invalid">Escribe una frase con alguna letra o número.</string>
+    <string name="livetv_rec_keyword_stop">Detener grabación por palabra clave</string>
+    <string name="livetv_rec_rules">Reglas</string>
+    <string name="livetv_rec_rules_empty">No hay reglas de grabación.</string>
+</resources>

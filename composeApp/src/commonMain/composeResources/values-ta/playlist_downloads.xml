@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_download_movie">திரைப்படத்தைப் பதிவிறக்கு</string>
+    <string name="playlist_download_episode">அத்தியாயம் %1$d பதிவிறக்கு</string>
+    <string name="playlist_download_confirmation">பதிவிறக்கவா?</string>
+    <string name="playlist_download_confirm">பதிவிறக்கு</string>
+    <string name="playlist_download_checking_size">அளவு சரிபார்க்கப்படுகிறது…</string>
+    <string name="playlist_download_size_exact">அளவு · %1$s</string>
+    <string name="playlist_download_size_estimate">தோராய அளவு · %1$s</string>
+    <string name="playlist_download_size_unavailable">அளவு தெரியவில்லை</string>
+    <string name="playlist_download_folder">பிளேலிஸ்ட் பதிவிறக்கக் கோப்புறை</string>
+    <string name="playlist_download_choose">கோப்புறையைத் தேர்வுசெய்க</string>
+    <string name="playlist_download_picker_failed">சாதனத்தால் கோப்புறைத் தேர்வைத் திறக்க முடியவில்லை.</string>
+    <string name="playlist_download_folder_denied">Nuvio கோப்புகளைச் சேமிக்கக்கூடிய கோப்புறையைத் தேர்வுசெய்க.</string>
+    <string name="playlist_download_unavailable">இந்த பிளேலிஸ்ட் தலைப்பைப் பதிவிறக்க முடியாது.</string>
+    <string name="playlist_download_protected">இந்தத் தலைப்பு பெற்றோர் கட்டுப்பாட்டால் பாதுகாக்கப்பட்டுள்ளது.</string>
+    <string name="playlist_download_reconnect">சேமித்த கோப்பைத் திறக்க முடியவில்லை. %1$s மீண்டும் இணைத்து முயற்சிக்கவும்.</string>
+    <string name="downloads_playlist_already_saved">இந்தத் தலைப்பு ஏற்கெனவே பதிவிறக்கங்களில் உள்ளது.</string>
+</resources>

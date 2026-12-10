@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_group_duplicate_channels">ডুপ্লিকেট চ্যানেল একসাথে</string>
+    <string name="livetv_group_duplicate_channels_description">প্রতি স্টেশনে একটি সারি (চ্যানেল অর্ডার যে কপিটি পছন্দ করে); অন্য কপিগুলো প্লেয়ারের ব্যাকআপে থাকে</string>
+</resources>

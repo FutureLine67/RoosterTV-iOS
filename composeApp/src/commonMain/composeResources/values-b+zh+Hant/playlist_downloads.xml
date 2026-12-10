@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_download_movie">下載電影</string>
+    <string name="playlist_download_episode">下載第 %1$d 集</string>
+    <string name="playlist_download_confirmation">要下載嗎？</string>
+    <string name="playlist_download_confirm">下載</string>
+    <string name="playlist_download_checking_size">正在檢查大小…</string>
+    <string name="playlist_download_size_exact">大小 · %1$s</string>
+    <string name="playlist_download_size_estimate">預估大小 · %1$s</string>
+    <string name="playlist_download_size_unavailable">大小不明</string>
+    <string name="playlist_download_folder">播放清單下載資料夾</string>
+    <string name="playlist_download_choose">選擇資料夾</string>
+    <string name="playlist_download_picker_failed">裝置無法開啟資料夾選擇器。</string>
+    <string name="playlist_download_folder_denied">請選擇 Nuvio 可以儲存檔案的資料夾。</string>
+    <string name="playlist_download_unavailable">這個播放清單的內容無法下載。</string>
+    <string name="playlist_download_protected">這個內容受家長監護保護。</string>
+    <string name="playlist_download_reconnect">無法開啟已儲存的檔案。請重新連接 %1$s 後再試。</string>
+    <string name="downloads_playlist_already_saved">這個內容已在下載中。</string>
+</resources>

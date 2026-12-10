@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_goal_popups">Pop-up gol saat menonton</string>
+    <string name="livetv_goal_popups_description">Kartu singkat di sudut saat pertandingan yang ditonton mencetak skor, dengan klasemen langsung; ketuk untuk panel pertandingan</string>
+    <string name="livetv_goal_title">Gol · %1$s</string>
+    <string name="livetv_score_title">%1$s mencetak skor!</string>
+    <string name="livetv_goal_table_place">Klasemen langsung: %1$s kini #%2$d</string>
+    <string name="livetv_goal_tap">Ketuk untuk panel pertandingan</string>
+</resources>

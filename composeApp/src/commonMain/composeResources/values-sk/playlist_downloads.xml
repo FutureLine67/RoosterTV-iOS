@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_download_movie">Stiahnuť film</string>
+    <string name="playlist_download_episode">Stiahnuť diel %1$d</string>
+    <string name="playlist_download_confirmation">Stiahnuť?</string>
+    <string name="playlist_download_confirm">Stiahnuť</string>
+    <string name="playlist_download_checking_size">Zisťuje sa veľkosť…</string>
+    <string name="playlist_download_size_exact">Veľkosť · %1$s</string>
+    <string name="playlist_download_size_estimate">Odhadovaná veľkosť · %1$s</string>
+    <string name="playlist_download_size_unavailable">Veľkosť neznáma</string>
+    <string name="playlist_download_folder">Priečinok na sťahovanie z playlistov</string>
+    <string name="playlist_download_choose">Vybrať priečinok</string>
+    <string name="playlist_download_picker_failed">Zariadenie nedokázalo otvoriť výber priečinka.</string>
+    <string name="playlist_download_folder_denied">Vyberte priečinok, do ktorého môže Nuvio ukladať súbory.</string>
+    <string name="playlist_download_unavailable">Tento titul z playlistu sa nedá stiahnuť.</string>
+    <string name="playlist_download_protected">Tento titul je chránený rodičovskou kontrolou.</string>
+    <string name="playlist_download_reconnect">Uložený súbor sa nedá otvoriť. Znova pripojte %1$s a skúste to znova.</string>
+    <string name="downloads_playlist_already_saved">Tento titul už je v stiahnutých.</string>
+</resources>

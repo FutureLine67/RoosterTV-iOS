@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_subtitle_appearance">লাইভ টিভির সাবটাইটেল</string>
+    <string name="livetv_subtitle_size">সাবটাইটেলের আকার</string>
+    <string name="livetv_subtitle_size_description">লাইভ চ্যানেল ও ক্যাচ-আপের সাবটাইটেলের আকার</string>
+    <string name="livetv_subtitle_position">সাবটাইটেলের অবস্থান</string>
+    <string name="livetv_subtitle_position_description">লাইভ টিভির সাবটাইটেল ওপরে বা নিচে সরান</string>
+    <string name="livetv_subtitle_player_default">প্লেয়ারের ডিফল্ট</string>
+    <string name="livetv_captions_by_default">সাবটাইটেল নিজে থেকে চালু করুন</string>
+    <string name="livetv_captions_by_default_description">চ্যানেল দিলে সাবটাইটেল চালু করুন</string>
+</resources>

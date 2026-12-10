@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_sports_match_center">Wedstrijd</string>
+    <string name="livetv_sports_match_overview">Overzicht</string>
+    <string name="livetv_sports_match_timeline">Gebeurtenissen</string>
+    <string name="livetv_sports_match_stats">Statistieken</string>
+    <string name="livetv_sports_match_lineups">Opstellingen</string>
+    <string name="livetv_sports_match_table">Stand</string>
+    <string name="livetv_sports_match_loading">Wedstrijddetails laden…</string>
+    <string name="livetv_sports_match_timeline_empty">Nog geen gebeurtenissen.</string>
+    <string name="livetv_sports_match_stats_empty">Geen statistieken voor deze wedstrijd.</string>
+    <string name="livetv_sports_match_lineups_empty">Geen opstellingen voor deze wedstrijd.</string>
+    <string name="livetv_sports_match_table_empty">Geen stand voor deze wedstrijd.</string>
+    <string name="livetv_sports_match_table_loading">Stand laden…</string>
+    <string name="livetv_sports_match_table_official">Officiële stand</string>
+    <string name="livetv_sports_match_table_projected">Live stand</string>
+    <string name="livetv_sports_match_table_projection_hint">Als de huidige uitslagen blijven staan</string>
+    <string name="livetv_sports_match_incident_score">Doelpunt</string>
+    <string name="livetv_sports_match_incident_substitution">Wissel</string>
+    <string name="livetv_sports_match_incident_yellow_card">Gele kaart</string>
+    <string name="livetv_sports_match_incident_red_card">Rode kaart</string>
+    <string name="livetv_sports_match_incident_card">Kaart</string>
+    <string name="livetv_sports_match_incident_injury">Blessure</string>
+    <string name="livetv_sports_match_incident_tactical_change">Tactische wijziging</string>
+</resources>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_checks">בדיקת ערוצים</string>
+    <string name="sports_channel_checks_description">בודק זמינות, רזולוציה ו-FPS של הערוצים המוצעים.</string>
+    <string name="sports_channel_checks_off">כבוי</string>
+    <string name="sports_channel_checks_off_description">בלי בדיקה אוטומטית.</string>
+    <string name="sports_channel_checks_idle">רק במצב סרק</string>
+    <string name="sports_channel_checks_idle_description">בודק בדף המשחק הפתוח כשלא מתנגן וידאו.</string>
+    <string name="sports_channel_checks_preview">גם עם תצוגה מקדימה</string>
+    <string name="sports_channel_checks_preview_description">בודק גם בזמן תצוגה מקדימה. משתמש בחיבור נוסף.</string>
+    <string name="sports_channel_check_checking">בודק…</string>
+    <string name="sports_channel_check_available">זמין</string>
+    <string name="sports_channel_check_unavailable">לא זמין</string>
+    <string name="sports_channel_check_unverified">לא ניתן לאמת</string>
+    <string name="sports_channel_check_protected">מוגן</string>
+    <string name="sports_channel_preview_action">תצוגה מקדימה בדף הזה</string>
+</resources>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_sports_match_center">میچ</string>
+    <string name="livetv_sports_match_overview">جائزہ</string>
+    <string name="livetv_sports_match_timeline">واقعات</string>
+    <string name="livetv_sports_match_stats">اعداد و شمار</string>
+    <string name="livetv_sports_match_lineups">ٹیمیں</string>
+    <string name="livetv_sports_match_table">پوائنٹس ٹیبل</string>
+    <string name="livetv_sports_match_loading">میچ کی تفصیل لوڈ ہو رہی ہے…</string>
+    <string name="livetv_sports_match_timeline_empty">ابھی کوئی واقعہ نہیں۔</string>
+    <string name="livetv_sports_match_stats_empty">اس میچ کے اعداد و شمار نہیں ہیں۔</string>
+    <string name="livetv_sports_match_lineups_empty">اس میچ کی ٹیمیں نہیں ہیں۔</string>
+    <string name="livetv_sports_match_table_empty">اس میچ کا پوائنٹس ٹیبل نہیں ہے۔</string>
+    <string name="livetv_sports_match_table_loading">پوائنٹس ٹیبل لوڈ ہو رہا ہے…</string>
+    <string name="livetv_sports_match_table_official">سرکاری پوائنٹس ٹیبل</string>
+    <string name="livetv_sports_match_table_projected">لائیو پوائنٹس ٹیبل</string>
+    <string name="livetv_sports_match_table_projection_hint">اگر موجودہ اسکور برقرار رہے</string>
+    <string name="livetv_sports_match_incident_score">گول</string>
+    <string name="livetv_sports_match_incident_substitution">تبدیلی</string>
+    <string name="livetv_sports_match_incident_yellow_card">پیلا کارڈ</string>
+    <string name="livetv_sports_match_incident_red_card">سرخ کارڈ</string>
+    <string name="livetv_sports_match_incident_card">کارڈ</string>
+    <string name="livetv_sports_match_incident_injury">چوٹ</string>
+    <string name="livetv_sports_match_incident_tactical_change">حکمت عملی میں تبدیلی</string>
+</resources>

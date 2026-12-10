@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_group_duplicate_channels">நகல் சேனல்களைக் குழுவாக்கு</string>
+    <string name="livetv_group_duplicate_channels_description">ஒரு நிலையத்துக்கு ஒரு வரி (சேனல் வரிசை விரும்பும் நகல்); மற்ற நகல்கள் பிளேயரின் மாற்று சேனல்களில் இருக்கும்</string>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_group_duplicate_channels">קיבוץ ערוצים כפולים</string>
+    <string name="livetv_group_duplicate_channels_description">שורה אחת לכל תחנה (העותק שסדר הערוצים מעדיף); שאר העותקים נשארים בגיבויים של הנגן</string>
+</resources>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_sports_match_center">Maç</string>
+    <string name="livetv_sports_match_overview">Genel bakış</string>
+    <string name="livetv_sports_match_timeline">Olaylar</string>
+    <string name="livetv_sports_match_stats">İstatistikler</string>
+    <string name="livetv_sports_match_lineups">Kadrolar</string>
+    <string name="livetv_sports_match_table">Puan durumu</string>
+    <string name="livetv_sports_match_loading">Maç ayrıntıları yükleniyor…</string>
+    <string name="livetv_sports_match_timeline_empty">Henüz olay yok.</string>
+    <string name="livetv_sports_match_stats_empty">Bu maç için istatistik yok.</string>
+    <string name="livetv_sports_match_lineups_empty">Bu maç için kadro yok.</string>
+    <string name="livetv_sports_match_table_empty">Bu maç için puan durumu yok.</string>
+    <string name="livetv_sports_match_table_loading">Puan durumu yükleniyor…</string>
+    <string name="livetv_sports_match_table_official">Resmi puan durumu</string>
+    <string name="livetv_sports_match_table_projected">Canlı puan durumu</string>
+    <string name="livetv_sports_match_table_projection_hint">Mevcut skorlar böyle kalırsa</string>
+    <string name="livetv_sports_match_incident_score">Gol</string>
+    <string name="livetv_sports_match_incident_substitution">Oyuncu değişikliği</string>
+    <string name="livetv_sports_match_incident_yellow_card">Sarı kart</string>
+    <string name="livetv_sports_match_incident_red_card">Kırmızı kart</string>
+    <string name="livetv_sports_match_incident_card">Kart</string>
+    <string name="livetv_sports_match_incident_injury">Sakatlık</string>
+    <string name="livetv_sports_match_incident_tactical_change">Taktik değişiklik</string>
+</resources>

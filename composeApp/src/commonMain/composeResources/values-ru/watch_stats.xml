@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="watch_stats_title">Статистика просмотра</string>
+    <string name="watch_stats_settings_description">Время просмотра и итоги для этого профиля</string>
+    <string name="watch_stats_tracking">Учитывать просмотр</string>
+    <string name="watch_stats_tracking_description">Хранить статистику на этом устройстве.</string>
+    <string name="watch_stats_today">Сегодня</string>
+    <string name="watch_stats_this_week">Эта неделя</string>
+    <string name="watch_stats_all_time">За всё время</string>
+    <string name="watch_stats_total">Всего просмотра</string>
+    <string name="watch_stats_live">Время ТВ в эфире</string>
+    <string name="watch_stats_on_demand">Время по запросу</string>
+    <string name="watch_stats_movies">Фильмов запущено</string>
+    <string name="watch_stats_episodes">Серий запущено</string>
+    <string name="watch_stats_channels">Топ каналов</string>
+    <string name="watch_stats_genres">Топ жанров</string>
+    <string name="watch_stats_empty">За этот период ничего не смотрели.</string>
+    <string name="watch_stats_clear">Очистить статистику</string>
+    <string name="watch_stats_clear_title">Очистить статистику просмотра?</string>
+    <string name="watch_stats_clear_description">Удалить всю сохранённую статистику этого профиля на этом устройстве?</string>
+    <string name="watch_stats_load_failed">Не удалось загрузить статистику.</string>
+    <string name="watch_stats_update_failed">Не удалось обновить статистику. Повторите попытку.</string>
+    <string name="watch_stats_duration_hours_minutes">%1$d ч %2$d мин</string>
+    <string name="watch_stats_duration_minutes">%1$d мин</string>
+    <string name="watch_stats_duration_seconds">%1$d с</string>
+</resources>

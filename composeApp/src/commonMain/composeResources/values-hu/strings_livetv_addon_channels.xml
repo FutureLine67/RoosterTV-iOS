@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_addon_add">Csatornák hozzáadása kiegészítőből</string>
+    <string name="livetv_addon_add_description">Csatornalisták a telepített kiegészítőkből, pl. Pengu Play</string>
+    <string name="livetv_addon_pick_title">Válasszon csatornalistát</string>
+    <string name="livetv_addon_pick_loading">Kiegészítők átnézése…</string>
+    <string name="livetv_addon_pick_empty">Egyik telepített kiegészítőnek sincs csatornalistája. Előbb telepítsen egyet (pl. Pengu Play) a Kiegészítőknél.</string>
+    <string name="livetv_addon_pick_hint">Minden lista külön lejátszási listaként kerül hozzáadásra.</string>
+    <string name="livetv_addon_pick_added">Hozzáadva</string>
+    <string name="livetv_addon_guide_matching_on">Műsorújság-párosítás: Be</string>
+    <string name="livetv_addon_guide_matching_off">Műsorújság-párosítás: Ki</string>
+</resources>

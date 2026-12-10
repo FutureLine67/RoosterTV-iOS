@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="watch_stats_title">Статистика на гледането</string>
+    <string name="watch_stats_settings_description">Време за гледане и суми за този профил</string>
+    <string name="watch_stats_tracking">Отчитане на гледането</string>
+    <string name="watch_stats_tracking_description">Запазва статистиката на това устройство.</string>
+    <string name="watch_stats_today">Днес</string>
+    <string name="watch_stats_this_week">Тази седмица</string>
+    <string name="watch_stats_all_time">За цялото време</string>
+    <string name="watch_stats_total">Общо време</string>
+    <string name="watch_stats_live">Време с телевизия на живо</string>
+    <string name="watch_stats_on_demand">Време с „При поискване“</string>
+    <string name="watch_stats_movies">Пуснати филми</string>
+    <string name="watch_stats_episodes">Пуснати епизоди</string>
+    <string name="watch_stats_channels">Топ канали</string>
+    <string name="watch_stats_genres">Топ жанрове</string>
+    <string name="watch_stats_empty">Няма гледане за този период.</string>
+    <string name="watch_stats_clear">Изчистване на статистиката</string>
+    <string name="watch_stats_clear_title">Да се изчисти ли статистиката?</string>
+    <string name="watch_stats_clear_description">Да се премахне ли цялата статистика на този профил на това устройство?</string>
+    <string name="watch_stats_load_failed">Статистиката не можа да се зареди.</string>
+    <string name="watch_stats_update_failed">Статистиката не можа да се обнови. Опитайте пак.</string>
+    <string name="watch_stats_duration_hours_minutes">%1$d ч %2$d мин</string>
+    <string name="watch_stats_duration_minutes">%1$d мин</string>
+    <string name="watch_stats_duration_seconds">%1$d с</string>
+</resources>

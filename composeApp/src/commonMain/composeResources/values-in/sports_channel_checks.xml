@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_checks">Pemeriksaan saluran</string>
+    <string name="sports_channel_checks_description">Memeriksa ketersediaan, resolusi, dan FPS saluran yang disarankan.</string>
+    <string name="sports_channel_checks_off">Mati</string>
+    <string name="sports_channel_checks_off_description">Tanpa pemeriksaan otomatis.</string>
+    <string name="sports_channel_checks_idle">Hanya saat diam</string>
+    <string name="sports_channel_checks_idle_description">Memeriksa di halaman pertandingan yang terbuka saat tidak ada video.</string>
+    <string name="sports_channel_checks_preview">Juga dengan pratinjau</string>
+    <string name="sports_channel_checks_preview_description">Juga memeriksa saat pratinjau. Memakai koneksi kedua.</string>
+    <string name="sports_channel_check_checking">Memeriksa…</string>
+    <string name="sports_channel_check_available">Tersedia</string>
+    <string name="sports_channel_check_unavailable">Tidak tersedia</string>
+    <string name="sports_channel_check_unverified">Tidak bisa diperiksa</string>
+    <string name="sports_channel_check_protected">Dilindungi</string>
+    <string name="sports_channel_preview_action">Pratinjau di halaman ini</string>
+</resources>

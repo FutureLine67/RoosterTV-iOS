@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="streams_download_choose_source">ダウンロード元を選択</string>
+    <string name="streams_download_no_sources">ダウンロードできるソースがありません</string>
+    <string name="streams_download_no_sources_message">ダウンロードできるファイルを返したソースはありませんでした。</string>
+</resources>

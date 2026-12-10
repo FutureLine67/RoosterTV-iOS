@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_checks">Sprawdzanie kanałów</string>
+    <string name="sports_channel_checks_description">Sprawdza dostępność, rozdzielczość i FPS proponowanych kanałów.</string>
+    <string name="sports_channel_checks_off">Wyłączone</string>
+    <string name="sports_channel_checks_off_description">Bez automatycznego sprawdzania.</string>
+    <string name="sports_channel_checks_idle">Tylko w bezczynności</string>
+    <string name="sports_channel_checks_idle_description">Sprawdza na otwartej stronie meczu, gdy nic nie jest odtwarzane.</string>
+    <string name="sports_channel_checks_preview">Także z podglądem</string>
+    <string name="sports_channel_checks_preview_description">Sprawdza też podczas podglądu meczu. Używa drugiego połączenia.</string>
+    <string name="sports_channel_check_checking">Sprawdzanie…</string>
+    <string name="sports_channel_check_available">Dostępny</string>
+    <string name="sports_channel_check_unavailable">Niedostępny</string>
+    <string name="sports_channel_check_unverified">Nie udało się sprawdzić</string>
+    <string name="sports_channel_check_protected">Chroniony</string>
+    <string name="sports_channel_preview_action">Podgląd na tej stronie</string>
+</resources>

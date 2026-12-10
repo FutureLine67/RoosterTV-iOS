@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_sports_match_center">المباراة</string>
+    <string name="livetv_sports_match_overview">نظرة عامة</string>
+    <string name="livetv_sports_match_timeline">الأحداث</string>
+    <string name="livetv_sports_match_stats">الإحصائيات</string>
+    <string name="livetv_sports_match_lineups">التشكيلات</string>
+    <string name="livetv_sports_match_table">الترتيب</string>
+    <string name="livetv_sports_match_loading">جارٍ تحميل تفاصيل المباراة…</string>
+    <string name="livetv_sports_match_timeline_empty">لا توجد أحداث بعد.</string>
+    <string name="livetv_sports_match_stats_empty">لا توجد إحصائيات لهذه المباراة.</string>
+    <string name="livetv_sports_match_lineups_empty">لا توجد تشكيلات لهذه المباراة.</string>
+    <string name="livetv_sports_match_table_empty">لا يوجد ترتيب لهذه المباراة.</string>
+    <string name="livetv_sports_match_table_loading">جارٍ تحميل الترتيب…</string>
+    <string name="livetv_sports_match_table_official">الترتيب الرسمي</string>
+    <string name="livetv_sports_match_table_projected">الترتيب المباشر</string>
+    <string name="livetv_sports_match_table_projection_hint">إذا بقيت النتائج الحالية</string>
+    <string name="livetv_sports_match_incident_score">هدف</string>
+    <string name="livetv_sports_match_incident_substitution">تبديل</string>
+    <string name="livetv_sports_match_incident_yellow_card">بطاقة صفراء</string>
+    <string name="livetv_sports_match_incident_red_card">بطاقة حمراء</string>
+    <string name="livetv_sports_match_incident_card">بطاقة</string>
+    <string name="livetv_sports_match_incident_injury">إصابة</string>
+    <string name="livetv_sports_match_incident_tactical_change">تغيير تكتيكي</string>
+</resources>

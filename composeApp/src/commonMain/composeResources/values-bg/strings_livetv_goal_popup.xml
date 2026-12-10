@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_goal_popups">Известия за голове по време на гледане</string>
+    <string name="livetv_goal_popups_description">Кратка карта в ъгъла, когато мачът, който гледате, отбележи, с класирането на живо; докоснете за панела на мача</string>
+    <string name="livetv_goal_title">Гол · %1$s</string>
+    <string name="livetv_score_title">%1$s отбелязва!</string>
+    <string name="livetv_goal_table_place">Класиране на живо: %1$s сега №%2$d</string>
+    <string name="livetv_goal_tap">Докоснете за панела на мача</string>
+</resources>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_download_movie">Unduh film</string>
+    <string name="playlist_download_episode">Unduh episode %1$d</string>
+    <string name="playlist_download_confirmation">Unduh?</string>
+    <string name="playlist_download_confirm">Unduh</string>
+    <string name="playlist_download_checking_size">Memeriksa ukuran…</string>
+    <string name="playlist_download_size_exact">Ukuran · %1$s</string>
+    <string name="playlist_download_size_estimate">Perkiraan ukuran · %1$s</string>
+    <string name="playlist_download_size_unavailable">Ukuran tidak diketahui</string>
+    <string name="playlist_download_folder">Folder unduhan playlist</string>
+    <string name="playlist_download_choose">Pilih folder</string>
+    <string name="playlist_download_picker_failed">Perangkat tidak bisa membuka pemilih folder.</string>
+    <string name="playlist_download_folder_denied">Pilih folder tempat Nuvio boleh menyimpan file.</string>
+    <string name="playlist_download_unavailable">Judul playlist ini tidak bisa diunduh.</string>
+    <string name="playlist_download_protected">Judul ini dilindungi kontrol orang tua.</string>
+    <string name="playlist_download_reconnect">File yang disimpan tidak bisa dibuka. Sambungkan lagi %1$s lalu coba lagi.</string>
+    <string name="downloads_playlist_already_saved">Judul ini sudah ada di Unduhan.</string>
+</resources>

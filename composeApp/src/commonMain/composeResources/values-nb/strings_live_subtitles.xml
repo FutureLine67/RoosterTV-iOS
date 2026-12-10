@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_subtitle_appearance">Teksting for direkte-TV</string>
+    <string name="livetv_subtitle_size">Tekststørrelse</string>
+    <string name="livetv_subtitle_size_description">Størrelse på teksting for direktekanaler og catch-up</string>
+    <string name="livetv_subtitle_position">Tekstplassering</string>
+    <string name="livetv_subtitle_position_description">Flytt teksting for direkte-TV opp eller ned</string>
+    <string name="livetv_subtitle_player_default">Spillerens standard</string>
+    <string name="livetv_captions_by_default">Slå på teksting automatisk</string>
+    <string name="livetv_captions_by_default_description">Slå på teksting når kanalen har det</string>
+</resources>

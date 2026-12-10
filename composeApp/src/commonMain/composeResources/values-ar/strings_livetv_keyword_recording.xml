@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_rec_by_time">حسب الوقت</string>
+    <string name="livetv_rec_keyword">كلمة مفتاحية</string>
+    <string name="livetv_rec_keyword_hint">مثل: الدوري السعودي</string>
+    <string name="livetv_rec_keyword_detail">تسجيل البرامج القادمة على %1$s التي يحتوي عنوانها في الدليل على هذه العبارة.</string>
+    <string name="livetv_rec_keyword_add_rule">إضافة قاعدة</string>
+    <string name="livetv_rec_keyword_added">أُضيفت قاعدة التسجيل بالكلمة المفتاحية</string>
+    <string name="livetv_rec_keyword_duplicate">لهذه القناة قاعدة لهذه العبارة بالفعل.</string>
+    <string name="livetv_rec_keyword_invalid">أدخل عبارة تحتوي على حرف أو رقم.</string>
+    <string name="livetv_rec_keyword_stop">إيقاف التسجيل بالكلمة المفتاحية</string>
+    <string name="livetv_rec_rules">القواعد</string>
+    <string name="livetv_rec_rules_empty">لا توجد قواعد تسجيل.</string>
+</resources>

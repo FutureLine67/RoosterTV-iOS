@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_best">TERBAIK</string>
+    <string name="sports_checks_all_working">Semua %1$d berfungsi</string>
+    <string name="sports_checks_some_working">%1$d berfungsi</string>
+    <string name="sports_checks_of_working">%1$d dari %2$d berfungsi</string>
+    <string name="sports_checks_checking">Memeriksa saluran…</string>
+    <string name="sports_checks_not_checked">%1$d belum diperiksa</string>
+    <string name="sports_checks_just_now">baru saja diperiksa</string>
+    <string name="sports_checks_minutes_ago">diperiksa %1$d mnt lalu</string>
+    <string name="sports_checks_hours_ago">diperiksa %1$d jam lalu</string>
+    <string name="sports_checks_recheck">Periksa ulang</string>
+</resources>

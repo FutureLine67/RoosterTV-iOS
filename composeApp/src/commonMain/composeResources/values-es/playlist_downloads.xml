@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_download_movie">Descargar película</string>
+    <string name="playlist_download_episode">Descargar episodio %1$d</string>
+    <string name="playlist_download_confirmation">¿Descargar?</string>
+    <string name="playlist_download_confirm">Descargar</string>
+    <string name="playlist_download_checking_size">Comprobando el tamaño…</string>
+    <string name="playlist_download_size_exact">Tamaño · %1$s</string>
+    <string name="playlist_download_size_estimate">Tamaño estimado · %1$s</string>
+    <string name="playlist_download_size_unavailable">Tamaño no disponible</string>
+    <string name="playlist_download_folder">Carpeta de descargas de listas</string>
+    <string name="playlist_download_choose">Elegir una carpeta</string>
+    <string name="playlist_download_picker_failed">Tu dispositivo no pudo abrir el selector de carpetas.</string>
+    <string name="playlist_download_folder_denied">Elige una carpeta donde Nuvio pueda guardar archivos.</string>
+    <string name="playlist_download_unavailable">Este título de la lista no se puede descargar.</string>
+    <string name="playlist_download_protected">Este título está protegido por el control parental.</string>
+    <string name="playlist_download_reconnect">No se puede abrir el archivo guardado. Vuelve a conectar %1$s e inténtalo de nuevo.</string>
+    <string name="downloads_playlist_already_saved">Este título ya está en Descargas.</string>
+</resources>

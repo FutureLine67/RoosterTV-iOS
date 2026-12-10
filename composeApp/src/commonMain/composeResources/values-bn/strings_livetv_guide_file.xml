@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_epg_choose_file">অথবা একটি গাইড ফাইল বেছে নিন (.xml বা .xml.gz)</string>
+    <string name="livetv_epg_choose_newer_file">নতুন একটি গাইড ফাইল বেছে নিন</string>
+    <string name="livetv_epg_file_ready">গাইড ফাইল প্রস্তুত: ব্যবহার করতে সংরক্ষণ করুন</string>
+    <string name="livetv_epg_file_failed">ফাইলটি টিভি গাইড (XMLTV) নয়, বা পুরোটা পড়া যায়নি</string>
+    <string name="livetv_guide_file_other_device">এই গাইডটি অন্য ডিভাইসে বাছাই করা ফাইল থেকে এসেছে। এখানে সম্পাদনা করে এই ফোনেও ফাইলটি বেছে নিন</string>
+</resources>

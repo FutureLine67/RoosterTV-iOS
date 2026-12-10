@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_rec_by_time">Etter tid</string>
+    <string name="livetv_rec_keyword">Nøkkelord</string>
+    <string name="livetv_rec_keyword_hint">F.eks. Eliteserien</string>
+    <string name="livetv_rec_keyword_detail">Ta opp kommende programmer på %1$s der tittelen i guiden inneholder denne frasen.</string>
+    <string name="livetv_rec_keyword_add_rule">Legg til regel</string>
+    <string name="livetv_rec_keyword_added">Opptaksregel for nøkkelord lagt til</string>
+    <string name="livetv_rec_keyword_duplicate">Denne kanalen har allerede en regel for den frasen.</string>
+    <string name="livetv_rec_keyword_invalid">Skriv en frase med en bokstav eller et tall.</string>
+    <string name="livetv_rec_keyword_stop">Stopp opptak etter nøkkelord</string>
+    <string name="livetv_rec_rules">Regler</string>
+    <string name="livetv_rec_rules_empty">Ingen opptaksregler.</string>
+</resources>

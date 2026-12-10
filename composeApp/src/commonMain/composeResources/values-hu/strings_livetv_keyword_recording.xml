@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_rec_by_time">Idő szerint</string>
+    <string name="livetv_rec_keyword">Kulcsszó</string>
+    <string name="livetv_rec_keyword_hint">Pl. NB I</string>
+    <string name="livetv_rec_keyword_detail">A(z) %1$s közelgő műsorainak felvétele, ha a műsorújság címe tartalmazza ezt a kifejezést.</string>
+    <string name="livetv_rec_keyword_add_rule">Szabály hozzáadása</string>
+    <string name="livetv_rec_keyword_added">Kulcsszavas felvételi szabály hozzáadva</string>
+    <string name="livetv_rec_keyword_duplicate">Ehhez a csatornához már van szabály erre a kifejezésre.</string>
+    <string name="livetv_rec_keyword_invalid">Adj meg betűt vagy számot tartalmazó kifejezést.</string>
+    <string name="livetv_rec_keyword_stop">Kulcsszavas felvétel leállítása</string>
+    <string name="livetv_rec_rules">Szabályok</string>
+    <string name="livetv_rec_rules_empty">Nincsenek felvételi szabályok.</string>
+</resources>

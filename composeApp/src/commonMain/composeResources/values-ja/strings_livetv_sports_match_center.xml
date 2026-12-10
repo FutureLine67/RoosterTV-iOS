@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_sports_match_center">試合</string>
+    <string name="livetv_sports_match_overview">概要</string>
+    <string name="livetv_sports_match_timeline">イベント</string>
+    <string name="livetv_sports_match_stats">スタッツ</string>
+    <string name="livetv_sports_match_lineups">メンバー</string>
+    <string name="livetv_sports_match_table">順位表</string>
+    <string name="livetv_sports_match_loading">試合の詳細を読み込み中…</string>
+    <string name="livetv_sports_match_timeline_empty">まだイベントはありません。</string>
+    <string name="livetv_sports_match_stats_empty">この試合のスタッツはありません。</string>
+    <string name="livetv_sports_match_lineups_empty">この試合のメンバーはありません。</string>
+    <string name="livetv_sports_match_table_empty">この試合の順位表はありません。</string>
+    <string name="livetv_sports_match_table_loading">順位表を読み込み中…</string>
+    <string name="livetv_sports_match_table_official">公式順位表</string>
+    <string name="livetv_sports_match_table_projected">リアルタイム順位表</string>
+    <string name="livetv_sports_match_table_projection_hint">今のスコアのまま終わった場合</string>
+    <string name="livetv_sports_match_incident_score">得点</string>
+    <string name="livetv_sports_match_incident_substitution">交代</string>
+    <string name="livetv_sports_match_incident_yellow_card">イエローカード</string>
+    <string name="livetv_sports_match_incident_red_card">レッドカード</string>
+    <string name="livetv_sports_match_incident_card">カード</string>
+    <string name="livetv_sports_match_incident_injury">負傷</string>
+    <string name="livetv_sports_match_incident_tactical_change">戦術変更</string>
+</resources>

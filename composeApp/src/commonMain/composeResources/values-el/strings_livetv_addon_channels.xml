@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_addon_add">Προσθήκη καναλιών από πρόσθετο</string>
+    <string name="livetv_addon_add_description">Λίστες καναλιών από τα εγκατεστημένα πρόσθετα, όπως το Pengu Play</string>
+    <string name="livetv_addon_pick_title">Επιλέξτε λίστα καναλιών</string>
+    <string name="livetv_addon_pick_loading">Έλεγχος των πρόσθετών σας…</string>
+    <string name="livetv_addon_pick_empty">Κανένα εγκατεστημένο πρόσθετο δεν έχει λίστα καναλιών. Εγκαταστήστε πρώτα ένα (π.χ. Pengu Play) στα Πρόσθετα.</string>
+    <string name="livetv_addon_pick_hint">Κάθε λίστα προστίθεται ως ξεχωριστή λίστα αναπαραγωγής.</string>
+    <string name="livetv_addon_pick_added">Προστέθηκε</string>
+    <string name="livetv_addon_guide_matching_on">Αντιστοίχιση οδηγού: Ενεργή</string>
+    <string name="livetv_addon_guide_matching_off">Αντιστοίχιση οδηγού: Ανενεργή</string>
+</resources>

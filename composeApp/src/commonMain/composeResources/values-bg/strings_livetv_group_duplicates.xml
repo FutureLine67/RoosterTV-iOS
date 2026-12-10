@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_group_duplicate_channels">Групиране на дублиращи се канали</string>
+    <string name="livetv_group_duplicate_channels_description">По един ред за станция (копието, което Подредбата на каналите предпочита); другите копия остават в резервите на плейъра</string>
+</resources>

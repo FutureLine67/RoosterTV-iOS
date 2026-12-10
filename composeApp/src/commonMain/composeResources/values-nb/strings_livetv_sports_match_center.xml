@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_sports_match_center">Kamp</string>
+    <string name="livetv_sports_match_overview">Oversikt</string>
+    <string name="livetv_sports_match_timeline">Hendelser</string>
+    <string name="livetv_sports_match_stats">Statistikk</string>
+    <string name="livetv_sports_match_lineups">Lagoppstillinger</string>
+    <string name="livetv_sports_match_table">Tabell</string>
+    <string name="livetv_sports_match_loading">Laster inn kampdetaljer…</string>
+    <string name="livetv_sports_match_timeline_empty">Ingen hendelser ennå.</string>
+    <string name="livetv_sports_match_stats_empty">Ingen statistikk for denne kampen.</string>
+    <string name="livetv_sports_match_lineups_empty">Ingen lagoppstillinger for denne kampen.</string>
+    <string name="livetv_sports_match_table_empty">Ingen tabell for denne kampen.</string>
+    <string name="livetv_sports_match_table_loading">Laster inn tabell…</string>
+    <string name="livetv_sports_match_table_official">Offisiell tabell</string>
+    <string name="livetv_sports_match_table_projected">Direktetabell</string>
+    <string name="livetv_sports_match_table_projection_hint">Hvis stillingen holder</string>
+    <string name="livetv_sports_match_incident_score">Mål</string>
+    <string name="livetv_sports_match_incident_substitution">Bytte</string>
+    <string name="livetv_sports_match_incident_yellow_card">Gult kort</string>
+    <string name="livetv_sports_match_incident_red_card">Rødt kort</string>
+    <string name="livetv_sports_match_incident_card">Kort</string>
+    <string name="livetv_sports_match_incident_injury">Skade</string>
+    <string name="livetv_sports_match_incident_tactical_change">Taktisk endring</string>
+</resources>

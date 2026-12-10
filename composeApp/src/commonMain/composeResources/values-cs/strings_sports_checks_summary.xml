@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_channel_best">NEJLEPŠÍ</string>
+    <string name="sports_checks_all_working">Všech %1$d funguje</string>
+    <string name="sports_checks_some_working">%1$d funguje</string>
+    <string name="sports_checks_of_working">%1$d z %2$d funguje</string>
+    <string name="sports_checks_checking">Kontrola kanálů…</string>
+    <string name="sports_checks_not_checked">%1$d nezkontrolováno</string>
+    <string name="sports_checks_just_now">zkontrolováno právě teď</string>
+    <string name="sports_checks_minutes_ago">zkontrolováno před %1$d min</string>
+    <string name="sports_checks_hours_ago">zkontrolováno před %1$d h</string>
+    <string name="sports_checks_recheck">Zkontrolovat znovu</string>
+</resources>

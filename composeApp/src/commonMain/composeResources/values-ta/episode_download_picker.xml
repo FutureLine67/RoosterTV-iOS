@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_picker_choose_episode">பதிவிறக்க அத்தியாயத்தைத் தேர்வுசெய்க</string>
+    <string name="download_picker_episode_load_failed">அத்தியாயங்களை ஏற்ற முடியவில்லை.</string>
+    <string name="download_picker_no_episodes">பதிவிறக்க அத்தியாயங்கள் இல்லை.</string>
+</resources>

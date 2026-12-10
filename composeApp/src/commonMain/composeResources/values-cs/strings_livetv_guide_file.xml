@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_epg_choose_file">Nebo vyberte soubor průvodce (.xml nebo .xml.gz)</string>
+    <string name="livetv_epg_choose_newer_file">Vyberte novější soubor průvodce</string>
+    <string name="livetv_epg_file_ready">Soubor průvodce je připraven: uložte ho</string>
+    <string name="livetv_epg_file_failed">Soubor není TV průvodce (XMLTV) nebo ho nešlo přečíst celý</string>
+    <string name="livetv_guide_file_other_device">Tento průvodce pochází ze souboru vybraného v jiném zařízení. Upravte ho zde a vyberte soubor i v tomto telefonu</string>
+</resources>

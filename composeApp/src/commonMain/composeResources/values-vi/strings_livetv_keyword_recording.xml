@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_rec_by_time">Theo giờ</string>
+    <string name="livetv_rec_keyword">Từ khóa</string>
+    <string name="livetv_rec_keyword_hint">VD: V-League</string>
+    <string name="livetv_rec_keyword_detail">Ghi các chương trình sắp tới trên %1$s có tiêu đề trong lịch chứa cụm từ này.</string>
+    <string name="livetv_rec_keyword_add_rule">Thêm quy tắc</string>
+    <string name="livetv_rec_keyword_added">Đã thêm quy tắc ghi theo từ khóa</string>
+    <string name="livetv_rec_keyword_duplicate">Kênh này đã có quy tắc cho cụm từ đó.</string>
+    <string name="livetv_rec_keyword_invalid">Nhập cụm từ có chữ hoặc số.</string>
+    <string name="livetv_rec_keyword_stop">Dừng ghi theo từ khóa</string>
+    <string name="livetv_rec_rules">Quy tắc</string>
+    <string name="livetv_rec_rules_empty">Không có quy tắc ghi.</string>
+</resources>

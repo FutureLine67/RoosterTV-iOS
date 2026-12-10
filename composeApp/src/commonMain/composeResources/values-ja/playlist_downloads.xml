@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_download_movie">映画をダウンロード</string>
+    <string name="playlist_download_episode">エピソード %1$d をダウンロード</string>
+    <string name="playlist_download_confirmation">ダウンロードしますか？</string>
+    <string name="playlist_download_confirm">ダウンロード</string>
+    <string name="playlist_download_checking_size">サイズを確認中…</string>
+    <string name="playlist_download_size_exact">サイズ · %1$s</string>
+    <string name="playlist_download_size_estimate">推定サイズ · %1$s</string>
+    <string name="playlist_download_size_unavailable">サイズ不明</string>
+    <string name="playlist_download_folder">プレイリストのダウンロード先フォルダ</string>
+    <string name="playlist_download_choose">フォルダを選択</string>
+    <string name="playlist_download_picker_failed">フォルダ選択画面を開けませんでした。</string>
+    <string name="playlist_download_folder_denied">Nuvio がファイルを保存できるフォルダを選んでください。</string>
+    <string name="playlist_download_unavailable">このプレイリストの作品はダウンロードできません。</string>
+    <string name="playlist_download_protected">この作品はペアレンタルコントロールで保護されています。</string>
+    <string name="playlist_download_reconnect">保存したファイルを開けません。%1$s を接続し直してもう一度お試しください。</string>
+    <string name="downloads_playlist_already_saved">この作品はすでにダウンロード済みです。</string>
+</resources>

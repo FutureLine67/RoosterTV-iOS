@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_goal_popups">பார்க்கும்போது கோல் அறிவிப்புகள்</string>
+    <string name="livetv_goal_popups_description">நீங்கள் பார்க்கும் ஆட்டத்தில் கோல் விழுந்தால் மூலையில் நேரடி அட்டவணையுடன் ஒரு சிறிய அட்டை; ஆட்டப் பலகைக்குத் தட்டவும்</string>
+    <string name="livetv_goal_title">கோல் · %1$s</string>
+    <string name="livetv_score_title">%1$s புள்ளி பெற்றது!</string>
+    <string name="livetv_goal_table_place">நேரடி அட்டவணை: %1$s இப்போது #%2$d</string>
+    <string name="livetv_goal_tap">ஆட்டப் பலகைக்குத் தட்டவும்</string>
+</resources>

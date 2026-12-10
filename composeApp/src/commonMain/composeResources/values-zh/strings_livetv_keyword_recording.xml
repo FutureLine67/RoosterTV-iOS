@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_rec_by_time">按时间</string>
+    <string name="livetv_rec_keyword">关键词</string>
+    <string name="livetv_rec_keyword_hint">例如：中超</string>
+    <string name="livetv_rec_keyword_detail">录制 %1$s 上节目单标题含有此词语的后续节目。</string>
+    <string name="livetv_rec_keyword_add_rule">添加规则</string>
+    <string name="livetv_rec_keyword_added">已添加关键词录制规则</string>
+    <string name="livetv_rec_keyword_duplicate">此频道已有这个词语的规则。</string>
+    <string name="livetv_rec_keyword_invalid">请输入包含字母或数字的词语。</string>
+    <string name="livetv_rec_keyword_stop">停止关键词录制</string>
+    <string name="livetv_rec_rules">规则</string>
+    <string name="livetv_rec_rules_empty">没有录制规则。</string>
+</resources>

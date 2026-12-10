@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="streams_download_choose_source">בחרו מקור הורדה</string>
+    <string name="streams_download_no_sources">אין מקורות להורדה</string>
+    <string name="streams_download_no_sources_message">אף מקור לא החזיר קובץ שאפשר להוריד.</string>
+</resources>

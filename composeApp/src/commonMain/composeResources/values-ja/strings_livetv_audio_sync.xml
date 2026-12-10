@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_audio_sync_settings">チャンネルごとの音声同期</string>
+    <string name="livetv_audio_sync_none">なし</string>
+    <string name="livetv_audio_sync_reset_all">%1$dチャンネル · すべてリセット</string>
+    <string name="livetv_audio_sync_settings_hint">チャンネル再生中に設定：プレーヤーの音声 › 音声の遅延。この端末でチャンネルごとに保存</string>
+</resources>

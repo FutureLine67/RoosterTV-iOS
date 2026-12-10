@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_subtitle_appearance">لائیو ٹی وی سب ٹائٹلز</string>
+    <string name="livetv_subtitle_size">سب ٹائٹل کا سائز</string>
+    <string name="livetv_subtitle_size_description">لائیو چینلز اور کیچ اپ کے سب ٹائٹل کا سائز</string>
+    <string name="livetv_subtitle_position">سب ٹائٹل کی جگہ</string>
+    <string name="livetv_subtitle_position_description">لائیو ٹی وی سب ٹائٹلز اوپر یا نیچے کریں</string>
+    <string name="livetv_subtitle_player_default">پلیئر کا ڈیفالٹ</string>
+    <string name="livetv_captions_by_default">سب ٹائٹلز خود بخود آن کریں</string>
+    <string name="livetv_captions_by_default_description">چینل فراہم کرے تو سب ٹائٹلز آن کریں</string>
+</resources>

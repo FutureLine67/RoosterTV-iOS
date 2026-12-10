@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="streams_download_choose_source">Chọn nguồn tải xuống</string>
+    <string name="streams_download_no_sources">Không có nguồn để tải</string>
+    <string name="streams_download_no_sources_message">Không nguồn nào trả về tệp có thể tải xuống.</string>
+</resources>

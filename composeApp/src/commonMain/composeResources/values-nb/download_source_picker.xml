@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="streams_download_choose_source">Velg en nedlastingskilde</string>
+    <string name="streams_download_no_sources">Ingen kilder å laste ned</string>
+    <string name="streams_download_no_sources_message">Ingen kilde ga en fil som kan lastes ned.</string>
+</resources>

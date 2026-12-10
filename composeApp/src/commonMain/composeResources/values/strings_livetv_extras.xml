@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="livetv_add_favorite_group">Add to favorite groups</string>
+    <string name="livetv_remove_favorite_group">Remove from favorite groups</string>
+    <string name="livetv_show_on_profiles">Show on Profiles</string>
+    <string name="livetv_show_on_profiles_value">Show on Profiles: %1$s</string>
+    <string name="livetv_show_on_this_profile">Show on this profile</string>
+    <string name="livetv_show_on_profiles_all">All</string>
+    <string name="livetv_show_on_profiles_count">%1$d of %2$d</string>
+    <string name="livetv_show_on_profiles_description">Profiles switched off here get no channels, On Demand or Sports from %1$s. The playlist itself stays for everyone</string>
+    <string name="livetv_vod_hide_non_english">Hide Non-English Titles</string>
+    <string name="livetv_vod_hide_non_english_description">Leaves out movies and series made in another language (checked with TMDB, plus your provider’s own language groups and labels). Hidden titles are never loaded or looked up.</string>
+</resources>

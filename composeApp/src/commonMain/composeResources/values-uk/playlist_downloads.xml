@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_download_movie">Завантажити фільм</string>
+    <string name="playlist_download_episode">Завантажити серію %1$d</string>
+    <string name="playlist_download_confirmation">Завантажити?</string>
+    <string name="playlist_download_confirm">Завантажити</string>
+    <string name="playlist_download_checking_size">Перевірка розміру…</string>
+    <string name="playlist_download_size_exact">Розмір · %1$s</string>
+    <string name="playlist_download_size_estimate">Приблизний розмір · %1$s</string>
+    <string name="playlist_download_size_unavailable">Розмір невідомий</string>
+    <string name="playlist_download_folder">Тека завантажень плейлистів</string>
+    <string name="playlist_download_choose">Вибрати теку</string>
+    <string name="playlist_download_picker_failed">Пристрій не зміг відкрити вибір теки.</string>
+    <string name="playlist_download_folder_denied">Виберіть теку, у яку Nuvio може зберігати файли.</string>
+    <string name="playlist_download_unavailable">Цей запис із плейлиста не можна завантажити.</string>
+    <string name="playlist_download_protected">Цей запис захищено батьківським контролем.</string>
+    <string name="playlist_download_reconnect">Не вдається відкрити збережений файл. Підключіть %1$s знову й повторіть.</string>
+    <string name="downloads_playlist_already_saved">Це вже є в завантаженнях.</string>
+</resources>
