@@ -397,8 +397,8 @@
     <string name="server_official_action">Використовувати офіційний сервер</string>
     <string name="server_switching">Перемикання…</string>
     <string name="server_error_invalid_url">Введіть дійсний HTTP або HTTPS Backend URL.</string>
-    <string name="server_error_official_active">api.nuvio.tv є офіційним сервером і вже вибраний.</string>
-    <string name="server_error_official_available">api.nuvio.tv є офіційним сервером. Закрийте це вікно та виберіть «Використовувати офіційний сервер», щоб повернутися.</string>
+    <string name="server_error_official_active">roostertv-api.nolanslab.cc є офіційним сервером і вже вибраний.</string>
+    <string name="server_error_official_available">roostertv-api.nolanslab.cc є офіційним сервером. Закрийте це вікно та виберіть «Використовувати офіційний сервер», щоб повернутися.</string>
     <string name="server_error_connection">Не вдалося зв’язатися з кінцевою точкою виявлення. Перевірте URL і доступність сервера.</string>
     <string name="server_error_http">Кінцева точка виявлення повернула HTTP %1$d.</string>
     <string name="server_error_response_too_large">Документ виявлення перевищує дозволений розмір.</string>
@@ -1791,7 +1791,7 @@
     <string name="addon_already_installed">Цей аддон уже встановлено.</string>
     <string name="addon_invalid_url">Введіть дійсний URL аддона</string>
     <string name="addon_load_manifest_failed">Не вдалося завантажити маніфест</string>
-    <string name="app_brand_name">Nuvio</string>
+    <string name="app_brand_name">Rooster TV</string>
     <string name="auth_account_deletion_failed">Не вдалося видалити обліковий запис</string>
     <string name="auth_sign_in_failed">Помилка входу</string>
     <string name="auth_sign_out_failed">Помилка виходу</string>

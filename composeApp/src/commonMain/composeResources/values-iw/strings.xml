@@ -402,8 +402,8 @@ Therefore, duplicate the values-he directory as values-iw. Keep both directories
     <string name="server_official_action">שימוש בשרת הרשמי</string>
     <string name="server_switching">מעבר…</string>
     <string name="server_error_invalid_url">יש להזין כתובת Backend חוקית מסוג HTTP או HTTPS.</string>
-    <string name="server_error_official_active">api.nuvio.tv הוא השרת הרשמי והוא כבר נבחר.</string>
-    <string name="server_error_official_available">api.nuvio.tv הוא השרת הרשמי. יש לסגור את החלון ולבחור באפשרות "שימוש בשרת הרשמי" כדי לחזור אליו.</string>
+    <string name="server_error_official_active">roostertv-api.nolanslab.cc הוא השרת הרשמי והוא כבר נבחר.</string>
+    <string name="server_error_official_available">roostertv-api.nolanslab.cc הוא השרת הרשמי. יש לסגור את החלון ולבחור באפשרות "שימוש בשרת הרשמי" כדי לחזור אליו.</string>
     <string name="server_error_connection">לא ניתן להגיע לנקודת הקצה של ה-Discovery. יש לבדוק את הכתובת ואת זמינות השרת.</string>
     <string name="server_error_http">נקודת הקצה של ה-Discovery החזירה HTTP %1$d.</string>
     <string name="server_error_response_too_large">מסמך ה-Discovery גדול מהמותר.</string>
@@ -1786,7 +1786,7 @@ Therefore, duplicate the values-he directory as values-iw. Keep both directories
     <string name="addon_already_installed">התוסף הזה כבר מותקן.</string>
     <string name="addon_invalid_url">יש להזין כתובת תוסף תקינה</string>
     <string name="addon_load_manifest_failed">לא ניתן לטעון את ה-manifest</string>
-    <string name="app_brand_name">Nuvio</string>
+    <string name="app_brand_name">Rooster TV</string>
     <string name="auth_account_deletion_failed">מחיקת החשבון נכשלה</string>
     <string name="auth_sign_in_failed">ההתחברות נכשלה</string>
     <string name="auth_sign_out_failed">ההתנתקות נכשלה</string>

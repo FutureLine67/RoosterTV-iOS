@@ -397,8 +397,8 @@
     <string name="server_official_action">Official server استعمال کریں</string>
     <string name="server_switching">Server تبدیل کیا جا رہا ہے…</string>
     <string name="server_error_invalid_url">درست HTTP یا HTTPS Backend URL درج کریں۔</string>
-    <string name="server_error_official_active">api.nuvio.tv Official server ہے اور پہلے ہی منتخب ہے۔</string>
-    <string name="server_error_official_available">api.nuvio.tv Official server ہے۔ یہ dialog بند کریں اور واپس جانے کے لیے Official server استعمال کریں منتخب کریں۔</string>
+    <string name="server_error_official_active">roostertv-api.nolanslab.cc Official server ہے اور پہلے ہی منتخب ہے۔</string>
+    <string name="server_error_official_available">roostertv-api.nolanslab.cc Official server ہے۔ یہ dialog بند کریں اور واپس جانے کے لیے Official server استعمال کریں منتخب کریں۔</string>
     <string name="server_error_connection">Discovery endpoint تک رسائی نہیں ہو سکی۔ URL اور server availability چیک کریں۔</string>
     <string name="server_error_http">Discovery endpoint نے HTTP %1$d واپس کیا۔</string>
     <string name="server_error_response_too_large">Discovery document اجازت شدہ حد سے بڑا ہے۔</string>
@@ -1690,7 +1690,7 @@
     <string name="addon_already_installed">یہ Addon پہلے سے انسٹال ہے۔</string>
     <string name="addon_invalid_url">درست Addon URL درج کریں</string>
     <string name="addon_load_manifest_failed">Manifest لوڈ نہیں ہو سکا</string>
-    <string name="app_brand_name">Nuvio</string>
+    <string name="app_brand_name">Rooster TV</string>
     <string name="auth_account_deletion_failed">اکاؤنٹ حذف نہیں ہو سکا</string>
     <string name="auth_sign_in_failed">سائن اِن ناکام رہا</string>
     <string name="auth_sign_out_failed">سائن آؤٹ ناکام رہا</string>

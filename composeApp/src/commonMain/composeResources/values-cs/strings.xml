@@ -1352,7 +1352,7 @@
     <string name="addon_already_installed">Tento doplněk je již nainstalován.</string>
     <string name="addon_invalid_url">Zadejte platnou URL doplňku</string>
     <string name="addon_load_manifest_failed">Nepodařilo se načíst manifest</string>
-    <string name="app_brand_name">Nuvio</string>
+    <string name="app_brand_name">Rooster TV</string>
     <string name="auth_account_deletion_failed">Smazání účtu selhalo</string>
     <string name="auth_sign_in_failed">Přihlášení selhalo</string>
     <string name="auth_sign_out_failed">Odhlášení selhalo</string>
@@ -1982,8 +1982,8 @@
     <string name="server_official_action">Použít oficiální server</string>
     <string name="server_switching">Přepínání…</string>
     <string name="server_error_invalid_url">Zadejte platnou HTTP nebo HTTPS URL backendu.</string>
-    <string name="server_error_official_active">api.nuvio.tv je oficiální server a už je vybraný.</string>
-    <string name="server_error_official_available">api.nuvio.tv je oficiální server. Zavřete toto okno a volbou Použít oficiální server se přepněte zpět.</string>
+    <string name="server_error_official_active">roostertv-api.nolanslab.cc je oficiální server a už je vybraný.</string>
+    <string name="server_error_official_available">roostertv-api.nolanslab.cc je oficiální server. Zavřete toto okno a volbou Použít oficiální server se přepněte zpět.</string>
     <string name="server_error_connection">Nepodařilo se připojit ke koncovému bodu pro zjištění konfigurace. Zkontrolujte URL a dostupnost serveru.</string>
     <string name="server_error_http">Koncový bod pro zjištění konfigurace vrátil HTTP %1$d.</string>
     <string name="server_error_response_too_large">Konfigurační dokument je větší, než je povoleno.</string>

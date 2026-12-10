@@ -397,8 +397,8 @@
     <string name="server_official_action">公式サーバーを使用</string>
     <string name="server_switching">切り替え中…</string>
     <string name="server_error_invalid_url">有効なHTTPまたはHTTPSのバックエンドURLを入力してください。</string>
-    <string name="server_error_official_active">api.nuvio.tv は公式サーバーで、すでに選択されています。</string>
-    <string name="server_error_official_available">api.nuvio.tv は公式サーバーです。このダイアログを閉じて「公式サーバーを使用」を選択すると戻せます。</string>
+    <string name="server_error_official_active">roostertv-api.nolanslab.cc は公式サーバーで、すでに選択されています。</string>
+    <string name="server_error_official_available">roostertv-api.nolanslab.cc は公式サーバーです。このダイアログを閉じて「公式サーバーを使用」を選択すると戻せます。</string>
     <string name="server_error_connection">ディスカバリーエンドポイントに接続できませんでした。URLとサーバーの稼働状況を確認してください。</string>
     <string name="server_error_http">ディスカバリーエンドポイントが HTTP %1$d を返しました。</string>
     <string name="server_error_response_too_large">ディスカバリードキュメントが許容サイズを超えています。</string>
@@ -1772,7 +1772,7 @@
     <string name="addon_already_installed">そのアドオンはすでにインストールされています。</string>
     <string name="addon_invalid_url">有効なアドオンURLを入力してください</string>
     <string name="addon_load_manifest_failed">マニフェストを読み込めませんでした</string>
-    <string name="app_brand_name">Nuvio</string>
+    <string name="app_brand_name">Rooster TV</string>
     <string name="auth_account_deletion_failed">アカウントの削除に失敗しました</string>
     <string name="auth_sign_in_failed">サインインに失敗しました</string>
     <string name="auth_sign_out_failed">サインアウトに失敗しました</string>

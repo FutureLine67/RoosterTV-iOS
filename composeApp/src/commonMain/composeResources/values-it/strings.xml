@@ -953,7 +953,7 @@
   <string name="addon_already_installed">Questo addon è già installato.</string>
   <string name="addon_invalid_url">Inserisci un URL addon valido</string>
   <string name="addon_load_manifest_failed">Impossibile caricare il manifest</string>
-  <string name="app_brand_name">Nuvio</string>
+  <string name="app_brand_name">Rooster TV</string>
   <string name="auth_account_deletion_failed">Eliminazione account fallita</string>
   <string name="auth_sign_in_failed">Accesso fallito</string>
   <string name="auth_sign_out_failed">Disconnessione fallita</string>
@@ -2042,8 +2042,8 @@
     <string name="server_official_action">Usa il server ufficiale</string>
     <string name="server_switching">Cambio in corso\u2026</string>
     <string name="server_error_invalid_url">Inserisci un URL Backend HTTP o HTTPS valido.</string>
-    <string name="server_error_official_active">api.nuvio.tv è il server ufficiale ed è già selezionato.</string>
-    <string name="server_error_official_available">api.nuvio.tv è il server ufficiale. Chiudi questa finestra e scegli Usa il server ufficiale per tornare indietro.</string>
+    <string name="server_error_official_active">roostertv-api.nolanslab.cc è il server ufficiale ed è già selezionato.</string>
+    <string name="server_error_official_available">roostertv-api.nolanslab.cc è il server ufficiale. Chiudi questa finestra e scegli Usa il server ufficiale per tornare indietro.</string>
     <string name="server_error_connection">Impossibile raggiungere l'endpoint di discovery. Controlla l'URL e la disponibilità del server.</string>
     <string name="server_error_http">L'endpoint di discovery ha restituito HTTP %1$d.</string>
     <string name="server_error_response_too_large">Il documento di discovery è più grande del consentito.</string>

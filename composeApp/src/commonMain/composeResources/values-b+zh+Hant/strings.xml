@@ -400,8 +400,8 @@
     <string name="server_official_action">使用官方伺服器</string>
     <string name="server_switching">切換中…</string>
     <string name="server_error_invalid_url">請輸入有效的 HTTP 或 HTTPS 後端 URL。</string>
-    <string name="server_error_official_active">api.nuvio.tv 是官方伺服器，且已選取。</string>
-    <string name="server_error_official_available">api.nuvio.tv 是官方伺服器。請關閉此對話框，並選擇「使用官方伺服器」以切換回來。</string>
+    <string name="server_error_official_active">roostertv-api.nolanslab.cc 是官方伺服器，且已選取。</string>
+    <string name="server_error_official_available">roostertv-api.nolanslab.cc 是官方伺服器。請關閉此對話框，並選擇「使用官方伺服器」以切換回來。</string>
     <string name="server_error_connection">無法連線到探索端點。請檢查 URL 與伺服器可用性。</string>
     <string name="server_error_http">探索端點傳回 HTTP %1$d。</string>
     <string name="server_error_response_too_large">探索文件超過允許大小。</string>
@@ -1792,7 +1792,7 @@
     <string name="addon_already_installed">該附加元件已安裝。</string>
     <string name="addon_invalid_url">請輸入有效的附加元件 URL</string>
     <string name="addon_load_manifest_failed">無法載入 manifest</string>
-    <string name="app_brand_name">Nuvio</string>
+    <string name="app_brand_name">Rooster TV</string>
     <string name="auth_account_deletion_failed">帳戶刪除失敗</string>
     <string name="auth_sign_in_failed">登入失敗</string>
     <string name="auth_sign_out_failed">登出失敗</string>

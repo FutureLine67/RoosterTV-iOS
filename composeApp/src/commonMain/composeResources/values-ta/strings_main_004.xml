@@ -99,5 +99,5 @@
     <string name="server_official_action">அதிகாரப்பூர்வ சேவையகத்தைப் பயன்படுத்து</string>
     <string name="server_switching">மாற்றுகிறது…</string>
     <string name="server_error_invalid_url">சரியான HTTP அல்லது HTTPS Backend URL-ஐ உள்ளிடவும்.</string>
-    <string name="server_error_official_active">api.nuvio.tv அதிகாரப்பூர்வ சேவையகம்; அது ஏற்கனவே தேர்ந்தெடுக்கப்பட்டுள்ளது.</string>
+    <string name="server_error_official_active">roostertv-api.nolanslab.cc அதிகாரப்பூர்வ சேவையகம்; அது ஏற்கனவே தேர்ந்தெடுக்கப்பட்டுள்ளது.</string>
 </resources>

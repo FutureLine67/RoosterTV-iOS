@@ -400,8 +400,8 @@
     <string name="server_official_action">Utiliser le serveur officiel</string>
     <string name="server_switching">Changement en cours…</string>
     <string name="server_error_invalid_url">Saisissez une URL de backend HTTP ou HTTPS valide.</string>
-    <string name="server_error_official_active">api.nuvio.tv est le serveur officiel et il est déjà sélectionné.</string>
-    <string name="server_error_official_available">api.nuvio.tv est le serveur officiel. Fermez cette boîte de dialogue et choisissez «&#160;Utiliser le serveur officiel&#160;» pour revenir en arrière.</string>
+    <string name="server_error_official_active">roostertv-api.nolanslab.cc est le serveur officiel et il est déjà sélectionné.</string>
+    <string name="server_error_official_available">roostertv-api.nolanslab.cc est le serveur officiel. Fermez cette boîte de dialogue et choisissez «&#160;Utiliser le serveur officiel&#160;» pour revenir en arrière.</string>
     <string name="server_error_connection">Impossible de joindre le point de terminaison de découverte. Vérifiez l’URL et la disponibilité du serveur.</string>
     <string name="server_error_http">Le point de terminaison de découverte a renvoyé le code HTTP %1$d.</string>
     <string name="server_error_response_too_large">Le document de découverte est plus volumineux que la taille autorisée.</string>
@@ -1804,7 +1804,7 @@
     <string name="addon_already_installed">Cet addon est déjà installé.</string>
     <string name="addon_invalid_url">Saisissez une URL d’addon valide</string>
     <string name="addon_load_manifest_failed">Impossible de charger le manifeste</string>
-    <string name="app_brand_name">Nuvio</string>
+    <string name="app_brand_name">Rooster TV</string>
     <string name="auth_account_deletion_failed">Impossible de supprimer le compte</string>
     <string name="auth_sign_in_failed">Échec de la connexion</string>
     <string name="auth_sign_out_failed">Échec de la déconnexion</string>

@@ -1536,7 +1536,7 @@
     <string name="addon_already_installed">Bu eklenti zaten kurulu.</string>
     <string name="addon_invalid_url">Geçerli bir eklenti URL'si gir</string>
     <string name="addon_load_manifest_failed">Manifest yüklenemedi</string>
-    <string name="app_brand_name">Nuvio</string>
+    <string name="app_brand_name">Rooster TV</string>
     <string name="auth_account_deletion_failed">Hesap silinemedi</string>
     <string name="auth_sign_in_failed">Giriş yapılamadı</string>
     <string name="auth_sign_out_failed">Çıkış yapılamadı</string>
@@ -2279,8 +2279,8 @@ Bu özelliği tamamen kendi sorumluluğunuzda kullanırsınız. P2P istediğiniz
     <string name="server_official_action">Resmi sunucuyu kullan</string>
     <string name="server_switching">Değiştiriliyor…</string>
     <string name="server_error_invalid_url">Geçerli bir HTTP veya HTTPS Arka Uç URL'si girin.</string>
-    <string name="server_error_official_active">api.nuvio.tv resmi sunucudur ve zaten seçilidir.</string>
-    <string name="server_error_official_available">api.nuvio.tv resmi sunucudur. Bu iletişim kutusunu kapatın ve geri dönmek için Resmi sunucuyu kullan'ı seçin.</string>
+    <string name="server_error_official_active">roostertv-api.nolanslab.cc resmi sunucudur ve zaten seçilidir.</string>
+    <string name="server_error_official_available">roostertv-api.nolanslab.cc resmi sunucudur. Bu iletişim kutusunu kapatın ve geri dönmek için Resmi sunucuyu kullan'ı seçin.</string>
     <string name="server_error_connection">Keşif uç noktasına ulaşılamadı. URL'yi ve sunucu kullanılabilirliğini kontrol edin.</string>
     <string name="server_error_http">Keşif uç noktası HTTP %1$d döndürdü.</string>
     <string name="server_error_response_too_large">Keşif belgesi izin verilenden daha büyük.</string>

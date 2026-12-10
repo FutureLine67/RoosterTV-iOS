@@ -397,8 +397,8 @@
     <string name="server_official_action">Koristi službeni poslužitelj</string>
     <string name="server_switching">Prebacivanje…</string>
     <string name="server_error_invalid_url">Unesite valjani HTTP ili HTTPS pozadinski URL.</string>
-    <string name="server_error_official_active">api.nuvio.tv je službeni poslužitelj i već je odabran.</string>
-    <string name="server_error_official_available">api.nuvio.tv je službeni poslužitelj. Zatvorite ovaj prozor i odaberite „Koristi službeni poslužitelj” za povratak.</string>
+    <string name="server_error_official_active">roostertv-api.nolanslab.cc je službeni poslužitelj i već je odabran.</string>
+    <string name="server_error_official_available">roostertv-api.nolanslab.cc je službeni poslužitelj. Zatvorite ovaj prozor i odaberite „Koristi službeni poslužitelj” za povratak.</string>
     <string name="server_error_connection">Nije moguće dosegnuti krajnju točku otkrivanja. Provjerite URL i dostupnost poslužitelja.</string>
     <string name="server_error_http">Krajnja točka otkrivanja vratila je HTTP %1$d.</string>
     <string name="server_error_response_too_large">Dokument o otkrivanju veći je od dopuštenog.</string>
@@ -1745,7 +1745,7 @@
     <string name="addon_already_installed">Taj je dodatak već instaliran.</string>
     <string name="addon_invalid_url">Unesite valjani URL dodatka</string>
     <string name="addon_load_manifest_failed">Nije uspjelo učitavanje manifesta</string>
-    <string name="app_brand_name">Nuvio</string>
+    <string name="app_brand_name">Rooster TV</string>
     <string name="auth_account_deletion_failed">Brisanje računa nije uspjelo</string>
     <string name="auth_sign_in_failed">Prijava nije uspjela</string>
     <string name="auth_sign_out_failed">Odjava nije uspjela</string>

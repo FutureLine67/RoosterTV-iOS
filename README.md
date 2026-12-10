@@ -1,6 +1,6 @@
 <div align="center">
 
-# Nuvio + IPTV Mobile
+# Rooster TV Mobile (iOS)
 
 **The shared mobile source for the official iOS port of the Nuvio + IPTV fork. It contains the Android app and a Kotlin Multiplatform iOS app. It adds Live TV, Multiview, Sports, Calendar, provider On Demand, downloads, and recording features to Nuvio Mobile. Features vary by platform: VPN and recording commercial processing are Android-only; the full iOS build includes plugins and peer-to-peer playback.**
 
@@ -222,7 +222,7 @@ Protect what you watch without installing a separate VPN app. **Settings → VPN
 
 ### iOS (unsigned IPA)
 
-The manual **Build IPA Artifact** workflow accepts a branch (default `dev`) and uploads an unsigned arm64 IPA as a seven-day Actions artifact. It does not publish a GitHub Release. Public Releases use a separate main-only workflow. License-review approval is user-confirmed; inventory, SBOM, notice, corresponding-source, privacy-policy, and security-contact gaps remain explicitly incomplete or not provided but are accepted out of scope for this release. The build needs repository secrets `NUVIO_BACKEND_URL`, `NUVIO_BACKEND_KEY`, and `LIVETV_APP_KEY`.
+The manual **Build IPA Artifact** workflow accepts a branch (default `dev`) and uploads an unsigned arm64 IPA as a seven-day Actions artifact. It does not publish a GitHub Release. Public Releases use a separate main-only workflow. License-review approval is user-confirmed; inventory, SBOM, notice, corresponding-source, privacy-policy, and security-contact gaps remain explicitly incomplete or not provided but are accepted out of scope for this release. The build needs repository secrets `NUVIO_BACKEND_URL` (Rooster TV: `https://roostertv-api.nolanslab.cc`), `NUVIO_BACKEND_KEY` (the Rooster TV publishable key), and `LIVETV_APP_KEY`.
 
 An unsigned IPA cannot be installed as-is. Users need a compatible Apple signing identity, provisioning profile, and sideloading tool; publishing the unsigned IPA itself does not require signing. This repository does not provide signing credentials. A numeric three-part marketing version and increased build number are required before a public Release, but not for the manual artifact.
 
@@ -350,3 +350,26 @@ This repository contains the official iOS port of the Nuvio + IPTV fork. For thi
 This app is a client-side player. It does not host, store or distribute any media, and it ships with no channels, playlists or content sources. Only use sources you own or are authorized to access.
 
 Licensed under the **GNU General Public License v3.0**. See [LICENSE](LICENSE), [third-party notices](THIRD_PARTY_NOTICES.md), the [dated iOS dependency inventory](docs/ios-dependency-inventory-2026-12-02.md), and its [CycloneDX SBOM](docs/ios-dependency-sbom.cdx.json). License-review approval is user-confirmed. Inventory, SBOM, corresponding-source, privacy-policy, and security-contact records remain incomplete or not provided but are explicitly accepted out of scope for this release; none is labeled complete.
+
+---
+
+## Rooster TV
+
+This tree is the **Rooster TV** iOS client, a rebrand of the Nuvio + IPTV fork. It talks to the
+Rooster TV backend.
+
+| What | Value |
+| --- | --- |
+| Account, profile and settings backend | `https://roostertv-api.nolanslab.cc` |
+| Live TV setup sync | `https://roostertv-api.nolanslab.cc/functions/v1/livetv-cloud` |
+| Device client name (backend allowlist) | `Rooster TV Mobile` |
+| CI secrets | `NUVIO_BACKEND_URL=https://roostertv-api.nolanslab.cc`, `NUVIO_BACKEND_KEY` = Rooster TV publishable key, `LIVETV_APP_KEY` |
+| Brand name in the UI | `app_brand_name` = Rooster TV in every locale |
+| Launcher name and icons | iOS display name Rooster TV; icons and wordmarks from `brand/` |
+
+The ignored `local.properties` holds `NUVIO_SUPABASE_URL` and `NUVIO_SUPABASE_ANON_KEY`. A local
+build without it has no backend address.
+
+Nuvio attribution stays in the licence notices. The bundle identifier (`com.nuvio.iptv.app`) and
+the Xcode product name (`Nuvio`) are unchanged so existing signing profiles and build scripts keep
+working; the home screen name comes from `CFBundleDisplayName`.

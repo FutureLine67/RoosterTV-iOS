@@ -1,6 +1,5 @@
 package com.nuvio.app.features.livetv.ondemand
 
-import com.nuvio.app.features.livetv.ForkService
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -17,10 +16,9 @@ import java.util.concurrent.atomic.AtomicReference
 /** Cancellation awaits actual response/output closure before the caller deletes its temp. */
 internal class OnDemandGenreDownload(private val calls: Call.Factory) {
     suspend fun get(publicUrl: String, target: File, maxBytes: Long, timeoutMs: Long, current: () -> Boolean) {
-        val mapped = ForkService.dataUrl(publicUrl)
-        val request = Request.Builder().url(mapped ?: publicUrl).header("Accept", "application/octet-stream")
+        val request = Request.Builder().url(publicUrl).header("Accept", "application/octet-stream")
             .header("Cache-Control", "no-cache")
-            .apply { if (mapped != null) header(ForkService.HEADER, ForkService.appKey) }.build()
+            .build()
         val call = calls.newCall(request)
         call.timeout().timeout(timeoutMs, TimeUnit.MILLISECONDS)
         val retired = CompletableDeferred<Unit>()

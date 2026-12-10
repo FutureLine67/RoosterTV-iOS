@@ -400,8 +400,8 @@
     <string name="server_official_action">Sử dụng máy chủ chính thức</string>
     <string name="server_switching">Đang chuyển…</string>
     <string name="server_error_invalid_url">Nhập URL Backend HTTP hoặc HTTPS hợp lệ.</string>
-    <string name="server_error_official_active">api.nuvio.tv là máy chủ chính thức và đã được chọn.</string>
-    <string name="server_error_official_available">api.nuvio.tv là máy chủ chính thức. Vui lòng đóng hộp thoại này và chọn “Sử dụng máy chủ chính thức” để chuyển trở lại.</string>
+    <string name="server_error_official_active">roostertv-api.nolanslab.cc là máy chủ chính thức và đã được chọn.</string>
+    <string name="server_error_official_available">roostertv-api.nolanslab.cc là máy chủ chính thức. Vui lòng đóng hộp thoại này và chọn “Sử dụng máy chủ chính thức” để chuyển trở lại.</string>
     <string name="server_error_connection">Không thể tiếp cận điểm cuối phát hiện. Vui lòng kiểm tra lại URL và trạng thái hoạt động của máy chủ.</string>
     <string name="server_error_http">Điểm cuối phát hiện đã trả về HTTP %1$d.</string>
     <string name="server_error_response_too_large">Tài liệu khám phá có kích thước vượt quá giới hạn cho phép.</string>
@@ -1804,7 +1804,7 @@
     <string name="addon_already_installed">Tiện ích này đã được cài đặt</string>
     <string name="addon_invalid_url">Nhập URL tiện ích hợp lệ</string>
     <string name="addon_load_manifest_failed">Không thể tải tệp kê khai</string>
-    <string name="app_brand_name">Nuvio</string>
+    <string name="app_brand_name">Rooster TV</string>
     <string name="auth_account_deletion_failed">Xóa tài khoản thất bại</string>
     <string name="auth_sign_in_failed">Đăng nhập thất bại</string>
     <string name="auth_sign_out_failed">Đăng xuất thất bại</string>

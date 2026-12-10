@@ -397,8 +397,8 @@
     <string name="server_official_action">使用官方服务器</string>
     <string name="server_switching">正在切换…</string>
     <string name="server_error_invalid_url">请输入有效的 HTTP 或 HTTPS 后端地址。</string>
-    <string name="server_error_official_active">api.nuvio.tv 是官方服务器，且已处于选中状态。</string>
-    <string name="server_error_official_available">api.nuvio.tv 是官方服务器。请关闭此窗口，选择“使用官方服务器”切换回去。</string>
+    <string name="server_error_official_active">roostertv-api.nolanslab.cc 是官方服务器，且已处于选中状态。</string>
+    <string name="server_error_official_available">roostertv-api.nolanslab.cc 是官方服务器。请关闭此窗口，选择“使用官方服务器”切换回去。</string>
     <string name="server_error_connection">无法连接发现端点，请检查链接和服务器状态。</string>
     <string name="server_error_http">发现端点返回了 HTTP %1$d。</string>
     <string name="server_error_response_too_large">发现文档超出大小限制。</string>
@@ -1760,7 +1760,7 @@
     <string name="addon_already_installed">该扩展已经安装。</string>
     <string name="addon_invalid_url">请输入有效的扩展链接</string>
     <string name="addon_load_manifest_failed">无法加载清单文件</string>
-    <string name="app_brand_name">Nuvio</string>
+    <string name="app_brand_name">Rooster TV</string>
     <string name="auth_account_deletion_failed">账号注销失败</string>
     <string name="auth_sign_in_failed">登录失败</string>
     <string name="auth_sign_out_failed">退出登录失败</string>

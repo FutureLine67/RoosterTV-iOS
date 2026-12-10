@@ -29,7 +29,7 @@ internal fun AppBrandWordmark(
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
     icon: AppIconOption? = null,
-    /** The "Nuvio + IPTV" wordmark (start-up screen). */
+    /** The Live TV wordmark (start-up screen). */
     iptv: Boolean = false,
 ) {
     val resource = rememberAppBrandWordmarkResource(icon).let { if (iptv) it.iptvWordmark() else it }

@@ -120,12 +120,12 @@ internal object LiveTvCloudSync {
     /** True while a saved setup is being written here, so it isn't saved straight back. */
     private var applying = false
 
-    /** Only the official Nuvio server: that is the sign-in the sync service checks. */
+    /** Only the official Rooster TV server: that is the sign-in the sync service checks. */
     private fun isOfficialServer(): Boolean {
         val config = ServerConfigurationRepository.active.value
         if (config.isCustom) return false
         val host = config.backendUrl.substringAfter("://").substringBefore('/').substringBefore(':')
-        return host.equals("api.nuvio.tv", ignoreCase = true)
+        return host.equals("roostertv-api.nolanslab.cc", ignoreCase = true)
     }
 
     // ------------------------------------------------------------------ start
@@ -644,7 +644,7 @@ internal object LiveTvCloudSync {
     }
 
     private fun requireAccount(uid: String) {
-        check(tokenFor(uid) != null) { "Nuvio account changed during setup sync" }
+        check(tokenFor(uid) != null) { "Rooster TV account changed during setup sync" }
     }
 
     /** Calls the service with the Nuvio sign-in; if the sign-in has just expired, refreshes it once and retries. */
@@ -678,7 +678,7 @@ internal object LiveTvCloudSync {
     }
 
     private fun failText(code: Int) = when (code) {
-        401 -> "Sign in to Nuvio again to sync."
+        401 -> "Sign in to Rooster TV again to sync."
         else -> NETWORK_TEXT
     }
 
@@ -690,8 +690,8 @@ internal object LiveTvCloudSync {
         is Put.Saved -> ""
     }
 
-    /** Our own small service (the livetv-cloud Worker), the same one the TV app uses. */
-    const val CLOUD_URL = "https://livetv-cloud.nuvioplusiptv.workers.dev"
+    /** The Rooster TV backend's livetv-cloud function, the same one the TV app uses. */
+    const val CLOUD_URL = ForkService.URL
     private const val UPDATED_TEXT = "Updated from your other device."
     private const val LOCAL_SETTINGS_TEXT = "Couldn't prepare this phone's Live TV settings for sync. Try again."
     private const val NETWORK_TEXT = "Couldn't reach sync. Will try again."

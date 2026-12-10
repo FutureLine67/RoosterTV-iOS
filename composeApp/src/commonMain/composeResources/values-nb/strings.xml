@@ -80,7 +80,7 @@
     <string name="addons_section_overview">Oversikt</string>
     <string name="addons_summary_id_rules">%1$d ID-regler</string>
     <string name="addons_version_format">Versjon %1$s</string>
-    <string name="app_brand_name">Nuvio</string>
+    <string name="app_brand_name">Rooster TV</string>
     <string name="app_exit_message">Vil du avslutte appen?</string>
     <string name="app_exit_title">Avslutt app</string>
     <string name="auth_account_deletion_failed">Konto-sletting mislyktes</string>
@@ -1269,8 +1269,8 @@ Du bruker denne funksjonen helt på eget ansvar. P2P kan deaktiveres når som he
     <string name="server_error_invalid_url">Skriv inn en gyldig HTTP- eller HTTPS Backend-URL.</string>
     <string name="server_error_missing_configuration">Discovery-dokumentet mangler en gyldig Backend-URL eller publishable key.</string>
     <string name="server_error_not_self_hosted">Discovery-dokumentet identifiserer ikke en selvhostet server.</string>
-    <string name="server_error_official_active">api.nuvio.tv er den offisielle serveren og er allerede valgt.</string>
-    <string name="server_error_official_available">api.nuvio.tv er den offisielle serveren. Lukk denne dialogen og velg Bruk offisiell server for å bytte tilbake.</string>
+    <string name="server_error_official_active">roostertv-api.nolanslab.cc er den offisielle serveren og er allerede valgt.</string>
+    <string name="server_error_official_available">roostertv-api.nolanslab.cc er den offisielle serveren. Lukk denne dialogen og velg Bruk offisiell server for å bytte tilbake.</string>
     <string name="server_error_response_too_large">Discovery-dokumentet er større enn tillatt.</string>
     <string name="server_error_restart">Serveren ble lagret, men appen kunne ikke starte på nytt automatisk. Start den på nytt manuelt.</string>
     <string name="server_error_save">Kunne ikke lagre serverkonfigurasjonen.</string>

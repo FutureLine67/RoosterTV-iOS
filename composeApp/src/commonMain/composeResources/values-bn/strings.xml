@@ -398,8 +398,8 @@
     <string name="server_official_action">অফিসিয়াল সার্ভার ব্যবহার করুন</string>
     <string name="server_switching">পরিবর্তন করা হচ্ছে…</string>
     <string name="server_error_invalid_url">একটি বৈধ HTTP বা HTTPS ব্যাকএন্ড URL লিখুন।</string>
-    <string name="server_error_official_active">api.nuvio.tv অফিসিয়াল সার্ভার এবং ইতিমধ্যেই নির্বাচিত।</string>
-    <string name="server_error_official_available">api.nuvio.tv হলো অফিসিয়াল সার্ভার। ফিরে যেতে এই ডায়ালগটি বন্ধ করুন এবং 'অফিসিয়াল সার্ভার ব্যবহার করুন' বেছে নিন।</string>
+    <string name="server_error_official_active">roostertv-api.nolanslab.cc অফিসিয়াল সার্ভার এবং ইতিমধ্যেই নির্বাচিত।</string>
+    <string name="server_error_official_available">roostertv-api.nolanslab.cc হলো অফিসিয়াল সার্ভার। ফিরে যেতে এই ডায়ালগটি বন্ধ করুন এবং 'অফিসিয়াল সার্ভার ব্যবহার করুন' বেছে নিন।</string>
     <string name="server_error_connection">ডিসকভারি এন্ডপয়েন্টে পৌঁছানো যায়নি। URL এবং সার্ভারের প্রাপ্যতা যাচাই করুন।</string>
     <string name="server_error_http">ডিসকভারি এন্ডপয়েন্ট HTTP %1$d কোড ফেরত দিয়েছে।</string>
     <string name="server_error_response_too_large">ডিসকভারি ডকুমেন্টটি অনুমোদিত আকারের চেয়ে বড়।</string>
@@ -1691,7 +1691,7 @@
     <string name="addon_already_installed">এই অ্যাডনটি ইতিমধ্যেই ইনস্টল করা আছে।</string>
     <string name="addon_invalid_url">একটি বৈধ অ্যাডন URL লিখুন</string>
     <string name="addon_load_manifest_failed">ম্যানিফেস্ট লোড করা যায়নি</string>
-    <string name="app_brand_name">Nuvio</string>
+    <string name="app_brand_name">Rooster TV</string>
     <string name="auth_account_deletion_failed">অ্যাকাউন্ট ডিলিট করতে ব্যর্থ</string>
     <string name="auth_sign_in_failed">সাইন ইন ব্যর্থ হয়েছে</string>
     <string name="auth_sign_out_failed">সাইন-আউট ব্যর্থ হয়েছে</string>

@@ -56,8 +56,8 @@
     <string name="livetv_ui_sync_use_saved">Use the Saved Setup</string>
     <string name="livetv_ui_sync_combine">Combine Both</string>
     <string name="livetv_ui_sync_title">Setup Sync</string>
-    <string name="livetv_ui_sync_official_only">Setup Sync works with the official Nuvio sign-in.</string>
-    <string name="livetv_ui_sync_sign_in">Sign in with your Nuvio account to keep your Live TV setup the same on all your devices.</string>
+    <string name="livetv_ui_sync_official_only">Setup Sync works with the official Rooster TV sign-in.</string>
+    <string name="livetv_ui_sync_sign_in">Sign in with your Rooster TV account to keep your Live TV setup the same on all your devices.</string>
     <string name="livetv_ui_sync_keeps">Keeps your playlists and settings the same on every device you sign in on.</string>
     <string name="livetv_ui_sync_turn_on">Turn On</string>
     <string name="livetv_ui_sync_what">What to sync</string>

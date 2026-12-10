@@ -279,14 +279,14 @@ internal fun AppLoadingContent(
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // "Nuvio + IPTV" in the theme's colours, and what the app does (as on the TV app).
+            // The Rooster TV wordmark, and what the app does (as on the TV app).
             AppBrandWordmark(
-                contentDescription = "Nuvio + IPTV",
+                contentDescription = "Rooster TV",
                 iptv = true,
                 modifier = Modifier
                     .fillMaxWidth(0.72f)
                     .widthIn(max = 420.dp)
-                    .aspectRatio(1700f / 344f),
+                    .aspectRatio(972f / 260f),
             )
             Spacer(modifier = Modifier.height(NuvioTokens.Space.s14))
             Text(

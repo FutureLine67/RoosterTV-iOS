@@ -400,8 +400,8 @@
     <string name="server_official_action">Hivatalos szerver használata</string>
     <string name="server_switching">Váltás…</string>
     <string name="server_error_invalid_url">Adj meg egy érvényes HTTP vagy HTTPS Backend URL-t.</string>
-    <string name="server_error_official_active">Az api.nuvio.tv a hivatalos szerver, és már ez van kiválasztva.</string>
-    <string name="server_error_official_available">Az api.nuvio.tv a hivatalos szerver. Zárd be ezt az ablakot, és válaszd a Hivatalos szerver használata opciót a visszaváltáshoz.</string>
+    <string name="server_error_official_active">Az roostertv-api.nolanslab.cc a hivatalos szerver, és már ez van kiválasztva.</string>
+    <string name="server_error_official_available">Az roostertv-api.nolanslab.cc a hivatalos szerver. Zárd be ezt az ablakot, és válaszd a Hivatalos szerver használata opciót a visszaváltáshoz.</string>
     <string name="server_error_connection">Nem sikerült elérni a felderítési végpontot. Ellenőrizd az URL-t és a szerver elérhetőségét.</string>
     <string name="server_error_http">A felderítési végpont HTTP %1$d választ adott.</string>
     <string name="server_error_response_too_large">A felderítési dokumentum nagyobb a megengedettnél.</string>
@@ -1804,7 +1804,7 @@
     <string name="addon_already_installed">Ez a kiegészítő már telepítve van.</string>
     <string name="addon_invalid_url">Adj meg egy érvényes kiegészítő-URL-t</string>
     <string name="addon_load_manifest_failed">Nem sikerült betölteni a manifestet</string>
-    <string name="app_brand_name">Nuvio</string>
+    <string name="app_brand_name">Rooster TV</string>
     <string name="auth_account_deletion_failed">A fiók törlése sikertelen</string>
     <string name="auth_sign_in_failed">Bejelentkezés sikertelen</string>
     <string name="auth_sign_out_failed">Kijelentkezés sikertelen</string>

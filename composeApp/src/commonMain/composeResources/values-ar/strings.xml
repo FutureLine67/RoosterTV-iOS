@@ -398,8 +398,8 @@
     <string name="server_official_action">استخدام الخادم الرسمي</string>
     <string name="server_switching">جارٍ التبديل…</string>
     <string name="server_error_invalid_url">أدخل عنوان URL صالحًا للواجهة الخلفية بصيغة HTTP أو HTTPS.</string>
-    <string name="server_error_official_active">api.nuvio.tv هو الخادم الرسمي وهو محدد بالفعل.</string>
-    <string name="server_error_official_available">api.nuvio.tv هو الخادم الرسمي. أغلق مربع الحوار هذا واختر «استخدام الخادم الرسمي» للعودة إليه.</string>
+    <string name="server_error_official_active">roostertv-api.nolanslab.cc هو الخادم الرسمي وهو محدد بالفعل.</string>
+    <string name="server_error_official_available">roostertv-api.nolanslab.cc هو الخادم الرسمي. أغلق مربع الحوار هذا واختر «استخدام الخادم الرسمي» للعودة إليه.</string>
     <string name="server_error_connection">تعذّر الوصول إلى نقطة نهاية الاكتشاف. تحقّق من عنوان URL ومن توفر الخادم.</string>
     <string name="server_error_http">أعادت نقطة نهاية الاكتشاف رمز HTTP %1$d.</string>
     <string name="server_error_response_too_large">مستند الاكتشاف أكبر من الحجم المسموح.</string>
@@ -1763,7 +1763,7 @@
     <string name="addon_already_installed">هذه الإضافة مثبتة بالفعل.</string>
     <string name="addon_invalid_url">أدخل رابط إضافة صالحًا</string>
     <string name="addon_load_manifest_failed">تعذر تحميل Manifest</string>
-    <string name="app_brand_name">Nuvio</string>
+    <string name="app_brand_name">Rooster TV</string>
     <string name="auth_account_deletion_failed">فشل حذف الحساب</string>
     <string name="auth_sign_in_failed">فشل تسجيل الدخول</string>
     <string name="auth_sign_out_failed">فشل تسجيل الخروج</string>
