@@ -16,14 +16,6 @@ on:
           - Release
           - Debug
         default: Release
-      runner:
-        description: macOS runner image (macos-latest follows the newest standard image)
-        required: true
-        type: choice
-        options:
-          - macos-latest
-          - macos-15
-        default: macos-latest
 
 permissions:
   contents: read
@@ -34,9 +26,7 @@ concurrency:
 
 jobs:
   build:
-    # Standard GitHub-hosted macOS runner, picked when the workflow is run.
-    # macos-latest follows the newest image; macos-15 is the fixed older image.
-    runs-on: ${{ (inputs.runner || 'macos-15') }}
+    runs-on: xcode-27
     timeout-minutes: ${{ (inputs.configuration || 'Release') == 'Release' && 120 || 90 }}
     defaults:
       run:
@@ -59,25 +49,10 @@ jobs:
         # The files are stored without the executable bit.
         run: chmod +x gradlew scripts/prepare-ios-dependencies.sh
 
-      - name: Select the newest installed Xcode
+      - name: Select Xcode 27.1
         run: |
           set -euo pipefail
-          newest="$(python3 - <<'PY'
-          import glob, re
-          paths = glob.glob("/Applications/Xcode*.app")
-          def key(path):
-              match = re.search(r"/Xcode[_ -]?(\d+(?:\.\d+)*)", path)
-              return tuple(int(part) for part in match.group(1).split(".")) if match else (0,)
-          print(max(paths, key=key) if paths else "")
-          PY
-          )"
-          if [ -z "$newest" ]; then
-            echo "::error::No Xcode found on this runner."
-            exit 1
-          fi
-          echo "Installed Xcode images:"
-          ls -d /Applications/Xcode*.app
-          export DEVELOPER_DIR="$newest/Contents/Developer"
+          export DEVELOPER_DIR=/Applications/Xcode_27.1.app/Contents/Developer
           "$newest/Contents/Developer/usr/bin/xcodebuild" -version
           xcrun --sdk iphoneos --show-sdk-version
           echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
@@ -286,7 +261,7 @@ jobs:
             echo "| Configuration | \`$IOS_CONFIGURATION\` |"
             echo "| Backend | \`$NUVIO_SUPABASE_URL\` |"
             echo "| Signature | None (unsigned) |"
-            echo "| Runner | \`${{ (inputs.runner || 'macos-15') }}\` |"
+            echo "| Runner | \`xcode-27\` |"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
