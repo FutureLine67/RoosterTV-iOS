@@ -66,7 +66,7 @@ jobs:
           import glob, re
           paths = glob.glob("/Applications/Xcode*.app")
           def key(path):
-              match = re.search(r"Xcode_?([\d.]+)", path)
+              match = re.search(r"/Xcode[_ -]?(\d+(?:\.\d+)*)", path)
               return tuple(int(part) for part in match.group(1).split(".")) if match else (0,)
           print(max(paths, key=key) if paths else "")
           PY
