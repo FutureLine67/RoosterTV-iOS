@@ -13,7 +13,7 @@ import io.github.jan.supabase.auth.auth
 internal fun LocalTvPage(onPlay: (com.nuvio.app.features.livetv.model.LiveChannel, String?) -> Unit, modifier: Modifier, back: () -> Unit) {
     com.nuvio.app.core.ui.PlatformBackHandler(enabled = true) { back() }
     val state by ProfileRepository.state.collectAsState()
-    val profile = state.activeProfileIndex
+    val profile = state.activeProfile?.profileIndex ?: ProfileRepository.activeProfileId
     val access = remember(profile) { SportsWatchController(profile) }
     DisposableEffect(access) { onDispose { access.close() } }
     LaunchedEffect(profile) { LiveTvRepository.ensureLoaded() }
