@@ -160,8 +160,8 @@ struct Playing: Identifiable {
         }
         guard generation == session else { return }
         channels = result
-        try await loadLocal(nil)
-        try await loadSports()
+        try? await loadLocal(nil)
+        try? await loadSports()
     }
     func play(_ channel: Channel) async throws {
         if let url = channel.direct { playing = Playing(url:url); return }
@@ -223,14 +223,35 @@ struct Playing: Identifiable {
         var sources: [Playing] = []
         #if FULL
         if !manifest.isEmpty {
-            let result = try await object(manifest+"/stream/"+type+"/"+video+".json")
+            let result = (try? await object(manifest+"/stream/"+type+"/"+video+".json")) ?? [:]
             for row in result.rows("streams") where row.text("url").hasPrefix("https://") {
                 if let url = URL(string:row.text("url")) { sources.append(Playing(url:url,episode:video)) }
             }
         }
         #endif
+        if type == "series" {
+            let episode = video.components(separatedBy:":")
+            guard episode.count == 3 else { return sources }
+            let lists = (try? await object(cloud+"/playlists"))?.rows("playlists") ?? []
+            for list in lists where list["enabled"] as? Bool != false && list["importVod"] as? Bool != false && list.text("type") == "xtream" {
+                let id = escape(list.text("id"))
+                let path = cloud+"/catalog?playlistId="+id+"&kind=series&action="
+                let shows = (try? await request(path+"get_series")) as? [Row] ?? []
+                for show in shows.filter({ $0.text("name").localizedCaseInsensitiveContains(name) }).prefix(5) {
+                    let info = try? await object(path+"get_series_info&series_id="+escape(show.text("series_id")))
+                    let groups = info?["episodes"] as? Row
+                    let season = groups?.rows(episode[1]) ?? []
+                    guard let row = season.first(where:{ $0.text("episode_num") == episode[2] }) else { continue }
+                    let ext = row.text("container_extension").isEmpty ? "mp4" : row.text("container_extension")
+                    let query = cloud+"/stream-ticket?playlistId="+id+"&kind=series&id="+escape(row.text("id"))+"&ext="+escape(ext)
+                    if let ticket = try? await object(query).text("ticket"), !ticket.isEmpty, let url = URL(string:cloud+"/stream?ticket="+escape(ticket)) {
+                        sources.append(Playing(url:url,episode:video))
+                    }
+                }
+            }
+        }
         if type == "movie" {
-            let lists = try await object(cloud+"/playlists").rows("playlists")
+            let lists = (try? await object(cloud+"/playlists"))?.rows("playlists") ?? []
             for list in lists where list["enabled"] as? Bool != false && list["importVod"] as? Bool != false && list.text("type") == "xtream" {
                 let id = escape(list.text("id"))
                 let rows = (try? await request(cloud+"/catalog?playlistId="+id+"&kind=vod&action=get_vod_streams")) as? [Row] ?? []
