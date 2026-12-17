@@ -99,6 +99,7 @@ internal fun <T> LocalPanel(
 ) = key(profile) {
     var market by remember { mutableStateOf<Market?>(null) }
     var zip by remember { mutableStateOf("") }
+    var editing by remember { mutableStateOf(false) }
     var lookup by remember { mutableStateOf<String?>(null) }
     var attempt by remember { mutableStateOf(0) }
     var busy by remember { mutableStateOf(true) }
@@ -115,6 +116,8 @@ internal fun <T> LocalPanel(
             val result = currentRequest(lookup)
             market = result
             zip = result.zip
+            editing = result.zip.isBlank()
+            lookup = null
         } catch (e: CancellationException) { throw e }
         catch (e: LocalProblem) { error = e.message }
         catch (_: Exception) { error = "Couldn’t load local channels. Please try again." }
@@ -143,18 +146,31 @@ internal fun <T> LocalPanel(
             }
         }
         if (selected == null) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Entry(zip, "ZIP code", Modifier.weight(1f).focusRequester(focus), true) {
-                    zip = it.filter { ch -> ch in '0'..'9' }.take(5)
-                }
-                Tile(if (busy) "Loading…" else if (market?.zip.isNullOrEmpty()) "Find stations" else "Update ZIP") {
-                    if (!busy) {
-                        if (zip.length != 5) error = "Enter a five-digit ZIP code."
-                        else { lookup = zip; attempt++ }
+            if (editing) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Entry(zip, "ZIP code", Modifier.weight(1f).focusRequester(focus), true) {
+                        if (!busy) {
+                            zip = it.filter { ch -> ch in '0'..'9' }.take(5)
+                            error = null
+                        }
+                    }
+                    Tile(if (busy) "Saving…" else "Save ZIP") {
+                        if (!busy) {
+                            if (zip.length != 5) error = "Enter a five-digit ZIP code."
+                            else { lookup = zip; attempt++ }
+                        }
+                    }
+                    if (!market?.zip.isNullOrEmpty()) Tile("Cancel") {
+                        if (!busy) { zip = market?.zip.orEmpty(); lookup = null; editing = false; error = null }
                     }
                 }
-            }
-            error?.let { Label(it, 14, accent); Tile("Retry") { if (!busy) attempt++ } }
+            } else if (!market?.zip.isNullOrEmpty()) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Label("ZIP ${market?.zip}", 14, muted)
+                    Tile("Edit ZIP") { editing = true }
+                }
+            } else if (busy) Label("Loading stations…", 14, muted)
+            error?.let { Label(it, 14, accent); if (!editing) Tile("Retry") { if (!busy) { lookup = null; attempt++ } } }
             if (market != null && list.isNotEmpty()) {
                 if (feeds.isNotEmpty() && matches.size != list.size) {
                     Label("Searching your channels…", 13, accent)
@@ -165,10 +181,10 @@ internal fun <T> LocalPanel(
             Entry(query, "Search all my channels", Modifier.fillMaxWidth().focusRequester(focus)) { query = it }
             if (results.isEmpty()) Label("No match yet. Search by call sign, network or city.", 14, muted)
         }
-        if (tv) LaunchedEffect(selected, list.isEmpty()) {
-            if (selected != null || list.isEmpty()) runCatching { focus.requestFocus() }
+        if (tv) LaunchedEffect(selected, editing) {
+            if (selected != null || editing) runCatching { focus.requestFocus() }
         }
-        if (tv && selected == null && list.isNotEmpty()) LaunchedEffect(market?.zip) {
+        if (tv && !editing && selected == null && list.isNotEmpty()) LaunchedEffect(market?.zip) {
             withFrameNanos { }
             runCatching { firstRow.requestFocus() }
         }
