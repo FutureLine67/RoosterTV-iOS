@@ -208,6 +208,7 @@ struct Settings: View {
 struct Home: View {
     @EnvironmentObject var account: Account
     @State private var zip = ""
+    @State private var editingZip = false
     @State private var query = ""
     @State private var search = ""
     @State private var type = "movie"
@@ -225,11 +226,17 @@ struct Home: View {
             NavigationStack {
                 VStack {
                     HStack {
-                        TextField("Five-digit ZIP",text:$zip)
-                        Button("Save ZIP") { account.run { try await account.loadLocal(zip) } }
+                        if account.zip.isEmpty || editingZip {
+                            TextField("Five-digit ZIP",text:$zip)
+                            Button("Save ZIP") { account.run { try await account.loadLocal(zip); editingZip = false } }
+                            if !account.zip.isEmpty { Button("Cancel") { zip = account.zip; editingZip = false } }
+                        } else {
+                            Text("Local stations · " + account.zip)
+                            Button("Edit ZIP") { editingZip = true }
+                        }
                     }.padding(.horizontal,48)
                     Listings(cards:account.local)
-                }.onChange(of:account.zip,initial:true) { _,value in zip = value }
+                }.onChange(of:account.zip,initial:true) { _,value in zip = value; editingZip = false }.onDisappear { editingZip = false; zip = account.zip }
             }.tabItem { Label("Local",systemImage:"location") }
             NavigationStack {
                 VStack {
