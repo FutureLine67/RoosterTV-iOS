@@ -55,8 +55,16 @@ internal fun LazyListScope.aboutSettingsContent(
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.primary,
             )
-            Text(stringResource(Res.string.rooster_about_thanks), style = MaterialTheme.typography.bodyLarge)
-            Text(stringResource(Res.string.rooster_about_projects), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                text = stringResource(Res.string.rooster_about_thanks),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = stringResource(Res.string.rooster_about_projects),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Text(
                 text = stringResource(Res.string.rooster_about_maintainer),
                 style = MaterialTheme.typography.bodyMedium,
