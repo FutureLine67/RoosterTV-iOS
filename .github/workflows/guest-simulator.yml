@@ -34,7 +34,7 @@ jobs:
           python3 - <<'PY'
           import plistlib, pathlib
           keychain = pathlib.Path('tvOS/Sources.swift')
-          keychain.write_text(keychain.read_text().replace('if result == errSecItemNotFound { return [:] }', 'print("Guest keychain status", result); if result == errSecItemNotFound { return [:] }'))
+          keychain.write_text(keychain.read_text().replace('if result == errSecItemNotFound { return [:] }', 'try? Data(String(result).utf8).write(to: FileManager.default.temporaryDirectory.appendingPathComponent("status.txt")); if result == errSecItemNotFound { return [:] }'))
           appid = 'SIMULATOR1.cc.nolanslab.roostertv.guesttest'
           with open('Guest.entitlements', 'wb') as f:
               plistlib.dump({'application-identifier':appid, 'keychain-access-groups':[appid], 'com.apple.developer.team-identifier':'SIMULATOR1'},f)
@@ -64,16 +64,16 @@ jobs:
           PY
           bundle=cc.nolanslab.roostertv.guesttest
           for edition in FULL STORE; do
-            xcrun --sdk appletvsimulator swiftc -parse-as-library -swift-version 5 -target "$(uname -m)-apple-tvos17.0-simulator" -D "$edition" tvOS/*.swift -o Guest.app/Guest
-            codesign --force --sign - --entitlements Guest.entitlements --generate-entitlement-der Guest.app
+            xcrun --sdk appletvsimulator swiftc -parse-as-library -swift-version 5 -target "$(uname -m)-apple-tvos17.0-simulator" -D "$edition" tvOS/*.swift -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __entitlements -Xlinker Guest.entitlements -o Guest.app/Guest
+            codesign --force --sign - Guest.app
             xcrun simctl install "$DEVICE" Guest.app
-            xcrun simctl launch --stdout="$PWD/$edition.out" --stderr="$PWD/$edition.err" "$DEVICE" "$bundle"
+            xcrun simctl launch "$DEVICE" "$bundle" || (sleep 8; xcrun simctl launch "$DEVICE" "$bundle")
             data=$(xcrun simctl get_app_container "$DEVICE" "$bundle" data)
             for i in {1..60}; do [ -f "$data/tmp/guest.txt" ] && break; sleep 1; done
             sleep 3
             xcrun simctl io "$DEVICE" screenshot "$edition.png"
-            tail -n 10 "$edition.out" || true
-            tail -n 35 "$edition.err" || true
+            cp "$data/tmp/status.txt" "$edition.out" || true
+            cat "$edition.out" || true
             ls -l "$HOME/Library/Logs/DiagnosticReports/" | tail -n 15 || true
             xcrun simctl spawn "$DEVICE" launchctl list | grep -i "$bundle" || true
             grep passed "$data/tmp/guest.txt"
