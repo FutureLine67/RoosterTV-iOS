@@ -60,6 +60,7 @@ import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.SportsSoccer
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
@@ -175,6 +176,11 @@ fun LiveTvScreen(
     onOpenMultiview: () -> Unit = {},
 ) {
     val tokens = MaterialTheme.nuvio
+    var showLocal by rememberSaveable { mutableStateOf(false) }
+    if (showLocal) {
+        com.nuvio.app.features.livetv.ui.sports.LocalTvPage(onPlayChannel, modifier) { showLocal = false }
+        return
+    }
     // Restore the open groups and the scroll position when coming back from the player.
     val listState = rememberLazyListState(
         initialFirstVisibleItemIndex = LiveTvListMemory.scrollIndex,
@@ -303,6 +309,7 @@ fun LiveTvScreen(
                         if (isMultiviewSupported) add(HeaderAction(Icons.Filled.GridView, "Multiview", tokens.colors.textPrimary, short = "Multiview") { onOpenMultiview() })
                         add(HeaderAction(Icons.Filled.CalendarMonth, stringResource(Res.string.livetv_calendar), tokens.colors.textPrimary, short = stringResource(Res.string.livetv_calendar)) { onOpenCalendar() })
                         if (showOnDemand) add(HeaderAction(Icons.Filled.Movie, stringResource(Res.string.livetv_on_demand), tokens.colors.textPrimary, short = stringResource(Res.string.livetv_on_demand)) { onOpenOnDemand() })
+                        add(HeaderAction(Icons.Filled.LocationOn, "Local", tokens.colors.textPrimary, short = "Local") { showLocal = true })
                         if (sportsOn) add(HeaderAction(Icons.Filled.SportsSoccer, stringResource(Res.string.livetv_sports), tokens.colors.textPrimary, short = stringResource(Res.string.livetv_sports)) { onOpenSports() })
                         if (showRecordings) add(HeaderAction(Icons.Filled.FiberManualRecord, stringResource(Res.string.livetv_recordings), if (recordings.any { it.isRecording }) tokens.colors.danger else tokens.colors.textPrimary, short = stringResource(Res.string.livetv_recordings)) { onOpenRecordings() })
                         add(HeaderAction(Icons.Filled.Settings, stringResource(Res.string.livetv_settings), tokens.colors.textPrimary, short = stringResource(Res.string.livetv_header_settings)) { onOpenSettings() })

@@ -22,12 +22,13 @@ final class MPVPlayerBridgeImpl: NSObject, NuvioPlayerBridge {
     }
 
     func loadFile(url: String) { ensurePlayerViewController().loadFile(url) }
-    func loadFileWithAudio(videoUrl: String, audioUrl: String?, headersJson: String?, subtitlesJson: String?) {
+    func loadFileWithAudio(videoUrl: String, audioUrl: String?, headersJson: String?, subtitlesJson: String?, bufferSeconds: Int32) {
         ensurePlayerViewController().loadFile(
             videoUrl,
             audioUrl: audioUrl,
             requestHeaders: parseRequestHeaders(headersJson),
-            subtitles: parseSubtitles(subtitlesJson)
+            subtitles: parseSubtitles(subtitlesJson),
+            bufferSeconds: Int(bufferSeconds)
         )
     }
 
@@ -270,6 +271,7 @@ private struct PendingLoadRequest {
     let audioUrl: String?
     let requestHeaders: [String: String]
     let subtitles: [PluginSubtitle]
+    let bufferSeconds: Int
     let queuedAtUptime: TimeInterval
 }
 
@@ -640,12 +642,13 @@ final class MPVPlayerViewController: UIViewController {
 
     // MARK: - Playback API
 
-    func loadFile(_ urlString: String, audioUrl: String? = nil, requestHeaders: [String: String] = [:], subtitles: [PluginSubtitle] = []) {
+    func loadFile(_ urlString: String, audioUrl: String? = nil, requestHeaders: [String: String] = [:], subtitles: [PluginSubtitle] = [], bufferSeconds: Int = 0) {
         let request = PendingLoadRequest(
             urlString: urlString,
             audioUrl: audioUrl,
             requestHeaders: requestHeaders,
             subtitles: subtitles,
+            bufferSeconds: bufferSeconds,
             queuedAtUptime: ProcessInfo.processInfo.systemUptime
         )
 
@@ -690,6 +693,8 @@ final class MPVPlayerViewController: UIViewController {
         isFileLoaded = false
         applyAudioLanguagePreferences(preferredAudioLanguages)
         startupSubtitles = request.subtitles
+        setStringProperty("cache-secs", request.bufferSeconds > 0 ? String(request.bufferSeconds) : "3600000")
+        setStringProperty("demuxer-readahead-secs", request.bufferSeconds > 0 ? String(request.bufferSeconds) : "1")
         command("loadfile", args: [request.urlString, "replace"])
         if let audioUrl = request.audioUrl, !audioUrl.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in

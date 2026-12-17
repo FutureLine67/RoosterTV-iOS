@@ -30,12 +30,7 @@ object ServerConfigurationRepository {
     private val _active = MutableStateFlow(loadActiveConfiguration())
     val active: StateFlow<ServerConfiguration> = _active.asStateFlow()
 
-    fun saveCustom(configuration: ServerConfiguration): Boolean {
-        if (!AppFeaturePolicy.customServerConnectionsEnabled) return false
-        if (!ServerConfigurationStorage.saveCustom(configuration)) return false
-        _active.value = configuration
-        return true
-    }
+    fun saveCustom(configuration: ServerConfiguration): Boolean = false
 
     fun useOfficial(): Boolean {
         if (!ServerConfigurationStorage.useOfficial()) return false
@@ -43,14 +38,11 @@ object ServerConfigurationRepository {
         return true
     }
 
-    private fun loadActiveConfiguration(): ServerConfiguration {
-        if (!AppFeaturePolicy.customServerConnectionsEnabled) return officialConfiguration()
-        return ServerConfigurationStorage.loadCustom() ?: officialConfiguration()
-    }
+    private fun loadActiveConfiguration(): ServerConfiguration = officialConfiguration()
 }
 
 internal fun officialConfiguration() = ServerConfiguration(
-    backendUrl = SupabaseConfig.URL.trim().trimEnd('/'),
+    backendUrl = "https://roostertv-api.nolanslab.cc",
     publishableKey = SupabaseConfig.ANON_KEY.trim(),
     capabilities = ServerCapabilities(
         emailPasswordAuth = true,

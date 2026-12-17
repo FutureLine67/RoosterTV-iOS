@@ -997,6 +997,17 @@ private fun LiveTvSettingsBody(isTablet: Boolean, onlyRecordings: Boolean = fals
                     onClick = { if (audioSynced > 0) LiveTvPreferences.clearChannelAudioSync() },
                 )
                 SettingsGroupDivider(isTablet = isTablet)
+                val sizes = listOf("none", "small", "normal", "large", "xlarge")
+                val size = sizes.indexOf(settings.bufferSize).takeIf { it >= 0 } ?: 2
+                val seconds = listOf(4, 30, 60, 90, 150)[size]
+                SettingsNavigationRow(
+                    title = "Live TV buffer · $seconds seconds",
+                    description = "Tap to change the target for the next channel. Larger buffers use more memory.",
+                    icon = Icons.Filled.ListAlt,
+                    isTablet = isTablet,
+                    onClick = { update { it.copy(bufferSize = sizes[(size + 1) % sizes.size]) } },
+                )
+                SettingsGroupDivider(isTablet = isTablet)
                 if (!isIos) {
                     SettingsSwitchRow(
                         title = stringResource(Res.string.livetv_captions_by_default),

@@ -166,6 +166,11 @@ fun SportsScreen(
             delay(SPORTS_HUB_TICK_MS - currentTime.mod(SPORTS_HUB_TICK_MS))
         }
     }
+    var localOpen by rememberSaveable { mutableStateOf(false) }
+    if (localOpen) {
+        LocalTvPage(actions.onPlay, modifier) { localOpen = false }
+        return
+    }
     var tabIndex by rememberSaveable { mutableIntStateOf(if (follows.isEmpty) SportsTab.ALL.ordinal else SportsTab.MINE.ordinal) }
     val tab = SportsTab.entries[tabIndex.coerceIn(0, SportsTab.entries.lastIndex)]
     var allEventsScrollResetKey by remember { mutableIntStateOf(0) }
@@ -208,6 +213,7 @@ fun SportsScreen(
                 modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(vertical = NuvioTokens.Space.s6),
                 horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s8),
             ) {
+                Chip("Local", selected = false, onClick = { localOpen = true })
                 Chip(stringResource(Res.string.livetv_sports_my_sports), selected = tab == SportsTab.MINE, onClick = { tabIndex = SportsTab.MINE.ordinal })
                 Chip(stringResource(Res.string.livetv_sports_all_events), selected = tab == SportsTab.ALL, onClick = { tabIndex = SportsTab.ALL.ordinal })
                 Chip(stringResource(Res.string.livetv_sports_following), selected = tab == SportsTab.FOLLOWING, onClick = { tabIndex = SportsTab.FOLLOWING.ordinal })

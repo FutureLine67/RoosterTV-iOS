@@ -1,0 +1,205 @@
+package com.roostertv.local
+
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.*
+
+private val accent = Color(0xFFFFAB54)
+private val muted = Color(0xFFB9B7C3)
+private val surface = Color(0xFF202127)
+private val round = RoundedCornerShape(12.dp)
+
+internal fun decodeMarket(body: String): Market {
+    val root = Json.parseToJsonElement(body).jsonObject
+    fun JsonObject.text(key: String) = this[key]?.jsonPrimitive?.contentOrNull.orEmpty()
+    if (root["saved"]?.jsonPrimitive?.booleanOrNull == false || "error" in root)
+        throw LocalProblem("Your ZIP could not be saved. Check it and try again.")
+    val stations = buildList {
+        for (element in root["stations"]?.jsonArray.orEmpty()) {
+            val s = element.jsonObject
+            val main = Station(s.text("callsign"), s.text("channel"), s.text("network"), s.text("location"), s.text("distance"))
+            add(main)
+            for (entry in s["subchannels"]?.jsonArray.orEmpty()) {
+                val sub = entry.jsonObject
+                val number = sub.text("channel")
+                val network = sub.text("network")
+                if (network.isNotBlank() && number.isNotBlank() && network != main.network)
+                    add(main.copy(number = number, network = network, sub = true))
+            }
+        }
+    }
+    return Market(root.text("zip"), root.text("area"), stations.distinctBy { Triple(it.call, it.number, it.network) })
+}
+
+internal class LocalProblem(message: String) : Exception(message)
+
+@Composable
+private fun Label(text: String, size: Int = 14, color: Color = Color.White, bold: Boolean = false) {
+    BasicText(text, style = TextStyle(color = color, fontSize = size.sp,
+        fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal),
+        maxLines = 2, overflow = TextOverflow.Ellipsis)
+}
+
+@Composable
+private fun Tile(label: String, modifier: Modifier = Modifier, tap: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    Box(modifier.clip(round).background(if (focused) accent else Color(0xFF59311D))
+        .onFocusChanged { focused = it.isFocused }.clickable(onClick = tap)
+        .padding(horizontal = 16.dp, vertical = 13.dp)) {
+        Label(label, 14, if (focused) Color.Black else Color.White, true)
+    }
+}
+
+@Composable
+private fun Entry(text: String, hint: String, modifier: Modifier, zip: Boolean = false, edit: (String) -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    BasicTextField(text, edit, modifier.clip(round).background(surface)
+        .border(2.dp, if (focused) accent else Color.Transparent, round)
+        .onFocusChanged { focused = it.isFocused }.padding(13.dp),
+        textStyle = TextStyle(color = Color.White, fontSize = 16.sp),
+        singleLine = true, cursorBrush = SolidColor(accent),
+        keyboardOptions = KeyboardOptions(keyboardType = if (zip) KeyboardType.Number else KeyboardType.Text),
+        decorationBox = { inner -> Box { if (text.isEmpty()) Label(hint, 14, muted); inner() } })
+}
+
+@Composable
+internal fun <T> LocalPanel(
+    profile: Int,
+    feeds: List<Feed<T>>,
+    request: suspend (String?) -> Market,
+    play: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    tv: Boolean = false,
+    back: (() -> Unit)? = null,
+) = key(profile) {
+    var market by remember { mutableStateOf<Market?>(null) }
+    var zip by remember { mutableStateOf("") }
+    var lookup by remember { mutableStateOf<String?>(null) }
+    var attempt by remember { mutableStateOf(0) }
+    var busy by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var station by remember { mutableStateOf<Station?>(null) }
+    var query by remember { mutableStateOf("") }
+    val focus = remember { FocusRequester() }
+    val currentRequest by rememberUpdatedState(request)
+    LaunchedEffect(attempt) {
+        busy = true
+        error = null
+        try {
+            val result = currentRequest(lookup)
+            market = result
+            zip = result.zip
+        } catch (e: CancellationException) { throw e }
+        catch (e: LocalProblem) { error = e.message }
+        catch (_: Exception) { error = "Couldn’t load local channels. Please try again." }
+        finally { busy = false }
+    }
+    val list = market?.stations.orEmpty()
+    val matches by produceState<Map<Station, List<Feed<T>>>>(emptyMap(), list, feeds) {
+        value = emptyMap()
+        value = withContext(Dispatchers.Default) { list.associateWith { rank(it, feeds) } }
+    }
+    val selected = station
+    val ordered = remember(list, matches) { list.sortedByDescending { !matches[it].isNullOrEmpty() } }
+    val results = remember(selected, query, feeds, matches) {
+        if (selected == null) emptyList() else if (query.isBlank()) matches[selected].orEmpty()
+        else feeds.filter { it.words.contains(query.trim(), ignoreCase = true) }.take(150)
+    }
+    Column(modifier.fillMaxSize().background(Color(0xFF101015)).statusBarsPadding()
+        .padding(horizontal = if (tv) 36.dp else 16.dp, vertical = if (tv) 26.dp else 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (selected != null || back != null) Tile("Back") { if (selected != null) station = null else back?.invoke() }
+            Column(Modifier.weight(1f)) {
+                Label(selected?.let { it.call + "  " + it.network } ?: "Local", 26, bold = true)
+                Label(if (selected != null) "Choose a channel from your lineup" else
+                    market?.area?.takeIf { it.isNotBlank() } ?: "Find nearby stations by US ZIP code", 14, muted)
+            }
+        }
+        if (selected == null) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Entry(zip, "ZIP code", Modifier.weight(1f).focusRequester(focus), true) {
+                    zip = it.filter { ch -> ch in '0'..'9' }.take(5)
+                }
+                Tile(if (busy) "Loading…" else if (market?.zip.isNullOrEmpty()) "Find stations" else "Update ZIP") {
+                    if (!busy) {
+                        if (zip.length != 5) error = "Enter a five-digit ZIP code."
+                        else { lookup = zip; attempt++ }
+                    }
+                }
+            }
+            error?.let { Label(it, 14, accent); Tile("Retry") { if (!busy) attempt++ } }
+            if (market != null && list.isNotEmpty()) {
+                Label("${matches.values.count { it.isNotEmpty() }} matched  •  ${list.size} stations and subchannels", 13, muted)
+                if (feeds.isEmpty()) Label("Add a Live TV source to watch these stations.", 14, accent)
+            } else if (!busy && !market?.zip.isNullOrEmpty()) Label("No stations found for this ZIP.", 14, muted)
+        } else {
+            Entry(query, "Search all my channels", Modifier.fillMaxWidth().focusRequester(focus)) { query = it }
+            if (results.isEmpty()) Label("No match yet. Search by call sign, network or city.", 14, muted)
+        }
+        if (tv) LaunchedEffect(selected) { runCatching { focus.requestFocus() } }
+        key(selected, market?.zip) {
+            LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(bottom = 64.dp)) {
+                if (selected == null) items(ordered) { item ->
+                    val choices = matches[item].orEmpty()
+                    val first = choices.firstOrNull()
+                    StationRow(item.number, first?.logo, item.network + "  " + item.call,
+                        listOf(item.city, item.distance).filter { it.isNotEmpty() }.joinToString(" • "),
+                        if (first == null) "Search" else if (choices.size == 1) "Play" else "${choices.size} feeds") {
+                        if (choices.size == 1) play(choices.first().channel)
+                        else { query = ""; station = item }
+                    }
+                } else items(results) { feed ->
+                    StationRow(selected.number, feed.logo, feed.name, selected.call, "Play") { play(feed.channel) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StationRow(number: String, logo: String?, title: String, detail: String, action: String, tap: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().clip(round).background(if (focused) Color(0xFF392A24) else surface)
+        .border(2.dp, if (focused) accent else Color.Transparent, round)
+        .onFocusChanged { focused = it.isFocused }.clickable(onClick = tap).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.size(54.dp).clip(round).background(Color(0xFF15151B)), contentAlignment = Alignment.Center) {
+            var failed by remember(logo) { mutableStateOf(false) }
+            if (logo.isNullOrBlank() || failed) Label(number, 16, accent, true)
+            else AsyncImage(model = logo, contentDescription = title, modifier = Modifier.fillMaxSize().padding(4.dp),
+                onError = { failed = true })
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Label(title, 16, bold = true)
+            Label(detail, 12, muted)
+        }
+        Label(action, 14, accent, true)
+    }
+}

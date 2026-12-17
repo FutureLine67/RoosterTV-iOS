@@ -343,6 +343,13 @@ actual fun PlatformPlayerSurface(
         bridge.applyIosVideoOutputSettings(latestPlayerSettings.value)
         bridge.loadFileWithAudio(
             videoUrl = sourceUrl,
+            bufferSeconds = if (!continuousLive) 0 else when (com.nuvio.app.features.livetv.data.LiveTvPreferences.settings.value.bufferSize) {
+                "none" -> 4
+                "small" -> 30
+                "large" -> 90
+                "xlarge" -> 150
+                else -> 60
+            },
             audioUrl = sourceAudioUrl,
             headersJson = encodePlaybackHeadersForBridge(sourceHeaders),
             subtitlesJson = encodeExternalSubtitlesForBridge(externalSubtitles),

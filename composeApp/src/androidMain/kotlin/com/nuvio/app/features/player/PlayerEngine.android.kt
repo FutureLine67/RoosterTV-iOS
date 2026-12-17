@@ -644,7 +644,18 @@ private fun ExoPlayerSurface(
             setParameters(parameters)
         }
 
-        val loadControl = NuvioExoPlayerPerformanceHelper.buildLoadControl(
+        val loadControl = if (continuousLive) {
+            val (min, max, start, rebuffer) = when (LiveTvPreferences.settings.value.bufferSize) {
+                "none" -> listOf(1_500, 4_000, 250, 500)
+                "small" -> listOf(10_000, 30_000, 1_000, 2_000)
+                "large" -> listOf(40_000, 90_000, 3_000, 6_000)
+                "xlarge" -> listOf(60_000, 150_000, 5_000, 10_000)
+                else -> listOf(25_000, 60_000, 2_000, 4_000)
+            }
+            androidx.media3.exoplayer.DefaultLoadControl.Builder()
+                .setBufferDurationsMs(min, max, start, rebuffer)
+                .build()
+        } else NuvioExoPlayerPerformanceHelper.buildLoadControl(
             context,
             PlaybackBufferSettings(
                 enabled = playerSettings.bufferEngineEnabled,

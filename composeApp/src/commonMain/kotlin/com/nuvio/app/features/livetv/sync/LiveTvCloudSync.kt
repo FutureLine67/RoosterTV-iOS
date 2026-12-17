@@ -37,7 +37,7 @@ import kotlinx.serialization.json.put
 
 /** What the settings card and the first-time questions show for Setup Sync. */
 data class CloudSyncState(
-    /** Only on the official Nuvio server: that is the sign-in the sync service checks. */
+    /** Only on the RoosterTV server: that is the sign-in the sync service checks. */
     val available: Boolean = false,
     val signedIn: Boolean = false,
     val email: String? = null,
@@ -381,26 +381,23 @@ internal object LiveTvCloudSync {
                     if (explicit && tokenFor(uid) != null) _state.value = _state.value.copy(message = failText(remote.code))
                 }
                 remote is Remote.Found && usable(remote.data) -> {
-                    if (!prefs.syncHasSources(local) && !CloudPreferencePatch.hasChoices(SyncParts.strip(local), false)) {
-                        // A device with nothing set up, signing in to an account that has a setup.
-                        applyShared(uid, remote.data)
-                        saved(uid, remote.data, emptySet())
-                        setEnabled(uid, true)
-                        _state.value = _state.value.copy(
-                            lastSyncMs = store.getLong(KEY_LAST_SYNC),
-                            message = "Restored your Live TV setup.",
-                        )
-                    } else {
-                        _state.value = _state.value.copy(prompt = CloudPrompt.Choose)
-                    }
+                    // The saved RoosterTV setup wins on first sign-in. Never merge a previous device owner.
+                    if (hasLocal) LiveTvFiles.writeSmall(LiveTvDirs.STATE, "before_roostertv_restore.json", local.toString())
+                    applyShared(uid, remote.data)
+                    saved(uid, remote.data, emptySet())
+                    setEnabled(uid, true)
+                    _state.value = _state.value.copy(
+                        lastSyncMs = store.getLong(KEY_LAST_SYNC),
+                        message = "Restored your Live TV setup.",
+                    )
                 }
                 else -> {
                     // A source-free setup can start with just the preferences the person has chosen.
                     val savedRevision = (remote as? Remote.Found)?.revision ?: 0
-                    when {
-                        !hasLocal -> if (explicit) setEnabled(uid, true)
-                        explicit -> backUpFirst(uid, savedRevision, initialUpload(SyncParts.strip(local)))
-                        else -> _state.value = _state.value.copy(prompt = CloudPrompt.BackUp)
+                    // A blank account must not silently inherit another account's playlist credentials.
+                    if (!hasLocal || explicit) {
+                        if (hasLocal) backUpFirst(uid, savedRevision, initialUpload(SyncParts.strip(local)))
+                        else setEnabled(uid, true)
                     }
                 }
             }
