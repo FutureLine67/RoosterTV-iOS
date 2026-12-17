@@ -1,0 +1,81 @@
+name: Apple TV empty guest simulator check
+on:
+  push:
+    branches: ['checks/roostertv-tvos-180']
+permissions:
+  contents: read
+jobs:
+  guest:
+    runs-on: macos-15-intel
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Launch a clean Apple TV simulator
+        run: |
+          set -euo pipefail
+          if ! xcrun simctl list runtimes available | grep -q '^tvOS '; then
+            xcodebuild -downloadPlatform tvOS
+          fi
+          runtime=$(xcrun simctl list runtimes available | awk '/^tvOS / {id=$NF} END{print id}')
+          model=$(xcrun simctl list devicetypes | awk '/^Apple TV 4K/ {print $NF; exit}' | tr -d '()')
+          test -n "$model" && test -n "$runtime"
+          device=$(xcrun simctl create RoosterGuest "$model" "$runtime")
+          echo "DEVICE=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+      - name: Exercise guest startup and enabled and disabled sources
+        run: |
+          set -euo pipefail
+          mkdir -p Guest.app
+          cp tvOS/Brand.png iosApp/iosApp/rooster-tv-opening.mp4 Guest.app/
+          # Only this simulator build drives the same action as Continue as guest.
+          python3 - <<'PY'
+          import plistlib, pathlib
+          path = pathlib.Path('tvOS/App.swift')
+          view = path.read_text()
+          marker = '.environmentObject(account)\n        .alert("RoosterTV"'
+          assert view.count(marker) == 1
+          path.write_text(view.replace(marker, '''.environmentObject(account)
+                  .task {
+                      do {
+                          try await account.openGuest()
+                          precondition(account.guest && account.needsSource && !account.hasSources)
+                          account.playlists = [["id":"fixture", "enabled":false]]
+                          precondition(!account.hasSources)
+                          account.playlists = [["id":"fixture", "enabled":true]]
+                          precondition(account.hasSources)
+                          account.playlists = []
+                          intro = false
+                          let path = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                          try FileManager.default.createDirectory(at: path, withIntermediateDirectories: true)
+                          try Data("passed".utf8).write(to: path.appendingPathComponent("guest.txt"))
+                      } catch { fatalError("Guest test failed") }
+                  }
+                  .alert("RoosterTV"'''))
+          with open('Guest.app/Info.plist','wb') as f:
+              plistlib.dump(dict(CFBundleIdentifier='cc.nolanslab.roostertv.guesttest',CFBundleExecutable='Guest',CFBundleName='Guest',CFBundlePackageType='APPL',CFBundleVersion='180',CFBundleShortVersionString='1.1.0',MinimumOSVersion='17.0',CFBundleSupportedPlatforms=['AppleTVSimulator'],UIDeviceFamily=[3],UILaunchScreen={}),f)
+          PY
+          bundle=cc.nolanslab.roostertv.guesttest
+          for edition in FULL STORE; do
+            xcrun --sdk appletvsimulator swiftc -parse-as-library -swift-version 5 -target "$(uname -m)-apple-tvos17.0-simulator" -D "$edition" tvOS/*.swift -o Guest.app/Guest
+            codesign --force --sign - Guest.app
+            xcrun simctl install "$DEVICE" Guest.app
+            xcrun simctl launch "$DEVICE" "$bundle"
+            data=$(xcrun simctl get_app_container "$DEVICE" "$bundle" data)
+            for i in {1..20}; do [ -f "$data/Documents/guest.txt" ] && break; sleep 1; done
+            sleep 3
+            xcrun simctl io "$DEVICE" screenshot "$edition.png"
+            xcrun simctl spawn "$DEVICE" launchctl list | grep "$bundle"
+            grep passed "$data/Documents/guest.txt"
+            xcrun simctl uninstall "$DEVICE" "$bundle"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Apple-TV-guest-screens
+          path: |
+            FULL.png
+            STORE.png
+          retention-days: 3
