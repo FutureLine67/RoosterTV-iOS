@@ -60,6 +60,11 @@ object AddonRepository {
     private val _uiState = MutableStateFlow(AddonsUiState())
     val uiState: StateFlow<AddonsUiState> = _uiState.asStateFlow()
 
+    private val builtInManifests = listOf(
+        "https://v3-cinemeta.strem.io/manifest.json",
+        "https://opensubtitles-v3.strem.io/manifest.json",
+    )
+    private val customAddons get() = com.nuvio.app.core.build.AppFeaturePolicy.pluginsEnabled
     private var initialized = false
     private var currentProfileId: Int = 1
     private val activeRefreshJobs = mutableMapOf<String, Job>()
@@ -72,8 +77,8 @@ object AddonRepository {
         currentProfileId = effectiveProfileId
         log.d { "initialize() — loading local addons for profile $currentProfileId" }
 
-        val storedUrls = dedupeManifestUrls(AddonStorage.loadInstalledAddonUrls(currentProfileId))
-        val enabledByUrl = loadLocalEnabledStates()
+        val storedUrls = if (customAddons) dedupeManifestUrls(AddonStorage.loadInstalledAddonUrls(currentProfileId)) else builtInManifests
+        val enabledByUrl = if (customAddons) loadLocalEnabledStates() else emptyMap()
         log.d { "initialize() — local addon count: ${storedUrls.size}" }
         if (storedUrls.isEmpty()) return
 
@@ -115,6 +120,7 @@ object AddonRepository {
     }
 
     suspend fun pullFromServer(profileId: Int) {
+        if (!customAddons) return initialize()
         currentProfileId = resolveEffectiveProfileId(profileId)
         log.i { "pullFromServer() — profileId=$profileId, initialized=$initialized" }
         runCatching {
@@ -177,6 +183,7 @@ object AddonRepository {
     val pendingTrackingConsent: StateFlow<AddonManifest?> = _pendingTrackingConsent.asStateFlow()
 
     fun requestTrackingConsent(manifest: AddonManifest) {
+        if (!customAddons) return
         _pendingTrackingConsent.value = manifest
     }
 
@@ -185,6 +192,7 @@ object AddonRepository {
     }
 
     suspend fun installWithTrackingConsent(manifest: AddonManifest): AddAddonResult {
+        if (!customAddons) return AddAddonResult.Error("Custom add-ons are unavailable in this edition.")
         _pendingTrackingConsent.value = null
         if (isUsingPrimaryAddonsFromSecondaryProfile()) {
             return AddAddonResult.Error(getString(Res.string.profile_primary_addons_required))
@@ -196,6 +204,7 @@ object AddonRepository {
     }
 
     suspend fun addAddon(rawUrl: String): AddAddonResult {
+        if (!customAddons) return AddAddonResult.Error("Custom add-ons are unavailable in this edition.")
         if (isUsingPrimaryAddonsFromSecondaryProfile()) {
             return AddAddonResult.Error(getString(Res.string.profile_primary_addons_required))
         }
@@ -229,6 +238,7 @@ object AddonRepository {
     }
 
     private fun installManifest(manifestUrl: String, manifest: AddonManifest): AddAddonResult {
+        if (!customAddons) return AddAddonResult.Error("Custom add-ons are unavailable in this edition.")
         _uiState.update { current ->
             current.copy(
                 addons = current.addons + ManagedAddon(
@@ -245,6 +255,7 @@ object AddonRepository {
     }
 
     fun removeAddon(manifestUrl: String) {
+        if (!customAddons) return
         if (isUsingPrimaryAddonsFromSecondaryProfile()) return
         log.i { "removeAddon() — $manifestUrl" }
         var changed = false
@@ -259,6 +270,7 @@ object AddonRepository {
     }
 
     fun moveAddon(fromIndex: Int, toIndex: Int) {
+        if (!customAddons) return
         if (isUsingPrimaryAddonsFromSecondaryProfile()) return
         var changed = false
         _uiState.update { current ->
@@ -283,6 +295,7 @@ object AddonRepository {
     }
 
     fun setAddonEnabled(manifestUrl: String, enabled: Boolean) {
+        if (!customAddons) return
         if (isUsingPrimaryAddonsFromSecondaryProfile()) return
         var shouldRefresh = false
         var changed = false
@@ -320,6 +333,7 @@ object AddonRepository {
         manifestUrl: String,
         forceRefresh: Boolean = false,
     ) {
+        if (!customAddons && manifestUrl !in builtInManifests) return
         val existingJob = activeRefreshJobs[manifestUrl]
         if (existingJob?.isActive == true) return
 
@@ -373,6 +387,7 @@ object AddonRepository {
     }
 
     private fun pushToServer() {
+        if (!customAddons) return
         if (isUsingPrimaryAddonsFromSecondaryProfile()) return
         if (!shouldPushAddonsToServer(AuthRepository.state.value)) {
             log.d { "pushToServer() — skipped: registered authenticated session required" }
@@ -437,6 +452,7 @@ object AddonRepository {
     }
 
     private fun persist() {
+        if (!customAddons) return
         val addons = _uiState.value.addons
         AddonStorage.saveInstalledAddonUrls(
             currentProfileId,

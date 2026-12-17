@@ -732,7 +732,7 @@ private fun MobileSettingsScreen(
                     onPluginsClick = onPluginsClick,
                     onMediaServersClick = { onPageChange(SettingsPage.MediaServers) },
                 )
-                SettingsPage.Addons -> addonsSettingsContent()
+                SettingsPage.Addons -> if (AppFeaturePolicy.pluginsEnabled) addonsSettingsContent()
                 SettingsPage.MediaServers -> mediaServersSettingsContent(
                     isTablet = false,
                     onServerClick = { onPageChange(SettingsPage.MediaServer) },
@@ -1135,7 +1135,7 @@ private fun TabletSettingsScreen(
                         onPluginsClick = { openInlinePage(SettingsPage.Plugins) },
                         onMediaServersClick = { openInlinePage(SettingsPage.MediaServers) },
                     )
-                    SettingsPage.Addons -> addonsSettingsContent()
+                    SettingsPage.Addons -> if (AppFeaturePolicy.pluginsEnabled) addonsSettingsContent()
                     SettingsPage.MediaServers -> mediaServersSettingsContent(
                         isTablet = true,
                         onServerClick = { openInlinePage(SettingsPage.MediaServer) },

@@ -26,13 +26,17 @@ concurrency:
 
 jobs:
   build:
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [full, appstore]
     runs-on: xcode-27
     timeout-minutes: ${{ (inputs.configuration || 'Release') == 'Release' && 120 || 90 }}
     defaults:
       run:
         shell: bash
     env:
-      NUVIO_IOS_DISTRIBUTION: full
+      NUVIO_IOS_DISTRIBUTION: ${{ matrix.edition }}
       IOS_CONFIGURATION: ${{ (inputs.configuration || 'Release') }}
     steps:
       - uses: actions/checkout@v4
@@ -92,7 +96,7 @@ jobs:
           if not re.fullmatch(r"[0-9]+", build_version):
               sys.exit("CURRENT_PROJECT_VERSION must be a numeric build number.")
           configuration = os.environ["INPUT_CONFIGURATION"].lower()
-          ipa_basename = f"RoosterTV-{app_version}-b{build_version}-{configuration}-ios-arm64-unsigned"
+          ipa_basename = f"RoosterTV-{app_version}-b{build_version}-{configuration}-ios-{os.environ['NUVIO_IOS_DISTRIBUTION']}-arm64-unsigned"
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
               output.write(f"app_version={app_version}\n")
               output.write(f"build_version={build_version}\n")
@@ -105,7 +109,12 @@ jobs:
       - name: Resolve pinned Xcode packages
         run: xcodebuild -resolvePackageDependencies -project iosApp/iosApp.xcodeproj -scheme iosApp
 
-      - name: Build the full iOS app without signing
+      - name: Use a separate identifier for the restricted edition
+        if: matrix.edition == 'appstore'
+        run: |
+          sed -i '' 's/com\.nuvio\.iptv\.app/cc.nolanslab.roostertv.ios/g' iosApp/iosApp.xcodeproj/project.pbxproj iosApp/Configuration/Config.xcconfig
+
+      - name: Build the ${{ matrix.edition }} iOS app without signing
         env:
           GRADLE_OPTS: -Dfile.encoding=UTF-8
           NUVIO_SUPABASE_URL: ${{ vars.NUVIO_BACKEND_URL }}
