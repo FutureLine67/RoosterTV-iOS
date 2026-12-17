@@ -106,6 +106,7 @@ internal fun <T> LocalPanel(
     var station by remember { mutableStateOf<Station?>(null) }
     var query by remember { mutableStateOf("") }
     val focus = remember { FocusRequester() }
+    val firstRow = remember { FocusRequester() }
     val currentRequest by rememberUpdatedState(request)
     LaunchedEffect(attempt) {
         busy = true
@@ -128,7 +129,7 @@ internal fun <T> LocalPanel(
     val ordered = remember(list, matches) { list.sortedByDescending { !matches[it].isNullOrEmpty() } }
     val results = remember(selected, query, feeds, matches) {
         if (selected == null) emptyList() else if (query.isBlank()) matches[selected].orEmpty()
-        else feeds.filter { it.words.contains(query.trim(), ignoreCase = true) }.take(150)
+        else feeds.asSequence().filter { it.words.contains(query.trim(), ignoreCase = true) }.take(150).toList()
     }
     Column(modifier.fillMaxSize().background(Color(0xFF101015)).statusBarsPadding()
         .padding(horizontal = if (tv) 36.dp else 16.dp, vertical = if (tv) 26.dp else 12.dp),
@@ -155,14 +156,22 @@ internal fun <T> LocalPanel(
             }
             error?.let { Label(it, 14, accent); Tile("Retry") { if (!busy) attempt++ } }
             if (market != null && list.isNotEmpty()) {
-                Label("${matches.values.count { it.isNotEmpty() }} matched  •  ${list.size} stations and subchannels", 13, muted)
+                if (feeds.isNotEmpty() && matches.size != list.size) {
+                    Label("Searching your channels…", 13, accent)
+                } else Label("${matches.values.count { it.isNotEmpty() }} matched  •  ${list.size} stations and subchannels", 13, muted)
                 if (feeds.isEmpty()) Label("Add a Live TV source to watch these stations.", 14, accent)
             } else if (!busy && !market?.zip.isNullOrEmpty()) Label("No stations found for this ZIP.", 14, muted)
         } else {
             Entry(query, "Search all my channels", Modifier.fillMaxWidth().focusRequester(focus)) { query = it }
             if (results.isEmpty()) Label("No match yet. Search by call sign, network or city.", 14, muted)
         }
-        if (tv) LaunchedEffect(selected) { runCatching { focus.requestFocus() } }
+        if (tv) LaunchedEffect(selected, list.isEmpty()) {
+            if (selected != null || list.isEmpty()) runCatching { focus.requestFocus() }
+        }
+        if (tv && selected == null && list.isNotEmpty()) LaunchedEffect(market?.zip) {
+            withFrameNanos { }
+            runCatching { firstRow.requestFocus() }
+        }
         key(selected, market?.zip) {
             LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(bottom = 64.dp)) {
@@ -171,7 +180,8 @@ internal fun <T> LocalPanel(
                     val first = choices.firstOrNull()
                     StationRow(item.number, first?.logo, item.network + "  " + item.call,
                         listOf(item.city, item.distance).filter { it.isNotEmpty() }.joinToString(" • "),
-                        if (first == null) "Search" else if (choices.size == 1) "Play" else "${choices.size} feeds") {
+                        if (first == null) "Search" else if (choices.size == 1) "Play" else "${choices.size} feeds",
+                        if (item == ordered.first()) Modifier.focusRequester(firstRow) else Modifier) {
                         if (choices.size == 1) play(choices.first().channel)
                         else { query = ""; station = item }
                     }
@@ -184,9 +194,9 @@ internal fun <T> LocalPanel(
 }
 
 @Composable
-private fun StationRow(number: String, logo: String?, title: String, detail: String, action: String, tap: () -> Unit) {
+private fun StationRow(number: String, logo: String?, title: String, detail: String, action: String, modifier: Modifier = Modifier, tap: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().clip(round).background(if (focused) Color(0xFF392A24) else surface)
+    Row(modifier.fillMaxWidth().clip(round).background(if (focused) Color(0xFF392A24) else surface)
         .border(2.dp, if (focused) accent else Color.Transparent, round)
         .onFocusChanged { focused = it.isFocused }.clickable(onClick = tap).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
