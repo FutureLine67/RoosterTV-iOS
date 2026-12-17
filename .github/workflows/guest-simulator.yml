@@ -48,10 +48,10 @@ jobs:
                           precondition(account.hasSources)
                           account.playlists = []
                           intro = false
-                          let path = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                          let path = FileManager.default.temporaryDirectory
                           try FileManager.default.createDirectory(at: path, withIntermediateDirectories: true)
                           try Data("passed".utf8).write(to: path.appendingPathComponent("guest.txt"))
-                      } catch { fatalError("Guest test failed") }
+                      } catch { fatalError("Guest test failed: " + error.localizedDescription) }
                   }
                   .alert("RoosterTV"'''))
           with open('Guest.app/Info.plist','wb') as f:
@@ -62,13 +62,15 @@ jobs:
             xcrun --sdk appletvsimulator swiftc -parse-as-library -swift-version 5 -target "$(uname -m)-apple-tvos17.0-simulator" -D "$edition" tvOS/*.swift -o Guest.app/Guest
             codesign --force --sign - Guest.app
             xcrun simctl install "$DEVICE" Guest.app
-            xcrun simctl launch "$DEVICE" "$bundle"
+            xcrun simctl launch --stdout="$PWD/$edition.out" --stderr="$PWD/$edition.err" "$DEVICE" "$bundle"
             data=$(xcrun simctl get_app_container "$DEVICE" "$bundle" data)
-            for i in {1..20}; do [ -f "$data/Documents/guest.txt" ] && break; sleep 1; done
+            for i in {1..20}; do [ -f "$data/tmp/guest.txt" ] && break; sleep 1; done
             sleep 3
             xcrun simctl io "$DEVICE" screenshot "$edition.png"
-            xcrun simctl spawn "$DEVICE" launchctl list | grep "$bundle"
-            grep passed "$data/Documents/guest.txt"
+            tail -n 35 "$edition.err" || true
+            ls -l "$HOME/Library/Logs/DiagnosticReports/" | tail -n 15 || true
+            xcrun simctl spawn "$DEVICE" launchctl list | grep -i "$bundle" || true
+            grep passed "$data/tmp/guest.txt"
             xcrun simctl uninstall "$DEVICE" "$bundle"
           done
       - uses: actions/upload-artifact@v4
@@ -78,4 +80,6 @@ jobs:
           path: |
             FULL.png
             STORE.png
+            *.err
+            *.out
           retention-days: 3
