@@ -133,6 +133,14 @@ object ProfileRepository {
 
     suspend fun pullProfiles() {
         if (AuthRepository.state.value.isAnonymous) {
+            // Only the device-local guest receives a first profile automatically.
+            // Anonymous profiles are never sent to the account service.
+            if (_state.value.profiles.isEmpty()) {
+                applyPayloadsLocally(listOf(ProfilePushPayload(
+                    profileIndex = 1, name = "Guest", avatarColorHex = "#E24A39",
+                    usesPrimaryAddons = false,
+                )))
+            }
             if (!_state.value.isLoaded) {
                 _state.value = _state.value.copy(isLoaded = true)
             }

@@ -466,14 +466,14 @@ private fun ProfileIdentityCard(
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        text = listOf(
+                        text = listOfNotNull(
                             if (isNew) {
                                 stringResource(Res.string.profile_new)
                             } else {
                                 profileIndex?.let { stringResource(Res.string.profile_label_number, it) }
                                     ?: stringResource(Res.string.profile_unnamed)
                             },
-                            if (usesPrimaryAddons) {
+                            if (!com.nuvio.app.core.build.AppFeaturePolicy.pluginsEnabled) null else if (usesPrimaryAddons) {
                                 stringResource(Res.string.profile_primary_addons_on)
                             } else {
                                 stringResource(Res.string.profile_primary_addons_off)
@@ -504,7 +504,7 @@ private fun ProfileIdentityCard(
                 placeholder = stringResource(Res.string.profile_name_placeholder),
             )
 
-            ProfileOptionRow(
+            if (com.nuvio.app.core.build.AppFeaturePolicy.pluginsEnabled) ProfileOptionRow(
                 title = stringResource(Res.string.profile_use_primary_addons),
                 description = stringResource(Res.string.profile_use_primary_addons_description),
                 checked = usesPrimaryAddons,
