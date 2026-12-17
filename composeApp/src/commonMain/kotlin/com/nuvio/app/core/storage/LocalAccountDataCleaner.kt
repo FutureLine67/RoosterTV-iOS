@@ -23,7 +23,6 @@ import com.nuvio.app.features.p2p.P2pSettingsRepository
 import com.nuvio.app.features.plugins.PluginRepository
 import com.nuvio.app.features.player.SubtitleRepository
 import com.nuvio.app.features.profiles.ProfileRepository
-import com.nuvio.app.features.profiles.MAX_PROFILES
 import com.nuvio.app.features.search.SearchRepository
 import com.nuvio.app.features.servers.ServerRepository
 import com.nuvio.app.features.settings.ThemeSettingsRepository
@@ -45,7 +44,7 @@ import com.nuvio.app.features.watched.WatchedRepository
 internal object LocalAccountDataCleaner {
     fun wipe() {
         ensureTrackingProvidersRegistered()
-        TrackingProviderRegistry.removeStoredProfiles(1..MAX_PROFILES)
+        TrackingProviderRegistry.removeStoredProfiles(ProfileRepository.knownProfileIds())
         SyncManager.cancelAccountSync()
         WatchProgressSourceCoordinator.clearLocalState()
         ProfileSettingsSync.clearAccountState()

@@ -179,7 +179,7 @@ fun ProfileSelectionScreen(
                                 ProfileAvatarCard(
                                     profile = profile,
                                     isEditMode = isEditMode,
-                                    animDelay = currentIndex * 80,
+                                    animDelay = currentIndex.coerceAtMost(5) * 80,
                                     enabled = interactionEnabled,
                                     onClick = {
                                         onProfileClick(profile)
@@ -187,7 +187,7 @@ fun ProfileSelectionScreen(
                                 )
                             } else {
                                 AddProfileCard(
-                                    animDelay = currentIndex * 80,
+                                    animDelay = currentIndex.coerceAtMost(5) * 80,
                                     enabled = interactionEnabled,
                                     onClick = onAddProfile,
                                 )
@@ -215,7 +215,7 @@ fun ProfileSelectionScreen(
                                         ProfileAvatarCard(
                                             profile = profile,
                                             isEditMode = isEditMode,
-                                            animDelay = currentIndex * 80,
+                                            animDelay = currentIndex.coerceAtMost(5) * 80,
                                             enabled = interactionEnabled,
                                             onClick = {
                                                 onProfileClick(profile)
@@ -223,7 +223,7 @@ fun ProfileSelectionScreen(
                                         )
                                     } else {
                                         AddProfileCard(
-                                            animDelay = currentIndex * 80,
+                                            animDelay = currentIndex.coerceAtMost(5) * 80,
                                             enabled = interactionEnabled,
                                             onClick = onAddProfile,
                                         )

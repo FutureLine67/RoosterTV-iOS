@@ -17,7 +17,7 @@ internal data class CalendarPhonePlanOwner(val user: String, val profile: String
     companion object {
         fun of(user: String, profile: String, index: Int): CalendarPhonePlanOwner? {
             val safe = Regex("[A-Za-z0-9_-]{1,96}")
-            return if (index in 1..6 && safe.matches(user) && safe.matches(profile))
+            return if (index > 0 && safe.matches(user) && safe.matches(profile))
                 CalendarPhonePlanOwner(user, profile, index) else null
         }
     }
