@@ -222,8 +222,24 @@ data class PlaylistSource(
                 val u = Url(s)
                 val host = u.host.ifBlank { return@runCatching s.trimEnd('/') }
                 val port = if (u.specifiedPort > 0) ":${u.specifiedPort}" else ""
-                "${u.protocol.name.lowercase()}://$host$port"
+                "${u.protocol.name.lowercase()}://$host$port${serverPath(u.encodedPath)}"
             }.getOrDefault(s.trimEnd('/'))
+        }
+
+        /** Ends of a pasted link that aren't part of the server: an Xtream file (get.php, player_api.php…) or channel link, a portal's /c. */
+        private val NOT_SERVER_PATH = Regex("""(/(live|movie|series|timeshift)/.*|/[^/]*\.php|/c)$""", RegexOption.IGNORE_CASE)
+
+        /**
+         * The folder part of a server address, kept like TiviMate does for providers whose
+         * Xtream server sits under a path (http://host/iptv), without a pasted link's ending.
+         */
+        private fun serverPath(raw: String): String {
+            var path = raw.trimEnd('/')
+            while (true) {
+                val m = NOT_SERVER_PATH.find(path) ?: break
+                path = path.substring(0, m.range.first).trimEnd('/')
+            }
+            return path
         }
 
         /** Username / password from a pasted link like ".../get.php?username=a&password=b". */

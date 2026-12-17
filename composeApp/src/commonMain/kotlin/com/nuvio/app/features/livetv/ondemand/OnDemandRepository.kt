@@ -175,33 +175,65 @@ internal object OnDemandRepository {
             // (people took it for the app reloading everything); a first import still shows it.
             quietImport = !force && last > 0L
             _status.value = OnDemandStatus(true, "Importing movies and series from ${pl.name}…", silent = quietImport)
-            var problem: String? = null
+            val problems = mutableListOf<String>()
+            val failureDetails = mutableListOf<String>()
             val t0 = LiveTvClock.nowMs()
             if (pl.isStalker) {
                 runCatching { importStalker(pl, VodKind.MOVIE) }
-                    .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; problem = "Couldn't import movies from ${pl.name}: ${com.nuvio.app.features.livetv.stalker.StalkerGateway.safeUpdateError(it)}" }
+                    .onFailure {
+                        if (it is kotlinx.coroutines.CancellationException) throw it
+                        val message = "Couldn't import movies from ${pl.name}: ${com.nuvio.app.features.livetv.stalker.StalkerGateway.safeUpdateError(it)}"
+                        problems += message
+                        failureDetails += importFailureDetails(pl.name, "movies", it)
+                    }
                 runCatching { importStalker(pl, VodKind.SERIES) }
-                    .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; problem = "Couldn't import series from ${pl.name}: ${com.nuvio.app.features.livetv.stalker.StalkerGateway.safeUpdateError(it)}" }
+                    .onFailure {
+                        if (it is kotlinx.coroutines.CancellationException) throw it
+                        val message = "Couldn't import series from ${pl.name}: ${com.nuvio.app.features.livetv.stalker.StalkerGateway.safeUpdateError(it)}"
+                        problems += message
+                        failureDetails += importFailureDetails(pl.name, "series", it)
+                    }
             } else if (pl.isXtream) {
                 // Movies and series import separately, so a problem with one keeps the other.
                 runCatching { importXtream(pl, VodKind.MOVIE) }
-                    .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; problem = "Couldn't import movies from ${pl.name}: ${it.message ?: "unknown error"}" }
+                    .onFailure {
+                        if (it is kotlinx.coroutines.CancellationException) throw it
+                        val message = "Couldn't import movies from ${pl.name}: ${redactDiagnosticText(it.message ?: "unknown error")}"
+                        problems += message
+                        failureDetails += importFailureDetails(pl.name, "movies", it)
+                    }
                 runCatching { importXtream(pl, VodKind.SERIES) }
-                    .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; problem = "Couldn't import series from ${pl.name}: ${it.message ?: "unknown error"}" }
+                    .onFailure {
+                        if (it is kotlinx.coroutines.CancellationException) throw it
+                        val message = "Couldn't import series from ${pl.name}: ${redactDiagnosticText(it.message ?: "unknown error")}"
+                        problems += message
+                        failureDetails += importFailureDetails(pl.name, "series", it)
+                    }
             } else {
-                if (!pl.isM3u) problem = "Couldn't read movies and series from ${pl.name}: unsupported source"
+                if (!pl.isM3u) problems += "Couldn't read movies and series from ${pl.name}: unsupported source"
                 else {
                     // Movies and series import separately, so a problem with one keeps the other.
                     runCatching { importM3uSource(pl, VodKind.MOVIE) }
-                        .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; problem = "Couldn't read movies from ${pl.name}: ${it.message ?: "unknown error"}" }
+                        .onFailure {
+                            if (it is kotlinx.coroutines.CancellationException) throw it
+                            val message = "Couldn't read movies from ${pl.name}: ${redactDiagnosticText(it.message ?: "unknown error")}"
+                            problems += message
+                            failureDetails += importFailureDetails(pl.name, "movies", it)
+                        }
                     runCatching { importM3uSource(pl, VodKind.SERIES) }
-                        .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; problem = "Couldn't read series from ${pl.name}: ${it.message ?: "unknown error"}" }
+                        .onFailure {
+                            if (it is kotlinx.coroutines.CancellationException) throw it
+                            val message = "Couldn't read series from ${pl.name}: ${redactDiagnosticText(it.message ?: "unknown error")}"
+                            problems += message
+                            failureDetails += importFailureDetails(pl.name, "series", it)
+                        }
                 }
             }
-            val p = problem
+            val p = problems.takeIf { it.isNotEmpty() }?.joinToString("; ")
             com.nuvio.app.features.livetv.model.LiveTvLoadReport.add(
                 "On Demand \"${pl.name}\": imported in ${(LiveTvClock.nowMs() - t0) / 1000} s" + (p?.let { "; $it" } ?: "")
             )
+            failureDetails.forEach(com.nuvio.app.features.livetv.model.LiveTvLoadReport::add)
             if (p != null) problemByPlaylist[pl.id] = p else problemByPlaylist.remove(pl.id)
             // Success: next import in a day. Failure: try again in an hour, not on every start.
             prefs.setOnDemandImportTime(pl.id, if (p == null) LiveTvClock.nowMs() else LiveTvClock.nowMs() - REFRESH_MS + 60 * 60 * 1000L)
@@ -215,6 +247,35 @@ internal object OnDemandRepository {
         problemByPlaylist.keys.retainAll(keep)
         quietImport = false
         _status.value = OnDemandStatus(false, problemByPlaylist.values.joinToString("\n").ifBlank { null })
+    }
+
+    /**
+     * Extra, shareable diagnostics for a failed catalog import. Exception messages can contain
+     * credential-bearing provider URLs, so redact URLs and common secret assignments before they
+     * enter the startup report. Keep the type and cause chain; stack traces are not available from common code.
+     */
+    private fun importFailureDetails(playlist: String, kind: String, failure: Throwable): List<String> {
+        val causes = mutableListOf<Throwable>()
+        var current: Throwable? = failure
+        while (current != null && causes.size < 4 && causes.none { it === current }) {
+            causes += current
+            current = current.cause
+        }
+
+        return buildList {
+            causes.forEachIndexed { index, error ->
+                val type = error::class.simpleName ?: "Throwable"
+                val message = error.message?.let(::redactDiagnosticText)?.take(300)
+                add("On Demand diagnostic ($playlist $kind): ${if (index == 0) "thrown" else "caused by"} $type" +
+                    (message?.takeIf { it.isNotBlank() }?.let { ": $it" } ?: ""))
+            }
+        }
+    }
+
+    private fun redactDiagnosticText(value: String): String {
+        val withoutUrls = Regex("(?i)https?://[^\\s<>\\\"']+").replace(value, "[URL redacted]")
+        return Regex("(?i)\\b(password|passwd|username|token|api[_-]?key|authorization)(\\s*[=:]\\s*)[^\\s,&;]+")
+            .replace(withoutUrls) { match -> "${match.groupValues[1]}${match.groupValues[2]}[redacted]" }
     }
 
     /** The import running now is a routine re-import (see [OnDemandStatus.silent]). */

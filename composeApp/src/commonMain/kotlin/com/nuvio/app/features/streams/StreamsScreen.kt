@@ -744,10 +744,26 @@ internal fun StreamList(
     // sources, or within the source picked).
     val qualityState by com.nuvio.app.features.streams.quality.QualitySettings.state.collectAsStateWithLifecycle()
     val bestFirstLabel = stringResource(Res.string.stream_sort_best_first)
-    val sourceGroups = uiState.filteredGroups
+    val sourceGroups = remember(uiState.groups, uiState.selectedFilter) {
+        val selectedFilter = uiState.selectedFilter
+        if (selectedFilter == null) uiState.groups else uiState.groups.filter { it.addonId == selectedFilter }
+    }
     val filteredGroups = remember(sourceGroups, qualityState, uiState.selectedFilter) {
         if (qualityState.listSort != com.nuvio.app.features.streams.quality.StreamListSort.BEST_QUALITY_FIRST) sourceGroups
         else com.nuvio.app.features.streams.quality.StreamQualityRank.sortGroups(sourceGroups, combined = uiState.selectedFilter == null, label = bestFirstLabel, settings = qualityState)
+    }
+    val preparedGroups = remember(filteredGroups) {
+        filteredGroups.map { group ->
+            val streamsBySource = group.streams.groupBy { stream ->
+                stream.sourceName?.takeIf { it.isNotBlank() } ?: stream.addonName
+            }
+            PreparedStreamGroup(
+                group = group,
+                sources = streamsBySource.entries
+                    .sortedBy { it.key.lowercase() }
+                    .map { (name, streams) -> PreparedStreamSource(name, streams) },
+            )
+        }
     }
     val hasGroups = filteredGroups.isNotEmpty()
     val hasAnyStreams = filteredGroups.any { it.streams.isNotEmpty() }
@@ -819,10 +835,24 @@ internal fun StreamList(
             }
 
             else -> {
-                filteredGroups.forEachIndexed { groupIndex, group ->
+                uiState.sourceNotice?.let { notice ->
+                    item(key = "source-notice") {
+                        Text(
+                            text = stringResource(
+                                if (notice == StreamsSourceNotice.AddonsRetrying) Res.string.streams_notice_addons_retrying
+                                else Res.string.streams_notice_addons_failed
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
+                        )
+                    }
+                }
+                preparedGroups.forEachIndexed { groupIndex, preparedGroup ->
                     streamSection(
-                        sectionKey = streamSectionRenderKey(groupIndex = groupIndex, group = group),
-                        group = group,
+                        sectionKey = streamSectionRenderKey(groupIndex = groupIndex, group = preparedGroup.group),
+                        group = preparedGroup.group,
+                        sources = preparedGroup.sources,
                         showHeader = uiState.selectedFilter == null,
                         debridEnabled = debridEnabled,
                         appendInstantServiceToDefaultName = appendInstantServiceToDefaultName,
@@ -852,9 +882,20 @@ internal fun StreamList(
     }
 }
 
+private data class PreparedStreamGroup(
+    val group: AddonStreamGroup,
+    val sources: List<PreparedStreamSource>,
+)
+
+private data class PreparedStreamSource(
+    val name: String,
+    val streams: List<StreamItem>,
+)
+
 private fun LazyListScope.streamSection(
     sectionKey: String,
     group: AddonStreamGroup,
+    sources: List<PreparedStreamSource>,
     showHeader: Boolean,
     debridEnabled: Boolean,
     appendInstantServiceToDefaultName: Boolean,
@@ -881,14 +922,11 @@ private fun LazyListScope.streamSection(
         }
     }
 
-    val streamsBySource = group.streams.groupBy { stream ->
-        stream.sourceName?.takeIf { it.isNotBlank() } ?: stream.addonName
-    }
-    val sortedSources = streamsBySource.keys.sortedBy { it.lowercase() }
-    val showSourceHeaders = sortedSources.size > 1
+    val showSourceHeaders = sources.size > 1
 
-    sortedSources.forEachIndexed { sourceIndex, sourceName ->
-        val sourceStreams = streamsBySource[sourceName].orEmpty()
+    sources.forEachIndexed { sourceIndex, source ->
+        val sourceName = source.name
+        val sourceStreams = source.streams
         if (showSourceHeaders) {
             item(key = "source_${sectionKey}_$sourceIndex") {
                 StreamSourceHeader(sourceName = sourceName)

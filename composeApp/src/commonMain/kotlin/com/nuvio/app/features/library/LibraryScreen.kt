@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -78,6 +79,7 @@ import com.nuvio.app.core.ui.nuvioHorizontalScrollBleed
 import com.nuvio.app.features.cloud.CloudLibraryFile
 import com.nuvio.app.features.cloud.CloudLibraryItem
 import com.nuvio.app.features.cloud.CloudLibraryItemType
+import com.nuvio.app.features.cloud.CloudLibraryProviderState
 import com.nuvio.app.features.cloud.CloudLibraryRepository
 import com.nuvio.app.features.cloud.CloudLibraryUiState
 import com.nuvio.app.features.debrid.DebridSettingsRepository
@@ -114,6 +116,7 @@ fun LibraryScreen(
     onPreviewClick: ((MetaPreview) -> Unit)? = null,
     onPreviewLongClick: ((MetaPreview) -> Unit)? = null,
     onDownloadsClick: (() -> Unit)? = null,
+    onCalendarClick: (() -> Unit)? = null,
     disintegrationRequest: DisintegrationRequest<String>? = null,
 ) {
     val uiState by remember {
@@ -164,6 +167,31 @@ fun LibraryScreen(
         selectedTypeName?.let { runCatching { CloudLibraryItemType.valueOf(it) }.getOrNull() }
     }
     var selectedCloudItemKey by rememberSaveable { mutableStateOf<String?>(null) }
+    val cloudItems = remember(cloudUiState.providers, sourceMode) {
+        if (sourceMode == LibraryViewMode.Cloud) cloudUiState.providers.flatMap { it.items } else emptyList()
+    }
+    val cloudProjection = remember(
+        sourceMode,
+        cloudItems,
+        cloudUiState.providers,
+        selectedProviderId,
+        selectedType,
+        selectedCloudItemKey,
+        cloudSearchQuery,
+    ) {
+        if (sourceMode == LibraryViewMode.Cloud) {
+            projectCloudLibrary(
+                items = cloudItems,
+                providers = cloudUiState.providers,
+                selectedProviderId = selectedProviderId,
+                selectedType = selectedType,
+                selectedCloudItemKey = selectedCloudItemKey,
+                searchQuery = cloudSearchQuery,
+            )
+        } else {
+            CloudLibraryProjection.empty()
+        }
+    }
     var libraryGenre by rememberSaveable { mutableStateOf<String?>(null) }
     var libraryYear by rememberSaveable { mutableStateOf<String?>(null) }
     var libraryWatchedFilterName by rememberSaveable { mutableStateOf(LibraryWatchedFilter.ALL.name) }
@@ -382,6 +410,15 @@ fun LibraryScreen(
                                         }
                                     }
                                 }
+                                if (onCalendarClick != null) {
+                                    IconButton(onClick = onCalendarClick) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.CalendarMonth,
+                                            contentDescription = stringResource(Res.string.calendar_title),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
                                 if (onDownloadsClick != null) {
                                     LibraryDownloadsButton(onClick = onDownloadsClick)
                                 }
@@ -404,8 +441,7 @@ fun LibraryScreen(
                 cloudLibraryContent(
                     uiState = cloudUiState,
                     selectedProviderId = selectedProviderId,
-                    selectedType = selectedType,
-                    selectedCloudItemKey = selectedCloudItemKey,
+                    projection = cloudProjection,
                     searchQuery = cloudSearchQuery,
                     onSearchQueryChange = {
                         cloudSearchQuery = it
@@ -554,8 +590,7 @@ fun LibraryScreen(
 private fun LazyListScope.cloudLibraryContent(
     uiState: CloudLibraryUiState,
     selectedProviderId: String?,
-    selectedType: CloudLibraryItemType?,
-    selectedCloudItemKey: String?,
+    projection: CloudLibraryProjection,
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
     onProviderSelected: (String?) -> Unit,
@@ -596,28 +631,7 @@ private fun LazyListScope.cloudLibraryContent(
         }
 
         else -> {
-            val providerItems = uiState.items
-                .filter { item -> selectedProviderId == null || item.providerId == selectedProviderId }
-            val availableTypes = providerItems
-                .map { item -> item.type }
-                .distinct()
-                .sortedBy { type -> type.ordinal }
-            val effectiveSelectedType = selectedType?.takeIf { type -> type in availableTypes }
-            val typeFilteredItems = providerItems
-                .filter { item -> effectiveSelectedType == null || item.type == effectiveSelectedType }
-            // Local filter over the already-loaded library. Matches the item name or any of its
-            // file names, since the useful identifier is often in the filename, not the title.
-            val trimmedQuery = searchQuery.trim()
-            val hasActiveFilter = selectedProviderId != null || effectiveSelectedType != null || trimmedQuery.isNotEmpty()
-            val filteredItems = if (trimmedQuery.isEmpty()) {
-                typeFilteredItems
-            } else {
-                typeFilteredItems.filter { item ->
-                    item.name.contains(trimmedQuery, ignoreCase = true) ||
-                        item.files.any { file -> file.name.contains(trimmedQuery, ignoreCase = true) }
-                }
-            }
-            val selectedItem = filteredItems.firstOrNull { it.stableKey == selectedCloudItemKey }
+            val selectedItem = projection.selectedItem
 
             if (selectedItem != null) {
                 item {
@@ -632,8 +646,8 @@ private fun LazyListScope.cloudLibraryContent(
                     CloudLibraryToolbar(
                         uiState = uiState,
                         selectedProviderId = selectedProviderId,
-                        selectedType = effectiveSelectedType,
-                        availableTypes = availableTypes,
+                        selectedType = projection.effectiveSelectedType,
+                        availableTypes = projection.availableTypes,
                         onProviderSelected = onProviderSelected,
                         onTypeSelected = onTypeSelected,
                         onRefresh = onRefresh,
@@ -649,12 +663,7 @@ private fun LazyListScope.cloudLibraryContent(
                     )
                 }
 
-                val visibleProviderStates = uiState.providers.filter { providerState ->
-                    selectedProviderId == null || providerState.providerId == selectedProviderId
-                }
-                val failedProviderStates = visibleProviderStates.filter { providerState ->
-                    !providerState.errorMessage.isNullOrBlank() && providerState.items.isEmpty()
-                }
+                val failedProviderStates = projection.failedProviderStates
                 failedProviderStates.forEach { providerState ->
                     item(key = "cloud-error-${providerState.providerId}") {
                         HomeEmptyStateCard(
@@ -667,33 +676,33 @@ private fun LazyListScope.cloudLibraryContent(
                     }
                 }
 
-                if (uiState.isRefreshing && filteredItems.isEmpty()) {
+                if (uiState.isRefreshing && projection.filteredItems.isEmpty()) {
                     cloudLibrarySkeletonItems()
-                } else if (filteredItems.isEmpty() && failedProviderStates.isEmpty()) {
+                } else if (projection.filteredItems.isEmpty() && failedProviderStates.isEmpty()) {
                     item {
                         HomeEmptyStateCard(
                             modifier = Modifier.padding(horizontal = 16.dp),
                             title = stringResource(
-                                if (hasActiveFilter) {
+                                if (projection.hasActiveFilter) {
                                     Res.string.cloud_library_no_matches_title
                                 } else {
                                     Res.string.cloud_library_empty_title
                                 },
                             ),
                             message = stringResource(
-                                if (hasActiveFilter) {
+                                if (projection.hasActiveFilter) {
                                     Res.string.cloud_library_no_matches_message
                                 } else {
                                     Res.string.cloud_library_empty_message
                                 },
                             ),
-                            actionLabel = if (hasActiveFilter) null else stringResource(Res.string.action_retry),
-                            onActionClick = if (hasActiveFilter) null else onRefresh,
+                            actionLabel = if (projection.hasActiveFilter) null else stringResource(Res.string.action_retry),
+                            onActionClick = if (projection.hasActiveFilter) null else onRefresh,
                         )
                     }
                 } else {
                     items(
-                        items = filteredItems,
+                        items = projection.filteredItems,
                         key = { item -> item.stableKey },
                     ) { item ->
                         CloudLibraryRow(
@@ -705,6 +714,67 @@ private fun LazyListScope.cloudLibraryContent(
             }
         }
     }
+}
+
+private data class CloudLibraryProjection(
+    val availableTypes: List<CloudLibraryItemType>,
+    val effectiveSelectedType: CloudLibraryItemType?,
+    val filteredItems: List<CloudLibraryItem>,
+    val selectedItem: CloudLibraryItem?,
+    val hasActiveFilter: Boolean,
+    val failedProviderStates: List<CloudLibraryProviderState>,
+) {
+    companion object {
+        fun empty() = CloudLibraryProjection(
+            availableTypes = emptyList(),
+            effectiveSelectedType = null,
+            filteredItems = emptyList(),
+            selectedItem = null,
+            hasActiveFilter = false,
+            failedProviderStates = emptyList(),
+        )
+    }
+}
+
+private fun projectCloudLibrary(
+    items: List<CloudLibraryItem>,
+    providers: List<CloudLibraryProviderState>,
+    selectedProviderId: String?,
+    selectedType: CloudLibraryItemType?,
+    selectedCloudItemKey: String?,
+    searchQuery: String,
+): CloudLibraryProjection {
+    val providerItems = items.filter { item -> selectedProviderId == null || item.providerId == selectedProviderId }
+    val availableTypes = providerItems.asSequence()
+        .map { item -> item.type }
+        .distinct()
+        .sortedBy { type -> type.ordinal }
+        .toList()
+    val effectiveSelectedType = selectedType?.takeIf { type -> type in availableTypes }
+    val typeFilteredItems = providerItems.filter { item -> effectiveSelectedType == null || item.type == effectiveSelectedType }
+    val trimmedQuery = searchQuery.trim()
+    val filteredItems = if (trimmedQuery.isEmpty()) {
+        typeFilteredItems
+    } else {
+        typeFilteredItems.filter { item ->
+            item.name.contains(trimmedQuery, ignoreCase = true) ||
+                item.files.any { file -> file.name.contains(trimmedQuery, ignoreCase = true) }
+        }
+    }
+    val visibleProviders = providers.filter { provider ->
+        selectedProviderId == null || provider.providerId == selectedProviderId
+    }
+
+    return CloudLibraryProjection(
+        availableTypes = availableTypes,
+        effectiveSelectedType = effectiveSelectedType,
+        filteredItems = filteredItems,
+        selectedItem = filteredItems.firstOrNull { it.stableKey == selectedCloudItemKey },
+        hasActiveFilter = selectedProviderId != null || effectiveSelectedType != null || trimmedQuery.isNotEmpty(),
+        failedProviderStates = visibleProviders.filter { provider ->
+            !provider.errorMessage.isNullOrBlank() && provider.items.isEmpty()
+        },
+    )
 }
 
 @Composable

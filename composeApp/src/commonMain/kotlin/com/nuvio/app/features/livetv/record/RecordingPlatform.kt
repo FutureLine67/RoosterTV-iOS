@@ -9,6 +9,9 @@ internal class RecordingHlsResponse(val text: String, val finalUrl: String) : Ex
 /** A successful HTTP response contained a provider error page instead of media. */
 internal class RecordingContentError(message: String) : Exception(message)
 
+/** The owner of an OS alarm namespace when reconciling saved requests. */
+internal enum class LocalAlarmScope { RECORDING, PROGRAMME_REMINDER, SPORTS_REMINDER, TEAM_KICKOFF }
+
 /**
  * What recordings need from the device: files in the app's own storage, a stream copied to a
  * file, the app kept running while it records, alarms for scheduled recordings, notifications.
@@ -68,9 +71,12 @@ internal expect object RecordingPlatform {
     /** Keeps the app running (a foreground service with a notice) while anything records. */
     fun keepAlive(active: Boolean)
 
-    /** Wakes the app at [atMs] to start the schedule with this id (exact when allowed). */
-    fun scheduleAlarm(id: String, atMs: Long)
-    fun scheduleCalendarAlarm(id: String, atMs: Long, current: () -> Boolean): Boolean
+    /** Requests an OS alarm and reports whether the platform accepted it. */
+    suspend fun scheduleAlarm(id: String, atMs: Long, current: () -> Boolean): Boolean
+    suspend fun scheduleCalendarAlarm(id: String, atMs: Long, current: () -> Boolean): Boolean
+
+    /** Removes obsolete OS-owned requests in [scope], while retaining [desiredIds]. */
+    suspend fun reconcileAlarmRequests(scope: LocalAlarmScope, desiredIds: Set<String>)
 
     fun cancelAlarm(id: String)
 

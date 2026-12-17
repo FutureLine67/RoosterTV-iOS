@@ -56,6 +56,7 @@ import androidx.compose.material.icons.filled.FiberManualRecord
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
@@ -135,6 +136,7 @@ import nuvio.composeapp.generated.resources.livetv_on_demand
 import nuvio.composeapp.generated.resources.livetv_rec_record_now
 import nuvio.composeapp.generated.resources.livetv_rec_schedule
 import nuvio.composeapp.generated.resources.livetv_rec_stop
+import nuvio.composeapp.generated.resources.livetv_recent_remove
 import nuvio.composeapp.generated.resources.livetv_calendar
 import nuvio.composeapp.generated.resources.livetv_recordings
 import nuvio.composeapp.generated.resources.livetv_search_hint
@@ -261,6 +263,14 @@ fun LiveTvScreen(
         if (playlistId == null) state.sections
         else state.sections.filter { it.group.sourceId == null || it.group.sourceId == playlistId }
     }
+    val expandedGroupPrefixes = remember(sections, expanded.value) {
+        sections.asSequence()
+            .map { it.group.id }
+            .filter { it in expanded.value }
+            .sortedByDescending { it.length }
+            .map { id -> ("$id/" to id) }
+            .toList()
+    }
     val searchResults by remember(state.visible, query, playlistId) {
         derivedStateOf { LiveTvViewState.search(state.visible.filter { playlistId == null || it.sourceId == playlistId }, query) }
     }
@@ -274,7 +284,7 @@ fun LiveTvScreen(
     var headerBottomPx by remember { mutableStateOf(0f) }
     val showList = state.hasSources && !(searching && query.isNotBlank())
     // The open group whose channels are at the top of the list, once its own card has scrolled away.
-    val pinnedGroupId by remember(sections, showList) {
+    val pinnedGroupId by remember(sections, showList, expandedGroupPrefixes) {
         derivedStateOf {
             if (!showList) return@derivedStateOf null
             val visible = listState.layoutInfo.visibleItemsInfo
@@ -283,8 +293,7 @@ fun LiveTvScreen(
             val first = visible.firstOrNull { it.index > 0 && it.offset + it.size > edge } ?: return@derivedStateOf null
             val key = first.key as? String ?: return@derivedStateOf null
             if (key.startsWith("g:")) return@derivedStateOf null
-            sections.filter { it.group.id in expanded.value && key.startsWith(it.group.id + "/") }
-                .maxByOrNull { it.group.id.length }?.group?.id
+            expandedGroupPrefixes.firstOrNull { (prefix, _) -> key.startsWith(prefix) }?.second
         }
     }
     /** The list position of a group's card (the sticky header is item 0). Mirrors the items below. */
@@ -411,7 +420,7 @@ fun LiveTvScreen(
                     item(key = "g:$id") {
                         GroupCard(section.group, section.channels, isCollapsed, playlistTag = if (playlistId == null && playlistChoices.size > 1) playlistNames[section.group.sourceId] else null,
                             onPickFavorites = if (id != ChannelGroup.FAVORITES && id != ChannelGroup.RECENT && section.channels.isNotEmpty()) ({ pickFavoritesFor = section }) else null,
-                            onLongClick = if (section.group.special) null else ({
+                            onLongClick = if (section.group.special && id != ChannelGroup.RECENT) null else ({
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress); sheetGroup = section.group
                             })) {
                             if (section.group.locked) unlockGroup = section.group
@@ -482,6 +491,11 @@ fun LiveTvScreen(
                 ?.takeIf { LiveTvCatchup.canWatchFromStart(channel, it, now) }
                 ?.let { program -> { onPlayCatchup(channel, program) } },
             extraRows = { close ->
+                if (sheetChannelGroupId == ChannelGroup.RECENT) {
+                    NuvioBottomSheetActionRow(title = stringResource(Res.string.livetv_recent_remove), icon = Icons.Filled.Delete, onClick = {
+                        close { LiveTvPreferences.removeRecent(channel.key) }
+                    })
+                }
                 val active = recordings.firstOrNull { it.channelKey == channel.key && it.isRecording }
                 if (active != null) {
                     NuvioBottomSheetActionRow(title = stringResource(Res.string.livetv_rec_stop), icon = Icons.Filled.Stop, onClick = { close { LiveTvRecorder.stop(active.id) } })

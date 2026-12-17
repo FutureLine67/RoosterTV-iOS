@@ -174,7 +174,6 @@ object VodTitles {
     private val DOT_BETWEEN = Regex("""(?<=[\p{L}\p{N}])\.(?=[\p{L}\p{N}])""")
     private val TOP_LIST_NUMBER = Regex("""^\s*(?:[a-z]{2,4}\s*-\s*)?top\s*[-#]?\s*\d{0,4}\s*[-.:)]?\s*""", RegexOption.IGNORE_CASE)
     private val TRAILING_BARE_YEAR = Regex("""\s(?:19|20)\d{2}\s*$""")
-    private val EMOJI_FLAG = Regex("[\\x{1F1E6}-\\x{1F1FF}]")
     private val BRACKET_TAG = Regex("""[\[{(][^\[\]{}()]*[\]})]""")
     private val SHORT_CAPS = Regex("""[\[{(]\s*[A-Z]{2,4}\s*[\]})]""")
     /** Words that make a bracket a release note, never part of the name ("(EN Subs)", "(CAM)"). */
@@ -268,6 +267,23 @@ object VodTitles {
         return t.ifBlank { s }
     }
 
+    private fun replaceRegionalIndicators(title: String): String {
+        // U+1F1E6 through U+1F1FF share the same UTF-16 high surrogate.
+        if ('\uD83C' !in title) return title
+        return buildString(title.length) {
+            var index = 0
+            while (index < title.length) {
+                val char = title[index++]
+                if (char == '\uD83C' && index < title.length && title[index] in '\uDDE6'..'\uDDFF') {
+                    append(' ')
+                    index++
+                } else {
+                    append(char)
+                }
+            }
+        }
+    }
+
     private fun cleanTitle(raw: String): String {
         val s = undotted(raw)
         var t = stripTags(s).replace(PREFIX, "")
@@ -285,7 +301,7 @@ object VodTitles {
         // anywhere ("WEB-DL", "x265", "5.1"), and a capital language tag at the very end
         // ("Movie FR"). Never down to nothing.
         val before = t
-        t = t.replace(EMOJI_FLAG, " ")
+        t = replaceRegionalIndicators(t)
             .replace(BRACKET_TAG) { m -> if (RELEASE_WORDS.containsMatchIn(m.value) || SHORT_CAPS.matches(m.value)) " " else m.value }
             .replace(RELEASE_WORDS, " ")
             .replace(TRAILING_LANG_TAG, "")

@@ -68,8 +68,6 @@
     <string name="addons_modal_failure_title">Install Failed</string>
     <string name="addons_modal_success_message">%1$s was validated and added successfully.</string>
     <string name="addons_modal_success_title">Addon Installed</string>
-    <string name="addons_move_down">Move addon down</string>
-    <string name="addons_move_up">Move addon up</string>
     <string name="addons_overview_active">Active</string>
     <string name="addons_overview_addons">Addons</string>
     <string name="addons_overview_catalogs">Catalogs</string>
@@ -128,7 +126,7 @@
     <string name="collections_editor_shape_square">Square</string>
     <string name="collections_editor_shape_wide">Wide</string>
     <string name="collections_editor_show_all_tab_desc">Combine all catalogs into one tab</string>
-    <string name="collections_editor_show_all_tab">Show &quot;All&quot; Tab</string>
+    <string name="collections_editor_show_all_tab">Show "All" Tab</string>
     <string name="collections_editor_show_gif_when_configured_desc">Play the configured GIF instead of the static cover when available.</string>
     <string name="collections_editor_show_gif_when_configured">Show GIF When Configured</string>
     <string name="collections_editor_source_count">%1$d source(s) · %2$s</string>
@@ -426,6 +424,7 @@
     <string name="compose_player_audio_amplification">Amplification</string>
     <string name="compose_player_audio_amplification_keep">Keep for next videos</string>
     <string name="compose_player_center_mix">Center Mix Level</string>
+    <string name="compose_player_night_mode">Night Mode</string>
     <string name="compose_player_audio">Audio</string>
     <string name="compose_player_auto_sync">Auto Sync</string>
     <string name="compose_player_bold">Bold</string>
@@ -461,7 +460,6 @@
     <string name="compose_player_panel_streams">Streams</string>
     <string name="compose_player_playback_error">Playback error</string>
     <string name="compose_player_playing">Playing</string>
-    <string name="compose_player_fetch_subtitles">Tap to fetch subtitles</string>
     <string name="compose_player_go_back">Go back</string>
     <string name="compose_player_reload">Reload</string>
     <string name="compose_player_reset">Reset</string>
@@ -491,7 +489,7 @@
     <string name="compose_player_tap_to_unlock">Tap to unlock</string>
     <string name="compose_player_track_number">Track %1$d</string>
     <string name="compose_player_unlock_controls">Unlock player controls</string>
-    <string name="compose_player_youre_watching">You&apos;re watching</string>
+    <string name="compose_player_youre_watching">You're watching</string>
     <string name="compose_profile_add_profile">Add Profile</string>
     <string name="compose_search_clear">Clear search</string>
     <string name="compose_search_discover_title">Discover</string>
@@ -579,7 +577,7 @@
     <string name="sentry_turn_off">Turn off</string>
     <string name="sentry_turn_on">Turn on</string>
     <string name="settings_advanced_clear_cw_cache">Clear Continue Watching Cache</string>
-    <string name="settings_advanced_clear_cw_cache_subtitle">Remove cached Continue Watching data and refresh watch progress</string>
+    <string name="settings_advanced_clear_cw_cache_subtitle">Remove cached Continue Watching data, refresh watch progress and check the calendar schedules again</string>
     <string name="settings_advanced_clear_cw_cache_done">Cache cleared</string>
     <string name="settings_licenses_attributions_section_app">APP LICENSE</string>
     <string name="settings_licenses_attributions_section_data">DATA &amp; SERVICES</string>
@@ -594,7 +592,7 @@
     <string name="settings_licenses_attributions_tmdb_title">The Movie Database (TMDB)</string>
     <string name="settings_licenses_attributions_tmdb_body">Rooster TV uses the TMDB API for movie and TV metadata, artwork, trailers, cast, production details, collections, and recommendations. This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
     <string name="settings_licenses_attributions_imdb_title">IMDb Non-Commercial Datasets</string>
-    <string name="settings_licenses_attributions_imdb_body">Rooster TV uses IMDb Non-Commercial Datasets, including title.ratings.tsv.gz, for IMDb ratings and vote counts. Information courtesy of IMDb (https://www.imdb.com). Used with permission. IMDb data is for personal and non-commercial use under IMDb&apos;s terms.</string>
+    <string name="settings_licenses_attributions_imdb_body">Rooster TV uses IMDb Non-Commercial Datasets, including title.ratings.tsv.gz, for IMDb ratings and vote counts. Information courtesy of IMDb (https://www.imdb.com). Used with permission. IMDb data is for personal and non-commercial use under IMDb's terms.</string>
     <string name="settings_licenses_attributions_trakt_title">Trakt</string>
     <string name="settings_licenses_attributions_trakt_body">Rooster TV connects to Trakt for account authentication, watched history, progress sync, library data, ratings, lists, and comments. Rooster TV is not affiliated with or endorsed by Trakt.</string>
     <string name="settings_licenses_attributions_simkl_title">Simkl</string>
@@ -640,7 +638,7 @@
     <string name="downloads_empty_message">Long-press a stream and choose Download file to watch it offline.</string>
     <string name="downloads_empty_title">No downloads yet</string>
     <string name="downloads_open_directory">Open downloads folder</string>
-    <string name="downloads_open_directory_failed">Couldn&apos;t open downloads folder</string>
+    <string name="downloads_open_directory_failed">Couldn't open downloads folder</string>
     <string name="downloads_pause_all">Pause all</string>
     <string name="downloads_resume_all">Resume all</string>
     <string name="downloads_section_active">Active</string>
@@ -693,6 +691,7 @@
     <string name="settings_appearance_app_icon_change_failed">The icon could not be changed. Please try again.</string>
     <string name="settings_appearance_app_icon_copper">Copper</string>
     <string name="settings_appearance_app_icon_emerald">Emerald</string>
+    <string name="settings_appearance_app_icon_gold">Gold</string>
     <string name="settings_appearance_app_icon_graphite">Graphite</string>
     <string name="settings_appearance_app_icon_original">Original</string>
     <string name="settings_appearance_app_icon_rose_gold">Rose Gold</string>
@@ -734,6 +733,12 @@
     <string name="settings_homescreen_no_sources_selected">No hero sources selected</string>
     <string name="settings_homescreen_not_in_hero">Not in hero</string>
     <string name="settings_homescreen_pin_to_move_toast">Remove pin to top from collection to move</string>
+    <string name="settings_homescreen_follow_addons_order">Follow addons order</string>
+    <string name="settings_homescreen_follow_addons_order_description">Catalogs follow the addon order and each addon's manifest. Collections can still be moved between addons.</string>
+    <plurals name="settings_homescreen_addon_catalog_count">
+        <item quantity="one">%1$d catalog</item>
+        <item quantity="other">%1$d catalogs</item>
+    </plurals>
     <string name="settings_homescreen_pinned">Pinned</string>
     <string name="settings_homescreen_pinned_to_top">Pinned to top</string>
     <string name="settings_homescreen_reorder">Reorder</string>
@@ -809,7 +814,6 @@
     <string name="settings_poster_width_dense">Dense</string>
     <string name="settings_poster_width_large">Large</string>
     <string name="settings_poster_width_standard">Standard</string>
-    <!-- Custom Poster URL -->
     <string name="settings_custom_poster_title">CUSTOM POSTER SOURCE</string>
     <string name="settings_custom_poster_description">Provide a poster URL pattern from an external service. If a placeholder has no value for a given title, the original poster is used instead.</string>
     <string name="settings_custom_poster_placeholder">https://example.com/poster?id={id}&amp;id_type={id_type}&amp;type={type}</string>
@@ -817,7 +821,6 @@
     <string name="settings_custom_poster_none">No pattern configured</string>
     <string name="settings_custom_poster_save">Save</string>
     <string name="settings_custom_poster_clear">Clear</string>
-    <!-- Custom Poster URL - Screen Toggles -->
     <string name="settings_custom_poster_apply_to">Apply custom posters to</string>
     <string name="settings_custom_poster_screen_home">Home</string>
     <string name="settings_custom_poster_screen_continue_watching">Continue Watching</string>
@@ -830,7 +833,11 @@
     <string name="settings_continue_watching_resume_prompt_title">Resume prompt on launch</string>
     <string name="settings_continue_watching_blur_next_up_description">Blur unwatched episode thumbnails in Continue Watching to avoid spoilers.</string>
     <string name="settings_continue_watching_blur_next_up_title">Blur Unwatched in Continue Watching</string>
+    <string name="settings_continue_watching_blur_calendar_title">Blur Unwatched in Calendar</string>
+    <string name="settings_continue_watching_calendar_only_description">Poster cards do not show episode thumbnails, so this applies only to the episode calendar.</string>
     <string name="settings_continue_watching_show_unaired_next_up_description">Include upcoming episodes in Continue Watching before they air.</string>
+    <string name="settings_continue_watching_show_premieres_title">Show Premieres in Continue Watching</string>
+    <string name="settings_continue_watching_show_premieres_description">Show the first episode of new series from your library in Continue Watching.</string>
     <string name="settings_continue_watching_show_unaired_next_up_title">Show Unaired Next Up Episodes</string>
     <string name="settings_continue_watching_section_sort_order">SORT ORDER</string>
     <string name="settings_continue_watching_sort_mode_title">Sort Order</string>
@@ -865,6 +872,7 @@
     <string name="settings_continue_watching_up_next_title">Next Up From Furthest Episode</string>
     <string name="settings_continue_watching_use_episode_thumbnails_description">Prefer episode thumbnails when available.</string>
     <string name="settings_continue_watching_use_episode_thumbnails_title">Prefer Episode Thumbnails in Continue Watching</string>
+    <string name="settings_continue_watching_use_episode_thumbnails_calendar_title">Prefer Episode Thumbnails in Calendar</string>
     <string name="settings_content_discovery_section_home">HOME</string>
     <string name="settings_content_discovery_section_sources">SOURCES</string>
     <string name="settings_content_discovery_section_search">SEARCH</string>
@@ -999,6 +1007,7 @@
     <string name="settings_meta_details_description">Runtime, status, release, language, and related info.</string>
     <string name="settings_meta_hero_trailer_playback">Hero Trailer Playback</string>
     <string name="settings_meta_hero_trailer_playback_description">Play trailer previews in the metadata hero when a trailer is available.</string>
+    <string name="settings_meta_hero_trailer_playback_description_direct_only">Play trailer previews in the metadata hero when a trailer is available. Requires a meta addon that returns direct trailer streams, YouTube trailers are not supported in this version.</string>
     <string name="settings_meta_episode_cards">Episode Cards</string>
     <string name="settings_meta_episode_cards_description">Choose how episodes are rendered on the metadata screen.</string>
     <string name="settings_meta_episode_style_horizontal">Horizontal</string>
@@ -1024,18 +1033,10 @@
     <string name="settings_meta_tab_layout_description">Group sections into tabs like the TV app. Assign up to 3 sections per tab group.</string>
     <string name="settings_meta_trailers">Trailers</string>
     <string name="settings_meta_trailers_description">Trailer rail and playback shortcuts.</string>
-    <string name="settings_notifications_disabled_in_app">Notifications are currently disabled in Rooster TV.</string>
     <string name="settings_notifications_episode_release_alerts">Episode release alerts</string>
     <string name="settings_notifications_episode_release_alerts_description">Schedule local notifications when a new episode for a saved show becomes available.</string>
     <string name="settings_notifications_permission_disabled">System notifications are disabled for Rooster TV. Enable them to receive alerts and test notifications.</string>
-    <string name="settings_notifications_scheduled_count">%1$d release alerts are currently scheduled on this device.</string>
     <string name="settings_notifications_section_alerts">ALERTS</string>
-    <string name="settings_notifications_section_test">TEST</string>
-    <string name="settings_notifications_send_test">Send Test Notification</string>
-    <string name="settings_notifications_sending_test">Sending Test Notification...</string>
-    <string name="settings_notifications_test_for_title">Send a local test notification for %1$s.</string>
-    <string name="settings_notifications_test_requires_saved_show">Save a show to your library first to test notifications.</string>
-    <string name="settings_notifications_test_title">Test notification</string>
     <string name="community_section_title">Community</string>
     <string name="community_section_description">See the people building and supporting Rooster TV across Mobile, TV, and Web.</string>
     <string name="community_membership_title">Rooster TV Supporter Membership</string>
@@ -1052,7 +1053,7 @@
     <string name="community_membership_unable_load">Unable to load membership status. Please try again.</string>
     <string name="community_membership_tier_supporter">Supporter</string>
     <string name="community_membership_tier_supporter_plus">Supporter Plus</string>
-    <string name="community_donation_progress_title">This month&apos;s server &amp; maintenance</string>
+    <string name="community_donation_progress_title">This month's server &amp; maintenance</string>
     <string name="community_donation_progress_complete">Covered. Additional support now goes to development.</string>
     <string name="community_donation_progress_remaining">After 100%, additional support goes to development.</string>
     <string name="community_loading_donation_progress">Loading funding progress...</string>
@@ -1064,14 +1065,14 @@
     <string name="community_no_message_attached">No message attached.</string>
     <string name="community_loading_contributors">Loading contributors...</string>
     <string name="community_loading_supporters">Loading supporters...</string>
-    <string name="community_load_contributors_failed">Couldn&apos;t load contributors</string>
-    <string name="community_load_supporters_failed">Couldn&apos;t load supporters</string>
+    <string name="community_load_contributors_failed">Couldn't load contributors</string>
+    <string name="community_load_supporters_failed">Couldn't load supporters</string>
     <string name="community_empty_contributors">No contributors found.</string>
     <string name="community_empty_supporters">No supporters found.</string>
     <string name="community_error_unable_load_contributors">Unable to load contributors.</string>
     <string name="community_error_unable_load_supporters">Unable to load supporters.</string>
-    <string name="community_error_contributors_request_failed">Couldn&apos;t load contributors right now.</string>
-    <string name="community_error_supporters_request_failed">Couldn&apos;t load supporters right now.</string>
+    <string name="community_error_contributors_request_failed">Couldn't load contributors right now.</string>
+    <string name="community_error_supporters_request_failed">Couldn't load supporters right now.</string>
     <string name="community_total_commits">%1$d total commits</string>
     <string name="community_month_jan">Jan</string>
     <string name="community_month_feb">Feb</string>
@@ -1102,6 +1103,9 @@
     <string name="settings_playback_auto_play_next_episode_description">Start next episode automatically when prompt appears.</string>
     <string name="settings_playback_auto_play_next_episode_fallback">Fallback when binge group fails</string>
     <string name="settings_playback_auto_play_next_episode_fallback_description">Auto-select first available stream if binge group is not found. When off, shows the stream picker instead.</string>
+    <string name="settings_playback_still_watching">Are You Still Watching?</string>
+    <string name="settings_playback_still_watching_description">Prompt after consecutive auto-played episodes.</string>
+    <string name="settings_playback_still_watching_threshold">Episode Threshold</string>
     <string name="settings_playback_decoder_device_only">Device decoders only</string>
     <string name="settings_playback_decoder_prefer_app">Prefer app decoders (FFmpeg)</string>
     <string name="settings_playback_decoder_prefer_device">Prefer device decoders</string>
@@ -1116,7 +1120,7 @@
     <string name="settings_playback_enable_libass_description">Experimental: advanced ASS/SSA rendering (styles, positioning, animations)</string>
     <string name="settings_playback_external_player">External Player</string>
     <string name="settings_playback_external_player_app">External Player App</string>
-    <string name="settings_playback_external_player_description_android">Open new playback with Android&apos;s default video app or system chooser.</string>
+    <string name="settings_playback_external_player_description_android">Open new playback with Android's default video app or system chooser.</string>
     <string name="settings_playback_external_player_description_ios">Open new playback with the selected installed player.</string>
     <string name="settings_playback_external_player_forward_subtitles">Forward Subtitles to External Player</string>
     <string name="settings_playback_external_player_forward_subtitles_description">Fetch addon subtitles in your preferred language and pass them to the external player.</string>
@@ -1230,6 +1234,7 @@
     <string name="settings_playback_subtitle_outline_description">Draw a border around subtitle text.</string>
     <string name="settings_playback_subtitle_show_preferred_only">Show Only Preferred Languages</string>
     <string name="settings_playback_subtitle_show_preferred_only_description">Only show subtitles matching your preferred subtitle languages.</string>
+    <string name="settings_playback_subtitle_show_preferred_only_needs_language">Choose a preferred or secondary subtitle language first.</string>
     <string name="settings_playback_subtitle_size">Subtitle Size</string>
     <string name="settings_playback_subtitle_strip_sdh">Strip SDH Subtitles</string>
     <string name="settings_playback_subtitle_strip_sdh_description">Hide sound descriptions and speaker labels from text subtitles.</string>
@@ -1279,8 +1284,6 @@
     <string name="settings_playback_exo_native_memory_description">Keep playback buffers in native memory instead of the Java heap, so large files can buffer further without memory pressure.</string>
     <string name="settings_playback_exo_native_memory_unsupported">This device does not support native playback memory.</string>
     <string name="settings_playback_exo_native_memory_device">Device memory: %1$s. Safe buffer limit: %2$d MB.</string>
-    <string name="settings_playback_buffer_adaptive_vod">Adaptive Movie &amp; Episode Buffer (Experimental)</string>
-    <string name="settings_playback_buffer_adaptive_vod_description">Let ExoPlayer use less memory while streaming movies and episodes. Seeking backward may need to reload video.</string>
     <string name="settings_playback_buffer_custom">Custom Playback Buffers</string>
     <string name="settings_playback_buffer_custom_description">Override the player buffer. When off, ExoPlayer uses its normal buffer or the native-memory defaults. With custom heap buffers, rewinding a movie or episode may need to reload video.</string>
     <string name="settings_playback_buffer_warning">These values change how much is buffered before and during playback. A value that is too small can stall, and one that is too large can use more memory.</string>
@@ -1304,6 +1307,15 @@
     <string name="settings_playback_exo_chapters_description">Read the chapters of MKV files to mark them on the progress bar and list them in the player.</string>
     <string name="settings_playback_chapter_title">Show Chapter Title</string>
     <string name="settings_playback_chapter_title_description">Show the name of the current chapter above the progress bar.</string>
+    <string name="settings_playback_night_mode">Night Mode</string>
+    <string name="settings_playback_night_mode_description">Lifts dialogue and quiet sounds, so you can keep the volume low. Works with ExoPlayer.</string>
+    <string name="settings_playback_night_mode_off">Off</string>
+    <string name="settings_playback_night_mode_light">Light</string>
+    <string name="settings_playback_night_mode_light_desc">Gentle lift, up to +6 dB</string>
+    <string name="settings_playback_night_mode_medium">Medium</string>
+    <string name="settings_playback_night_mode_medium_desc">Dialogue clearly lifted, up to +10 dB</string>
+    <string name="settings_playback_night_mode_strong">Strong</string>
+    <string name="settings_playback_night_mode_strong_desc">Up to +15 dB, for late-night viewing at low volume</string>
     <string name="settings_playback_remember_audio_delay">Remember Audio Delay per Device</string>
     <string name="settings_playback_remember_audio_delay_description">Restore the audio delay set in the player whenever the same output plays again, such as the phone speaker, wired headphones or each Bluetooth device</string>
     <string name="settings_playback_downmix_section">Downmix</string>
@@ -1423,7 +1435,6 @@
     <string name="settings_simkl_sync_info_library_statuses">Shows placed in Simkl’s On Hold or Dropped lists are hidden from Continue Watching. They remain hidden for as long as they stay in either list.</string>
     <string name="settings_simkl_sync_info_docs">Read the Simkl sync guide</string>
     <string name="settings_simkl_authorization_revoked">Simkl authorization was revoked. Connect again.</string>
-    <string name="settings_simkl_reconnect_required">Your Simkl session expired. Please reconnect Simkl.</string>
     <string name="settings_tracking_not_connected">Not connected</string>
     <string name="tracking_source_simkl">Simkl</string>
     <string name="tracking_library_source_simkl_selected">Simkl watchlist selected</string>
@@ -1496,6 +1507,9 @@
     <string name="player_next_episode_playing_via_countdown">Playing via %1$s in %2$ds…</string>
     <string name="player_next_episode_thumbnail">Next episode thumbnail</string>
     <string name="player_next_episode_unaired">Unaired</string>
+    <string name="player_still_watching_title">Are you still watching?</string>
+    <string name="player_still_watching_countdown">Stopping in %1$d</string>
+    <string name="player_still_watching_exit">Exit</string>
     <string name="player_skip">Skip</string>
     <string name="player_skip_intro">Skip Intro</string>
     <string name="player_skip_outro">Skip Outro</string>
@@ -1693,7 +1707,7 @@
     <string name="profile_custom_avatar_url">Custom avatar URL</string>
     <string name="profile_custom_avatar_url_description">Paste an image link, or leave this empty to use the built-in avatar catalog.</string>
     <string name="profile_custom_avatar_url_placeholder">https://example.com/avatar.png</string>
-    <string name="profile_delete_confirm_message">All data for &quot;%1$s&quot; will be permanently deleted.</string>
+    <string name="profile_delete_confirm_message">All data for "%1$s" will be permanently deleted.</string>
     <string name="profile_delete_title">Delete Profile</string>
     <string name="profile_edit_add_title">Add Profile</string>
     <string name="profile_edit_edit_title">Edit Profile</string>
@@ -1717,8 +1731,8 @@
     <string name="profile_unnamed">Unnamed profile</string>
     <string name="profile_use_primary_addons">Use Primary Addons</string>
     <string name="profile_use_primary_addons_description">Share the main profile's addon setup instead of managing a separate list.</string>
-    <string name="profile_who_is_watching">Who&apos;s watching?</string>
-    <string name="profile_already_active">You&apos;re already on &quot;%1$s&quot;</string>
+    <string name="profile_who_is_watching">Who's watching?</string>
+    <string name="profile_already_active">You're already on "%1$s"</string>
     <string name="provider_downloaded">Downloaded</string>
     <string name="resume_prompt_action">Resume</string>
     <string name="streams_active_scrapers">Active scrapers</string>
@@ -1768,7 +1782,7 @@
     <string name="debrid_not_cached">Not cached on Torbox.</string>
     <string name="debrid_stream_stale">This link expired. Refreshing results.</string>
     <string name="debrid_resolve_failed">Could not open this link.</string>
-    <string name="external_player_failed">Couldn&apos;t open external player</string>
+    <string name="external_player_failed">Couldn't open external player</string>
     <string name="external_player_not_configured">Choose an external player in settings first</string>
     <string name="external_player_unavailable">No external player is available</string>
     <string name="trailer_close">Close trailer</string>
@@ -1792,7 +1806,7 @@
     <string name="updates_debug_test_description">Preview the banner and simulated download progress.</string>
     <string name="updates_debug_test_title">Test update banner</string>
     <string name="updates_install_failed">Unable to start installation</string>
-    <string name="updates_latest_version">You&apos;re using the latest version.</string>
+    <string name="updates_latest_version">You're using the latest version.</string>
     <string name="updates_message_allow_installs">Enable app installs for Rooster TV, then come back and continue.</string>
     <string name="updates_message_downloading">Downloading update...</string>
     <string name="updates_message_no_updates">No updates found.</string>
@@ -1835,9 +1849,6 @@
     <string name="library_remove_title">Remove from Library?</string>
     <string name="media_movie">Movie</string>
     <string name="notifications_channel_episode_releases_description">Alerts when a saved show's new episode is released.</string>
-    <string name="notifications_test_preview_body">Preview episode release alert.</string>
-    <string name="notifications_test_send_failed">Failed to send a test notification.</string>
-    <string name="notifications_test_sent_for">Test notification sent for %1$s.</string>
     <string name="player_unable_to_play_stream">Unable to play this stream.</string>
     <string name="player_error_stream_expired">The stream link has expired. Try a different source.</string>
     <string name="player_error_stream_removed">The stream link has expired or been removed. Try a different source.</string>
@@ -1883,7 +1894,6 @@
     <string name="trakt_sign_in_complete_failed">Failed to complete Trakt sign in</string>
     <string name="trakt_user_fallback">Trakt user</string>
     <string name="trakt_watchlist">Watchlist</string>
-    <!-- Trakt library sync errors -->
     <string name="trakt_error_authorization_expired">Trakt authorization expired</string>
     <string name="trakt_error_list_not_found">Trakt list not found</string>
     <string name="trakt_error_list_limit_reached">Trakt list limit reached</string>
@@ -2088,12 +2098,9 @@
     <string name="unit_bytes_kb">KB</string>
     <string name="unit_bytes_mb">MB</string>
     <string name="unit_bytes_gb">GB</string>
-    <!-- PlayerControls a11y -->
     <string name="player_action_submit_intro">Submit Intro</string>
     <string name="player_action_video_settings">Video settings</string>
-    <!-- CloudLibrary -->
     <string name="cloud_library_provider_unavailable">Cloud library is not available for %1$s.</string>
-    <!-- Player iOS video settings modal -->
     <string name="player_video_settings_title">Video</string>
     <string name="player_video_settings_reset_tuning">Reset tuning</string>
     <string name="player_video_settings_output_preset">Output preset</string>
@@ -2108,7 +2115,6 @@
     <string name="player_video_settings_contrast">Contrast</string>
     <string name="player_video_settings_saturation">Saturation</string>
     <string name="player_video_settings_gamma">Gamma</string>
-    <!-- iOS video output presets -->
     <string name="player_ios_preset_native_edr_label">Native EDR</string>
     <string name="player_ios_preset_native_edr_desc">Best for HDR-capable iPhones and iPads.</string>
     <string name="player_ios_preset_sdr_tone_mapped_label">SDR tone mapped</string>
@@ -2118,7 +2124,6 @@
     <string name="player_ios_preset_custom_label">Custom</string>
     <string name="player_ios_preset_custom_desc">Use your advanced values below.</string>
     <string name="player_ios_hardware_decoder_off">Off</string>
-    <!-- Playback settings iOS video output -->
     <string name="settings_playback_ios_video_output">iOS VIDEO OUTPUT</string>
     <string name="settings_playback_ios_hardware_decoder">Hardware decoder</string>
     <string name="settings_playback_ios_extended_dynamic_range">Extended dynamic range</string>
@@ -2127,13 +2132,11 @@
     <string name="settings_playback_ios_display_color_hint_desc">Let mpv target the active display color space by default.</string>
     <string name="settings_playback_ios_target_primaries">Target primaries</string>
     <string name="settings_playback_ios_target_transfer">Target transfer</string>
-    <!-- Playback settings iOS audio output -->
     <string name="settings_playback_ios_audio_output_section">iOS AUDIO OUTPUT</string>
     <string name="settings_playback_ios_audio_output">Audio output</string>
     <string name="settings_playback_ios_audio_output_auto_desc">Use AudioUnit while AVFoundation output is temporarily disabled.</string>
     <string name="settings_playback_ios_audio_output_avfoundation_desc">Experimental support for Spatial Audio and multichannel output.</string>
     <string name="settings_playback_ios_audio_output_audiounit_desc">Use the legacy AudioUnit output.</string>
-    <!-- Debrid Result Management section -->
     <string name="settings_debrid_section_result_management">RESULT MANAGEMENT</string>
     <string name="settings_debrid_max_results">Max results</string>
     <string name="settings_debrid_max_results_desc">Limit how many results appear.</string>
@@ -2145,83 +2148,69 @@
     <string name="settings_debrid_per_quality_limit_desc">Cap repeated BluRay, WEB-DL, REMUX results after sorting.</string>
     <string name="settings_debrid_size_range">Size range</string>
     <string name="settings_debrid_size_range_desc">Filter results by file size.</string>
-    <!-- Debrid misc -->
     <string name="settings_debrid_learn_more">Learn more</string>
     <string name="settings_debrid_template_default_format">Default format</string>
     <string name="settings_debrid_template_original_format">Original format</string>
     <string name="settings_debrid_release_groups_hint">Enter one group per line.</string>
-    <!-- Debrid sort profiles -->
     <string name="settings_debrid_sort_original">Original order</string>
     <string name="settings_debrid_sort_best_quality">Best quality first</string>
     <string name="settings_debrid_sort_largest">Largest first</string>
     <string name="settings_debrid_sort_smallest">Smallest first</string>
     <string name="settings_debrid_sort_best_audio">Best audio first</string>
     <string name="settings_debrid_sort_language">Language first</string>
-    <!-- Debrid selection labels -->
     <string name="settings_debrid_selection_any">Any</string>
     <string name="settings_debrid_selection_count">%1$d selected</string>
-    <!-- Debrid result count labels -->
     <string name="settings_debrid_results_all">All results</string>
     <string name="settings_debrid_results_count">%1$d results</string>
-    <!-- Debrid size range labels -->
     <string name="settings_debrid_size_up_to">Up to %1$dGB</string>
     <string name="settings_debrid_size_min">%1$dGB+</string>
     <string name="settings_debrid_size_range_value">%1$d-%2$dGB</string>
-    <!-- Debrid rule rows: resolutions -->
     <string name="settings_debrid_rule_preferred_resolutions">Preferred resolutions</string>
     <string name="settings_debrid_rule_preferred_resolutions_desc">Sort selected resolutions first, in default order.</string>
     <string name="settings_debrid_rule_required_resolutions">Required resolutions</string>
     <string name="settings_debrid_rule_required_resolutions_desc">Only show selected resolutions.</string>
     <string name="settings_debrid_rule_excluded_resolutions">Excluded resolutions</string>
     <string name="settings_debrid_rule_excluded_resolutions_desc">Hide selected resolutions.</string>
-    <!-- Debrid rule rows: qualities -->
     <string name="settings_debrid_rule_preferred_qualities">Preferred qualities</string>
     <string name="settings_debrid_rule_preferred_qualities_desc">Sort selected qualities first, in default order.</string>
     <string name="settings_debrid_rule_required_qualities">Required qualities</string>
     <string name="settings_debrid_rule_required_qualities_desc">Only show selected qualities.</string>
     <string name="settings_debrid_rule_excluded_qualities">Excluded qualities</string>
     <string name="settings_debrid_rule_excluded_qualities_desc">Hide selected qualities.</string>
-    <!-- Debrid rule rows: visual tags -->
     <string name="settings_debrid_rule_preferred_visual_tags">Preferred visual tags</string>
     <string name="settings_debrid_rule_preferred_visual_tags_desc">Sort DV, HDR, 10bit, IMAX and similar tags.</string>
     <string name="settings_debrid_rule_required_visual_tags">Required visual tags</string>
     <string name="settings_debrid_rule_required_visual_tags_desc">Require DV, HDR, 10bit, IMAX, SDR and similar tags.</string>
     <string name="settings_debrid_rule_excluded_visual_tags">Excluded visual tags</string>
     <string name="settings_debrid_rule_excluded_visual_tags_desc">Hide DV, HDR, 10bit, 3D and similar tags.</string>
-    <!-- Debrid rule rows: audio tags -->
     <string name="settings_debrid_rule_preferred_audio_tags">Preferred audio tags</string>
     <string name="settings_debrid_rule_preferred_audio_tags_desc">Sort Atmos, TrueHD, DTS, AAC and similar tags.</string>
     <string name="settings_debrid_rule_required_audio_tags">Required audio tags</string>
     <string name="settings_debrid_rule_required_audio_tags_desc">Require Atmos, TrueHD, DTS, AAC and similar tags.</string>
     <string name="settings_debrid_rule_excluded_audio_tags">Excluded audio tags</string>
     <string name="settings_debrid_rule_excluded_audio_tags_desc">Hide selected audio tags.</string>
-    <!-- Debrid rule rows: channels -->
     <string name="settings_debrid_rule_preferred_channels">Preferred channels</string>
     <string name="settings_debrid_rule_preferred_channels_desc">Sort preferred channel layouts first.</string>
     <string name="settings_debrid_rule_required_channels">Required channels</string>
     <string name="settings_debrid_rule_required_channels_desc">Only show selected channel layouts.</string>
     <string name="settings_debrid_rule_excluded_channels">Excluded channels</string>
     <string name="settings_debrid_rule_excluded_channels_desc">Hide selected channel layouts.</string>
-    <!-- Debrid rule rows: encodes -->
     <string name="settings_debrid_rule_preferred_encodes">Preferred encodes</string>
     <string name="settings_debrid_rule_preferred_encodes_desc">Sort AV1, HEVC, AVC and similar encodes.</string>
     <string name="settings_debrid_rule_required_encodes">Required encodes</string>
     <string name="settings_debrid_rule_required_encodes_desc">Require AV1, HEVC, AVC and similar encodes.</string>
     <string name="settings_debrid_rule_excluded_encodes">Excluded encodes</string>
     <string name="settings_debrid_rule_excluded_encodes_desc">Hide selected encodes.</string>
-    <!-- Debrid rule rows: languages -->
     <string name="settings_debrid_rule_preferred_languages">Preferred languages</string>
     <string name="settings_debrid_rule_preferred_languages_desc">Sort preferred audio languages first.</string>
     <string name="settings_debrid_rule_required_languages">Required languages</string>
     <string name="settings_debrid_rule_required_languages_desc">Only show results with selected languages.</string>
     <string name="settings_debrid_rule_excluded_languages">Excluded languages</string>
     <string name="settings_debrid_rule_excluded_languages_desc">Hide results where every language is excluded.</string>
-    <!-- Debrid rule rows: release groups -->
     <string name="settings_debrid_rule_required_release_groups">Required release groups</string>
     <string name="settings_debrid_rule_required_release_groups_desc">Only show selected release groups.</string>
     <string name="settings_debrid_rule_excluded_release_groups">Excluded release groups</string>
     <string name="settings_debrid_rule_excluded_release_groups_desc">Hide selected release groups.</string>
-    <!-- Submit intro/recap/outro dialog -->
     <string name="submit_intro_title">Submit Timestamps</string>
     <string name="submit_intro_segment_type">SEGMENT TYPE</string>
     <string name="submit_intro_segment_intro">Intro</string>
@@ -2231,31 +2220,24 @@
     <string name="submit_intro_end_time">END TIME (MM:SS)</string>
     <string name="submit_intro_submit">Submit</string>
     <string name="submit_intro_capture">Capture</string>
-    <!-- iOS advanced playback -->
     <string name="settings_playback_ios_hw_decoder_dialog">Hardware decoder</string>
     <string name="settings_playback_ios_audio_output_dialog">Audio output</string>
     <string name="settings_playback_ios_target_primaries_dialog">Target primaries</string>
     <string name="settings_playback_ios_target_transfer_dialog">Target transfer</string>
-    <!-- Collection editor -->
     <string name="collections_editor_resolved_trakt_list">Resolved Trakt list</string>
     <string name="collections_editor_tmdb_discover">TMDB Discover</string>
     <string name="collections_editor_watch_region_placeholder">US, KR, JP, IN</string>
-    <!-- Collection editor error messages -->
     <string name="collections_editor_trakt_input_required">Enter a Trakt list name, URL, or ID</string>
     <string name="collections_editor_tmdb_invalid_id_error">Enter a valid TMDB ID or URL.</string>
     <string name="collections_editor_tmdb_load_error">Could not load TMDB source</string>
     <string name="collections_editor_trakt_id_url_required">Enter a Trakt list ID or URL</string>
     <string name="collections_editor_trakt_load_error">Could not load Trakt list</string>
-    <!-- Collection editor TMDB country chips -->
     <string name="collections_editor_tmdb_country_ca">Canada</string>
     <string name="collections_editor_tmdb_country_au">Australia</string>
     <string name="collections_editor_tmdb_country_de">Germany</string>
-    <!-- Collection editor media type suffixes (appended to source titles) -->
     <string name="collections_editor_media_movies_suffix">Movies</string>
     <string name="collections_editor_media_series_suffix">Series</string>
-    <!-- Cloud library -->
     <string name="cloud_library_playback_disabled">Cloud library is disabled.</string>
-    <!-- IntroDB settings -->
     <string name="settings_playback_introdb_invalid_api_key">Invalid API Key or connection failed</string>
     <string name="addons_manifest_missing_field">Manifest missing \"%1$s\"</string>
     <string name="collections_editor_tmdb_collection_title_format">TMDB Collection %1$s</string>
@@ -2364,30 +2346,8 @@
     <string name="submit_intro_start_time_label">START TIME (MM:SS)</string>
     <string name="trakt_connected_status">Connected to Trakt</string>
     <string name="trakt_disconnected_status">Disconnected from Trakt</string>
-    <string name="trakt_device_dialog_title">Connect Trakt</string>
-    <string name="trakt_device_instructions">Go to trakt.tv/activate and enter this code. This screen updates on its own once you approve.</string>
-    <string name="trakt_device_tap_to_copy">Tap the code to copy it</string>
-    <string name="trakt_device_code_copied">Code copied</string>
-    <string name="trakt_device_open_activate">Open trakt.tv/activate</string>
-    <string name="trakt_device_enter_code_status">Enter the code at trakt.tv/activate</string>
-    <string name="trakt_device_waiting_approval">Waiting for approval on Trakt…</string>
-    <string name="trakt_device_slow_down">Trakt asked us to slow down. Checking less often…</string>
-    <string name="trakt_device_network_retrying">Network problem. Still checking…</string>
-    <string name="trakt_device_network_failed">Could not reach Trakt. Check your connection and try again.</string>
-    <string name="trakt_device_rate_limited_minutes">Trakt is limiting sign-in requests. Try again in %1$d min.</string>
-    <string name="trakt_device_start_failed_code">Could not get a Trakt code (HTTP %1$d).</string>
-    <string name="trakt_device_poll_failed_code">Trakt sign-in failed (HTTP %1$d).</string>
-    <string name="trakt_device_code_expired">The Trakt code expired. Connect again to get a new one.</string>
-    <string name="trakt_device_code_used">That Trakt code was already used. Connect again to get a new one.</string>
-    <string name="trakt_device_code_invalid">Trakt did not recognise that code. Connect again to get a new one.</string>
-    <string name="trakt_loopback_return_to_app">Trakt sign-in is complete. You can close this tab and go back to the app.</string>
-    <string name="trakt_loopback_listener_failed">Could not listen for the Trakt sign-in on port %1$d. Close other apps that may be using it and try again.</string>
-    <string name="trakt_loopback_timed_out">Trakt sign-in timed out. Connect again.</string>
-    <string name="settings_trakt_approval_device">Enter the code shown at trakt.tv/activate. This updates on its own once you approve.</string>
-    <string name="settings_trakt_approval_loopback">Approve the app on Trakt in your browser, then come back here.</string>
     <string name="unit_bytes_tb">TB</string>
     <string name="updates_apk_asset_missing">No APK asset found in the release</string>
-    <string name="updates_checksum_mismatch">The downloaded update did not match its checksum, so it was discarded. Please try again.</string>
     <string name="updates_download_failed_http">Download failed with HTTP %1$d</string>
     <string name="updates_downloaded_file_missing">Downloaded update file is missing.</string>
     <string name="updates_empty_download_body">Empty download body</string>
@@ -2401,7 +2361,6 @@
     <string name="updates_channel_beta_description">Early updates that may contain bugs, break features, or behave unexpectedly.</string>
     <string name="updates_waiting_for_stable">You’ll receive the next stable release when it becomes available</string>
     <string name="updates_release_missing_title">Release has no tag or name</string>
-    <!-- Continue Watching air date display -->
     <string name="cw_airs_date">Airs %1$s</string>
     <string name="cw_airs_today">Airs Today</string>
     <string name="cw_airs_tomorrow">Airs Tomorrow</string>
@@ -2418,7 +2377,14 @@
     </plurals>
     <string name="cw_new_episode">New Episode</string>
     <string name="cw_new_season">New Season</string>
-    <!-- Pass 4 — platform stubs and dynamic title fallbacks -->
+    <string name="cw_premiere">Premiere</string>
+    <string name="cw_premiere_date">Premieres %1$s</string>
+    <string name="cw_premiere_today">Premieres Today</string>
+    <string name="cw_premiere_tomorrow">Premieres Tomorrow</string>
+    <plurals name="cw_premiere_in_days">
+        <item quantity="one">Premieres in %1$d Day</item>
+        <item quantity="other">Premieres in %1$d Days</item>
+    </plurals>
     <string name="collections_editor_trakt_list_title_format">Trakt List %1$s</string>
     <string name="external_player_android_system">Android system player</string>
     <string name="p2p_consent_title">P2P Streaming</string>
@@ -2439,6 +2405,8 @@
     <string name="settings_p2p_profile_balanced_description">Recommended balance of startup speed and connection stability</string>
     <string name="settings_p2p_profile_fast_description">Uses more peer connections for difficult or high-bitrate torrents</string>
     <string name="settings_p2p_cache_size_title">Torrent cache size</string>
+    <string name="settings_p2p_cache_memory_only">Memory only</string>
+    <string name="settings_p2p_cache_memory_only_description">Torrent data stays in RAM and is never written to storage. Seeking back downloads it again.</string>
     <string name="settings_p2p_cache_none">No persistent cache</string>
     <string name="settings_p2p_cache_2_gb">2 GB</string>
     <string name="settings_p2p_cache_5_gb">5 GB</string>
@@ -2462,7 +2430,6 @@
     <string name="player_torrent_loading_status">%1$s downloaded · %2$s · %3$s</string>
     <string name="player_error_failed_start_torrent">Failed to start torrent: %1$s</string>
     <string name="player_error_torrent">Torrent error: %1$s</string>
-    <!-- Person & TMDB entity detail (pass7) -->
     <string name="person_detail_born">Born</string>
     <string name="person_detail_place_of_birth">Place of birth</string>
     <string name="person_detail_credits">Credits</string>
@@ -2619,11 +2586,80 @@
     <string name="subtitle_shadow">Drop shadow</string>
     <string name="subtitle_shadow_description">Separate the text from bright scenes.</string>
     <string name="subtitle_shadow_opacity">Shadow opacity</string>
+    <string name="subtitle_customize_ass">Customize ASS/SSA styling</string>
     <string name="subtitle_shadow_size">Shadow size</string>
     <string name="subtitle_outline_width">Outline width</string>
     <string name="subtitle_reset_appearance">Reset appearance</string>
-
-    <!-- Live TV -->
+    <string name="calendar_title">Calendar</string>
+    <string name="calendar_today">Today</string>
+    <string name="calendar_tomorrow">Tomorrow</string>
+    <string name="calendar_yesterday">Yesterday</string>
+    <string name="calendar_updating">Updating…</string>
+    <string name="calendar_empty_title">No upcoming episodes</string>
+    <string name="calendar_empty_subtitle">New episodes of series in your library and the shows you are watching appear here</string>
+    <string name="calendar_view_month">Month</string>
+    <string name="calendar_view_agenda">Agenda</string>
+    <string name="calendar_previous_month">Previous month</string>
+    <string name="calendar_next_month">Next month</string>
+    <string name="calendar_day_empty">Nothing airing</string>
+    <string name="calendar_aired">Aired</string>
+    <string name="calendar_upcoming">Upcoming</string>
+    <string name="calendar_premiere">Premiere</string>
+    <string name="calendar_next_airing">Next: %1$s</string>
+    <plurals name="calendar_episode_count">
+        <item quantity="one">%1$d episode</item>
+        <item quantity="other">%1$d episodes</item>
+    </plurals>
+    <string name="player_android_libmpv_output_gpu_next_desc">Modern libmpv renderer with higher quality processing.</string>
+    <string name="player_android_libmpv_output_gpu_desc">Compatibility renderer for devices that have issues with GPU next.</string>
+    <string name="settings_playback_buffer_adaptive_vod">Adaptive Movie &amp; Episode Buffer (Experimental)</string>
+    <string name="settings_playback_buffer_adaptive_vod_description">Let ExoPlayer use less memory while streaming movies and episodes. Seeking backward may need to reload video.</string>
+    <string name="settings_simkl_reconnect_required">Your Simkl session expired. Please reconnect Simkl.</string>
+    <string name="profile_copy_settings_label">Copy Settings</string>
+    <string name="profile_copy_settings_setup_title">Profile Settings</string>
+    <string name="profile_copy_settings_setup_subtitle">Start fresh or copy settings from another profile.</string>
+    <string name="profile_copy_settings_start_fresh">Start Fresh</string>
+    <string name="profile_copy_settings_primary_source">%1$s (Primary)</string>
+    <string name="profile_copy_settings_subtitle">Copy another profile's settings to this profile. This replaces this profile's settings once.</string>
+    <string name="profile_copy_settings_from">Copy from</string>
+    <string name="profile_copy_settings_action">Copy Settings</string>
+    <string name="profile_copy_settings_copying">Copying…</string>
+    <string name="profile_copy_settings_credentials">Copy API Keys</string>
+    <string name="profile_copy_settings_credentials_description">Copies keys this profile doesn't have yet. Keys it already has are kept.</string>
+    <string name="profile_copy_settings_live_tv">Copy Live TV Choices</string>
+    <string name="profile_copy_settings_live_tv_details">Favorites, custom groups, group and channel order, hidden groups and channels, On Demand and Sports choices, Calendar shows and menu pages. Playlists, guides and Live TV settings are already shared by every profile.</string>
+    <string name="profile_keep_matched">Keep Matched</string>
+    <string name="profile_keep_matched_details">From now on, a change on one matched profile changes them all. Name, picture, PIN, watch history, Continue Watching, library and reminders stay each profile's own.</string>
+    <string name="profile_copy_settings_details">Sign-ins, addons, plugins, home layout, PIN, watch history, library, downloads and device-only settings stay unchanged.</string>
+    <string name="profile_copy_settings_success">Settings copied from %1$s to %2$s.</string>
+    <string name="profile_copy_settings_error">Could not copy settings. Check your connection and try again.</string>
+    <string name="profile_copy_settings_created_success">Profile created with settings from %1$s.</string>
+    <string name="profile_copy_settings_created_error">Profile created, but settings could not be copied. You can copy them later from Edit Profile.</string>
+    <string name="profile_matched_with">Matched with %1$s</string>
+    <string name="profile_stop_matching">Stop Matching</string>
+    <string name="profile_stopped_matching">%1$s is no longer matched. It keeps its current settings.</string>
+    <string name="trakt_device_dialog_title">Connect Trakt</string>
+    <string name="trakt_device_instructions">Go to trakt.tv/activate and enter this code. This screen updates on its own once you approve.</string>
+    <string name="trakt_device_tap_to_copy">Tap the code to copy it</string>
+    <string name="trakt_device_code_copied">Code copied</string>
+    <string name="trakt_device_open_activate">Open trakt.tv/activate</string>
+    <string name="trakt_device_enter_code_status">Enter the code at trakt.tv/activate</string>
+    <string name="trakt_device_waiting_approval">Waiting for approval on Trakt…</string>
+    <string name="trakt_device_slow_down">Trakt asked us to slow down. Checking less often…</string>
+    <string name="trakt_device_network_retrying">Network problem. Still checking…</string>
+    <string name="trakt_device_network_failed">Could not reach Trakt. Check your connection and try again.</string>
+    <string name="trakt_device_rate_limited_minutes">Trakt is limiting sign-in requests. Try again in %1$d min.</string>
+    <string name="trakt_device_start_failed_code">Could not get a Trakt code (HTTP %1$d).</string>
+    <string name="trakt_device_poll_failed_code">Trakt sign-in failed (HTTP %1$d).</string>
+    <string name="trakt_device_code_expired">The Trakt code expired. Connect again to get a new one.</string>
+    <string name="trakt_device_code_used">That Trakt code was already used. Connect again to get a new one.</string>
+    <string name="trakt_device_code_invalid">Trakt did not recognise that code. Connect again to get a new one.</string>
+    <string name="trakt_loopback_return_to_app">Trakt sign-in is complete. You can close this tab and go back to the app.</string>
+    <string name="trakt_loopback_listener_failed">Could not listen for the Trakt sign-in on port %1$d. Close other apps that may be using it and try again.</string>
+    <string name="trakt_loopback_timed_out">Trakt sign-in timed out. Connect again.</string>
+    <string name="settings_trakt_approval_device">Enter the code shown at trakt.tv/activate. This updates on its own once you approve.</string>
+    <string name="settings_trakt_approval_loopback">Approve the app on Trakt in your browser, then come back here.</string>
+    <string name="updates_checksum_mismatch">The downloaded update did not match its checksum, so it was discarded. Please try again.</string>
     <string name="livetv_title">Live TV</string>
     <string name="livetv_guide">TV Guide</string>
     <string name="livetv_header_search">Search</string>
@@ -2708,6 +2744,8 @@
     <string name="livetv_player_guide">Guide</string>
     <string name="livetv_now_line">Now line in the guide</string>
     <string name="livetv_now_line_description">The line down the guide that marks the current time. Also changes your TV when you use Setup Sync.</string>
+    <string name="livetv_24_hour_clock">24-Hour Clock</string>
+    <string name="livetv_24_hour_clock_description">Times like 20:30 instead of 8:30 PM. Also changes your TV when you use Setup Sync.</string>
     <string name="livetv_group_channels">%1$d channels</string>
     <string name="livetv_group_one_channel">1 channel</string>
     <string name="livetv_section_backup">Backup</string>
@@ -2999,7 +3037,6 @@
     <string name="livetv_rec_exact_alarms_description">Scheduled recordings start on time only when the app may set exact alarms. Tap to allow it in the system settings.</string>
     <string name="livetv_rec_notifications">Allow notifications</string>
     <string name="livetv_rec_notifications_description">Tells you when a recording starts, finishes or fails</string>
-    <!-- Live TV: Sports hub -->
     <string name="livetv_sports">Sports</string>
     <string name="livetv_sports_my_sports">My Sports</string>
     <string name="livetv_sports_all_events">All Events</string>
@@ -3012,6 +3049,14 @@
     <string name="livetv_sports_nothing_today">Nothing on for this day in the leagues you follow or your region. Try another day, or follow more in Search.</string>
     <string name="livetv_sports_nothing_followed">Follow teams, leagues and names, and their games show here with the channels showing them.</string>
     <string name="livetv_sports_pick_teams">Pick your teams</string>
+    <string name="livetv_sports_picker_help">Choose the teams and leagues you want to see in My Sports.</string>
+    <string name="livetv_sports_follow_league">Follow %1$s</string>
+    <string name="livetv_sports_following_league">Following %1$s</string>
+    <string name="livetv_sports_picker_search">Search teams across all leagues</string>
+    <string name="livetv_sports_picker_results">Search results</string>
+    <string name="livetv_sports_picker_no_matches">No teams match your search.</string>
+    <string name="livetv_sports_picker_no_teams">No teams are available for this league.</string>
+    <string name="livetv_sports_picker_no_leagues">No team leagues are available.</string>
     <string name="livetv_sports_search_hint">Teams, leagues, names (Luke Littler)</string>
     <string name="livetv_sports_leagues">Leagues</string>
     <string name="livetv_sports_teams">Teams</string>
@@ -3096,7 +3141,6 @@
     <string name="livetv_sports_show_highlights_description">A finished game's page lists highlights, recaps and big plays. Off: only replays of the whole game (and condensed games, if they're on)</string>
     <string name="livetv_sports_show_condensed">Show condensed games</string>
     <string name="livetv_sports_show_condensed_description">A finished game's page lists condensed games: the whole game cut down to the action</string>
-    <!-- Live TV: parental controls -->
     <string name="livetv_parental">Parental controls</string>
     <string name="livetv_parental_pin">Parental PIN</string>
     <string name="livetv_parental_pin_set">Set</string>
@@ -3120,7 +3164,6 @@
     <string name="livetv_parental_locked_count">%1$d locked</string>
     <string name="livetv_parental_channel_groups">Channel groups</string>
     <string name="livetv_parental_vod_groups">On Demand categories</string>
-    <!-- Live TV: reminders -->
     <string name="livetv_remind_me">Remind me</string>
     <string name="livetv_find_in_nuvio">Find in Rooster TV</string>
     <string name="livetv_find_in_nuvio_finding">Finding…</string>
@@ -3135,7 +3178,6 @@
     <string name="livetv_reminder_lead_description">How long before a show starts its notification arrives; Open plays the channel</string>
     <string name="livetv_reminder_lead_at_start">At the start</string>
     <string name="livetv_reminder_lead_minutes">%1$d minutes before</string>
-    <!-- Live TV: manage groups and channels -->
     <string name="livetv_manage">Manage</string>
     <string name="livetv_manage_menu">Manage groups and channels</string>
     <string name="livetv_manage_groups">Groups</string>
@@ -3173,6 +3215,10 @@
         <item quantity="other">Delete all %1$d recorded episodes?</item>
     </plurals>
     <string name="livetv_rec_delete_all">Delete all episodes</string>
+    <string name="livetv_rec_min_left">%1$d min left</string>
+    <string name="livetv_rec_watched">Watched</string>
+    <string name="livetv_rec_mark_watched">Mark as watched</string>
+    <string name="livetv_rec_mark_unwatched">Mark as unwatched</string>
     <string name="livetv_rec_delete_show_title">Delete all of “%1$s”?</string>
     <string name="livetv_rec_delete_show_warning">This cannot be undone. Your series rule and future scheduled recordings will be kept.</string>
     <string name="livetv_rec_shared_delete_warning">Episodes in the network folder will also be removed from every TV and phone using that folder.</string>
@@ -3243,7 +3289,6 @@
     <string name="livetv_rec_document_folder_unsupported">Choose a writable local folder that supports recording and seeking.</string>
     <string name="livetv_rec_document_folder_failed">Could not use this folder. Your existing recordings were kept.</string>
     <string name="livetv_rec_document_missing">Custom folder needs reconnecting. New recordings use this device for now.</string>
-
     <string name="livetv_search_from_guide">Searching from the TV guide</string>
     <string name="livetv_search_move_down">Move %1$s down</string>
     <string name="livetv_search_move_up">Move %1$s up</string>
@@ -3258,7 +3303,6 @@
     <string name="livetv_vod_search_live">Live TV channels and guide</string>
     <string name="livetv_vod_search_providers">My provider movies and series</string>
     <string name="livetv_vod_search_sources">Choose where to search</string>
-
     <string name="livetv_vod_tidy">Tidy View</string>
     <string name="livetv_vod_tidy_cached">Showing saved lists.</string>
     <string name="livetv_vod_tidy_description">Browse your available titles by popularity, genre and director.</string>
@@ -3292,7 +3336,6 @@
     <string name="livetv_vod_tidy_show_parts">Show in Tidy View</string>
     <string name="livetv_vod_tidy_top_rated">Top Rated</string>
     <string name="livetv_vod_tidy_trending">Trending</string>
-
     <string name="livetv_vod_artwork_addons">My addons</string>
     <string name="livetv_vod_artwork_addons_description">Artwork from your enabled addons for visible titles. Falls back to saved matches or provider images.</string>
     <string name="livetv_vod_artwork_provider">Provider</string>
@@ -3315,7 +3358,6 @@
     <string name="livetv_mv_four_top">4 · Large top</string>
     <string name="livetv_mv_expand_pane">Expand this pane</string>
     <string name="livetv_mv_show_all_panes">Show all panes</string>
-
     <string name="livetv_sports_preferred_groups">Preferred Channel Groups</string>
     <string name="livetv_sports_preferred_groups_channels">Channels: %1$d</string>
     <string name="livetv_sports_preferred_groups_description">Move matching channels from these groups to the top. Other groups remain available.</string>
@@ -3323,7 +3365,6 @@
     <string name="livetv_sports_preferred_groups_search">Search groups</string>
     <string name="livetv_sports_preferred_groups_summary">%1$d selected. Matching channels from these groups appear first.</string>
     <string name="livetv_sports_preferred_groups_unavailable">Not in your current channel list. This saved preference is kept.</string>
-
     <string name="sports_roster_age">Age %1$d</string>
     <string name="sports_roster_height">Height %1$s</string>
     <string name="sports_roster_other_players">Other notable players</string>
@@ -3335,7 +3376,6 @@
     <string name="sports_roster_top_players">Top Players</string>
     <string name="sports_roster_unavailable">No player roster is available for this team right now.</string>
     <string name="sports_roster_weight">Weight %1$s</string>
-
     <string name="livetv_calendar_bell_added">Added to Calendar</string>
     <string name="livetv_calendar_bell_follow">Follow on Calendar</string>
     <string name="livetv_calendar_bell_following">Following on Calendar</string>
@@ -3345,7 +3385,6 @@
     <string name="livetv_calendar_bell_unavailable">This listing is no longer available</string>
     <string name="livetv_calendar_country">Your Country</string>
     <string name="livetv_calendar_country_description">For Airing Today and movie release dates.</string>
-
     <string name="livetv_calendar_phone_plans_cancelling">Stopping this plan</string>
     <string name="livetv_calendar_phone_plans_description">While Calendar or its Home row is visible, match these plans against your current guide. No jobs are created by restoring settings.</string>
     <string name="livetv_calendar_phone_plans_failed">Could not save this change. Try again.</string>
@@ -3364,4 +3403,28 @@
     <string name="livetv_calendar_phone_plans_waiting">Waiting for the guide</string>
     <string name="livetv_calendar_phone_plans_write_failed">Could not save the job; plan kept</string>
     <string name="livetv_playlist_rename_error">Couldn't rename this playlist. Please try again.</string>
+    <string name="streams_notice_addons_retrying">Add-ons didn't answer, so only On Demand is listed. Trying them again…</string>
+    <string name="streams_notice_addons_failed">Add-ons didn't answer, so only On Demand is listed. Tap Refresh to try again.</string>
+    <string name="livetv_network_home_address">Home address, like %1$s</string>
+    <string name="livetv_network_away_address">Away IP or hostname (optional)</string>
+    <string name="livetv_network_away_bad_address">Enter just the Away IP address or hostname.</string>
+    <string name="livetv_network_location">Network Folder Location</string>
+    <string name="livetv_network_location_description">Switch addresses for the same shared folder.</string>
+    <string name="livetv_network_location_home">Home</string>
+    <string name="livetv_network_location_away">Away</string>
+    <string name="addons_move_down">Move addon down</string>
+    <string name="addons_move_up">Move addon up</string>
+    <string name="compose_player_fetch_subtitles">Tap to fetch subtitles</string>
+    <string name="settings_notifications_disabled_in_app">Notifications are currently disabled in Rooster TV.</string>
+    <string name="settings_notifications_scheduled_count">%1$d release alerts are currently scheduled on this device.</string>
+    <string name="settings_notifications_section_test">TEST</string>
+    <string name="settings_notifications_send_test">Send Test Notification</string>
+    <string name="settings_notifications_sending_test">Sending Test Notification...</string>
+    <string name="settings_notifications_test_for_title">Send a local test notification for %1$s.</string>
+    <string name="settings_notifications_test_requires_saved_show">Save a show to your library first to test notifications.</string>
+    <string name="settings_notifications_test_title">Test notification</string>
+    <string name="notifications_test_preview_body">Preview episode release alert.</string>
+    <string name="notifications_test_send_failed">Failed to send a test notification.</string>
+    <string name="notifications_schedule_failed">Some episode release notifications could not be scheduled. Check notification settings and try again.</string>
+    <string name="notifications_test_sent_for">Test notification sent for %1$s.</string>
 </resources>

@@ -3,6 +3,7 @@ package com.nuvio.app.features.livetv.sports
 import com.nuvio.app.features.livetv.record.RecordingPlatform
 import com.nuvio.app.features.livetv.sync.LiveTvDriveHttp
 import com.nuvio.app.features.notifications.EpisodeReleaseNotificationPlatform
+import com.nuvio.app.core.ui.NuvioToastController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -10,6 +11,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.settings_notifications_permission_disabled
+import org.jetbrains.compose.resources.getString
 
 /**
  * Game Alerts (game starting, scores for your teams): asking for notifications when they're
@@ -35,7 +39,9 @@ internal object GameAlerts {
         if (notificationsAllowed()) { onResult(true); return }
         scope.launch {
             val ok = runCatching { EpisodeReleaseNotificationPlatform.requestAuthorization() }.getOrDefault(false)
-            onResult(ok || notificationsAllowed())
+            val allowed = ok || notificationsAllowed()
+            if (!allowed) NuvioToastController.show(getString(Res.string.settings_notifications_permission_disabled))
+            onResult(allowed)
         }
     }
 

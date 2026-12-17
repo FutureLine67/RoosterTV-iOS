@@ -264,17 +264,25 @@ internal actual object RecordingPlatform {
         return PendingIntent.getBroadcast(context, id.hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
-    actual fun scheduleAlarm(id: String, atMs: Long) {
-        val context = appContext ?: return
-        val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
-        runCatching {
+    actual suspend fun scheduleAlarm(id: String, atMs: Long, current: () -> Boolean): Boolean {
+        if (!current()) return false
+        val context = appContext ?: return false
+        val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return false
+        val accepted = runCatching {
             if (canScheduleExact()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, pending(context, id))
             else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, pending(context, id))
+        }.isSuccess
+        if (accepted && !current()) {
+            cancelAlarm(id)
+            return false
         }
+        return accepted
     }
 
-    actual fun scheduleCalendarAlarm(id: String, atMs: Long, current: () -> Boolean): Boolean =
+    actual suspend fun scheduleCalendarAlarm(id: String, atMs: Long, current: () -> Boolean): Boolean =
         appContext?.let { CalendarRecordingAlarm.schedule(it, id, atMs, current) } ?: false
+
+    actual suspend fun reconcileAlarmRequests(scope: LocalAlarmScope, desiredIds: Set<String>) = Unit
 
     actual fun cancelAlarm(id: String) {
         val context = appContext ?: return

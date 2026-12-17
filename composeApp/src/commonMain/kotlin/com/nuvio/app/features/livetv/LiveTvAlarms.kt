@@ -30,4 +30,12 @@ internal object LiveTvAlarms {
         SportsReminders.start()
         com.nuvio.app.features.livetv.reminders.LiveTvReminders.start()
     }
+
+    /** Reconciles OS-owned requests after iOS launches or returns to the foreground. */
+    fun reconcileNow() {
+        rearmAll()
+        LiveTvRecordingScheduler.reconcileNow()
+        SportsReminders.reconcileNow()
+        com.nuvio.app.features.livetv.reminders.LiveTvReminders.reconcileNow()
+    }
 }

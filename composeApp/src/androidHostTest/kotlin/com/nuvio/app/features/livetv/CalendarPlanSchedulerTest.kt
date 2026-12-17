@@ -42,8 +42,9 @@ class CalendarPlanSchedulerTest {
             every { LiveTvClock.nowMs() } returns now
             every { RecordingPlatform.available } returns true
             every { RecordingPlatform.canScheduleExact() } returns true
-            every { RecordingPlatform.scheduleAlarm(any(), any()) } just Runs
-            every { RecordingPlatform.scheduleCalendarAlarm(any(), any(), any()) } answers { arg<() -> Boolean>(2).invoke() }
+            every { RecordingPlatform.notificationsAllowed() } returns true
+            coEvery { RecordingPlatform.scheduleAlarm(any(), any(), any()) } returns true
+            coEvery { RecordingPlatform.scheduleCalendarAlarm(any(), any(), any()) } coAnswers { arg<() -> Boolean>(2).invoke() }
             every { RecordingPlatform.cancelAlarm(any()) } just Runs
             every { CalendarGuideSessions.currentChannel("ch") } returns channel
             every { LiveTvRecorder.activeFor(any()) } returns null
@@ -56,13 +57,13 @@ class CalendarPlanSchedulerTest {
             val rejected = LiveTvRecordingScheduler.ensureCalendarPlan(1, "plan-token", "plan-token|2|1", channel, program, program.startMs) { true }
             assertIs<CalendarPlanCommitResult.Rejected>(rejected)
             assertNull(committed); assertEquals(2, LiveTvRecordingScheduler.schedules.value.size)
-            verify(exactly = 0) { RecordingPlatform.scheduleAlarm(any(), any()) }
-            verify(exactly = 0) { RecordingPlatform.scheduleCalendarAlarm(any(), any(), any()) }
+            coVerify(exactly = 0) { RecordingPlatform.scheduleAlarm(any(), any(), any()) }
+            coVerify(exactly = 1) { RecordingPlatform.scheduleCalendarAlarm(any(), any(), any()) }
             permit = true
             val created = assertIs<CalendarPlanCommitResult.Created>(LiveTvRecordingScheduler.ensureCalendarPlan(
                 1, "plan-token", "plan-token|2|1", channel, program, program.startMs) { true })
             assertNotNull(committed); assertTrue(committed!!.contains("phoneCalendarReceipts"))
-            verify(exactly = 1) { RecordingPlatform.scheduleCalendarAlarm(created.id, program.startMs, any()) }
+            coVerify(exactly = 1) { RecordingPlatform.scheduleCalendarAlarm(created.id, program.startMs, any()) }
             assertIs<CalendarPlanCommitResult.AlreadyPresent>(LiveTvRecordingScheduler.ensureCalendarPlan(
                 1, "plan-token", "plan-token|2|1", channel, program, program.startMs) { true })
             assertTrue(LiveTvRecordingScheduler.cancelCalendarPlan("plan-token") { true })
@@ -80,10 +81,10 @@ class CalendarPlanSchedulerTest {
             assertEquals(now + 30_000, nearSchedule.startMs)
             assertEquals(now + 3_600_000, nearSchedule.stopMs)
             assertEquals(29_000L, nearSchedule.preMs)
-            verify(exactly = 1) { RecordingPlatform.scheduleCalendarAlarm(near.id, now + 1_000, any()) }
+            coVerify(exactly = 1) { RecordingPlatform.scheduleCalendarAlarm(near.id, now + 1_000, any()) }
             assertIs<CalendarPlanCommitResult.Rejected>(LiveTvRecordingScheduler.ensureCalendarPlan(1, "past-token", "past-token|2|3",
                 channel, EpgProgram(now - 1, now + 3_600_000, "Already started"), now - 1) { true })
-            verify(exactly = 3) { RecordingPlatform.scheduleCalendarAlarm(any(), any(), any()) }
+            coVerify(exactly = 4) { RecordingPlatform.scheduleCalendarAlarm(any(), any(), any()) }
             // Slow persistence may pass the clamped lead point while the programme is still
             // future. Commit the job and arm a future alarm instead of missing the episode.
             every { LiveTvFiles.writeSmallAtomic(any(), any(), any(), any()) } answers {
@@ -92,7 +93,7 @@ class CalendarPlanSchedulerTest {
             }
             val slow = assertIs<CalendarPlanCommitResult.Created>(LiveTvRecordingScheduler.ensureCalendarPlan(1, "slow-token", "slow-token|2|4",
                 channel, EpgProgram(now + 40_000, now + 3_600_000, "Upcoming"), now + 40_000) { true })
-            verify(exactly = 1) { RecordingPlatform.scheduleCalendarAlarm(slow.id, now + 3_000, any()) }
+            coVerify(exactly = 1) { RecordingPlatform.scheduleCalendarAlarm(slow.id, now + 3_000, any()) }
             // A job can reach its fire boundary while cancellation is flushing its candidate.
             // The final commit guard must keep that job, not report an owned-future cancel.
             every { LiveTvClock.nowMs() } returns now
@@ -109,7 +110,7 @@ class CalendarPlanSchedulerTest {
             }
             var alarmFails = true
             val attempts = mutableListOf<String>()
-            every { RecordingPlatform.scheduleCalendarAlarm(any(), any(), any()) } answers {
+            coEvery { RecordingPlatform.scheduleCalendarAlarm(any(), any(), any()) } coAnswers {
                 attempts += arg<String>(0)
                 if (alarmFails) throw SecurityException("Alarm denied")
                 arg<() -> Boolean>(2).invoke()
@@ -118,14 +119,15 @@ class CalendarPlanSchedulerTest {
             val failedAlarm = assertIs<CalendarPlanCommitResult.Rejected>(LiveTvRecordingScheduler.ensureCalendarPlan(
                 1, "retry-token", "retry-token|2|5", channel, retryProgram, retryProgram.startMs) { true })
             assertEquals(CalendarPlanRejection.UNAVAILABLE, failedAlarm.reason)
-            val persistedJob = LiveTvRecordingScheduler.schedules.value.single { it.calendarPlanOwner == "retry-token" }
+            assertFalse(LiveTvRecordingScheduler.schedules.value.any { it.calendarPlanOwner == "retry-token" })
             alarmFails = false
-            val retried = assertIs<CalendarPlanCommitResult.AlreadyPresent>(LiveTvRecordingScheduler.ensureCalendarPlan(
+            val retried = assertIs<CalendarPlanCommitResult.Created>(LiveTvRecordingScheduler.ensureCalendarPlan(
                 1, "retry-token", "retry-token|2|5", channel, retryProgram, retryProgram.startMs) { true })
-            assertEquals(persistedJob.id, retried.id)
-            assertEquals(listOf(persistedJob.id, persistedJob.id), attempts)
+            assertEquals(2, attempts.size)
+            assertNotEquals(attempts[0], attempts[1])
+            assertTrue(LiveTvRecordingScheduler.schedules.value.any { it.id == retried.id && it.calendarPlanOwner == "retry-token" })
             assertEquals(1, LiveTvRecordingScheduler.schedules.value.count { it.calendarPlanOwner == "retry-token" })
-            verify(exactly = 0) { RecordingPlatform.scheduleAlarm(any(), any()) }
+            coVerify(exactly = 0) { RecordingPlatform.scheduleAlarm(any(), any(), any()) }
         } finally { unmockkObject(LiveTvRecorder, ProfileRepository, LiveTvClock, CalendarGuideSessions, RecordingPlatform, LiveTvPreferences, LiveTvFiles) }
     }
 }

@@ -197,13 +197,14 @@ internal actual object RecordingPlatform {
         }
     }
 
-    actual fun scheduleAlarm(id: String, atMs: Long) = IosRecordingNotifications.scheduleAlarm(id, atMs)
+    actual suspend fun scheduleAlarm(id: String, atMs: Long, current: () -> Boolean): Boolean =
+        IosRecordingNotifications.scheduleAlarm(id, atMs, current)
 
-    actual fun scheduleCalendarAlarm(id: String, atMs: Long, current: () -> Boolean): Boolean {
-        if (!current()) return false
-        scheduleAlarm(id, atMs)
-        return true
-    }
+    actual suspend fun scheduleCalendarAlarm(id: String, atMs: Long, current: () -> Boolean): Boolean =
+        IosRecordingNotifications.scheduleAlarm(id, atMs, current)
+
+    actual suspend fun reconcileAlarmRequests(scope: LocalAlarmScope, desiredIds: Set<String>) =
+        IosRecordingNotifications.reconcileAlarmRequests(scope, desiredIds)
 
     actual fun cancelAlarm(id: String) = IosRecordingNotifications.cancelAlarm(id)
 

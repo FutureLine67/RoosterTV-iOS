@@ -24,6 +24,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -56,6 +57,9 @@ fun DetailCommentsSection(
     horizontalScrollPadding: Dp = 0.dp,
 ) {
     val listState = rememberLazyListState()
+    val keyedComments = remember(comments) {
+        comments.withDuplicateSafeLazyKeys { it.id }
+    }
 
     LaunchedEffect(listState, comments.size, canLoadMore, isLoadingMore, isLoading, error) {
         if (isLoading || !error.isNullOrBlank()) return@LaunchedEffect
@@ -128,7 +132,7 @@ fun DetailCommentsSection(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(
-                        items = comments.withDuplicateSafeLazyKeys { it.id },
+                        items = keyedComments,
                         key = { it.lazyKey },
                     ) { keyedReview ->
                         val review = keyedReview.value

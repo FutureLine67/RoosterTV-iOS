@@ -37,6 +37,7 @@ object HomeRepository {
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
     private var activeJob: Job? = null
+    private var preparationJob: Job? = null
     private var activeRequestKey: String? = null
     private var currentRequestKey: String? = null
     private var currentDefinitions: List<HomeCatalogDefinition> = emptyList()
@@ -47,9 +48,25 @@ object HomeRepository {
     private var lastPublishedCatalogHeroEmpty: Boolean = true
     private var lastErrorMessage: String? = null
 
-    fun refresh(addons: List<ManagedAddon>, force: Boolean = false) {
+    fun refresh(
+        addons: List<ManagedAddon>,
+        force: Boolean = false,
+        definitions: List<HomeCatalogDefinition>? = null,
+    ) {
         val activeAddons = addons.enabledAddons()
-        val requests = buildHomeCatalogDefinitions(activeAddons)
+        preparationJob?.cancel()
+        preparationJob = scope.launch {
+            val requests = definitions ?: buildHomeCatalogDefinitions(activeAddons)
+            refreshPrepared(activeAddons, requests, force)
+        }
+    }
+
+    private fun refreshPrepared(
+        activeAddons: List<ManagedAddon>,
+        requests: List<HomeCatalogDefinition>,
+        force: Boolean,
+    ) {
+
         currentDefinitions = requests
         val requestCacheKeys = requests.mapTo(mutableSetOf(), HomeCatalogDefinition::cacheKey)
         cachedSections = cachedSections.filterKeys(requestCacheKeys::contains)
@@ -175,6 +192,8 @@ object HomeRepository {
     }
 
     fun clear() {
+        preparationJob?.cancel()
+        preparationJob = null
         activeJob?.cancel()
         activeJob = null
         activeRequestKey = null

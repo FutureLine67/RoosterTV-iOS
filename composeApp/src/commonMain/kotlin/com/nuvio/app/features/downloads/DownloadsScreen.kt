@@ -81,7 +81,7 @@ fun DownloadsScreen(
 ) {
     val uiState by remember {
         DownloadsRepository.ensureLoaded()
-        DownloadsRepository.uiState
+        DownloadsRepository.shownState
     }.collectAsStateWithLifecycle()
     val watchProgressState by remember {
         WatchProgressRepository.ensureLoaded()
@@ -108,6 +108,30 @@ fun DownloadsScreen(
         selectedShowId?.let { showId ->
             uiState.items.firstOrNull { it.isEpisode && it.parentMetaId == showId }?.title
         }
+    }
+    val rootProjection = remember(uiState.items, selectedShowId) {
+        if (selectedShowId == null) {
+            DownloadsRootProjection(
+                activeItems = uiState.items.filter { it.status != DownloadStatus.Completed },
+                entries = uiState.items.downloadedEntries(),
+                titleCount = uiState.items.distinctBy { it.parentMetaId }.size,
+                totalSizeBytes = uiState.items.sumOf { it.sizeOnDiskBytes },
+            )
+        } else {
+            DownloadsRootProjection.empty()
+        }
+    }
+    val selectedShowEpisodes = remember(uiState.items, selectedShowId) {
+        selectedShowId?.let { showId ->
+            uiState.items
+                .filter { it.isEpisode && it.parentMetaId == showId }
+                .sortedForSeriesDownloads()
+        }.orEmpty()
+    }
+    val selectedShowSeasons = remember(selectedShowEpisodes) {
+        selectedShowEpisodes.groupBy { it.seasonNumber ?: 0 }
+            .toList()
+            .sortedBy { (season, _) -> season }
     }
     val onOpenActions: (DownloadItem) -> Unit = { actionsItemId = it.id }
 
@@ -160,6 +184,7 @@ fun DownloadsScreen(
             }
             downloadsRootContent(
                 items = uiState.items,
+                projection = rootProjection,
                 speeds = speeds,
                 watchStatusOf = watchStatusOf,
                 onPlay = onOpenDownload,
@@ -170,9 +195,8 @@ fun DownloadsScreen(
             )
         } else {
             downloadsShowContent(
-                episodes = uiState.items
-                    .filter { it.isEpisode && it.parentMetaId == showId }
-                    .sortedForSeriesDownloads(),
+                episodes = selectedShowEpisodes,
+                episodesBySeason = selectedShowSeasons,
                 speeds = speeds,
                 watchStatusOf = watchStatusOf,
                 onPlay = onOpenDownload,
@@ -210,6 +234,7 @@ fun DownloadsScreen(
 
 private fun LazyListScope.downloadsRootContent(
     items: List<DownloadItem>,
+    projection: DownloadsRootProjection,
     speeds: Map<String, Long>,
     watchStatusOf: (DownloadItem) -> DownloadWatchStatus,
     onPlay: (DownloadItem) -> Unit,
@@ -226,15 +251,14 @@ private fun LazyListScope.downloadsRootContent(
         return
     }
 
-    val activeItems = items.filter { it.status != DownloadStatus.Completed }
-    val entries = items.downloadedEntries()
+    val activeItems = projection.activeItems
+    val entries = projection.entries
 
     item(key = "summary") {
-        val titleCount = items.distinctBy { it.parentMetaId }.size
         SummaryText(
             listOf(
-                pluralStringResource(Res.plurals.downloads_titles, titleCount, titleCount),
-                formatBytes(items.sumOf { it.sizeOnDiskBytes }),
+                pluralStringResource(Res.plurals.downloads_titles, projection.titleCount, projection.titleCount),
+                formatBytes(projection.totalSizeBytes),
             ),
         )
     }
@@ -297,6 +321,7 @@ private fun LazyListScope.downloadsRootContent(
 
 private fun LazyListScope.downloadsShowContent(
     episodes: List<DownloadItem>,
+    episodesBySeason: List<Pair<Int, List<DownloadItem>>>,
     speeds: Map<String, Long>,
     watchStatusOf: (DownloadItem) -> DownloadWatchStatus,
     onPlay: (DownloadItem) -> Unit,
@@ -320,43 +345,39 @@ private fun LazyListScope.downloadsShowContent(
         )
     }
 
-    episodes
-        .groupBy { it.seasonNumber ?: 0 }
-        .toList()
-        .sortedBy { (season, _) -> season }
-        .forEach { (season, seasonEpisodes) ->
-            item(key = "season_$season") {
-                SectionHeader(
-                    title = if (season == 0) {
-                        stringResource(Res.string.episodes_specials)
-                    } else {
-                        stringResource(Res.string.episodes_season, season)
-                    },
-                    detail = listOf(
-                        pluralStringResource(Res.plurals.downloads_episodes, seasonEpisodes.size, seasonEpisodes.size),
-                        formatBytes(seasonEpisodes.sumOf { it.sizeOnDiskBytes }),
-                    ).joinToString(DownloadTextSeparator),
+    episodesBySeason.forEach { (season, seasonEpisodes) ->
+        item(key = "season_$season") {
+            SectionHeader(
+                title = if (season == 0) {
+                    stringResource(Res.string.episodes_specials)
+                } else {
+                    stringResource(Res.string.episodes_season, season)
+                },
+                detail = listOf(
+                    pluralStringResource(Res.plurals.downloads_episodes, seasonEpisodes.size, seasonEpisodes.size),
+                    formatBytes(seasonEpisodes.sumOf { it.sizeOnDiskBytes }),
+                ).joinToString(DownloadTextSeparator),
+            )
+        }
+        items(items = seasonEpisodes, key = { it.id }) { item ->
+            if (item.status == DownloadStatus.Completed) {
+                DownloadedEpisodeRow(
+                    item = item,
+                    watchStatus = watchStatusOf(item),
+                    onPlay = { onPlay(item) },
+                    onOpenActions = { onOpenActions(item) },
+                )
+            } else {
+                ActiveDownloadRow(
+                    item = item,
+                    speedBytesPerSecond = speeds[item.id],
+                    inShowPage = true,
+                    onToggle = item::toggleTransfer,
+                    onOpenActions = { onOpenActions(item) },
                 )
             }
-            items(items = seasonEpisodes, key = { it.id }) { item ->
-                if (item.status == DownloadStatus.Completed) {
-                    DownloadedEpisodeRow(
-                        item = item,
-                        watchStatus = watchStatusOf(item),
-                        onPlay = { onPlay(item) },
-                        onOpenActions = { onOpenActions(item) },
-                    )
-                } else {
-                    ActiveDownloadRow(
-                        item = item,
-                        speedBytesPerSecond = speeds[item.id],
-                        inShowPage = true,
-                        onToggle = item::toggleTransfer,
-                        onOpenActions = { onOpenActions(item) },
-                    )
-                }
-            }
         }
+    }
 }
 
 @Composable
@@ -461,6 +482,22 @@ private fun DeleteDownloadDialog(
         onConfirm = onConfirm,
         onDismiss = onDismiss,
     )
+}
+
+private data class DownloadsRootProjection(
+    val activeItems: List<DownloadItem>,
+    val entries: List<DownloadedEntry>,
+    val titleCount: Int,
+    val totalSizeBytes: Long,
+) {
+    companion object {
+        fun empty() = DownloadsRootProjection(
+            activeItems = emptyList(),
+            entries = emptyList(),
+            titleCount = 0,
+            totalSizeBytes = 0L,
+        )
+    }
 }
 
 internal sealed interface DownloadedEntry {

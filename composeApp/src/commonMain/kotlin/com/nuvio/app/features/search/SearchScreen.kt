@@ -132,6 +132,9 @@ fun SearchScreen(
     val watchedUiState by WatchedRepository.uiState.collectAsStateWithLifecycle()
     val fullyWatchedSeriesKeys by WatchedRepository.fullyWatchedSeriesKeys.collectAsStateWithLifecycle()
     val networkStatusUiState by NetworkStatusRepository.uiState.collectAsStateWithLifecycle()
+    val keyedSections = remember(uiState.sections) {
+        uiState.sections.withDuplicateSafeLazyKeys { section -> section.key }
+    }
     var query by rememberSaveable { mutableStateOf("") }
     val liveTvSettings by LiveTvPreferences.settings.collectAsStateWithLifecycle()
     var lastRequestedQuery by rememberSaveable { mutableStateOf<String?>(null) }
@@ -381,7 +384,7 @@ fun SearchScreen(
 
                     else -> {
                         items(
-                            items = uiState.sections.withDuplicateSafeLazyKeys { section -> section.key },
+                            items = keyedSections,
                             key = { section -> section.lazyKey },
                         ) { keyedSection ->
                             val section = keyedSection.value

@@ -22,6 +22,26 @@
     <string name="action_saving">Kaydediliyor...</string>
     <string name="action_switch">Geçiş yap</string>
     <string name="action_validate">Doğrula</string>
+    <string name="calendar_aired">Yayınlandı</string>
+    <string name="calendar_day_empty">Yayın yok</string>
+    <string name="calendar_empty_subtitle">Kitaplığındaki dizilerin ve izlediğin programların yeni bölümleri burada görünür</string>
+    <string name="calendar_empty_title">Yaklaşan bölüm yok</string>
+    <string name="calendar_next_airing">Sıradaki: %1</string>
+    <string name="calendar_next_month">Sonraki ay</string>
+    <string name="calendar_premiere">Prömiyer</string>
+    <string name="calendar_previous_month">Önceki ay</string>
+    <string name="calendar_title">Takvim</string>
+    <string name="calendar_today">Bugün</string>
+    <string name="calendar_tomorrow">Yarın</string>
+    <string name="calendar_upcoming">Yaklaşan</string>
+    <string name="calendar_updating">Yükleniyor</string>
+    <string name="calendar_view_agenda">Günlük görünüm</string>
+    <string name="calendar_view_month">Ay</string>
+    <string name="calendar_yesterday">Dün</string>
+    <plurals name="calendar_episode_count">
+        <item quantity="one">%1 bölüm</item>
+        <item quantity="other">%1 bölüm</item>
+    </plurals>
     <string name="addon_installing">Kuruluyor</string>
     <string name="addon_title">Eklentiler</string>
     <string name="addons_badge_active">Aktif</string>
@@ -48,11 +68,9 @@
     <string name="addons_loading_manifest_details">Manifest detayları yükleniyor...</string>
     <string name="addons_modal_checking_message">Kurulumdan önce manifest URL'si doğrulanıyor ve eklenti detayları yükleniyor.</string>
     <string name="addons_modal_checking_title">Eklenti kontrol ediliyor</string>
-    <string name="addons_modal_failure_title">Kurulum olmadı</string>
+    <string name="addons_modal_failure_title">Kurulum başarısız oldu</string>
     <string name="addons_modal_success_message">%1$s doğrulandı ve başarıyla eklendi.</string>
     <string name="addons_modal_success_title">Eklenti kuruldu</string>
-    <string name="addons_move_down">Eklentiyi aşağı taşı</string>
-    <string name="addons_move_up">Eklentiyi yukarı taşı</string>
     <string name="addons_overview_active">Aktif</string>
     <string name="addons_overview_addons">Eklentiler</string>
     <string name="addons_overview_catalogs">Kataloglar</string>
@@ -339,6 +357,7 @@
     <string name="compose_nav_profile">Profil</string>
     <string name="compose_nav_search">Ara</string>
     <string name="compose_player_audio_tracks">Ses parçaları</string>
+    <string name="compose_player_night_mode">Gece modu</string>
     <string name="compose_player_audio">Ses</string>
     <string name="compose_player_auto_sync">Otomatik Senkronizasyon</string>
     <string name="compose_player_bold">Kalın</string>
@@ -370,7 +389,6 @@
     <string name="compose_player_panel_streams">Yayınlar</string>
     <string name="compose_player_playback_error">Oynatma hatası</string>
     <string name="compose_player_playing">Oynatılıyor</string>
-    <string name="compose_player_fetch_subtitles">Altyazıları almak için dokun</string>
     <string name="compose_player_go_back">Geri dön</string>
     <string name="compose_player_reload">Yeniden Yükle</string>
     <string name="compose_player_reset">Sıfırla</string>
@@ -405,7 +423,7 @@
     <string name="compose_search_clear">Aramayı temizle</string>
     <string name="compose_search_discover_title">Keşfet</string>
     <string name="compose_search_empty_failed_message">Kurulu eklentiler geçerli arama sonucu döndürmedi.</string>
-    <string name="compose_search_empty_failed_title">Arama olmadı</string>
+    <string name="compose_search_empty_failed_title">Arama başarısız oldu</string>
     <string name="compose_search_empty_no_active_addons_message">Arama yapmadan önce en az bir eklenti kurup doğrula.</string>
     <string name="compose_search_empty_no_active_addons_title">Aktif eklenti yok</string>
     <string name="compose_search_empty_no_results_message">Aranabilir kataloglar bu arama için sonuç döndürmedi.</string>
@@ -539,17 +557,34 @@
     <string name="detail_trailer_category_count">%1$s (%2$d)</string>
     <string name="detail_trailers_title">Fragmanlar</string>
     <string name="downloads_empty_episodes">Tamamlanmış bölüm yok</string>
+    <string name="downloads_empty_message">Bir yayını çevrimdışı izlemek için akışa uzun basıp Dosyayı indir seçeneğini kullan.</string>
     <string name="downloads_empty_title">Henüz indirme yok</string>
     <string name="downloads_episode_count">%1$d indirilmiş bölüm</string>
     <string name="downloads_open_directory">İndirilenler klasörünü aç</string>
     <string name="downloads_open_directory_failed">İndirilenler klasörü açılamadı</string>
+    <string name="downloads_delete_message">Bu cihazdaki %1$s alanı boşaltır.</string>
+    <string name="downloads_delete_title">%1$s silinsin mi?</string>
+    <plurals name="downloads_episodes">
+        <item quantity="one">%1$d bölüm</item>
+        <item quantity="other">%1$d bölüm</item>
+    </plurals>
+    <plurals name="downloads_titles">
+        <item quantity="one">%1$d içerik</item>
+        <item quantity="other">%1$d içerik</item>
+    </plurals>
+    <string name="downloads_downloading_count">%1$d indiriliyor</string>
+    <string name="downloads_pause_all">Tümünü duraklat</string>
+    <string name="downloads_resume_all">Tümünü sürdür</string>
     <string name="downloads_section_active">Aktif</string>
+    <string name="downloads_section_downloaded">İndirilenler</string>
     <string name="downloads_section_movies">Filmler</string>
     <string name="downloads_section_shows">Diziler</string>
     <string name="downloads_show_downloads">İndirilenleri göster</string>
+    <string name="downloads_speed">%1$s/s</string>
+    <string name="downloads_watched_count">%1$d izlendi</string>
     <string name="downloads_status_completed">Tamamlandı • %1$s</string>
     <string name="downloads_status_downloading">İndiriliyor • %1$s</string>
-    <string name="downloads_status_failed">Olmadı</string>
+    <string name="downloads_status_failed">Başarısız</string>
     <string name="downloads_status_paused">Duraklatıldı • %1$s</string>
     <string name="episodes_cd_watched">İzlendi</string>
     <string name="episodes_season">%1$d. sezon</string>
@@ -584,6 +619,7 @@
     <string name="settings_appearance_app_icon_change_failed">Simge değiştirilemedi. Lütfen tekrar deneyin.</string>
     <string name="settings_appearance_app_icon_copper">Bakır</string>
     <string name="settings_appearance_app_icon_emerald">Zümrüt</string>
+    <string name="settings_appearance_app_icon_gold">Altın</string>
     <string name="settings_appearance_app_icon_graphite">Grafit</string>
     <string name="settings_appearance_app_icon_original">Orijinal</string>
     <string name="settings_appearance_app_icon_rose_gold">Roze Altın</string>
@@ -882,7 +918,7 @@
     <string name="community_section_description">Rooster TV'yu Mobile, TV ve Web'de geliştiren ve destekleyen kişileri gör.</string>
     <string name="community_donation_progress_title">Bu ayın sunucu ve bakım giderleri</string>
     <string name="community_donation_progress_complete">Karşılandı. Ek destekler artık geliştirmeye aktarılıyor.</string>
-    <string name="community_donation_progress_remaining">%100'ün ardından ek destek geliştirmeye aktarılır.</string>
+    <string name="community_donation_progress_remaining">Aylık hedefin %100’üne ulaşıldıktan sonra ek destek geliştirmeye aktarılır.</string>
     <string name="community_loading_donation_progress">Fonlama ilerlemesi yükleniyor...</string>
     <string name="community_supporters_not_configured">Destekçiler API'si ayarlı değil. local.properties dosyasına DONATIONS_BASE_URL ekle.</string>
     <string name="community_tab_contributors">Katkıda bulunanlar</string>
@@ -1040,6 +1076,19 @@
     <string name="settings_playback_subtitle_outline_description">Altyazı metninin etrafına kenarlık çizer.</string>
     <string name="settings_playback_subtitle_show_preferred_only">Yalnızca Tercih Edilen Dilleri Göster</string>
     <string name="settings_playback_subtitle_show_preferred_only_description">Yalnızca tercih ettiğiniz altyazı dilleriyle eşleşen altyazıları gösterir.</string>
+    <string name="settings_playback_subtitle_show_preferred_only_needs_language">Önce birincil veya ikincil altyazı dilini seçin.</string>
+    <string name="settings_playback_night_mode">Gece modu</string>
+    <string name="settings_playback_night_mode_description">Konuşmaları ve düşük sesleri yükselterek düşük sesle izleme imkanı sağlar. ExoPlayer ile çalışır.</string>
+    <string name="settings_playback_night_mode_off">Kapalı</string>
+    <string name="settings_playback_night_mode_light">Hafif</string>
+    <string name="settings_playback_night_mode_light_desc">En fazla +6 dB hafif yükseltme</string>
+    <string name="settings_playback_night_mode_medium">Orta</string>
+    <string name="settings_playback_night_mode_medium_desc">Konuşmalar belirgin şekilde yükseltilir, en fazla +10 dB</string>
+    <string name="settings_playback_night_mode_strong">Güçlü</string>
+    <string name="settings_playback_night_mode_strong_desc">En fazla +15 dB; gece düşük sesle izlemek için uygundur</string>
+    <string name="settings_playback_still_watching">Hâlâ izliyor musunuz?</string>
+    <string name="settings_playback_still_watching_description">Otomatik oynatılan bölümler arka arkaya geldiğinde onay isteyin.</string>
+    <string name="settings_playback_still_watching_threshold">Bölüm eşiği</string>
     <string name="settings_playback_subtitle_size">Altyazı Boyutu</string>
     <string name="settings_playback_subtitle_text_color">Metin Rengi</string>
     <string name="settings_playback_subtitle_use_forced">Zorunlu Altyazıları Kullan</string>
@@ -1376,17 +1425,17 @@
     <string name="discover_select_genre">Tür seç</string>
     <string name="discover_select_type">Tip seç</string>
     <string name="discover_type">Tip</string>
-    <string name="episode_mark_previous_unwatched">Öncekileri izlenmedi yap</string>
-    <string name="episode_mark_previous_watched">Öncekileri izlendi yap</string>
-    <string name="episode_mark_season_unwatched">%1$s izlenmedi yapılsın</string>
-    <string name="episode_mark_season_watched">%1$s izlendi yapılsın</string>
+    <string name="episode_mark_previous_unwatched">Öncekileri izlenmedi olarak işaretle</string>
+    <string name="episode_mark_previous_watched">Öncekileri izlendi olarak işaretle</string>
+    <string name="episode_mark_season_unwatched">%1$s izlenmedi olarak işaretlensin</string>
+    <string name="episode_mark_season_watched">%1$s izlendi olarak işaretlensin</string>
     <string name="episode_mark_previous_seasons_watched">Önceki sezonları izlendi olarak işaretle</string>
     <string name="episode_mark_unwatched">İzlenmedi olarak işaretle</string>
     <string name="episode_mark_watched">İzlendi olarak işaretle</string>
     <string name="home_continue_watching_up_next">Sıradaki</string>
     <string name="home_continue_watching_watched">%1$s izlendi</string>
-    <string name="home_continue_watching_hours_minutes_left">%1$ds %2$dd kaldı</string>
-    <string name="home_continue_watching_minutes_left">%1$dd kaldı</string>
+    <string name="home_continue_watching_hours_minutes_left">%1$d sa %2$d dk kaldı</string>
+    <string name="home_continue_watching_minutes_left">%1$d dk kaldı</string>
     <string name="home_empty_no_active_addons_message">Ana sayfada katalog satırlarını yüklemeden önce en az bir eklenti kurup doğrula.</string>
     <string name="home_empty_no_rows_message">Kurulu eklentiler şu anda gerekli ek bilgiler olmadan ana sayfaya uyumlu katalog sunmuyor.</string>
     <string name="home_empty_no_rows_title">Ana sayfa satırı yok</string>
@@ -1512,8 +1561,8 @@
     <string name="tracking_removal_impact_rating">puanlama</string>
     <string name="tracking_removal_impact_history_and_rating">izleme geçmişi ve puanlama</string>
     <string name="updates_asset_line">%1$s • %2$s</string>
-    <string name="updates_check_failed">Güncelleme kontrolü olmadı</string>
-    <string name="updates_download_failed">İndirme olmadı</string>
+    <string name="updates_check_failed">Güncelleme kontrolü başarısız oldu</string>
+    <string name="updates_download_failed">İndirme başarısız oldu</string>
     <string name="updates_download_empty_body">Boş indirme gövdesi</string>
     <string name="updates_download_file_missing">İndirilen güncelleme dosyası eksik.</string>
     <string name="updates_downloading_progress">İndiriliyor %1$d%</string>
@@ -1549,13 +1598,13 @@
     <string name="details_load_failed_all_addons">Detaylar hiçbir eklentiden yüklenemedi.</string>
     <string name="details_networks">Kanallar</string>
     <string name="details_no_addon_meta">Bu içerik için meta sağlayan eklenti yok.</string>
-    <string name="download_failed">İndirme olmadı</string>
+    <string name="download_failed">İndirme başarısız oldu</string>
     <string name="downloads_channel_description">Canlı indirme ilerlemesini ve kontrolleri gösterir.</string>
     <string name="downloads_channel_name">İndirilenler</string>
     <string name="downloads_live_completed">İndirme tamamlandı</string>
     <string name="downloads_live_downloading">%1$s indiriliyor • %2$s</string>
     <string name="downloads_live_downloading_with_total">%1$s indiriliyor • %2$s / %3$s</string>
-    <string name="downloads_live_failed">İndirme olmadı</string>
+    <string name="downloads_live_failed">İndirme başarısız oldu</string>
     <string name="downloads_live_paused">Duraklatıldı %1$s</string>
     <string name="library_remove_confirm">Kaldır</string>
     <string name="library_remove_from_list_message">%1$s, %2$s listesinden kaldırılsın mı?</string>
@@ -1611,7 +1660,6 @@
     <string name="trakt_sign_in_complete_failed">Trakt girişi tamamlanamadı</string>
     <string name="trakt_user_fallback">Trakt kullanıcısı</string>
     <string name="trakt_watchlist">İzleme listesi</string>
-    <!-- Trakt library sync errors -->
     <string name="trakt_error_authorization_expired">Trakt yetkilendirme süresi doldu</string>
     <string name="trakt_error_list_not_found">Trakt listesi bulunamadı</string>
     <string name="trakt_error_list_limit_reached">Trakt liste sınırına ulaşıldı</string>
@@ -1799,12 +1847,9 @@
     <string name="unit_bytes_kb">KB</string>
     <string name="unit_bytes_mb">MB</string>
     <string name="unit_bytes_gb">GB</string>
-    <!-- PlayerControls a11y -->
     <string name="player_action_submit_intro">Jenerik Gönder</string>
     <string name="player_action_video_settings">Video ayarları</string>
-    <!-- CloudLibrary -->
     <string name="cloud_library_provider_unavailable">Bulut kütüphanesi %1$s için kullanılabilir değil.</string>
-    <!-- Player iOS video settings modal -->
     <string name="player_video_settings_title">Video</string>
     <string name="player_video_settings_reset_tuning">Ayarları sıfırla</string>
     <string name="player_video_settings_output_preset">Çıkış önayarı</string>
@@ -1819,7 +1864,6 @@
     <string name="player_video_settings_contrast">Kontrast</string>
     <string name="player_video_settings_saturation">Doygunluk</string>
     <string name="player_video_settings_gamma">Gama</string>
-    <!-- iOS video output presets -->
     <string name="player_ios_preset_native_edr_label">Yerleşik EDR</string>
     <string name="player_ios_preset_native_edr_desc">HDR destekli iPhone ve iPad'ler için en iyisidir.</string>
     <string name="player_ios_preset_sdr_tone_mapped_label">SDR ton haritalanmış</string>
@@ -1829,7 +1873,6 @@
     <string name="player_ios_preset_custom_label">Özel</string>
     <string name="player_ios_preset_custom_desc">Aşağıdaki gelişmiş değerlerinizi kullanın.</string>
     <string name="player_ios_hardware_decoder_off">Kapalı</string>
-    <!-- Playback settings iOS video output -->
     <string name="settings_playback_ios_video_output">iOS VİDEO ÇIKIŞI</string>
     <string name="settings_playback_ios_hardware_decoder">Donanım kodu çözücü</string>
     <string name="settings_playback_ios_extended_dynamic_range">Genişletilmiş dinamik aralık</string>
@@ -1838,13 +1881,11 @@
     <string name="settings_playback_ios_display_color_hint_desc">mpv'nin varsayılan olarak etkin ekran renk alanını hedeflemesine izin verin.</string>
     <string name="settings_playback_ios_target_primaries">Hedef birincil renkler</string>
     <string name="settings_playback_ios_target_transfer">Hedef aktarım fonksiyonu</string>
-    <!-- Playback settings iOS audio output -->
     <string name="settings_playback_ios_audio_output_section">iOS SES ÇIKIŞI</string>
     <string name="settings_playback_ios_audio_output">Ses çıkışı</string>
     <string name="settings_playback_ios_audio_output_auto_desc">AVFoundation çıkışı geçici olarak devre dışıyken AudioUnit kullanın.</string>
     <string name="settings_playback_ios_audio_output_avfoundation_desc">Uzamsal Ses ve çok kanallı çıkış için deneysel destek.</string>
     <string name="settings_playback_ios_audio_output_audiounit_desc">Eski AudioUnit çıkışını kullanın.</string>
-    <!-- Debrid Result Management section -->
     <string name="settings_debrid_section_result_management">SONUÇ YÖNETİMİ</string>
     <string name="settings_debrid_max_results">Maksimum sonuç</string>
     <string name="settings_debrid_max_results_desc">Kaç sonucun görüneceğini sınırlayın.</string>
@@ -1856,83 +1897,69 @@
     <string name="settings_debrid_per_quality_limit_desc">Sıralamadan sonra tekrarlanan BluRay, WEB-DL, REMUX sonuçlarını sınırlandırın.</string>
     <string name="settings_debrid_size_range">Boyut aralığı</string>
     <string name="settings_debrid_size_range_desc">Sonuçları dosya boyutuna göre filtreleyin.</string>
-    <!-- Debrid misc -->
     <string name="settings_debrid_learn_more">Daha fazla bilgi edinin</string>
     <string name="settings_debrid_template_default_format">Varsayılan biçim</string>
     <string name="settings_debrid_template_original_format">Orijinal biçim</string>
     <string name="settings_debrid_release_groups_hint">Her satıra bir grup girin.</string>
-    <!-- Debrid sort profiles -->
     <string name="settings_debrid_sort_original">Orijinal sıra</string>
     <string name="settings_debrid_sort_best_quality">Önce en iyi kalite</string>
     <string name="settings_debrid_sort_largest">Önce en büyük</string>
     <string name="settings_debrid_sort_smallest">Önce en küçük</string>
     <string name="settings_debrid_sort_best_audio">Önce en iyi ses</string>
     <string name="settings_debrid_sort_language">Önce dil</string>
-    <!-- Debrid selection labels -->
     <string name="settings_debrid_selection_any">Herhangi biri</string>
     <string name="settings_debrid_selection_count">%1$d seçildi</string>
-    <!-- Debrid result count labels -->
     <string name="settings_debrid_results_all">Tüm sonuçlar</string>
     <string name="settings_debrid_results_count">%1$d sonuç</string>
-    <!-- Debrid size range labels -->
     <string name="settings_debrid_size_up_to">%1$dGB'a kadar</string>
     <string name="settings_debrid_size_min">%1$dGB+</string>
     <string name="settings_debrid_size_range_value">%1$d-%2$dGB</string>
-    <!-- Debrid rule rows: resolutions -->
     <string name="settings_debrid_rule_preferred_resolutions">Tercih edilen çözünürlükler</string>
     <string name="settings_debrid_rule_preferred_resolutions_desc">Seçilen çözünürlükleri varsayılan sırada öncelikli olarak sıralayın.</string>
     <string name="settings_debrid_rule_required_resolutions">Gerekli çözünürlükler</string>
     <string name="settings_debrid_rule_required_resolutions_desc">Yalnızca seçilen çözünürlükleri göster.</string>
     <string name="settings_debrid_rule_excluded_resolutions">Hariç tutulan çözünürlükler</string>
     <string name="settings_debrid_rule_excluded_resolutions_desc">Seçilen çözünürlükleri gizle.</string>
-    <!-- Debrid rule rows: qualities -->
     <string name="settings_debrid_rule_preferred_qualities">Tercih edilen kaliteler</string>
     <string name="settings_debrid_rule_preferred_qualities_desc">Seçilen kaliteleri varsayılan sırada öncelikli olarak sıralayın.</string>
     <string name="settings_debrid_rule_required_qualities">Gerekli kaliteler</string>
     <string name="settings_debrid_rule_required_qualities_desc">Yalnızca seçilen kaliteleri göster.</string>
     <string name="settings_debrid_rule_excluded_qualities">Hariç tutulan kaliteler</string>
     <string name="settings_debrid_rule_excluded_qualities_desc">Seçilen kaliteleri gizle.</string>
-    <!-- Debrid rule rows: visual tags -->
     <string name="settings_debrid_rule_preferred_visual_tags">Tercih edilen görsel etiketler</string>
     <string name="settings_debrid_rule_preferred_visual_tags_desc">DV, HDR, 10bit, IMAX ve benzeri etiketleri sıralayın.</string>
     <string name="settings_debrid_rule_required_visual_tags">Gerekli görsel etiketler</string>
     <string name="settings_debrid_rule_required_visual_tags_desc">DV, HDR, 10bit, IMAX, SDR ve benzeri etiketleri zorunlu kılın.</string>
     <string name="settings_debrid_rule_excluded_visual_tags">Hariç tutulan görsel etiketler</string>
     <string name="settings_debrid_rule_excluded_visual_tags_desc">DV, HDR, 10bit, 3D ve benzeri etiketleri gizleyin.</string>
-    <!-- Debrid rule rows: audio tags -->
     <string name="settings_debrid_rule_preferred_audio_tags">Tercih edilen ses etiketleri</string>
     <string name="settings_debrid_rule_preferred_audio_tags_desc">Atmos, TrueHD, DTS, AAC ve benzeri etiketleri sıralayın.</string>
     <string name="settings_debrid_rule_required_audio_tags">Gerekli ses etiketleri</string>
     <string name="settings_debrid_rule_required_audio_tags_desc">Atmos, TrueHD, DTS, AAC ve benzeri etiketleri zorunlu kılın.</string>
     <string name="settings_debrid_rule_excluded_audio_tags">Hariç tutulan ses etiketleri</string>
     <string name="settings_debrid_rule_excluded_audio_tags_desc">Seçilen ses etiketlerini gizleyin.</string>
-    <!-- Debrid rule rows: channels -->
     <string name="settings_debrid_rule_preferred_channels">Tercih edilen kanallar</string>
     <string name="settings_debrid_rule_preferred_channels_desc">Tercih edilen kanal düzenlerini öncelikli olarak sıralayın.</string>
     <string name="settings_debrid_rule_required_channels">Gerekli kanallar</string>
     <string name="settings_debrid_rule_required_channels_desc">Yalnızca seçilen kanal düzenlerini göster.</string>
     <string name="settings_debrid_rule_excluded_channels">Hariç tutulan kanallar</string>
     <string name="settings_debrid_rule_excluded_channels_desc">Seçilen kanal düzenlerini gizle.</string>
-    <!-- Debrid rule rows: encodes -->
     <string name="settings_debrid_rule_preferred_encodes">Tercih edilen kodlamalar</string>
     <string name="settings_debrid_rule_preferred_encodes_desc">AV1, HEVC, AVC ve benzeri kodlamaları sıralayın.</string>
     <string name="settings_debrid_rule_required_encodes">Gerekli kodlamalar</string>
     <string name="settings_debrid_rule_required_encodes_desc">AV1, HEVC, AVC ve benzeri kodlamaları zorunlu kılın.</string>
     <string name="settings_debrid_rule_excluded_encodes">Hariç tutulan kodlamalar</string>
     <string name="settings_debrid_rule_excluded_encodes_desc">Seçilen kodlamaları gizle.</string>
-    <!-- Debrid rule rows: languages -->
     <string name="settings_debrid_rule_preferred_languages">Tercih edilen diller</string>
     <string name="settings_debrid_rule_preferred_languages_desc">Tercih edilen ses dillerini öncelikli olarak sıralayın.</string>
     <string name="settings_debrid_rule_required_languages">Gerekli diller</string>
     <string name="settings_debrid_rule_required_languages_desc">Yalnızca seçilen dilleri içeren sonuçları göster.</string>
     <string name="settings_debrid_rule_excluded_languages">Hariç tutulan diller</string>
     <string name="settings_debrid_rule_excluded_languages_desc">Tüm dillerin hariç tutulduğu sonuçları gizle.</string>
-    <!-- Debrid rule rows: release groups -->
     <string name="settings_debrid_rule_required_release_groups">Gerekli yayın grupları</string>
     <string name="settings_debrid_rule_required_release_groups_desc">Yalnızca seçilen yayın gruplarını göster.</string>
     <string name="settings_debrid_rule_excluded_release_groups">Hariç tutulan yayın grupları</string>
     <string name="settings_debrid_rule_excluded_release_groups_desc">Seçilen yayın gruplarını gizle.</string>
-    <!-- Submit intro/recap/outro dialog -->
     <string name="submit_intro_title">Zaman Damgalarını Gönder</string>
     <string name="submit_intro_segment_type">BÖLÜM TÜRÜ</string>
     <string name="submit_intro_segment_intro">Giriş</string>
@@ -1942,31 +1969,24 @@
     <string name="submit_intro_end_time">BİTİŞ ZAMANI (DK:SN)</string>
     <string name="submit_intro_submit">Gönder</string>
     <string name="submit_intro_capture">Yakala</string>
-    <!-- iOS advanced playback -->
     <string name="settings_playback_ios_hw_decoder_dialog">Donanım kodu çözücü</string>
     <string name="settings_playback_ios_audio_output_dialog">Ses çıkışı</string>
     <string name="settings_playback_ios_target_primaries_dialog">Hedef birincil renkler</string>
     <string name="settings_playback_ios_target_transfer_dialog">Hedef aktarım fonksiyonu</string>
-    <!-- Collection editor -->
     <string name="collections_editor_resolved_trakt_list">Çözümlenmiş Trakt listesi</string>
     <string name="collections_editor_tmdb_discover">TMDB Keşfet</string>
     <string name="collections_editor_watch_region_placeholder">US, KR, JP, IN</string>
-    <!-- Collection editor error messages -->
     <string name="collections_editor_trakt_input_required">Bir Trakt liste adı, URL'si veya kimliği girin</string>
     <string name="collections_editor_tmdb_invalid_id_error">Geçerli bir TMDB kimliği veya URL'si girin.</string>
     <string name="collections_editor_tmdb_load_error">TMDB kaynağı yüklenemedi</string>
     <string name="collections_editor_trakt_id_url_required">Bir Trakt liste kimliği veya URL'si girin</string>
     <string name="collections_editor_trakt_load_error">Trakt listesi yüklenemedi</string>
-    <!-- Collection editor TMDB country chips -->
     <string name="collections_editor_tmdb_country_ca">Kanada</string>
     <string name="collections_editor_tmdb_country_au">Avustralya</string>
     <string name="collections_editor_tmdb_country_de">Almanya</string>
-    <!-- Collection editor media type suffixes (appended to source titles) -->
     <string name="collections_editor_media_movies_suffix">Filmler</string>
     <string name="collections_editor_media_series_suffix">Diziler</string>
-    <!-- Cloud library -->
     <string name="cloud_library_playback_disabled">Bulut kütüphanesi devre dışı.</string>
-    <!-- IntroDB settings -->
     <string name="settings_playback_introdb_invalid_api_key">Geçersiz API Anahtarı veya bağlantı başarısız oldu</string>
     <string name="addons_manifest_missing_field">Manifest dosyasında "%1$s" eksik</string>
     <string name="collections_editor_tmdb_collection_title_format">TMDB Koleksiyonu %1$s</string>
@@ -2001,9 +2021,9 @@
     <string name="collections_trakt_rate_limit_reached">Trakt istek sınırına ulaşıldı</string>
     <string name="collections_trakt_request_failed">Trakt isteği başarısız oldu</string>
     <string name="details_comments_trakt_load_failed_with_code">Trakt yorumları yüklenemedi (%1$d)</string>
-    <string name="details_runtime_hours_minutes">%1$ds %2$ddk</string>
-    <string name="details_runtime_hours_only">%1$ds</string>
-    <string name="details_runtime_minutes_only">%1$ddk</string>
+    <string name="details_runtime_hours_minutes">%1$d sa %2$d dk</string>
+    <string name="details_runtime_hours_only">%1$d sa</string>
+    <string name="details_runtime_minutes_only">%1$d dk</string>
     <string name="downloads_error_finalize_file_failed">İndirilen dosya tamamlanamadı</string>
     <string name="downloads_error_open_partial_file_failed">Kısmi indirme dosyası açılamadı</string>
     <string name="downloads_error_partial_file_not_open">Kısmi indirme dosyası açık değil</string>
@@ -2083,7 +2103,6 @@
     <string name="updates_github_api_error">GitHub sürümleri API hatası: %1$d</string>
     <string name="updates_no_channel_release">Henüz bir güncelleme yayınlanmadı.</string>
     <string name="updates_release_missing_title">Sürümün etiketi veya adı yok</string>
-    <!-- Continue Watching air date display -->
     <string name="cw_airs_date">Yayın tarihi: %1$s</string>
     <string name="cw_airs_today">Bugün yayında</string>
     <string name="cw_airs_tomorrow">Yarın yayında</string>
@@ -2098,9 +2117,16 @@
         <item quantity="one">%1$d gün sonra</item>
         <item quantity="other">%1$d gün sonra</item>
     </plurals>
+    <string name="cw_premiere">Prömiyer</string>
+    <string name="cw_premiere_date">Prömiyer: %1$s</string>
+    <string name="cw_premiere_today">Bugün prömiyer</string>
+    <string name="cw_premiere_tomorrow">Yarın prömiyer</string>
+    <plurals name="cw_premiere_in_days">
+        <item quantity="one">%1$d gün içinde prömiyer</item>
+        <item quantity="other">%1$d gün içinde prömiyer</item>
+    </plurals>
     <string name="cw_new_episode">Yeni Bölüm</string>
     <string name="cw_new_season">Yeni Sezon</string>
-    <!-- Platform stubs and dynamic title fallbacks -->
     <string name="collections_editor_trakt_list_title_format">Trakt Listesi %1$s</string>
     <string name="external_player_android_system">Android sistem oynatıcısı</string>
     <string name="p2p_consent_title">P2P Yayıncılık</string>
@@ -2130,6 +2156,8 @@ Bu özelliği tamamen kendi sorumluluğunuzda kullanırsınız. P2P istediğiniz
     <string name="settings_p2p_profile_fast_description">Zor veya yüksek bit hızına sahip torrentler için daha fazla eş bağlantısı kullanır</string>
     <string name="settings_p2p_cache_size_title">Torrent önbellek boyutu</string>
     <string name="settings_p2p_cache_none">Kalıcı önbellek yok</string>
+    <string name="settings_p2p_cache_memory_only">Yalnızca bellek</string>
+    <string name="settings_p2p_cache_memory_only_description">Torrent verileri yalnızca RAM'de tutulur ve asla depolamaya yazılmaz. Geri sarma tekrar indirir.</string>
     <string name="settings_p2p_cache_2_gb">2 GB</string>
     <string name="settings_p2p_cache_5_gb">5 GB</string>
     <string name="settings_p2p_cache_10_gb">10 GB</string>
@@ -2152,7 +2180,6 @@ Bu özelliği tamamen kendi sorumluluğunuzda kullanırsınız. P2P istediğiniz
     <string name="player_torrent_loading_status">%1$s indirildi · %2$s · %3$s</string>
     <string name="player_error_failed_start_torrent">Torrent başlatılamadı: %1$s</string>
     <string name="player_error_torrent">Torrent hatası: %1$s</string>
-    <!-- Person & TMDB entity detail -->
     <string name="person_detail_born">Doğum Tarihi</string>
     <string name="person_detail_place_of_birth">Doğum Yeri</string>
     <string name="person_detail_credits">Katkıda Bulundukları</string>
@@ -2212,7 +2239,6 @@ Bu özelliği tamamen kendi sorumluluğunuzda kullanırsınız. P2P istediğiniz
     <string name="stream_info_subtitle_source_addon">Eklenti</string>
     <string name="stream_info_subtitle_source_embedded">Gömülü</string>
     <string name="stream_info_player_engine">Oynatıcı Motoru</string>
-
     <string name="theme_gold">Altın</string>
     <string name="theme_jade">Yeşim</string>
     <string name="theme_rose_gold">Gül Altın</string>
@@ -2412,6 +2438,9 @@ Bu özelliği tamamen kendi sorumluluğunuzda kullanırsınız. P2P istediğiniz
     <string name="player_auto_skip_recap_notification">Özet atlandı: %1$s</string>
     <string name="player_auto_skip_outro_notification">Kapanış atlandı: %1$s</string>
     <string name="player_auto_skip_movie_credits_notification">Jenerik atlandı: %1$s</string>
+    <string name="player_still_watching_title">Hâlâ izliyor musunuz?</string>
+    <string name="player_still_watching_countdown">%1$d içinde duracak</string>
+    <string name="player_still_watching_exit">Çık</string>
     <string name="catalog_load_failed_title">Bu katalog yüklenemedi</string>
     <string name="detail_more_like_this_powered_by_simkl">Simkl tarafından desteklenmektedir</string>
     <plurals name="details_season_count">
@@ -2512,6 +2541,12 @@ Bu özelliği tamamen kendi sorumluluğunuzda kullanırsınız. P2P istediğiniz
     <string name="settings_playback_page_player_description">Varsayılan oynatıcı ve oynatma motoru</string>
     <string name="settings_playback_page_stream_selection">Kaynak seçimi</string>
     <string name="settings_playback_page_stream_selection_description">Kaynakları otomatik seçin veya son bağlantıyı tekrar kullanın</string>
+    <string name="settings_homescreen_follow_addons_order">Eklenti sırasını izle</string>
+    <string name="settings_homescreen_follow_addons_order_description">Kataloglar eklenti sırasını ve her eklentinin manifestini izler. Koleksiyonlar eklentiler arasında taşınabilir.</string>
+    <plurals name="settings_homescreen_addon_catalog_count">
+        <item quantity="one">%1$d katalog</item>
+        <item quantity="other">%1$d katalog</item>
+    </plurals>
     <string name="settings_playback_page_up_next">Sıradaki</string>
     <string name="settings_playback_page_up_next_description">Sonraki bölümü otomatik oynatma ve uyarının ne zaman gösterileceği</string>
     <string name="settings_playback_page_skip">Bölümleri atla</string>
@@ -2566,6 +2601,9 @@ Bu özelliği tamamen kendi sorumluluğunuzda kullanırsınız. P2P istediğiniz
     <string name="settings_continue_watching_click_action_details_desc">Başlığın ayrıntılar sayfasını açar</string>
     <string name="settings_continue_watching_click_action_details_upcoming">Yalnızca Yaklaşanlar İçin Ayrıntılar</string>
     <string name="settings_continue_watching_click_action_details_upcoming_desc">Henüz yayınlanmamış bölümler için ayrıntıları, diğerleri için yayını açar</string>
+    <string name="settings_continue_watching_blur_calendar_title">Takvimde İzlenmemişleri Bulanıklaştır</string>
+    <string name="settings_continue_watching_calendar_only_description">Poster kartları bölüm küçük görsellerini göstermez; bu ayar yalnızca bölüm takvimine uygulanır.</string>
+    <string name="settings_continue_watching_use_episode_thumbnails_calendar_title">Takvimde Bölüm Küçük Görsellerini Tercih Et</string>
     <string name="settings_playback_auto_switch_engine_blocked_by_fallback">Bunu kullanmak için sonraki eşleşen kaynağa geçişi kapatın.</string>
     <string name="settings_playback_fallback_next_source">Hata durumunda sonraki eşleşen kaynağa geç</string>
     <string name="settings_playback_fallback_next_source_description">Otomatik seçilen kaynak başarısız olursa veya zamanında başlamazsa, sessizce sonraki eşleşen kaynakları deneyin.</string>
@@ -2592,6 +2630,9 @@ Bu özelliği tamamen kendi sorumluluğunuzda kullanırsınız. P2P istediğiniz
     <string name="library_watched_filter_watched">İzlendi</string>
     <string name="library_watched_filter_unwatched">İzlenmemiş</string>
     <string name="subtitle_outline_width">Dış çizgi genişliği</string>
+    <string name="subtitle_customize_ass">ASS/SSA stilini özelleştir</string>
+    <string name="player_android_libmpv_output_gpu_next_desc">Daha yüksek kalitede işleme sahip modern libmpv oluşturucu.</string>
+    <string name="player_android_libmpv_output_gpu_desc">GPU next ile sorun yaşayan cihazlar için uyumluluk oluşturucu.</string>
     <string name="settings_playback_buffer_adaptive_vod">Film ve bölümler için uyarlanabilir arabellek (deneysel)</string>
     <string name="settings_playback_buffer_adaptive_vod_description">ExoPlayer film ve bölümlerde daha az bellek kullanır. Geri sarmak videoyu yeniden yükleyebilir.</string>
     <string name="livetv_sports_used_backup">Yedek kullanıldı</string>
@@ -2786,4 +2827,6 @@ Bu özelliği tamamen kendi sorumluluğunuzda kullanırsınız. P2P istediğiniz
     <string name="livetv_calendar_phone_plans_waiting">Rehber bekleniyor</string>
     <string name="livetv_calendar_phone_plans_write_failed">Görev kaydedilemedi; plan korundu</string>
     <string name="livetv_playlist_rename_error">Bu oynatma listesi yeniden adlandırılamadı. Lütfen yeniden deneyin.</string>
+    <string name="streams_notice_addons_retrying">Eklentiler yanıt vermedi, bu yüzden yalnızca On Demand gösteriliyor. Yeniden deneniyor…</string>
+    <string name="streams_notice_addons_failed">Eklentiler yanıt vermedi, bu yüzden yalnızca On Demand gösteriliyor. Yeniden denemek için Yenile'ye basın.</string>
 </resources>

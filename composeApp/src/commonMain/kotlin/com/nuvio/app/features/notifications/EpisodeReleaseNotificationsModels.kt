@@ -1,6 +1,7 @@
 package com.nuvio.app.features.notifications
 
 import com.nuvio.app.core.time.parseEpisodeReleaseLocalDate
+import com.nuvio.app.core.time.parseIsoCalendarDate
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
 import nuvio.composeapp.generated.resources.Res
@@ -11,30 +12,17 @@ import nuvio.composeapp.generated.resources.notifications_episode_release_body_c
 import nuvio.composeapp.generated.resources.notifications_episode_release_body_generic
 import nuvio.composeapp.generated.resources.notifications_episode_release_body_title
 import org.jetbrains.compose.resources.getString
-import kotlin.math.abs
 
 data class EpisodeReleaseNotificationsUiState(
     val isEnabled: Boolean = false,
     val isLoading: Boolean = false,
     val permissionGranted: Boolean = false,
-    val scheduledCount: Int = 0,
-    val testTargetTitle: String? = null,
-    val isSendingTest: Boolean = false,
-    val statusMessage: String? = null,
     val errorMessage: String? = null,
 )
 
 @Serializable
 internal data class StoredEpisodeReleaseNotificationsPayload(
     val enabled: Boolean = false,
-    val followedShows: List<TrackedFollowedShow> = emptyList(),
-)
-
-@Serializable
-internal data class TrackedFollowedShow(
-    val contentId: String,
-    val contentType: String,
-    val followedOnIsoDate: String,
 )
 
 internal data class EpisodeReleaseNotificationRequest(
@@ -46,9 +34,21 @@ internal data class EpisodeReleaseNotificationRequest(
     val backdropUrl: String? = null,
 )
 
+internal data class EpisodeReleaseNotificationScheduleResult(
+    val scheduledCount: Int,
+    val failedCount: Int,
+)
+
+internal data class EpisodeReleaseLocalDateTime(
+    val year: Int,
+    val month: Int,
+    val day: Int,
+    val hour: Int = EpisodeReleaseNotificationHour,
+    val minute: Int = EpisodeReleaseNotificationMinute,
+)
+
 internal const val EpisodeReleaseNotificationHour = 9
 internal const val EpisodeReleaseNotificationMinute = 0
-internal const val MinReasonableSavedAtEpochMs = 946684800000L
 
 internal fun buildTrackedShowKey(
     type: String,
@@ -73,9 +73,34 @@ internal fun buildEpisodeReleaseNotificationId(
     episodeId: String,
     releaseDateIso: String,
 ): String {
-    val contentHash = abs(buildTrackedShowKey(contentType, contentId).hashCode())
-    val episodeHash = abs(episodeId.trim().ifBlank { releaseDateIso }.hashCode())
-    return "episode-release-$profileId-$contentHash-$episodeHash-$releaseDateIso"
+    val components = listOf(
+        profileId.toString(),
+        normalizeSeriesType(contentType),
+        contentId.trim(),
+        episodeId.trim().ifBlank { releaseDateIso },
+        releaseDateIso,
+    )
+    val identity = components.joinToString(separator = "") { "${it.length}:$it" }
+    val first = stableIdHash(identity, 14_695_981_039_346_656_037uL)
+    val second = stableIdHash(identity, 7_809_847_782_465_536_322uL)
+    return "episode-release-$profileId-${first.toString(16).padStart(16, '0')}${second.toString(16).padStart(16, '0')}-$releaseDateIso"
+}
+
+internal fun episodeReleaseLocalDateTime(releaseDateIso: String): EpisodeReleaseLocalDateTime? {
+    val date = parseIsoCalendarDate(releaseDateIso) ?: return null
+    return EpisodeReleaseLocalDateTime(
+        year = date.substring(0, 4).toInt(),
+        month = date.substring(5, 7).toInt(),
+        day = date.substring(8, 10).toInt(),
+    )
+}
+
+private fun stableIdHash(value: String, seed: ULong): ULong {
+    var hash = seed
+    value.encodeToByteArray().forEach { byte ->
+        hash = (hash xor byte.toUByte().toULong()) * 1_099_511_628_211uL
+    }
+    return hash
 }
 
 internal fun buildEpisodeReleaseNotificationBody(

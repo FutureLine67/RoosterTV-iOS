@@ -2,13 +2,20 @@ package com.nuvio.app.features.livetv.reminders
 
 import com.nuvio.app.features.livetv.LiveTvAlarms
 import com.nuvio.app.features.livetv.LiveTvDeepLinks
+import com.nuvio.app.features.livetv.record.LocalAlarmScope
 import com.nuvio.app.features.livetv.data.LiveTvPreferences
+import com.nuvio.app.features.livetv.data.LiveTvRepository
+
+import com.nuvio.app.features.livetv.model.ChannelPlacement
 import com.nuvio.app.features.livetv.model.LiveTvClock
 import com.nuvio.app.features.livetv.model.Reminder
 import com.nuvio.app.features.livetv.record.RecordingPlatform
+import com.nuvio.app.features.livetv.record.RecordingRules
+import com.nuvio.app.core.ui.NuvioToastController
 import com.nuvio.app.features.livetv.calendar.CalendarPlanCommitResult
 import com.nuvio.app.features.livetv.calendar.CalendarPlanRejection
 import com.nuvio.app.features.livetv.sports.clockText
+import com.nuvio.app.features.notifications.EpisodeReleaseNotificationPlatform
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -19,6 +26,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlin.concurrent.Volatile
+import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.settings_notifications_permission_disabled
+import org.jetbrains.compose.resources.getString
 
 /**
  * "Remind me" on a show in the guide. The reminders themselves live in Live TV's preferences
@@ -65,28 +75,102 @@ internal object LiveTvReminders {
         if (started) return
         started = true
         scope.launch {
-            combine(prefs.userState.map { it.reminders }.distinctUntilChanged(), prefs.reminderLeadMinutes) { r, lead -> r to lead }
+            combine(
+                prefs.userState.map { it.reminders }.distinctUntilChanged(),
+                prefs.reminderLeadMinutes,
+                LiveTvRepository.guideGeneration,
+            ) { reminders, lead, _ -> reminders to lead }
                 .debounce(1_000)
                 .collect { (reminders, lead) -> runCatching { rearm(reminders, lead * MINUTE) } }
         }
     }
 
-    private fun rearm(reminders: List<Reminder>, leadMs: Long) {
-        val now = LiveTvClock.nowMs()
+    internal suspend fun rearm(
+        reminders: List<Reminder>,
+        leadMs: Long,
+        now: Long = LiveTvClock.nowMs(),
+        force: Boolean = false,
+        useGuideSnapshot: Boolean = true,
+    ) {
         runCatching { prefs.pruneReminders(now) }
-        val wanted = reminders.filter { isDue(it.startMs, now) }.associateBy { idOf(it) }
+        val reconciledReminders = if (useGuideSnapshot && LiveTvRepository.guideGeneration.value > 0) {
+            refreshFromCurrentGuide(reminders, now)
+        } else {
+            reminders
+        }
+        val wanted = reconciledReminders.filter { isDue(it.startMs, now) }.associateBy { idOf(it) }
         val (gone, toSet) = kotlinx.atomicfu.locks.synchronized(lock) {
             val g = armed.keys.filter { it !in wanted }
             g.forEach { armed.remove(it) }
             val t = ArrayList<Pair<String, Long>>()
             wanted.forEach { (id, r) ->
                 val at = fireTime(r.startMs, leadMs, now)
-                if (armed[id] != at) { armed[id] = at; t += id to at }
+                if (force || armed[id] != at) t += id to at
             }
             g to t
         }
         gone.forEach { runCatching { RecordingPlatform.cancelAlarm(LiveTvAlarms.REMINDER + it) } }
-        toSet.forEach { (id, at) -> runCatching { RecordingPlatform.scheduleAlarm(LiveTvAlarms.REMINDER + id, at) } }
+        toSet.forEach { (id, at) ->
+            val reminder = wanted[id] ?: return@forEach
+            val accepted = runCatching {
+                RecordingPlatform.scheduleAlarm(LiveTvAlarms.REMINDER + id, at) {
+                    prefs.reminderLeadMinutes.value * MINUTE == leadMs &&
+                        prefs.currentUserState().reminders.any { idOf(it) == id && it.startMs == reminder.startMs } &&
+                        isDue(reminder.startMs, LiveTvClock.nowMs())
+                }
+            }
+                .getOrDefault(false)
+            if (accepted) kotlinx.atomicfu.locks.synchronized(lock) { armed[id] = at }
+        }
+        RecordingPlatform.reconcileAlarmRequests(
+            LocalAlarmScope.PROGRAMME_REMINDER,
+            wanted.keys.mapTo(HashSet()) { LiveTvAlarms.REMINDER + it },
+        )
+    }
+
+    private suspend fun refreshFromCurrentGuide(reminders: List<Reminder>, now: Long): List<Reminder> {
+        if (reminders.isEmpty()) return reminders
+        val channels = reminders.mapTo(LinkedHashSet()) { it.channelKey }
+        val coverage = runCatching {
+            LiveTvRepository.guideCoverageListings(channels, now - 30 * MINUTE, now + 14 * DAY)
+        }.getOrNull() ?: return reminders
+        val programs = runCatching {
+            LiveTvRepository.programsIn(channels, now - 30 * MINUTE, now + 14 * DAY)
+        }.getOrNull() ?: return reminders
+
+        return reminders.mapNotNull { reminder ->
+            val listings = programs[reminder.channelKey].orEmpty()
+                .filterNot { LiveTvRepository.isPlaceholderTitle(it.title) }
+            val exact = listings.firstOrNull { it.startMs == reminder.startMs }
+            val normalizedTitle = RecordingRules.normalizeTitle(reminder.title)
+            val match = exact?.takeIf { RecordingRules.normalizeTitle(it.title) == normalizedTitle }
+                ?: listings.asSequence()
+                .filter { RecordingRules.normalizeTitle(it.title) == normalizedTitle }
+                .filter { kotlin.math.abs(it.startMs - reminder.startMs) <= 24 * HOUR }
+                .minByOrNull { kotlin.math.abs(it.startMs - reminder.startMs) }
+            if (match == null) {
+                val coveringRows = coverage[reminder.channelKey].orEmpty().filter {
+                    it.startMs <= reminder.startMs && it.stopMs > reminder.startMs
+                }
+                if (exact != null || coveringRows.any { LiveTvRepository.isPlaceholderTitle(it.title) }) {
+                    prefs.removeReminder(reminder.channelKey, reminder.startMs)
+                    null
+                } else {
+                    reminder
+                }
+            } else {
+                val updated = reminder.copy(title = match.title, startMs = match.startMs)
+                if (updated != reminder) prefs.replaceReminder(reminder, updated)
+                updated
+            }
+        }
+    }
+
+    fun reconcileNow() {
+        start()
+        scope.launch {
+            rearm(prefs.currentUserState().reminders, prefs.reminderLeadMinutes.value * MINUTE, force = true)
+        }
     }
 
     /** The alarm for reminder [id] went off: a notification, and the reminder is done. */
@@ -109,16 +193,33 @@ internal object LiveTvReminders {
 
     /** Sets or clears a reminder from the guide. */
     fun toggle(r: Reminder): Boolean {
-        val has = prefs.currentUserState().reminders.any { it.channelKey == r.channelKey && it.startMs == r.startMs }
-        if (has) prefs.removeReminder(r.channelKey, r.startMs) else prefs.addReminder(r)
+        val base = ChannelPlacement.baseKeyOf(r.channelKey)
+        val has = prefs.currentUserState().reminders.any { it.channelKey == base && it.startMs == r.startMs }
+        if (has) {
+            prefs.removeReminder(r.channelKey, r.startMs)
+        } else {
+            prefs.addReminder(r)
+            scope.launch {
+                val currentlyAllowed = runCatching {
+                    EpisodeReleaseNotificationPlatform.notificationsAuthorized()
+                }.getOrDefault(false)
+                if (!currentlyAllowed) {
+                    val allowed = runCatching { EpisodeReleaseNotificationPlatform.requestAuthorization() }.getOrDefault(false)
+                    if (allowed) reconcileNow() else {
+                        NuvioToastController.show(getString(Res.string.settings_notifications_permission_disabled))
+                    }
+                }
+            }
+        }
+
         return !has
     }
 
     fun isSet(channelKey: String, startMs: Long): Boolean =
-        prefs.currentUserState().reminders.any { it.channelKey == channelKey && it.startMs == startMs }
+        prefs.currentUserState().reminders.any { it.channelKey == ChannelPlacement.baseKeyOf(channelKey) && it.startMs == startMs }
 
     /** New phone plans consume intent only after both the definition and its alarm are accepted. */
-    internal fun armCalendarPlan(reminder: Reminder, current: () -> Boolean): CalendarPlanCommitResult {
+    internal suspend fun armCalendarPlan(reminder: Reminder, current: () -> Boolean): CalendarPlanCommitResult {
         val id = idOf(reminder)
         fun admitted() = current() && reminder.startMs > LiveTvClock.nowMs() &&
             prefs.currentUserState().reminders.any { idOf(it) == id } && RecordingPlatform.notificationsAllowed()
@@ -142,4 +243,6 @@ internal object LiveTvReminders {
     }
 
     private const val MINUTE = 60_000L
+    private const val HOUR = 60 * MINUTE
+    private const val DAY = 24 * HOUR
 }

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.runtime.rememberCoroutineScope
+import com.nuvio.app.features.livetv.sports.SportsAutoplay
 import com.nuvio.app.features.livetv.sports.SportsCatalog
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -141,6 +142,7 @@ fun SportsScreen(
     onBack: () -> Unit,
     actions: SportsActions,
     modifier: Modifier = Modifier,
+    showsNativeProfileControl: Boolean = false,
 ) {
     val tokens = MaterialTheme.nuvio
     val repo = SportsRepository
@@ -181,6 +183,7 @@ fun SportsScreen(
         if (tab == SportsTab.MINE) SportsWatchSelection.select(mine = true)
     }
     var showSettings by remember { mutableStateOf(false) }
+    var showTeamPicker by remember { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val onHighlights: (SportsEvent) -> Unit = { ev -> playGameHighlights(ev, actions, scope) }
@@ -190,6 +193,7 @@ fun SportsScreen(
             title = stringResource(Res.string.livetv_sports),
             time = sportsClock(now),
             onBack = onBack,
+            showsNativeProfileControl = showsNativeProfileControl,
             actions = {
                 if (loading || matching) NuvioLoadingIndicator(size = NuvioTokens.Space.s16)
                 if (isMultiviewSupported) {
@@ -239,17 +243,18 @@ fun SportsScreen(
         if (withSearch && searchQuery.isNotBlank()) {
             SportsSearchTab(known, follows, actions, searchQuery)
         } else when (tab) {
-            SportsTab.MINE -> MySportsTab(known, follows, settings, matches, now, use24h, actions, onHighlights, onPick = { tabIndex = SportsTab.FOLLOWING.ordinal })
+            SportsTab.MINE -> MySportsTab(known, follows, settings, matches, now, use24h, actions, onHighlights, onPick = { showTeamPicker = true })
             SportsTab.ALL -> AllEventsTab(
                 events, known, follows, settings, matches, now, use24h, loading, actions, onHighlights,
                 scrollResetKey = allEventsScrollResetKey,
             )
-            SportsTab.FOLLOWING -> SportsFollowingTab(follows, settings, actions)
+            SportsTab.FOLLOWING -> SportsFollowingTab(follows, actions, onPickTeams = { showTeamPicker = true })
             SportsTab.NETWORKS -> SportsNetworksTab(actions)
         }
     }
 
     if (screenActive && showSettings) SportsSettingsSheet(settings, onDismiss = { showSettings = false })
+    if (screenActive && showTeamPicker) PickYourTeamsSheet(settings, follows, onDismiss = { showTeamPicker = false })
     if (screenActive) GameAlertsOffer()
 }
 
@@ -258,16 +263,22 @@ internal fun SportsHubHeader(
     title: String,
     time: String,
     onBack: () -> Unit,
+    showsNativeProfileControl: Boolean = false,
     actions: @Composable RowScope.() -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val inlineClock = maxWidth >= 540.dp
+        // NativeNavContentView overlays a 40 pt Profile button 14 pt from the trailing edge.
+        val profileSpace = if (showsNativeProfileControl) 56.dp else 0.dp
+        val inlineClock = maxWidth - profileSpace >= 540.dp
         Column {
             NuvioScreenHeader(
                 title = title,
                 onBack = onBack,
                 includeStatusBarPadding = false,
-                modifier = Modifier.padding(horizontal = NuvioTokens.Space.s8),
+                modifier = Modifier.padding(
+                    start = NuvioTokens.Space.s8,
+                    end = NuvioTokens.Space.s8 + profileSpace,
+                ),
                 actions = {
                     if (inlineClock) SportsHubClock(time, Modifier.padding(end = NuvioTokens.Space.s8))
                     actions()
@@ -374,7 +385,7 @@ private fun MySportsTab(
                             ev, follows, now, use24h, settings.hideScores,
                             channels = channelCount(ev, matches),
                             onHighlights = { onHighlights(ev) },
-                        ) { actions.onOpenGame(ev) }
+                        ) { SportsAutoplay.selectGame(ev, actions) }
                     }
                 }
             }
@@ -656,7 +667,7 @@ private fun AllEventsTab(
                     GameCard(
                         ev, follows, now, use24h, settings.hideScores, channels = channelCount(ev, matches),
                         showLeague = false, onHighlights = { onHighlights(ev) },
-                    ) { actions.onOpenGame(ev) }
+                    ) { SportsAutoplay.selectGame(ev, actions) }
                 }
                 if (ready == null || loading && all.isEmpty() && page.nextDay == null && !page.noneAhead) {
                     item { Text("Getting the games…", style = MaterialTheme.typography.bodyMedium, color = tokens.colors.textMuted, modifier = Modifier.padding(vertical = NuvioTokens.Space.s24)) }
@@ -711,7 +722,7 @@ private fun AllEventsTab(
                                         GameCard(
                                             ev, follows, now, use24h, settings.hideScores, channels = channelCount(ev, matches),
                                             showLeague = false, onHighlights = { onHighlights(ev) },
-                                        ) { actions.onOpenGame(ev) }
+                                        ) { SportsAutoplay.selectGame(ev, actions) }
                                     }
                                 }
                             }

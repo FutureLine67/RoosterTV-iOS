@@ -73,6 +73,9 @@ fun <T> NuvioShelfSection(
     state: LazyListState = rememberLazyListState(),
     itemContent: @Composable (T) -> Unit,
 ) {
+    val keyedEntries = remember(entries, key) {
+        key?.let { entryKey -> entries.withDuplicateSafeLazyKeys(entryKey) }
+    }
     val tokens = MaterialTheme.nuvio
     ScreenActivityEffect(state) { active ->
         if (!active) state.stopScroll()
@@ -95,9 +98,9 @@ fun <T> NuvioShelfSection(
             contentPadding = rowContentPadding.withVerticalBar(),
             horizontalArrangement = Arrangement.spacedBy(itemSpacing),
         ) {
-            if (key != null) {
+            if (keyedEntries != null) {
                 items(
-                    items = entries.withDuplicateSafeLazyKeys(key),
+                    items = keyedEntries,
                     key = { entry -> entry.lazyKey },
                 ) { keyedEntry ->
                     if (animatePlacement) {

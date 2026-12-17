@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Star
@@ -28,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.ui.NuvioBottomSheetActionRow
 import com.nuvio.app.core.ui.NuvioBottomSheetDivider
 import com.nuvio.app.core.ui.NuvioModalBottomSheet
+import com.nuvio.app.core.ui.NuvioToastController
 import com.nuvio.app.core.ui.NuvioTokens
 import com.nuvio.app.core.ui.dismissNuvioBottomSheet
 import com.nuvio.app.core.ui.nuvio
@@ -40,6 +42,8 @@ import nuvio.composeapp.generated.resources.livetv_add_favorite_group
 import nuvio.composeapp.generated.resources.livetv_addon_guide_matching_off
 import nuvio.composeapp.generated.resources.livetv_addon_guide_matching_on
 import nuvio.composeapp.generated.resources.livetv_update_now
+import nuvio.composeapp.generated.resources.livetv_recent_clear
+import nuvio.composeapp.generated.resources.livetv_recent_cleared
 import nuvio.composeapp.generated.resources.livetv_remove_favorite_group
 import org.jetbrains.compose.resources.stringResource
 
@@ -47,6 +51,11 @@ import org.jetbrains.compose.resources.stringResource
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun GroupActionsSheet(group: ChannelGroup, onDismiss: () -> Unit) {
+    // Recently watched: its own menu, to clear the list.
+    if (group.id == ChannelGroup.RECENT) {
+        RecentActionsSheet(group, onDismiss)
+        return
+    }
     val tokens = MaterialTheme.nuvio
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
@@ -86,6 +95,37 @@ internal fun GroupActionsSheet(group: ChannelGroup, onDismiss: () -> Unit) {
                 onClick = { LiveTvRepository.updatePlaylistNow(list.id); close() },
             )
         }
+        Spacer(Modifier.height(NuvioTokens.Space.s12))
+    }
+}
+
+/** Long press on Recently watched: clear the whole list. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RecentActionsSheet(group: ChannelGroup, onDismiss: () -> Unit) {
+    val tokens = MaterialTheme.nuvio
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    val cleared = stringResource(Res.string.livetv_recent_cleared)
+    NuvioModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = NuvioTokens.Space.s16, vertical = NuvioTokens.Space.s12),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s12),
+        ) {
+            GroupIconBox(group, size = 40.dp)
+            Text(group.title, style = MaterialTheme.typography.titleMedium, color = tokens.colors.textPrimary, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        }
+        NuvioBottomSheetDivider()
+        NuvioBottomSheetActionRow(
+            title = stringResource(Res.string.livetv_recent_clear),
+            icon = Icons.Filled.Delete,
+            onClick = {
+                LiveTvPreferences.clearRecent()
+                NuvioToastController.show(cleared)
+                scope.launch { dismissNuvioBottomSheet(sheetState) { onDismiss() } }
+            },
+        )
         Spacer(Modifier.height(NuvioTokens.Space.s12))
     }
 }

@@ -3,12 +3,14 @@
 set -euo pipefail
 
 repository_root="$(cd "$(dirname "$0")/.." && pwd -P)"
-engine_version=0.1.6
-engine_checksum=f556718ec0fd122a61bc5408307b19fcd54397595954c46c6ff8db1e5a179421
+engine_version=0.1.7
+engine_checksum=be47a8726c00b990baecd5a41cfe0ba4cc4065d50cdc56020d44c710ee6f5b87
 engine_root="${repository_root}/build/ios-dependencies/nuvio-engine"
 engine_framework="${engine_root}/platform/apple/NuvioEngine.xcframework"
 
-if [[ -f "${engine_framework}/Info.plist" \
+if [[ -f "${engine_root}/.engine-version" \
+    && "$(cat "${engine_root}/.engine-version")" == "${engine_version}" \
+    && -f "${engine_framework}/Info.plist" \
     && -f "${engine_framework}/ios-arm64/libCNuvioEngine.a" \
     && -f "${engine_framework}/ios-arm64_x86_64-simulator/libCNuvioEngine.a" ]]; then
     exit 0
@@ -40,6 +42,8 @@ if [[ -z "${source_framework}" \
 fi
 
 mkdir -p "$(dirname "${engine_framework}")"
+rm -rf "${engine_framework}"
 ditto "${source_framework}" "${engine_framework}"
+printf '%s\n' "${engine_version}" > "${engine_root}/.engine-version"
 
 echo "Prepared Nuvio Engine ${engine_version} at ${engine_framework}"

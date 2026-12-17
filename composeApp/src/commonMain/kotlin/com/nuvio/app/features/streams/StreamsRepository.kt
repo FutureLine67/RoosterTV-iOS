@@ -38,6 +38,8 @@ object StreamsRepository {
     @kotlin.concurrent.Volatile private var activeRequestKey: String? = null
     private val recovery = ActiveStreamRecovery(scope) { ProfileRepository.activeProfileId }
     @kotlin.concurrent.Volatile private var armRecovery: (() -> Unit)? = null
+    private var onDemandOnlyRetryJob: Job? = null
+    private var onDemandOnlyRetried = false
 
     fun requestToken(
         type: String,
@@ -95,6 +97,9 @@ object StreamsRepository {
             return
         }
 
+        onDemandOnlyRetryJob?.cancel()
+        onDemandOnlyRetryJob = null
+        if (!recovering) onDemandOnlyRetried = false
         val generation = loadGeneration.incrementAndGet()
         activeRequestKey = requestKey
         recovery.cancel()
@@ -585,6 +590,9 @@ object StreamsRepository {
                 settleAutoPlay(evaluateAutoPlay())
             }
             timeoutJob?.cancel()
+            noteOnDemandOnly(requestKey) {
+                load(type, videoId, parentMetaId, season, episode, manualSelection, forceRefresh = false, recovering = true)
+            }
         }
         val request = ActiveStreamRecovery.Request(profile, checkNotNull(activeJob), recoveryRevision,
             hasFailures = { _uiState.value.hasSourceFailures() || StreamSearchSessions.hasFailures(profile, searchTargets) },
@@ -593,6 +601,28 @@ object StreamsRepository {
             if (activeRequestKey == requestKey && ProfileRepository.activeProfileId == profile) recovery.watch(request)
         }
         armRecovery?.invoke()
+    }
+
+    /** Briefly retry add-ons when they failed and On Demand is the only source with results. */
+    private fun noteOnDemandOnly(requestKey: String, retry: () -> Unit) {
+        val state = _uiState.value
+        val withStreams = state.groups.filter { it.streams.isNotEmpty() }
+        val onlyOnDemand = withStreams.isNotEmpty() && withStreams.all { it.addonId == OnDemandStreams.GROUP_ID }
+        val addonsFailed = state.groups.any { it.addonId != OnDemandStreams.GROUP_ID && !it.error.isNullOrBlank() }
+        if (!onlyOnDemand || !addonsFailed) {
+            if (state.sourceNotice != null) _uiState.update { it.copy(sourceNotice = null) }
+            return
+        }
+        if (onDemandOnlyRetried) {
+            _uiState.update { it.copy(sourceNotice = StreamsSourceNotice.AddonsFailed) }
+            return
+        }
+        onDemandOnlyRetried = true
+        _uiState.update { it.copy(sourceNotice = StreamsSourceNotice.AddonsRetrying) }
+        onDemandOnlyRetryJob = scope.launch {
+            delay(3_000L)
+            if (activeRequestKey == requestKey) retry()
+        }
     }
 
     fun selectFilter(addonId: String?) {
@@ -636,6 +666,8 @@ object StreamsRepository {
 
     fun cancelLoading() {
         loadGeneration.incrementAndGet()
+        onDemandOnlyRetryJob?.cancel()
+        onDemandOnlyRetryJob = null
         preparationJob?.cancel()
         preparationJob = null
         recovery.cancel()
@@ -664,6 +696,8 @@ object StreamsRepository {
 
     fun clear() {
         loadGeneration.incrementAndGet()
+        onDemandOnlyRetryJob?.cancel()
+        onDemandOnlyRetryJob = null
         preparationJob?.cancel()
         preparationJob = null
         recovery.cancel()

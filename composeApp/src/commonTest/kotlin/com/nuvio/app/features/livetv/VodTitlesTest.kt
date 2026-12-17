@@ -24,6 +24,13 @@ class VodTitlesTest {
     }
 
     @Test
+    fun regionalIndicatorsAreRemovedWithoutRemovingOtherEmoji() {
+        assertEquals("plainshow", VodTitles.normalize("Plain Show"))
+        assertEquals("Planet Earth 🌍", VodTitles.displayTitle("🇬🇧 Planet Earth 🌍"))
+        assertEquals("Planet Earth", VodTitles.displayTitle("Planet🇦🇿Earth"))
+    }
+
+    @Test
     fun learnedPrefixesAreStripped() {
         val before = VodTitles.knownPrefixes
         try {

@@ -67,6 +67,19 @@ fun localizedMediaTypeLabel(type: String): String {
     }
 }
 
+/** Resolves a media type label without blocking the caller's thread. */
+suspend fun localizedMediaTypeLabelAsync(type: String): String {
+    val fallback = type.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
+    return when (type.trim().lowercase()) {
+        "movie" -> getString(Res.string.media_movies)
+        "series" -> getString(Res.string.media_series)
+        "anime" -> getString(Res.string.media_anime)
+        "channel" -> getString(Res.string.media_channels)
+        "tv" -> getString(Res.string.media_tv)
+        else -> fallback
+    }
+}
+
 fun localizedMovieTypeLabel(): String = resourceString("Movie") { getString(Res.string.media_movie) }
 
 

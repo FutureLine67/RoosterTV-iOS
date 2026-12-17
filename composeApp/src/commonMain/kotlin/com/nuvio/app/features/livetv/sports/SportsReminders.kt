@@ -4,6 +4,7 @@ import com.nuvio.app.core.ui.NuvioToastController
 import com.nuvio.app.features.livetv.LiveTvAlarms
 import com.nuvio.app.features.livetv.LiveTvDeepLinks
 import com.nuvio.app.features.livetv.model.LiveTvClock
+import com.nuvio.app.features.livetv.record.LocalAlarmScope
 import com.nuvio.app.features.livetv.record.RecordingPlatform
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -61,6 +62,7 @@ internal object SportsReminders {
         val out = LinkedHashMap<String, Due>()
         f.reminders.forEach { r ->
             val ev = events.firstOrNull { it.id == r.eventId }
+            if (ev != null && (ev.state != GameState.PRE || !ev.hasTime)) return@forEach
             val start = ev?.startMs ?: r.startMs
             out[r.eventId] = Due(r.eventId, ev?.title ?: r.title, start)
         }
@@ -79,8 +81,11 @@ internal object SportsReminders {
     fun fireTime(startMs: Long, leadMs: Long, now: Long): Long = maxOf(startMs - leadMs, now + 1_000L)
 
     /** Sets an alarm for each game due in the next few days, and drops alarms for games no longer wanted. */
-    private fun rearm() {
-        val now = LiveTvClock.nowMs()
+    internal suspend fun rearm(now: Long = LiveTvClock.nowMs(), force: Boolean = false) {
+        repo.follows.value.reminders.forEach { reminder ->
+            val event = repo.events.value.firstOrNull { it.id == reminder.eventId } ?: return@forEach
+            if (event.state != GameState.PRE || !event.hasTime) repo.dropReminder(reminder.eventId)
+        }
         val lead = leadMs()
         val wanted = due(now).filter { it.startMs < now + 3 * DAY }.take(40)
         val keep = wanted.mapTo(HashSet()) { it.eventId }
@@ -90,18 +95,27 @@ internal object SportsReminders {
         }
         wanted.forEach { d ->
             val at = fireTime(d.startMs, lead, now)
-            if (armed[d.eventId] == at) return@forEach
-            armed[d.eventId] = at
-            runCatching { RecordingPlatform.scheduleAlarm(LiveTvAlarms.SPORTS + d.eventId, at) }
+            if (!force && armed[d.eventId] == at) return@forEach
+            val accepted = runCatching {
+                RecordingPlatform.scheduleAlarm(LiveTvAlarms.SPORTS + d.eventId, at) {
+                    leadMs() == lead && due(LiveTvClock.nowMs()).any { it.eventId == d.eventId && it.startMs == d.startMs }
+                }
+            }
+                .getOrDefault(false)
+            if (accepted) armed[d.eventId] = at
         }
-        rearmKickOffs(now)
+        RecordingPlatform.reconcileAlarmRequests(
+            LocalAlarmScope.SPORTS_REMINDER,
+            wanted.mapTo(HashSet()) { LiveTvAlarms.SPORTS + it.eventId },
+        )
+        rearmKickOffs(now, force)
     }
 
     /** Kick-off alarms set: event id -> when. */
     private val kickOffs = SyncMap<String, Long>()
 
     /** Scores for my teams: an alarm at each of your teams' kick-offs starts the live score with the app closed. */
-    private fun rearmKickOffs(now: Long) {
+    private suspend fun rearmKickOffs(now: Long, force: Boolean = false) {
         val s = repo.settings.value
         val f = repo.follows.value
         val wanted = if (s.hideScores) emptyList() else repo.events.value
@@ -114,10 +128,28 @@ internal object SportsReminders {
             runCatching { RecordingPlatform.cancelAlarm(LiveTvAlarms.LIVE + id) }
         }
         wanted.forEach { ev ->
-            if (kickOffs[ev.id] == ev.startMs) return@forEach
-            kickOffs[ev.id] = ev.startMs
-            runCatching { RecordingPlatform.scheduleAlarm(LiveTvAlarms.LIVE + ev.id, ev.startMs) }
+            if (!force && kickOffs[ev.id] == ev.startMs) return@forEach
+            val accepted = runCatching {
+                RecordingPlatform.scheduleAlarm(LiveTvAlarms.LIVE + ev.id, ev.startMs) {
+                    val current = repo.events.value.firstOrNull { it.id == ev.id }
+                    val settings = repo.settings.value
+                    current != null && current.startMs == ev.startMs && current.state == GameState.PRE && current.hasTime &&
+                        current.startMs > LiveTvClock.nowMs() && current.startMs < LiveTvClock.nowMs() + 3 * DAY &&
+                        !settings.hideScores && SportsLiveWatch.wanted(current, repo.follows.value, settings)
+                }
+            }
+                .getOrDefault(false)
+            if (accepted) kickOffs[ev.id] = ev.startMs
         }
+        RecordingPlatform.reconcileAlarmRequests(
+            LocalAlarmScope.TEAM_KICKOFF,
+            wanted.mapTo(HashSet()) { LiveTvAlarms.LIVE + it.id },
+        )
+    }
+
+    fun reconcileNow() {
+        start()
+        scope.launch { rearm(force = true) }
     }
 
     // ------------------------------------------------------------------ the alarm went off

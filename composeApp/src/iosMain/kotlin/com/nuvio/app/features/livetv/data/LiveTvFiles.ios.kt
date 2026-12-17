@@ -71,6 +71,31 @@ internal actual object LiveTvFiles {
         return (attrs["NSFileSize"] as? Number)?.toLong() ?: 0L
     }
 
+    // Cache identity only, not a security digest. Hash decoded bytes incrementally so
+    // gzip headers and download timestamps never change a guide's fingerprint.
+    actual fun contentStamp(dir: String, name: String): String {
+        val path = IosLiveTvPaths.file(dir, name)
+        if (!files.fileExistsAtPath(path)) return "missing"
+        val input = IosDecodedFileInput(path)
+        try {
+            val buffer = ByteArray(IO_CHUNK)
+            var hash = 14695981039346656037uL
+            var length = 0L
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                if (count == 0) continue
+                for (index in 0 until count) {
+                    hash = (hash xor (buffer[index].toInt() and 0xff).toULong()) * 1099511628211uL
+                }
+                length += count
+            }
+            return "fnv64:${length}:${hash.toString(16).padStart(16, '0')}"
+        } finally {
+            input.close()
+        }
+    }
+
     actual fun delete(dir: String, name: String) {
         runCatching { files.removeItemAtPath(IosLiveTvPaths.file(dir, name), error = null) }
     }

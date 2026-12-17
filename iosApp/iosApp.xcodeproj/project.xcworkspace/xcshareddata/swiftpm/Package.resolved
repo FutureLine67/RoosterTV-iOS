@@ -1,14 +1,32 @@
 {
-  "originHash" : "d43f6fe83791cfde9e6ed55d9bf51b912b9624b7d7cb221d628ce0377f1c6a52",
-  "pins" : [
+  "originHash": "d43f6fe83791cfde9e6ed55d9bf51b912b9624b7d7cb221d628ce0377f1c6a52",
+  "pins": [
     {
-      "identity" : "mpvkit",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/NuvioMedia/MPVKit.git",
-      "state" : {
-        "revision" : "1671d3016195f8a703cc21296121ea6b988325a8"
+      "identity": "mpvkit",
+      "kind": "remoteSourceControl",
+      "location": "https://github.com/NuvioMedia/MPVKit.git",
+      "state": {
+        "revision": "1671d3016195f8a703cc21296121ea6b988325a8"
+      }
+    },
+    {
+      "identity": "onnxruntime-libs",
+      "kind": "remoteSourceControl",
+      "location": "https://github.com/csukuangfj/onnxruntime-libs",
+      "state": {
+        "revision": "8ebc5ebf92190903c274a7621ba4c96a732335ec",
+        "version": "1.28.2"
+      }
+    },
+    {
+      "identity": "sherpa-onnx",
+      "kind": "remoteSourceControl",
+      "location": "https://github.com/k2-fsa/sherpa-onnx",
+      "state": {
+        "revision": "11afbd009a7f8c08f4bcf2fc1b265d0df4670fbf",
+        "version": "1.13.8"
       }
     }
   ],
-  "version" : 3
+  "version": 3
 }

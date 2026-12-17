@@ -135,8 +135,10 @@ internal actual object EpisodeReleaseNotificationPlatform {
         }
     }
 
-    actual suspend fun scheduleEpisodeReleaseNotifications(requests: List<EpisodeReleaseNotificationRequest>) {
-        val context = appContext ?: return
+    actual suspend fun scheduleEpisodeReleaseNotifications(
+        requests: List<EpisodeReleaseNotificationRequest>,
+    ): EpisodeReleaseNotificationScheduleResult {
+        val context = appContext ?: return EpisodeReleaseNotificationScheduleResult(0, requests.size)
         ensureNotificationChannel()
 
         withContext(Dispatchers.IO) {
@@ -145,9 +147,13 @@ internal actual object EpisodeReleaseNotificationPlatform {
 
             val nowEpochMs = System.currentTimeMillis()
             val scheduledIds = mutableListOf<String>()
+            var failedCount = 0
 
             requests.forEach { request ->
-                val triggerAtEpochMs = triggerAtEpochMs(request.releaseDateIso) ?: return@forEach
+                val triggerAtEpochMs = triggerAtEpochMs(request.releaseDateIso) ?: run {
+                    failedCount += 1
+                    return@forEach
+                }
                 val initialDelayMs = triggerAtEpochMs - nowEpochMs
                 if (initialDelayMs <= 0L) return@forEach
 
@@ -165,21 +171,23 @@ internal actual object EpisodeReleaseNotificationPlatform {
                     .addTag(workTag)
                     .build()
 
-                awaitOperation(
-                    workManager.enqueueUniqueWork(
-                        uniqueWorkName(request.requestId),
-                        ExistingWorkPolicy.REPLACE,
-                        workRequest,
-                    ),
-                )
-
-                scheduledIds += request.requestId
+                runCatching {
+                    awaitOperation(
+                        workManager.enqueueUniqueWork(
+                            uniqueWorkName(request.requestId),
+                            ExistingWorkPolicy.REPLACE,
+                            workRequest,
+                        ),
+                    )
+                }.onSuccess { scheduledIds += request.requestId }
+                    .onFailure { failedCount += 1 }
             }
 
             preferences(context)
                 .edit()
                 .putStringSet(scopedScheduledIdsKey(), scheduledIds.toSet())
                 .apply()
+            EpisodeReleaseNotificationScheduleResult(scheduledIds.size, failedCount)
         }
     }
 
@@ -193,16 +201,6 @@ internal actual object EpisodeReleaseNotificationPlatform {
                 .remove(scopedScheduledIdsKey())
                 .apply()
         }
-    }
-
-    actual suspend fun showTestNotification(request: EpisodeReleaseNotificationRequest) {
-        val context = appContext ?: return
-        ensureNotificationChannel()
-
-        val notification = buildNotification(context, request)
-
-        NotificationManagerCompat.from(context)
-            .notify(kotlin.math.abs(request.requestId.hashCode()), notification)
     }
 
     internal suspend fun buildNotification(

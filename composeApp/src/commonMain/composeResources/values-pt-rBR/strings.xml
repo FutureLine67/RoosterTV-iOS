@@ -65,8 +65,6 @@
     <string name="addons_modal_failure_title">Falha na instalação</string>
     <string name="addons_modal_success_message">%1$s foi validado e adicionado com sucesso.</string>
     <string name="addons_modal_success_title">Addon instalado</string>
-    <string name="addons_move_down">Mover addon para baixo</string>
-    <string name="addons_move_up">Mover addon para cima</string>
     <string name="addons_overview_active">Ativo</string>
     <string name="addons_overview_addons">Addons</string>
     <string name="addons_overview_catalogs">Catálogos</string>
@@ -423,6 +421,7 @@
     <string name="compose_player_audio_amplification">Amplificação</string>
     <string name="compose_player_audio_amplification_keep">Manter nos próximos vídeos</string>
     <string name="compose_player_center_mix">Nível do canal central</string>
+    <string name="compose_player_night_mode">Modo noturno</string>
     <string name="compose_player_audio">Áudio</string>
     <string name="compose_player_auto_sync">Sincronização automática</string>
     <string name="compose_player_bold">Negrito</string>
@@ -458,7 +457,6 @@
     <string name="compose_player_panel_streams">Streams</string>
     <string name="compose_player_playback_error">Erro de reprodução</string>
     <string name="compose_player_playing">Reproduzindo</string>
-    <string name="compose_player_fetch_subtitles">Toque para buscar legendas</string>
     <string name="compose_player_go_back">Voltar</string>
     <string name="compose_player_reload">Recarregar</string>
     <string name="compose_player_reset">Redefinir</string>
@@ -631,19 +629,23 @@
     <string name="detail_tab_trailer">Trailer</string>
     <string name="detail_trailer_category_count">%1$s (%2$d)</string>
     <string name="detail_trailers_title">Trailers</string>
-    <string name="downloads_empty_episodes">Nenhum episódio concluído</string>
+    <string name="downloads_delete_message">Isso libera %1$s neste dispositivo.</string>
+    <string name="downloads_delete_title">Excluir %1$s?</string>
+    <string name="downloads_downloading_count">%1$d baixando</string>
+    <string name="downloads_empty_message">Mantenha uma fonte pressionada e escolha Baixar arquivo para assistir offline.</string>
     <string name="downloads_empty_title">Nenhum download ainda</string>
-    <string name="downloads_episode_count">%1$d episódio(s) baixado(s)</string>
     <string name="downloads_open_directory">Abrir pasta de downloads</string>
     <string name="downloads_open_directory_failed">Não foi possível abrir a pasta de downloads</string>
+    <string name="downloads_pause_all">Pausar todos</string>
+    <string name="downloads_resume_all">Retomar todos</string>
     <string name="downloads_section_active">Ativo</string>
-    <string name="downloads_section_movies">Filmes</string>
-    <string name="downloads_section_shows">Séries</string>
+    <string name="downloads_section_downloaded">Baixados</string>
     <string name="downloads_show_downloads">Mostrar downloads</string>
-    <string name="downloads_status_completed">Concluído • %1$s</string>
+    <string name="downloads_speed">%1$s/s</string>
     <string name="downloads_status_downloading">Baixando • %1$s</string>
     <string name="downloads_status_failed">Falhou</string>
     <string name="downloads_status_paused">Pausado • %1$s</string>
+    <string name="downloads_watched_count">%1$d assistidos</string>
     <string name="episodes_cd_watched">Assistido</string>
     <string name="episodes_unavailable">Indisponível</string>
     <string name="episodes_season">Temporada %1$d</string>
@@ -794,7 +796,6 @@
     <string name="settings_poster_width_dense">Denso</string>
     <string name="settings_poster_width_large">Grande</string>
     <string name="settings_poster_width_standard">Padrão</string>
-    <!-- Custom Poster URL -->
     <string name="settings_custom_poster_title">FONTE DE PÔSTER PERSONALIZADA</string>
     <string name="settings_custom_poster_description">Forneça um padrão de URL de pôster de um serviço externo. Se um espaço reservado não tiver valor para um título específico, o pôster original será usado em seu lugar.</string>
     <string name="settings_custom_poster_placeholder">https://example.com/poster?id={id}&amp;id_type={id_type}&amp;type={type}</string>
@@ -802,7 +803,6 @@
     <string name="settings_custom_poster_none">Nenhum padrão configurado</string>
     <string name="settings_custom_poster_save">Salvar</string>
     <string name="settings_custom_poster_clear">Limpar</string>
-    <!-- Custom Poster URL - Screen Toggles -->
     <string name="settings_custom_poster_apply_to">Aplicar pôsteres personalizados a</string>
     <string name="settings_custom_poster_screen_home">Início</string>
     <string name="settings_custom_poster_screen_continue_watching">Continuar assistindo</string>
@@ -1245,7 +1245,6 @@
     <string name="settings_playback_fallback_startup_timeout">Tempo para uma fonte iniciar</string>
     <string name="settings_playback_fallback_next_source_blocked_by_engine_switch">Desative a troca automática de motor em erro de reprodução para usar esta opção.</string>
     <string name="player_error_source_startup_timeout">A fonte não iniciou dentro de %1$d segundos.</string>
-    <!-- Espelho de settings_playback_minutes_before_end: o EN repete "Threshold Minutes" e a chave não tem consumidor; manter igual ao EN, não divergir. -->
     <string name="settings_playback_threshold_minutes">Minutos antes do fim</string>
     <string name="settings_playback_threshold_mode">Critério para próximo episódio</string>
     <string name="settings_playback_threshold_mode_minutes_before_end">Minutos antes do fim</string>
@@ -1288,6 +1287,15 @@
     <string name="settings_playback_exo_chapters_description">Lê os capítulos dos arquivos MKV para marcá-los na barra de progresso e listá-los no player.</string>
     <string name="settings_playback_chapter_title">Mostrar título do capítulo</string>
     <string name="settings_playback_chapter_title_description">Mostrar o nome do capítulo atual acima da barra de progresso.</string>
+    <string name="settings_playback_night_mode">Modo noturno</string>
+    <string name="settings_playback_night_mode_description">Realça diálogos e sons baixos para você manter o volume reduzido. Funciona com o ExoPlayer.</string>
+    <string name="settings_playback_night_mode_off">Desligado</string>
+    <string name="settings_playback_night_mode_light">Leve</string>
+    <string name="settings_playback_night_mode_light_desc">Realce suave, até +6 dB</string>
+    <string name="settings_playback_night_mode_medium">Médio</string>
+    <string name="settings_playback_night_mode_medium_desc">Diálogo bem realçado, até +10 dB</string>
+    <string name="settings_playback_night_mode_strong">Forte</string>
+    <string name="settings_playback_night_mode_strong_desc">Até +15 dB, para assistir de madrugada com volume baixo</string>
     <string name="settings_playback_remember_audio_delay">Lembrar atraso do áudio por dispositivo</string>
     <string name="settings_playback_remember_audio_delay_description">Restaura o atraso do áudio definido no player sempre que a mesma saída tocar de novo, como o alto-falante do celular, fones com fio ou cada dispositivo Bluetooth</string>
     <string name="settings_playback_downmix_section">DOWNMIX</string>
@@ -1863,7 +1871,6 @@
     <string name="trakt_sign_in_complete_failed">Falha ao concluir login do Trakt</string>
     <string name="trakt_user_fallback">Usuário do Trakt</string>
     <string name="trakt_watchlist">Minha lista</string>
-    <!-- Trakt library sync errors -->
     <string name="trakt_error_authorization_expired">Autorização do Trakt expirada</string>
     <string name="trakt_error_list_not_found">Lista do Trakt não encontrada</string>
     <string name="trakt_error_list_limit_reached">Limite de listas do Trakt atingido</string>
@@ -2061,12 +2068,9 @@
     <string name="unit_bytes_kb">KB</string>
     <string name="unit_bytes_mb">MB</string>
     <string name="unit_bytes_gb">GB</string>
-    <!-- PlayerControls a11y -->
     <string name="player_action_submit_intro">Enviar introdução</string>
     <string name="player_action_video_settings">Configurações de vídeo</string>
-    <!-- CloudLibrary -->
     <string name="cloud_library_provider_unavailable">A biblioteca na nuvem não está disponível para %1$s.</string>
-    <!-- Player iOS video settings modal -->
     <string name="player_video_settings_title">Vídeo</string>
     <string name="player_video_settings_reset_tuning">Redefinir ajustes</string>
     <string name="player_video_settings_output_preset">Predefinição de saída</string>
@@ -2081,7 +2085,6 @@
     <string name="player_video_settings_contrast">Contraste</string>
     <string name="player_video_settings_saturation">Saturação</string>
     <string name="player_video_settings_gamma">Gama</string>
-    <!-- iOS video output presets -->
     <string name="player_ios_preset_native_edr_label">EDR nativo</string>
     <string name="player_ios_preset_native_edr_desc">Melhor para iPhones e iPads compatíveis com HDR.</string>
     <string name="player_ios_preset_sdr_tone_mapped_label">SDR com mapeamento de tons</string>
@@ -2091,7 +2094,6 @@
     <string name="player_ios_preset_custom_label">Personalizado</string>
     <string name="player_ios_preset_custom_desc">Usa os valores avançados abaixo.</string>
     <string name="player_ios_hardware_decoder_off">Desativado</string>
-    <!-- Playback settings iOS video output -->
     <string name="settings_playback_ios_video_output">SAÍDA DE VÍDEO DO iOS</string>
     <string name="settings_playback_ios_hardware_decoder">Decodificador de hardware</string>
     <string name="settings_playback_ios_extended_dynamic_range">Alcance dinâmico estendido (EDR)</string>
@@ -2100,13 +2102,11 @@
     <string name="settings_playback_ios_display_color_hint_desc">Permite que o mpv use por padrão o espaço de cores da tela ativa.</string>
     <string name="settings_playback_ios_target_primaries">Primárias de destino</string>
     <string name="settings_playback_ios_target_transfer">Curva de transferência de destino</string>
-    <!-- Playback settings iOS audio output -->
     <string name="settings_playback_ios_audio_output_section">SAÍDA DE ÁUDIO DO iOS</string>
     <string name="settings_playback_ios_audio_output">Saída de áudio</string>
     <string name="settings_playback_ios_audio_output_auto_desc">Use AudioUnit enquanto a saída AVFoundation estiver temporariamente desativada.</string>
     <string name="settings_playback_ios_audio_output_avfoundation_desc">Suporte experimental para Áudio Espacial e saída multicanal.</string>
     <string name="settings_playback_ios_audio_output_audiounit_desc">Usa a saída AudioUnit legada.</string>
-    <!-- Debrid Result Management section -->
     <string name="settings_debrid_section_result_management">GERENCIAMENTO DE RESULTADOS</string>
     <string name="settings_debrid_max_results">Máximo de resultados</string>
     <string name="settings_debrid_max_results_desc">Limita quantos resultados aparecem.</string>
@@ -2118,83 +2118,69 @@
     <string name="settings_debrid_per_quality_limit_desc">Limita resultados repetidos em Blu-ray, WEB-DL, REMUX e outras qualidades depois da ordenação.</string>
     <string name="settings_debrid_size_range">Intervalo de tamanho</string>
     <string name="settings_debrid_size_range_desc">Filtra os resultados pelo tamanho do arquivo.</string>
-    <!-- Debrid misc -->
     <string name="settings_debrid_learn_more">Saiba mais</string>
     <string name="settings_debrid_template_default_format">Formato padrão</string>
     <string name="settings_debrid_template_original_format">Formato original</string>
     <string name="settings_debrid_release_groups_hint">Insira um grupo por linha.</string>
-    <!-- Debrid sort profiles -->
     <string name="settings_debrid_sort_original">Ordem original</string>
     <string name="settings_debrid_sort_best_quality">Melhor qualidade primeiro</string>
     <string name="settings_debrid_sort_largest">Maior primeiro</string>
     <string name="settings_debrid_sort_smallest">Menor primeiro</string>
     <string name="settings_debrid_sort_best_audio">Melhor áudio primeiro</string>
     <string name="settings_debrid_sort_language">Idioma primeiro</string>
-    <!-- Debrid selection labels -->
     <string name="settings_debrid_selection_any">Qualquer</string>
     <string name="settings_debrid_selection_count">%1$d selecionados</string>
-    <!-- Debrid result count labels -->
     <string name="settings_debrid_results_all">Todos os resultados</string>
     <string name="settings_debrid_results_count">%1$d resultados</string>
-    <!-- Debrid size range labels -->
     <string name="settings_debrid_size_up_to">Até %1$d GB</string>
     <string name="settings_debrid_size_min">%1$d GB+</string>
     <string name="settings_debrid_size_range_value">%1$d-%2$d GB</string>
-    <!-- Debrid rule rows: resolutions -->
     <string name="settings_debrid_rule_preferred_resolutions">Resoluções preferidas</string>
     <string name="settings_debrid_rule_preferred_resolutions_desc">Ordena primeiro as resoluções selecionadas, na ordem padrão.</string>
     <string name="settings_debrid_rule_required_resolutions">Resoluções obrigatórias</string>
     <string name="settings_debrid_rule_required_resolutions_desc">Mostra apenas as resoluções selecionadas.</string>
     <string name="settings_debrid_rule_excluded_resolutions">Resoluções excluídas</string>
     <string name="settings_debrid_rule_excluded_resolutions_desc">Oculta as resoluções selecionadas.</string>
-    <!-- Debrid rule rows: qualities -->
     <string name="settings_debrid_rule_preferred_qualities">Qualidades preferidas</string>
     <string name="settings_debrid_rule_preferred_qualities_desc">Ordena primeiro as qualidades selecionadas, na ordem padrão.</string>
     <string name="settings_debrid_rule_required_qualities">Qualidades obrigatórias</string>
     <string name="settings_debrid_rule_required_qualities_desc">Mostra apenas as qualidades selecionadas.</string>
     <string name="settings_debrid_rule_excluded_qualities">Qualidades excluídas</string>
     <string name="settings_debrid_rule_excluded_qualities_desc">Oculta as qualidades selecionadas.</string>
-    <!-- Debrid rule rows: visual tags -->
     <string name="settings_debrid_rule_preferred_visual_tags">Etiquetas visuais preferidas</string>
     <string name="settings_debrid_rule_preferred_visual_tags_desc">Ordena etiquetas como DV, HDR, 10bit, IMAX e semelhantes.</string>
     <string name="settings_debrid_rule_required_visual_tags">Etiquetas visuais obrigatórias</string>
     <string name="settings_debrid_rule_required_visual_tags_desc">Exige etiquetas como DV, HDR, 10bit, IMAX, SDR e semelhantes.</string>
     <string name="settings_debrid_rule_excluded_visual_tags">Etiquetas visuais excluídas</string>
     <string name="settings_debrid_rule_excluded_visual_tags_desc">Oculta etiquetas como DV, HDR, 10bit, 3D e semelhantes.</string>
-    <!-- Debrid rule rows: audio tags -->
     <string name="settings_debrid_rule_preferred_audio_tags">Etiquetas de áudio preferidas</string>
     <string name="settings_debrid_rule_preferred_audio_tags_desc">Ordena etiquetas como Atmos, TrueHD, DTS, AAC e semelhantes.</string>
     <string name="settings_debrid_rule_required_audio_tags">Etiquetas de áudio obrigatórias</string>
     <string name="settings_debrid_rule_required_audio_tags_desc">Exige etiquetas como Atmos, TrueHD, DTS, AAC e semelhantes.</string>
     <string name="settings_debrid_rule_excluded_audio_tags">Etiquetas de áudio excluídas</string>
     <string name="settings_debrid_rule_excluded_audio_tags_desc">Oculta as etiquetas de áudio selecionadas.</string>
-    <!-- Debrid rule rows: channels -->
     <string name="settings_debrid_rule_preferred_channels">Canais preferidos</string>
     <string name="settings_debrid_rule_preferred_channels_desc">Ordena primeiro as configurações de canais preferidas.</string>
     <string name="settings_debrid_rule_required_channels">Canais obrigatórios</string>
     <string name="settings_debrid_rule_required_channels_desc">Mostra apenas as configurações de canais selecionadas.</string>
     <string name="settings_debrid_rule_excluded_channels">Canais excluídos</string>
     <string name="settings_debrid_rule_excluded_channels_desc">Oculta as configurações de canais selecionadas.</string>
-    <!-- Debrid rule rows: encodes -->
     <string name="settings_debrid_rule_preferred_encodes">Codificações preferidas</string>
     <string name="settings_debrid_rule_preferred_encodes_desc">Ordena AV1, HEVC, AVC e codificações semelhantes.</string>
     <string name="settings_debrid_rule_required_encodes">Codificações obrigatórias</string>
     <string name="settings_debrid_rule_required_encodes_desc">Exige AV1, HEVC, AVC e codificações semelhantes.</string>
     <string name="settings_debrid_rule_excluded_encodes">Codificações excluídas</string>
     <string name="settings_debrid_rule_excluded_encodes_desc">Oculta as codificações selecionadas.</string>
-    <!-- Debrid rule rows: languages -->
     <string name="settings_debrid_rule_preferred_languages">Idiomas preferidos</string>
     <string name="settings_debrid_rule_preferred_languages_desc">Ordena primeiro os idiomas de áudio preferidos.</string>
     <string name="settings_debrid_rule_required_languages">Idiomas obrigatórios</string>
     <string name="settings_debrid_rule_required_languages_desc">Mostra apenas resultados com os idiomas selecionados.</string>
     <string name="settings_debrid_rule_excluded_languages">Idiomas excluídos</string>
     <string name="settings_debrid_rule_excluded_languages_desc">Oculta resultados quando todos os idiomas estiverem excluídos.</string>
-    <!-- Debrid rule rows: release groups -->
     <string name="settings_debrid_rule_required_release_groups">Grupos de release obrigatórios</string>
     <string name="settings_debrid_rule_required_release_groups_desc">Mostra apenas os grupos de release selecionados.</string>
     <string name="settings_debrid_rule_excluded_release_groups">Grupos de release excluídos</string>
     <string name="settings_debrid_rule_excluded_release_groups_desc">Oculta os grupos de release selecionados.</string>
-    <!-- Submit intro/recap/outro dialog -->
     <string name="submit_intro_title">Enviar tempos</string>
     <string name="submit_intro_segment_type">TIPO DE SEGMENTO</string>
     <string name="submit_intro_segment_intro">Introdução</string>
@@ -2204,31 +2190,24 @@
     <string name="submit_intro_end_time">TEMPO FINAL (MM:SS)</string>
     <string name="submit_intro_submit">Enviar</string>
     <string name="submit_intro_capture">Capturar</string>
-    <!-- iOS advanced playback -->
     <string name="settings_playback_ios_hw_decoder_dialog">Decodificador de hardware</string>
     <string name="settings_playback_ios_audio_output_dialog">Saída de áudio</string>
     <string name="settings_playback_ios_target_primaries_dialog">Primárias de destino</string>
     <string name="settings_playback_ios_target_transfer_dialog">Curva de transferência de destino</string>
-    <!-- Collection editor -->
     <string name="collections_editor_resolved_trakt_list">Lista do Trakt resolvida</string>
     <string name="collections_editor_tmdb_discover">Explorar TMDB</string>
     <string name="collections_editor_watch_region_placeholder">US, KR, JP, IN</string>
-    <!-- Collection editor error messages -->
     <string name="collections_editor_trakt_input_required">Insira o nome, URL ou ID de uma lista do Trakt</string>
     <string name="collections_editor_tmdb_invalid_id_error">Insira um ID ou URL válido do TMDB.</string>
     <string name="collections_editor_tmdb_load_error">Não foi possível carregar a fonte TMDB</string>
     <string name="collections_editor_trakt_id_url_required">Insira o ID ou URL de uma lista do Trakt</string>
     <string name="collections_editor_trakt_load_error">Não foi possível carregar a lista do Trakt</string>
-    <!-- Collection editor TMDB country chips -->
     <string name="collections_editor_tmdb_country_ca">Canadá</string>
     <string name="collections_editor_tmdb_country_au">Austrália</string>
     <string name="collections_editor_tmdb_country_de">Alemanha</string>
-    <!-- Collection editor media type suffixes (appended to source titles) -->
     <string name="collections_editor_media_movies_suffix">Filmes</string>
     <string name="collections_editor_media_series_suffix">Séries</string>
-    <!-- Cloud library -->
     <string name="cloud_library_playback_disabled">A biblioteca na nuvem está desativada.</string>
-    <!-- IntroDB settings -->
     <string name="settings_playback_introdb_invalid_api_key">Chave de API inválida ou falha na conexão</string>
     <string name="addons_manifest_missing_field">Campo ausente no manifesto: \"%1$s\"</string>
     <string name="collections_editor_tmdb_collection_title_format">Coleção TMDB %1$s</string>
@@ -2352,7 +2331,6 @@
     <string name="updates_channel_beta_description">Atualizações antecipadas que podem conter bugs, quebrar recursos ou se comportar de forma inesperada.</string>
     <string name="updates_waiting_for_stable">Você receberá a próxima versão estável assim que estiver disponível</string>
     <string name="updates_release_missing_title">Versão sem tag ou nome</string>
-    <!-- Continue Watching air date display -->
     <string name="cw_airs_date">Vai ao ar em %1$s</string>
     <string name="cw_airs_today">Estreia hoje</string>
     <string name="cw_airs_tomorrow">Estreia amanhã</string>
@@ -2369,7 +2347,6 @@
     </plurals>
     <string name="cw_new_episode">Novo episódio</string>
     <string name="cw_new_season">Nova temporada</string>
-    <!-- Pass 4 — platform stubs and dynamic title fallbacks -->
     <string name="collections_editor_trakt_list_title_format">Lista do Trakt %1$s</string>
     <string name="external_player_android_system">Player do sistema Android</string>
     <string name="p2p_consent_title">Streaming P2P</string>
@@ -2390,6 +2367,8 @@
     <string name="settings_p2p_profile_balanced_description">Equilíbrio recomendado entre velocidade de início e estabilidade da conexão</string>
     <string name="settings_p2p_profile_fast_description">Usa mais conexões com peers para torrents difíceis ou de alto bitrate</string>
     <string name="settings_p2p_cache_size_title">Tamanho do cache de torrent</string>
+    <string name="settings_p2p_cache_memory_only_description">Os dados do torrent ficam na RAM e nunca são gravados no armazenamento. Voltar no vídeo baixa de novo.</string>
+    <string name="settings_p2p_cache_memory_only">Somente na memória</string>
     <string name="settings_p2p_cache_none">Sem cache persistente</string>
     <string name="settings_p2p_cache_2_gb">2 GB</string>
     <string name="settings_p2p_cache_5_gb">5 GB</string>
@@ -2413,7 +2392,6 @@
     <string name="player_torrent_loading_status">%1$s baixado · %2$s · %3$s</string>
     <string name="player_error_failed_start_torrent">Falha ao iniciar o torrent: %1$s</string>
     <string name="player_error_torrent">Erro de torrent: %1$s</string>
-    <!-- Person & TMDB entity detail (pass7) -->
     <string name="person_detail_born">Nascimento</string>
     <string name="person_detail_place_of_birth">Local de nascimento</string>
     <string name="person_detail_credits">Créditos</string>
@@ -2544,6 +2522,7 @@
     <string name="settings_group_watch">Mídia</string>
     <string name="subtitle_font_import_hint">Escolha um arquivo .ttf ou .otf de até 10 MB. Fontes importadas ficam neste aparelho.</string>
     <string name="compose_settings_root_about_description">Informações do app, atualizações e créditos</string>
+    <string name="subtitle_customize_ass">Personalizar estilo ASS/SSA</string>
     <string name="subtitle_shadow_size">Tamanho da sombra</string>
     <string name="settings_playback_page_skip_description">Pular aberturas, recapitulações e créditos</string>
     <string name="subtitle_background_roundness">Arredondamento dos cantos</string>
@@ -2575,6 +2554,19 @@
     <string name="settings_playback_page_up_next">A seguir</string>
     <string name="compose_settings_page_layout">Layout</string>
     <string name="settings_group_you">Você</string>
+    <string name="player_android_libmpv_output_gpu_next_desc">Renderer libmpv moderno com processamento de maior qualidade.</string>
+    <string name="player_android_libmpv_output_gpu_desc">Renderer de compatibilidade para dispositivos com problemas com GPU next.</string>
+    <string name="subtitle_outline_width">Espessura do contorno</string>
+    <string name="library_watched_filter_unwatched">Não assistidos</string>
+    <string name="library_filter_watched">Assistidos</string>
+    <string name="library_filter_year">Ano</string>
+    <string name="library_watched_filter_watched">Assistidos</string>
+    <string name="addons_tracking_consent_body">%1$s é um addon de rastreamento. O Nuvio enviará sua atividade: o que você reproduz, pausa e para, com a posição de reprodução; o que adiciona ou remove da sua biblioteca; e o que marca como assistido ou não assistido. Esses dados saem do Nuvio e são tratados pelo desenvolvedor do addon e pelo serviço ao qual ele se conecta.</string>
+    <string name="addons_tracking_consent_title">Addon de rastreamento</string>
+    <string name="library_filter_genre">Gênero</string>
+    <string name="library_type_all">Todos</string>
+    <string name="addons_tracking_consent_checkbox">Concordo em compartilhar minha atividade de reprodução e minha biblioteca com este addon</string>
+    <string name="library_watched_filter_all">Todos</string>
     <string name="settings_playback_buffer_adaptive_vod">Buffer adaptativo de filmes e episódios (experimental)</string>
     <string name="settings_playback_buffer_adaptive_vod_description">O ExoPlayer usa menos memória com filmes e episódios. Voltar pode recarregar o vídeo.</string>
     <string name="livetv_sports_used_backup">Reserva usada</string>
@@ -2769,4 +2761,14 @@
     <string name="livetv_calendar_phone_plans_waiting">Aguardando o guia</string>
     <string name="livetv_calendar_phone_plans_write_failed">Não foi possível salvar a tarefa; plano mantido</string>
     <string name="livetv_playlist_rename_error">Não foi possível renomear esta playlist. Tente de novo.</string>
+    <string name="streams_notice_addons_retrying">Os add-ons não responderam, então só On Demand está aparecendo. Tentando de novo…</string>
+    <string name="streams_notice_addons_failed">Os add-ons não responderam, então só On Demand está aparecendo. Aperte Atualizar para tentar de novo.</string>
+    <string name="addons_move_down">Mover addon para baixo</string>
+    <string name="addons_move_up">Mover addon para cima</string>
+    <string name="compose_player_fetch_subtitles">Toque para buscar legendas</string>
+    <string name="downloads_empty_episodes">Nenhum episódio concluído</string>
+    <string name="downloads_episode_count">%1$d episódio(s) baixado(s)</string>
+    <string name="downloads_section_movies">Filmes</string>
+    <string name="downloads_section_shows">Séries</string>
+    <string name="downloads_status_completed">Concluído • %1$s</string>
 </resources>

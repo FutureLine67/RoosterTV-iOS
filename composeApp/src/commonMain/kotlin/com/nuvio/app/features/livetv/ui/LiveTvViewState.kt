@@ -3,11 +3,13 @@ package com.nuvio.app.features.livetv.ui
 import com.nuvio.app.features.livetv.data.LiveTvPreferences
 import com.nuvio.app.features.livetv.data.LiveTvRepository
 import com.nuvio.app.features.livetv.model.ChannelGroup
+import com.nuvio.app.features.livetv.model.ChannelPlacement
 import com.nuvio.app.features.livetv.model.ChannelSort
 import com.nuvio.app.features.livetv.model.CustomGroup
 import com.nuvio.app.features.livetv.model.LiveChannel
 import com.nuvio.app.features.livetv.model.LiveTvSettings
 import com.nuvio.app.features.livetv.model.LiveUserState
+import com.nuvio.app.features.livetv.model.placedChannel
 import com.nuvio.app.features.livetv.parental.ParentalControls
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -29,6 +31,8 @@ internal data class LiveTvListState(
     /** Every channel that isn't hidden, sorted, for search and the guide. */
     val visible: List<LiveChannel> = emptyList(),
     val favoriteKeys: Set<String> = emptySet(),
+    /** Your favorites in your order, also those whose own group is hidden (for Home's row). */
+    val favorites: List<LiveChannel> = emptyList(),
     val customGroups: List<CustomGroup> = emptyList(),
     val hasSources: Boolean = false,
     /** Groups that need the parental PIN right now (their channels are left out of every list). */
@@ -127,17 +131,26 @@ internal object LiveTvViewState {
         user.customGroups.forEach { g -> if (g.id !in user.hiddenGroups && locked(g.id, g.name)) { lockedIds += g.id; lockedTitles[g.id] = g.name } }
         val visible = shown.filter { it.groupId !in lockedIds }
         val byKey = visible.associateBy { it.key }
+        // Every channel from a playlist this profile shows, for building copy spots: a spot can
+        // show even when the channel's own group (or its home spot) is hidden.
+        val pool = ownChannels.associateBy { it.key }
         // What your own groups can show: also channels whose playlist group is hidden (hiding a
-        // group only hides that group). Channels hidden one by one, or in a locked group, stay out.
-        val customPool = run {
-            val hiddenLocked = HashSet<String>()
+        // group only hides that group). Channels in a locked group stay out.
+        val hiddenLocked = run {
+            val out = HashSet<String>()
             ownChannels.filter { it.groupId in user.hiddenGroups }.distinctBy { it.groupId }
-                .forEach { c -> if (locked(c.groupId, c.group)) hiddenLocked += c.groupId }
-            byKey + ownChannels
-                .filter { it.groupId in user.hiddenGroups && it.key !in user.hiddenChannels && it.groupId !in hiddenLocked }
-                .associateBy { it.key }
+                .forEach { c -> if (locked(c.groupId, c.group)) out += c.groupId }
+            out
         }
-        val favorites = user.favorites.mapNotNull { byKey[it] }
+        fun lockedGroup(id: String?) = id != null && (id in lockedIds || id in hiddenLocked)
+        val favorites = user.favorites.mapNotNull { k ->
+            if (k in user.hiddenChannels) return@mapNotNull null
+            if (ChannelPlacement.isPlacement(k)) {
+                val base = pool[ChannelPlacement.baseKeyOf(k)] ?: return@mapNotNull null
+                if (lockedGroup(ChannelPlacement.groupOf(k)) || lockedGroup(base.groupId) || base.key in user.hiddenChannels) null
+                else placedChannel(base, k, user)
+            } else byKey[k] ?: pool[k]?.takeIf { !lockedGroup(it.groupId) }
+        }
         // Adult channels never show in Recently watched.
         val recent = user.recent.mapNotNull { byKey[it] }.filterNot { ParentalControls.isAdultChannel(it) }
 
@@ -158,7 +171,8 @@ internal object LiveTvViewState {
 
         val sections = ArrayList<LiveGroupSection>()
         if (s.showFavoritesGroup && favorites.isNotEmpty()) {
-            sections += LiveGroupSection(ChannelGroup(ChannelGroup.FAVORITES, "Favorites", favorites.size, special = true), sorted(favorites))
+            // Favorites always show in your own order — if you move a channel, it moves.
+            sections += LiveGroupSection(ChannelGroup(ChannelGroup.FAVORITES, "Favorites", favorites.size, special = true), favorites)
         }
         if (s.showRecentGroup && recent.isNotEmpty()) {
             sections += LiveGroupSection(ChannelGroup(ChannelGroup.RECENT, "Recently watched", recent.size, special = true), recent)
@@ -168,7 +182,13 @@ internal object LiveTvViewState {
         val custom = user.customGroups.filter { it.id !in user.hiddenGroups }
         custom.forEach { g ->
             if (g.id in lockedIds) { regular += LiveGroupSection(ChannelGroup(g.id, g.name, 0, locked = true), emptyList()); return@forEach }
-            val list = sorted(g.channelKeys.mapNotNull { customPool[it] })
+            // Your own groups keep your order too, so Move up/down always shows.
+            val list = g.channelKeys.mapNotNull { spot ->
+                pool[ChannelPlacement.baseKeyOf(spot)]
+                    ?.takeIf { it.groupId !in lockedIds && it.groupId !in hiddenLocked }
+                    ?.let { placedChannel(it, spot, user) }
+            }.filter { it.key !in user.hiddenChannels }
+
             regular += LiveGroupSection(ChannelGroup(g.id, g.name, list.size), list)
         }
         // Locked playlist groups keep their place in the list, with nothing inside until unlocked.
@@ -195,7 +215,13 @@ internal object LiveTvViewState {
         playlistGroupList.forEach { (id, v) ->
             val own = v.second
             val ownKeys = own.mapTo(HashSet()) { it.key }
-            val copies = user.channelCopies[id].orEmpty().mapNotNull { byKey[it] }.filter { it.key !in ownKeys }
+            val copies = user.channelCopies[id].orEmpty().mapNotNull { spot ->
+                if (spot in user.hiddenChannels) return@mapNotNull null
+                val base = pool[ChannelPlacement.baseKeyOf(spot)] ?: return@mapNotNull null
+                // A locked (parental) or hidden home group still keeps its channels out, copy spots
+                // included, as before: hiding a group hides that group's channels everywhere.
+                if (base.key in ownKeys || base.groupId in lockedIds || base.groupId in user.hiddenGroups) null else placedChannel(base, spot, user)
+            }
             val list = ordered(id, own + copies).distinctBy { it.key }
             regular += LiveGroupSection(ChannelGroup(id, v.first, list.size, sourceId = groupSource[id]), list)
         }
@@ -235,6 +261,7 @@ internal object LiveTvViewState {
             // Adult channels stay out of search while adult content is locked.
             visible = sorted(if (parental && s.lockAdultContent) visible.filterNot { ParentalControls.isAdultChannel(it) } else visible),
             favoriteKeys = user.favorites.toHashSet(),
+            favorites = favorites,
             customGroups = custom,
             hasSources = hasSources,
             lockedGroupIds = lockedIds,

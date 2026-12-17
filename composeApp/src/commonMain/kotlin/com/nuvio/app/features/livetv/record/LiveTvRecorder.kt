@@ -5,6 +5,7 @@ import com.nuvio.app.features.livetv.data.PrefValue
 import com.nuvio.app.features.livetv.data.VideoPlaying
 import com.nuvio.app.features.livetv.data.XtreamClient
 import com.nuvio.app.features.livetv.data.parseObject
+import com.nuvio.app.features.livetv.model.ChannelPlacement
 import com.nuvio.app.features.livetv.model.LiveChannel
 import com.nuvio.app.features.livetv.model.LiveTvClock
 import com.nuvio.app.features.livetv.model.LiveTvSettings
@@ -113,7 +114,7 @@ internal object LiveTvRecorder {
 
     /** The recording running on [channelKey], if any. */
     fun activeFor(channelKey: String): LiveTvRecording? =
-        _recordings.value.firstOrNull { it.channelKey == channelKey && it.isRecording }
+        _recordings.value.firstOrNull { it.channelKey == ChannelPlacement.baseKeyOf(channelKey) && it.isRecording }
 
     fun anyRecording(): Boolean = _recordings.value.any { it.isRecording }
 
@@ -265,7 +266,7 @@ internal object LiveTvRecorder {
         }
         val rec = LiveTvRecording(
             id = id,
-            channelKey = channel.key,
+            channelKey = ChannelPlacement.baseKeyOf(channel.key),
             channelName = channel.name,
             channelLogo = channel.logo,
             title = title,

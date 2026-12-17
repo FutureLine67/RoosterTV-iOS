@@ -12,6 +12,7 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
 import kotlinx.coroutines.suspendCancellableCoroutine
 import platform.Foundation.NSCalendar
+import platform.Foundation.NSCalendarIdentifierGregorian
 import platform.Foundation.NSDate
 import platform.Foundation.NSDateComponents
 import platform.Foundation.NSFileManager
@@ -50,17 +51,37 @@ internal actual object EpisodeReleaseNotificationPlatform {
         IosNotificationAuthorization.request(continuation::resume)
     }
 
-    actual suspend fun scheduleEpisodeReleaseNotifications(requests: List<EpisodeReleaseNotificationRequest>) {
-        clearScheduledEpisodeReleaseNotifications()
+    actual suspend fun scheduleEpisodeReleaseNotifications(
+        requests: List<EpisodeReleaseNotificationRequest>,
+    ): EpisodeReleaseNotificationScheduleResult {
+        if (!notificationsAuthorized()) {
+            reconcilePendingReleaseRequests(emptySet())
+            return EpisodeReleaseNotificationScheduleResult(scheduledCount = 0, failedCount = requests.size)
+        }
 
-        val center = UNUserNotificationCenter.currentNotificationCenter()
+        val calendar = gregorianCalendar()
+        val validRequests = mutableListOf<Pair<EpisodeReleaseNotificationRequest, NSDateComponents>>()
+        var failedCount = 0
+        requests.forEach { request ->
+            val components = buildDateComponents(request.releaseDateIso, calendar)
+            if (components == null) {
+                failedCount += 1
+                return@forEach
+            }
+            val scheduledDate = calendar.dateFromComponents(components)
+            if (scheduledDate == null) {
+                failedCount += 1
+                return@forEach
+            }
+            if (scheduledDate.timeIntervalSince1970 <= NSDate().timeIntervalSince1970) return@forEach
+            validRequests += request to components
+        }
+        val desiredIds = validRequests.mapTo(HashSet()) { it.first.requestId }
+        reconcilePendingReleaseRequests(desiredIds)
+
         val scheduledIds = mutableListOf<String>()
 
-        requests.forEach { request ->
-            val dateComponents = buildDateComponents(request.releaseDateIso) ?: return@forEach
-            val scheduledDate = NSCalendar.currentCalendar.dateFromComponents(dateComponents) ?: return@forEach
-            if (scheduledDate.timeIntervalSince1970 <= NSDate().timeIntervalSince1970) return@forEach
-
+        validRequests.forEach { (request, dateComponents) ->
             val content = buildNotificationContent(request)
             val trigger = UNCalendarNotificationTrigger.triggerWithDateMatchingComponents(
                 dateComponents = dateComponents,
@@ -71,21 +92,27 @@ internal actual object EpisodeReleaseNotificationPlatform {
                 content = content,
                 trigger = trigger,
             )
-            center.addNotificationRequest(notificationRequest) { _ -> }
-            scheduledIds += request.requestId
+            if (addRequest(notificationRequest)) scheduledIds += request.requestId else failedCount += 1
         }
 
         NSUserDefaults.standardUserDefaults.setObject(
             scheduledIds.joinToString(separator = "|"),
             forKey = ProfileScopedKey.of(scheduledIdsKey),
         )
+        return EpisodeReleaseNotificationScheduleResult(
+            scheduledCount = scheduledIds.size,
+            failedCount = failedCount,
+        )
     }
 
     actual suspend fun clearScheduledEpisodeReleaseNotifications() {
-        val identifiers = trackedScheduledIds()
+        val identifiers = (trackedScheduledIds() + pendingRequests()
+            .map { it.identifier }
+            .filter { it.startsWith("episode-release-") }).distinct()
         if (identifiers.isNotEmpty()) {
-            UNUserNotificationCenter.currentNotificationCenter()
-                .removePendingNotificationRequestsWithIdentifiers(identifiers)
+            val center = UNUserNotificationCenter.currentNotificationCenter()
+            center.removePendingNotificationRequestsWithIdentifiers(identifiers)
+            center.removeDeliveredNotificationsWithIdentifiers(identifiers)
         }
         NSUserDefaults.standardUserDefaults.removeObjectForKey(ProfileScopedKey.of(scheduledIdsKey))
     }
@@ -101,8 +128,9 @@ internal actual object EpisodeReleaseNotificationPlatform {
             content = content,
             trigger = trigger,
         )
-        UNUserNotificationCenter.currentNotificationCenter().addNotificationRequest(notificationRequest) { _ -> }
+        check(addRequest(notificationRequest)) { "The notification service rejected the test notification" }
     }
+
 
     private fun trackedScheduledIds(): List<String> =
         NSUserDefaults.standardUserDefaults
@@ -179,23 +207,48 @@ internal actual object EpisodeReleaseNotificationPlatform {
             }
         }
 
-    private fun buildDateComponents(releaseDateIso: String): NSDateComponents? {
-        val parts = releaseDateIso.split('-')
-        if (parts.size != 3) return null
+    private fun gregorianCalendar(): NSCalendar {
+        val timeZone = NSCalendar.currentCalendar.timeZone
+        val calendar = NSCalendar(calendarIdentifier = NSCalendarIdentifierGregorian)
+            ?: error("Could not create the Gregorian notification calendar")
+        return calendar.apply {
+            setTimeZone(timeZone)
+        }
+    }
 
-        val year = parts[0].toLongOrNull() ?: return null
-        val month = parts[1].toLongOrNull() ?: return null
-        val day = parts[2].toLongOrNull() ?: return null
-
+    private fun buildDateComponents(releaseDateIso: String, calendar: NSCalendar): NSDateComponents? {
+        val date = episodeReleaseLocalDateTime(releaseDateIso) ?: return null
         return NSDateComponents().apply {
-            this.year = year
-            this.month = month
-            this.day = day
-            this.hour = EpisodeReleaseNotificationHour.toLong()
-            this.minute = EpisodeReleaseNotificationMinute.toLong()
+            this.year = date.year.toLong()
+            this.month = date.month.toLong()
+            this.day = date.day.toLong()
+            this.hour = date.hour.toLong()
+            this.minute = date.minute.toLong()
             this.second = 0
-            this.calendar = NSCalendar.currentCalendar
-            setTimeZone(NSCalendar.currentCalendar.timeZone)
+            this.calendar = calendar
+            setTimeZone(calendar.timeZone)
+        }
+    }
+
+    private suspend fun addRequest(request: UNNotificationRequest): Boolean = suspendCancellableCoroutine { continuation ->
+        UNUserNotificationCenter.currentNotificationCenter().addNotificationRequest(request) { error ->
+            if (continuation.isActive) continuation.resume(error == null)
+        }
+    }
+
+    private suspend fun pendingRequests(): List<UNNotificationRequest> = suspendCancellableCoroutine { continuation ->
+        UNUserNotificationCenter.currentNotificationCenter().getPendingNotificationRequestsWithCompletionHandler { requests ->
+            if (continuation.isActive) continuation.resume(requests?.filterIsInstance<UNNotificationRequest>().orEmpty())
+        }
+    }
+
+    private suspend fun reconcilePendingReleaseRequests(desiredIds: Set<String>) {
+        val staleIds = pendingRequests().mapNotNull { request ->
+            request.identifier.takeIf { it.startsWith("episode-release-") && it !in desiredIds }
+        }
+        if (staleIds.isNotEmpty()) {
+            UNUserNotificationCenter.currentNotificationCenter()
+                .removePendingNotificationRequestsWithIdentifiers(staleIds)
         }
     }
 }

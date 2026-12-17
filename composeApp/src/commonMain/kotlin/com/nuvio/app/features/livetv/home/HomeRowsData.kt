@@ -7,11 +7,13 @@ import com.nuvio.app.features.livetv.ondemand.vodHidden
 import com.nuvio.app.features.livetv.data.LiveTvPreferences
 import com.nuvio.app.features.livetv.data.LiveTvRepository
 import com.nuvio.app.features.livetv.model.ChannelGroup
+import com.nuvio.app.features.livetv.model.ChannelPlacement
 import com.nuvio.app.features.livetv.model.EpgProgram
 import com.nuvio.app.features.livetv.model.LiveChannel
 import com.nuvio.app.features.livetv.model.LiveTvClock
 import com.nuvio.app.features.livetv.model.LiveTvSettings
 import com.nuvio.app.features.livetv.model.LiveUserState
+import com.nuvio.app.features.livetv.model.placedChannel
 import com.nuvio.app.features.livetv.ondemand.OnDemandGroups
 import com.nuvio.app.features.livetv.ondemand.OnDemandRepository
 import com.nuvio.app.features.livetv.ondemand.VodItem
@@ -76,7 +78,10 @@ internal object HomeLiveRowsData {
             val section = list.sections.firstOrNull { it.group.id == row.source }?.channels
             row.id to (section ?: when (row.source) {
                 // The Favorites / Recently watched groups can be hidden from the guide; the row still has them.
-                ChannelGroup.FAVORITES -> user.favorites.mapNotNull { byKey[it] }
+                ChannelGroup.FAVORITES -> user.favorites.mapNotNull { k ->
+                    byKey[ChannelPlacement.baseKeyOf(k)]?.let { placedChannel(it, k, user) }
+                }
+
                 ChannelGroup.RECENT -> user.recent.mapNotNull { byKey[it] }.filterNot { ParentalControls.isAdultChannel(it) }
                 else -> emptyList()
             })

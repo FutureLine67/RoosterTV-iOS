@@ -1,6 +1,5 @@
 package com.nuvio.app.features.livetv.ui
 
-import com.nuvio.app.isIos
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -15,6 +14,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.nuvio.app.core.ui.LocalSystemVerticalBarPadding
+import com.nuvio.app.isIos
 
 /**
  * Keeps a screen's content out from under side safe areas, without repeating the edge already
@@ -26,7 +26,6 @@ internal fun Modifier.liveTvSideInsets(): Modifier {
     // applies the horizontal safe area. Reading safeDrawing again here can
     // inset Live TV and Sports a second time on Duo and foldable layouts.
     if (isIos) return this
-
     val policy = liveTvSideInsetPolicy(LocalSystemVerticalBarPadding.current, LocalLayoutDirection.current)
     val sides = when {
         policy.includeStart && policy.includeEnd -> WindowInsetsSides.Horizontal

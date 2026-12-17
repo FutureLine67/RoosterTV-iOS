@@ -30,6 +30,8 @@ internal actual object PlatformLocalAccountDataCleaner {
         "poster_card_style_payload",
         "episode_release_notifications_payload",
         "episode_release_notification_scheduled_ids",
+        "calendar_payload",
+        "calendar_view_mode",
         "selected_theme",
         "amoled_enabled",
         "show_loading_overlay",
@@ -92,7 +94,8 @@ internal actual object PlatformLocalAccountDataCleaner {
             val keyString = key as? String ?: continue
             if (
                 keyString.startsWith("stream_link_") ||
-                keyString.startsWith("cw_enrichment_cache_")
+                keyString.startsWith("cw_enrichment_cache_") ||
+                keyString.startsWith("nuvio.alarm.scheduled_at.")
             ) {
                 defaults.removeObjectForKey(keyString)
             }

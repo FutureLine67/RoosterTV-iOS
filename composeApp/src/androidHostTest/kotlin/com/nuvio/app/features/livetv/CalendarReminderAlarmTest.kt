@@ -9,6 +9,7 @@ import com.nuvio.app.features.livetv.model.Reminder
 import com.nuvio.app.features.livetv.record.RecordingPlatform
 import com.nuvio.app.features.livetv.reminders.LiveTvReminders
 import io.mockk.*
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -19,7 +20,7 @@ import kotlin.test.*
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
 class CalendarReminderAlarmTest {
-    @Test fun existingDurableDefinitionRetriesItsFailedReminderAlarmWithoutTogglingOrRecording() {
+    @Test fun existingDurableDefinitionRetriesItsFailedReminderAlarmWithoutTogglingOrRecording() = runBlocking {
         mockkObject(LiveTvPreferences, RecordingPlatform, LiveTvClock)
         try {
             val now = 1_800_000_000_000L
@@ -32,7 +33,7 @@ class CalendarReminderAlarmTest {
             every { RecordingPlatform.canScheduleExact() } returns true
             var permit = false
             val attempts = mutableListOf<Pair<String, Long>>()
-            every { RecordingPlatform.scheduleCalendarAlarm(any(), any(), any()) } answers {
+            coEvery { RecordingPlatform.scheduleCalendarAlarm(any(), any(), any()) } coAnswers {
                 attempts += arg<String>(0) to arg<Long>(1)
                 permit && arg<() -> Boolean>(2).invoke()
             }
@@ -49,7 +50,7 @@ class CalendarReminderAlarmTest {
             assertEquals(2, attempts.size)
             verify(exactly = 0) { LiveTvPreferences.addReminder(any()) }
             verify(exactly = 0) { LiveTvPreferences.removeReminder(any(), any()) }
-            verify(exactly = 0) { RecordingPlatform.scheduleAlarm(any(), any()) }
+            coVerify(exactly = 0) { RecordingPlatform.scheduleAlarm(any(), any(), any()) }
         } finally { unmockkObject(LiveTvClock, RecordingPlatform, LiveTvPreferences) }
     }
 }

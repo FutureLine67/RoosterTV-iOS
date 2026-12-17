@@ -1,5 +1,6 @@
 import AVKit
 import Combine
+import OSLog
 import SwiftUI
 import UIKit
 import ComposeApp
@@ -14,12 +15,14 @@ private let nuvioBackgroundColor = UIColor(
 private enum NuvioComposeHost {
     static let registerPlayerBridge: Void = {
         NuvioPlayerRegistration.register()
+        AudioSyncNativeRegistration.register()
     }()
 
     static func wrap(
         _ contentController: UIViewController,
         backgroundColor: UIColor = nuvioBackgroundColor,
         disablesInteractiveContentPopGesture: Bool = false,
+        ignoresSideSafeArea: Bool = false,
         verticalBar: VerticalBar? = nil,
         hinge: Hinge? = nil
     ) -> RootComposeViewController {
@@ -29,6 +32,7 @@ private enum NuvioComposeHost {
             contentController: contentController,
             backgroundColor: backgroundColor,
             disablesInteractiveContentPopGesture: disablesInteractiveContentPopGesture,
+            ignoresSideSafeArea: ignoresSideSafeArea,
             verticalBar: verticalBar,
             hinge: hinge
         )
@@ -42,23 +46,27 @@ final class RootComposeViewController: UIViewController {
     private let contentController: UIViewController
     private let backgroundColor: UIColor
     private let disablesInteractiveContentPopGesture: Bool
+    private let ignoresSideSafeArea: Bool
     private let verticalBar: VerticalBar?
     private let hinge: Hinge?
     private var leadingConstraint: NSLayoutConstraint?
     private var trailingConstraint: NSLayoutConstraint?
     private var isHalfOpen = false
     private var foldBoundsSize = CGSize.zero
+    private var composeSideInsets: EdgeInsets?
 
     init(
         contentController: UIViewController,
         backgroundColor: UIColor,
         disablesInteractiveContentPopGesture: Bool,
+        ignoresSideSafeArea: Bool,
         verticalBar: VerticalBar?,
         hinge: Hinge?
     ) {
         self.contentController = contentController
         self.backgroundColor = backgroundColor
         self.disablesInteractiveContentPopGesture = disablesInteractiveContentPopGesture
+        self.ignoresSideSafeArea = ignoresSideSafeArea
         self.verticalBar = verticalBar
         self.hinge = hinge
         super.init(nibName: nil, bundle: nil)
@@ -116,6 +124,17 @@ final class RootComposeViewController: UIViewController {
         updateFold()
     }
 
+    func setComposeSideInsets(_ insets: EdgeInsets, screen: String) {
+        guard composeSideInsets?.leading != insets.leading ||
+              composeSideInsets?.trailing != insets.trailing else { return }
+        composeSideInsets = insets
+        updateVerticalBar()
+        #if DEBUG
+        Logger(subsystem: "com.nuvio.iptv.app", category: "ComposeSafeArea")
+            .notice("\(screen, privacy: .public): Compose side insets leading=\(insets.leading) trailing=\(insets.trailing)")
+        #endif
+    }
+
     private func updateFold() {
         guard let hinge else { return }
         guard #available(iOS 27.1, *), isHalfOpen,
@@ -128,9 +147,17 @@ final class RootComposeViewController: UIViewController {
     }
 
     private func updateVerticalBar() {
-        let insets = verticalBarInsets
+        let insets = composeSideInsets.map {
+            NSDirectionalEdgeInsets(top: 0, leading: $0.leading, bottom: 0, trailing: $0.trailing)
+        } ?? verticalBarInsets
         if let verticalBar {
-            verticalBar.update(start: Double(insets.leading), end: Double(insets.trailing))
+            let safeArea = sideSafeAreaInsets
+            verticalBar.update(
+                start: Double(insets.leading),
+                end: Double(insets.trailing),
+                safeStart: Double(safeArea.leading),
+                safeEnd: Double(safeArea.trailing)
+            )
         } else {
             leadingConstraint?.constant = insets.leading
             trailingConstraint?.constant = -insets.trailing
@@ -149,6 +176,18 @@ final class RootComposeViewController: UIViewController {
         default:
             return .zero
         }
+    }
+
+    private var sideSafeAreaInsets: NSDirectionalEdgeInsets {
+        guard !ignoresSideSafeArea else { return .zero }
+        let insets = view.safeAreaInsets
+        let isRightToLeft = view.effectiveUserInterfaceLayoutDirection == .rightToLeft
+        return NSDirectionalEdgeInsets(
+            top: 0,
+            leading: isRightToLeft ? insets.right : insets.left,
+            bottom: 0,
+            trailing: isRightToLeft ? insets.left : insets.right
+        )
     }
 
     override var childForHomeIndicatorAutoHidden: UIViewController? {
@@ -705,6 +744,40 @@ final class AppNavigationCoordinator: ObservableObject {
     }
 }
 
+/// Keep the native safe frame and the expanded Compose canvas in the same
+/// coordinate space. Compose only needs padding where the canvas crosses it.
+private struct FullWidthComposeHost<Content: View>: View {
+    @Environment(\.layoutDirection) private var layoutDirection
+    let verticalEdges: Edge.Set
+    @ViewBuilder let content: (EdgeInsets) -> Content
+
+    var body: some View {
+        GeometryReader { container in
+            GeometryReader { canvas in
+                content(sideInsets(container: container, canvas: canvas))
+            }
+            .ignoresSafeArea(.container, edges: verticalEdges.union(.horizontal))
+        }
+    }
+
+    private func sideInsets(container: GeometryProxy, canvas: GeometryProxy) -> EdgeInsets {
+        let frame = container.frame(in: .global)
+        let expanded = canvas.frame(in: .global)
+        let isRightToLeft = layoutDirection == .rightToLeft
+        // The outer reader's frame already stops at the horizontal safe area.
+        // The frame differences measure only the space reclaimed by the inner reader.
+        let left = max(0, frame.minX - expanded.minX)
+        let right = max(0, expanded.maxX - frame.maxX)
+
+        return EdgeInsets(
+            top: 0,
+            leading: isRightToLeft ? right : left,
+            bottom: 0,
+            trailing: isRightToLeft ? left : right
+        )
+    }
+}
+
 @available(iOS 16.0, *)
 struct NativeNavComposeView: UIViewControllerRepresentable {
     let tab: NuvioAppTab
@@ -712,8 +785,9 @@ struct NativeNavComposeView: UIViewControllerRepresentable {
     let usesTabletFloatingTabBar: Bool
     let coordinator: TabNavigationCoordinator
     let appCoordinator: AppNavigationCoordinator
+    let sideInsets: EdgeInsets
 
-    func makeUIViewController(context: Context) -> UIViewController {
+    func makeUIViewController(context: Context) -> RootComposeViewController {
         let verticalBar = VerticalBar()
         let controller = MainViewControllerKt.MainViewController(
             initialTabName: tab.rawValue,
@@ -752,10 +826,14 @@ struct NativeNavComposeView: UIViewControllerRepresentable {
             appGateController: appCoordinator.appGateController,
             verticalBar: verticalBar
         )
-        return NuvioComposeHost.wrap(controller, verticalBar: verticalBar)
+        let host = NuvioComposeHost.wrap(controller, verticalBar: verticalBar)
+        host.setComposeSideInsets(sideInsets, screen: tab.rawValue)
+        return host
     }
 
-    func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}
+    func updateUIViewController(_ uiViewController: RootComposeViewController, context: Context) {
+        uiViewController.setComposeSideInsets(sideInsets, screen: tab.rawValue)
+    }
 }
 
 @available(iOS 16.0, *)
@@ -793,8 +871,9 @@ struct DetailComposeView: UIViewControllerRepresentable {
     let route: AppRoute
     let coordinator: TabNavigationCoordinator
     let appCoordinator: AppNavigationCoordinator
+    let sideInsets: EdgeInsets
 
-    func makeUIViewController(context: Context) -> UIViewController {
+    func makeUIViewController(context: Context) -> RootComposeViewController {
         let verticalBar = VerticalBar()
         let hinge = Hinge()
         let controller = MainViewControllerKt.ScreenViewController(
@@ -819,15 +898,20 @@ struct DetailComposeView: UIViewControllerRepresentable {
             verticalBar: verticalBar,
             hinge: hinge
         )
-        return NuvioComposeHost.wrap(
+        let host = NuvioComposeHost.wrap(
             controller,
             disablesInteractiveContentPopGesture: route is PlayerRoute,
+            ignoresSideSafeArea: route is PlayerRoute,
             verticalBar: verticalBar,
             hinge: route is PlayerRoute ? hinge : nil
         )
+        host.setComposeSideInsets(sideInsets, screen: route.title ?? "Detail")
+        return host
     }
 
-    func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}
+    func updateUIViewController(_ uiViewController: RootComposeViewController, context: Context) {
+        uiViewController.setComposeSideInsets(sideInsets, screen: route.title ?? "Detail")
+    }
 }
 
 @available(iOS 16.0, *)
@@ -845,14 +929,16 @@ struct TabContentView: View {
                 set: { coordinator.setPath($0) }
             )
         ) {
-            NativeNavComposeView(
-                tab: tab,
-                usesNativeTabBar: usesNativeTabBar,
-                usesTabletFloatingTabBar: usesTabletFloatingTabBar,
-                coordinator: coordinator,
-                appCoordinator: appCoordinator
-            )
-            .ignoresSafeArea(.container, edges: .top)
+            FullWidthComposeHost(verticalEdges: .top) { sideInsets in
+                NativeNavComposeView(
+                    tab: tab,
+                    usesNativeTabBar: usesNativeTabBar,
+                    usesTabletFloatingTabBar: usesTabletFloatingTabBar,
+                    coordinator: coordinator,
+                    appCoordinator: appCoordinator,
+                    sideInsets: sideInsets
+                )
+            }
             .navigationTitle(appCoordinator.title(for: tab))
             .navigationBarHidden(true)
             .navigationDestination(for: RouteWrapper.self) { wrapper in
@@ -916,25 +1002,20 @@ private struct DetailDestinationView: View {
     }
 
     private var showsReadabilityFade: Bool {
-        !hidesNativeNavigationBar && !usesComposeNavigationHeader
+        !hidesNativeNavigationBar && !usesComposeNavigationHeader && !(wrapper.route is CalendarRoute)
     }
 
     private var content: some View {
         ZStack(alignment: .top) {
-            if respectsNativeNavigationSafeArea {
+            FullWidthComposeHost(
+                verticalEdges: respectsNativeNavigationSafeArea ? .bottom : [.top, .bottom]
+            ) { sideInsets in
                 DetailComposeView(
                     route: wrapper.route,
                     coordinator: coordinator,
-                    appCoordinator: appCoordinator
+                    appCoordinator: appCoordinator,
+                    sideInsets: sideInsets
                 )
-                .ignoresSafeArea(.container, edges: .bottom)
-            } else {
-                DetailComposeView(
-                    route: wrapper.route,
-                    coordinator: coordinator,
-                    appCoordinator: appCoordinator
-                )
-                .ignoresSafeArea(.container, edges: [.top, .bottom])
             }
 
             if showsReadabilityFade {
@@ -948,6 +1029,11 @@ private struct DetailDestinationView: View {
             if usesComposeNavigationHeader {
                 ToolbarItem(placement: .principal) {
                     Color.clear.frame(width: 1, height: 1)
+                }
+            }
+            if wrapper.route is CalendarRoute {
+                ToolbarItem(placement: .primaryAction) {
+                    CalendarViewModeButton()
                 }
             }
         }
@@ -965,6 +1051,19 @@ private struct DetailDestinationView: View {
             content.navigationSubtitle(wrapper.route.subtitle ?? "")
         } else {
             content
+        }
+    }
+}
+
+@available(iOS 16.0, *)
+private struct CalendarViewModeButton: View {
+    @State private var showsAgenda = CalendarRepository.shared.viewMode() == CalendarViewMode.agenda
+
+    var body: some View {
+        Button {
+            showsAgenda = CalendarRepository.shared.toggleViewMode() == CalendarViewMode.agenda
+        } label: {
+            Image(showsAgenda ? "CalendarMonth" : "ViewAgenda")
         }
     }
 }

@@ -72,9 +72,21 @@ internal fun Modifier.posterCardClickable(
     zoomImageUrl: String? = null,
     zoomCornerRadius: Dp = NuvioTokens.Radius.poster,
 ): Modifier {
+    if (onClick == null && onLongClick == null) return this
+
+    val onPosterClickAnchor = LocalPosterClickAnchor.current
+    if (onPosterClickAnchor == null && onLongClick == null) {
+        val click = onClick ?: return this
+        return this.combinedClickable(
+            interactionSource = null,
+            indication = LocalIndication.current,
+            onClick = click,
+            onLongClick = null,
+        )
+    }
+
     val graphicsContext = LocalGraphicsContext.current
     val source = remember(graphicsContext, zoomImageUrl) { PosterLiftSource(graphicsContext) }
-    val onPosterClickAnchor = LocalPosterClickAnchor.current
     val posterModifier = Modifier
         .drawWithContent {
             source.layer.record { this@drawWithContent.drawContent() }
@@ -90,7 +102,6 @@ internal fun Modifier.posterCardClickable(
             )
         }
         .then(this)
-    if (onClick == null && onLongClick == null) return posterModifier
     return posterModifier
         .combinedClickable(
             interactionSource = null,
