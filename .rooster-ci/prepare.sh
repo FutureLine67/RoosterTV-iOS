@@ -51,8 +51,29 @@ if [[ -n "$existing" ]]; then
   exit 0
 fi
 
+review="upstream-review-$source-$head"
+if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+  # Only skip a known conflict for the exact same pair. Manual runs always retry.
+  previous=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$review&per_page=5" \
+    --jq '[.artifacts[] | select(.expired == false)][0].workflow_run.id // empty')
+  if [[ "$previous" =~ ^[0-9]+$ ]]; then
+    echo "::warning::Upstream requires review. See run $previous. Re-run manually to retry."
+    echo "[Review unresolved conflicts]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$previous)" >> "$GITHUB_STEP_SUMMARY"
+    exit 0
+  fi
+fi
 git fetch --depth=1 --no-tags upstream "$base"
-result=$(python3 .rooster-ci/sync_upstream.py "$source" "$label")
+python3 -B .rooster-ci/test_policy.py
+result=$(python3 -B .rooster-ci/sync_upstream.py "$source" "$label") || {
+  status=$?
+  if [[ $status == 3 && -f "$RUNNER_TEMP/upstream-review.txt" ]]; then
+    echo "review=$review" >> "$GITHUB_OUTPUT"
+    echo "## Manual merge required" >> "$GITHUB_STEP_SUMMARY"
+    echo "The pin is unchanged. Review the conflict list in the run artifacts." >> "$GITHUB_STEP_SUMMARY"
+    echo "::error::Unsafe merge stopped. Review upstream-review.txt."
+  fi
+  exit "$status"
+}
 candidate=${result%% *}
 if git cat-file -e "$source:.gitattributes" &&
    git show "$source:.gitattributes" | grep -F 'filter=lfs' >/dev/null; then

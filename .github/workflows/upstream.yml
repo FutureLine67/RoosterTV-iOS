@@ -21,6 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
     outputs:
       candidate: ${{ steps.sync.outputs.candidate }}
     steps:
@@ -34,6 +35,14 @@ jobs:
           REQUESTED_TAG: ${{ inputs.tag }}
         shell: bash
         run: bash .rooster-ci/prepare.sh
+      - name: Upload unresolved upstream paths
+        if: failure() && steps.sync.outputs.review != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.sync.outputs.review }}
+          path: ${{ runner.temp }}/upstream-review.txt
+          if-no-files-found: error
+          retention-days: 14
   build:
     needs: sync
     if: needs.sync.outputs.candidate != ''

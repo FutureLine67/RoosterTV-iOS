@@ -1,6 +1,7 @@
 """Create a candidate commit by merging two exact upstream source snapshots."""
 
 import argparse
+import policy
 import json
 import os
 from pathlib import Path
@@ -15,10 +16,12 @@ PROTECTED = (".github", ".rooster-ci", LOCK)
 
 
 def git(*args, stdin=None, env=None, check=True):
-    return subprocess.run(
-        ("git", *args), input=stdin, env=env, check=check,
-        stdout=subprocess.PIPE, text=True, encoding="utf-8",
+    result = subprocess.run(
+        ("git", *args), input=stdin.encode("utf-8") if stdin is not None else None,
+        env=env, check=check, stdout=subprocess.PIPE,
     )
+    result.stdout = result.stdout.decode("utf-8").replace("\r\n", "\n")
+    return result
 
 
 def index_tree(revision, remove_protected=False, update_lock=None):
@@ -26,6 +29,14 @@ def index_tree(revision, remove_protected=False, update_lock=None):
         env = dict(os.environ, GIT_INDEX_FILE=str(Path(temp) / "index"))
         git("read-tree", revision, env=env)
         if remove_protected:
+            # Preserve absent optional gitlinks. An upstream pointer bump must
+            # not reintroduce a path omitted by this platform's packaging.
+            optional = ('MPVKit', 'vendor/quickjs-kt', 'libass-android', 'libmpv-android')
+            for entry in git('ls-tree', revision, '--', *optional).stdout.splitlines():
+                if entry.startswith('160000 '):
+                    path = entry.split('\t', 1)[1]
+                    if not git('ls-tree', 'HEAD', '--', path).stdout:
+                        git('update-index', '--force-remove', '--', path, env=env)
             git("rm", "--cached", "-r", "-f", "--ignore-unmatch", "--", *PROTECTED, env=env)
         if update_lock:
             blob = git("hash-object", "-w", "--stdin", stdin=update_lock).stdout.strip()
@@ -52,16 +63,39 @@ def merge(candidate, label):
     base_commit = commit(index_tree(base, remove_protected=True), f"Upstream base {base}")
     ours = commit(git("rev-parse", "HEAD^{tree}").stdout.strip(), "RoosterTV source", base_commit)
     theirs = commit(index_tree(source, remove_protected=True), f"Upstream source {source}", base_commit)
-    result = git("merge-tree", "--write-tree", "--messages", ours, theirs, check=False)
-    if result.returncode:
-        if result.returncode == 1:
-            print(result.stdout, file=sys.stderr)
-            raise SystemExit("Upstream changes conflict with RoosterTV. Review the listed files.")
+    result = subprocess.run(["git", "merge-tree", "--write-tree", "--messages", "-z", ours, theirs],
+                            stdout=subprocess.PIPE)
+    if result.returncode not in (0, 1):
         raise subprocess.CalledProcessError(result.returncode, result.args)
+    tree, _, records = result.stdout.partition(b'\0')
+    tree = tree.decode()
+    pending = []
+    if result.returncode:
+        stages, _, info = records.partition(b'\0\0')
+        # Rename, directory, mode and delete conflicts need an explicit decision.
+        fields = iter(info.rstrip(b'\0').split(b'\0'))
+        for count in fields:
+            paths = [next(fields).decode() for _ in range(int(count))]
+            kind, message = next(fields), next(fields)
+            if kind.startswith(b'CONFLICT') and kind != b'CONFLICT (contents)':
+                pending.extend(paths)
+        if stages:
+            tree, unresolved = policy.resolve(tree, stages.split(b'\0'))
+            pending.extend(unresolved)
+        else:
+            pending.append('Unclassified Git tree conflict')
+    pending.extend(policy.check_links(tree))
+    if pending:
+        report = "Manual review required for " + source + " against " + git("rev-parse", "HEAD").stdout
+        report += "\n".join(json.dumps(item, ensure_ascii=False) for item in sorted(set(pending))) + "\n"
+        print(report, file=sys.stderr)
+        if os.getenv('RUNNER_TEMP'):
+            Path(os.environ['RUNNER_TEMP'], 'upstream-review.txt').write_text(report, encoding='utf-8')
+        raise SystemExit(3)
 
     config["commit"] = source
     config["version"] = label
-    tree = index_tree(result.stdout.splitlines()[0], update_lock=json.dumps(config, indent=2) + "\n")
+    tree = index_tree(tree, update_lock=json.dumps(config, indent=2) + "\n")
     head = git("rev-parse", "HEAD").stdout.strip()
     return commit(tree, f"Sync upstream {label}", parent=head), source
 
