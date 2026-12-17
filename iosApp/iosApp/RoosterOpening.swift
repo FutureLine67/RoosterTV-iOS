@@ -27,15 +27,23 @@ private struct OpeningVideo: UIViewRepresentable {
 
 struct RoosterOpening: View {
     @Binding var visible: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var player = AVPlayer()
 
     var body: some View {
         ZStack {
-            Color.black
+            Color(red: 11 / 255, green: 13 / 255, blue: 16 / 255)
             OpeningVideo(player: player)
+                .aspectRatio(1, contentMode: .fit)
+                .frame(maxWidth: 460, maxHeight: 460)
+                .accessibilityHidden(true)
         }
         .ignoresSafeArea()
+        #if os(tvOS)
+        .onExitCommand { visible = false }
+        #else
         .onTapGesture { visible = false }
+        #endif
         .onReceive(NotificationCenter.default.publisher(for: AVPlayerItem.didPlayToEndTimeNotification)) {
             if let item = $0.object as? AVPlayerItem, item === player.currentItem { visible = false }
         }
@@ -43,13 +51,16 @@ struct RoosterOpening: View {
             if let item = $0.object as? AVPlayerItem, item === player.currentItem { visible = false }
         }
         .task {
-            guard let url = Bundle.main.url(forResource: "rooster-tv-opening", withExtension: "mp4") else {
+            guard !reduceMotion,
+                  let url = Bundle.main.url(forResource: "rooster-tv-opening", withExtension: "mp4") else {
                 visible = false
                 return
             }
+            player.isMuted = true
             player.replaceCurrentItem(with: AVPlayerItem(url: url))
             player.play()
-            try? await Task.sleep(nanoseconds: 6_000_000_000)
+            // Failsafe only. Normal playback ends at the three-second end notification.
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
             if !Task.isCancelled { visible = false }
         }
         .onDisappear {

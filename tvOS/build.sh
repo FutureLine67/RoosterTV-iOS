@@ -5,9 +5,9 @@ flags=()
 if [[ "$EDITION" = full ]]; then flags+=(-D FULL); else test "$EDITION" = appstore; flags+=(-D STORE); fi
 app=Payload/RoosterTV.app
 mkdir -p "$app"
-xcrun --sdk appletvos swiftc -parse-as-library -swift-version 5 -target arm64-apple-tvos17.0 -O "${flags[@]}" tvOS/*.swift -o "$app/RoosterTV"
+xcrun --sdk appletvos swiftc -parse-as-library -swift-version 5 -target arm64-apple-tvos17.0 -O "${flags[@]}" tvOS/*.swift iosApp/iosApp/RoosterOpening.swift -o "$app/RoosterTV"
 cp iosApp/iosApp/rooster-tv-opening.mp4 "$app"
-cp tvOS/Brand.png "$app"
+cp tvOS/Brand.png tvOS/Reactions/*.png "$app"
 python3 - <<'PY'
 import os,plistlib
 from pathlib import Path
@@ -20,7 +20,7 @@ assert build.isdigit() and all(p.isdigit() for p in marketing.split('.'))
 info = dict(CFBundleDisplayName='RoosterTV', CFBundleName='RoosterTV',CFBundlePackageType='APPL',
     CFBundleExecutable='RoosterTV', CFBundleSupportedPlatforms=['AppleTVOS'], UIDeviceFamily=[3],
     CFBundleIdentifier='cc.nolanslab.roostertv.tvos.'+os.environ['EDITION'],MinimumOSVersion='17.0',
-    CFBundleShortVersionString=marketing, CFBundleVersion=build,RoosterKey=os.environ['BACKEND_KEY'],
+    RoosterRelease="v"+config["MARKETING_VERSION"],CFBundleShortVersionString=marketing, CFBundleVersion=build,RoosterKey=os.environ['BACKEND_KEY'],
     LSRequiresIPhoneOS=True,CFBundleInfoDictionaryVersion='6.0',UILaunchScreen={})
 with open('Payload/RoosterTV.app/Info.plist','wb') as f: plistlib.dump(info,f)
 PY

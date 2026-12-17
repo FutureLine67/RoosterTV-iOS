@@ -63,7 +63,18 @@ struct Playing: Identifiable {
     @Published var busy = false
     @Published var feedbackStatus = ""
     private var token = ""
-    private var generation = UUID()
+    private(set) var generation = UUID()
+    @Published var icons: [Row] = []
+    @Published var importing = false
+    @Published var updateNotice = ""
+    func checkUpdates(automatic: Bool = false) async throws {
+        let listing = try await object(site+"/downloads/tvos/info")
+        guard let version = listing["version"] as? String else { throw Failure("Could not check for updates.") }
+        let installed = Bundle.main.object(forInfoDictionaryKey:"RoosterRelease") as? String ?? ""
+        let newer = version.compare(installed,options:.numeric) == .orderedDescending
+        if newer { updateNotice = "RoosterTV " + version + " is available at " + site + "/#downloads. Sign the Apple TV package before installation." }
+        else if !automatic { updateNotice = "You are using the latest version." }
+    }
     func request(_ path: String, _ body: Row? = nil, method: String? = nil) async throws -> Any {
         guard let url = URL(string:path), url.scheme == "https", url.user == nil, url.password == nil else { throw Failure("Invalid address.") }
         var request = URLRequest(url:url, timeoutInterval:35)
@@ -88,6 +99,7 @@ struct Playing: Identifiable {
         let (data, response) = try await (trusted ? privateSession : URLSession.shared).data(for:request)
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(code) else {
+            if code == 503 { throw Failure("Service under maintenance. Please try again later.") }
             if code == 401 { throw Failure("Your session expired or the sign-in details are incorrect.") }
             if code == 409 { throw Failure("The source already exists or the setup changed. Refresh your sources and try again.") }
             if code == 429 { throw Failure("Please wait and try again later.") }
@@ -112,11 +124,12 @@ struct Playing: Identifiable {
         token = session.text("access_token")
         guard !token.isEmpty else { throw Failure("Sign-in failed.") }
         profiles = try await object(site+"/api/account/profiles").rows("profiles")
+        try? await loadIcons()
         if profiles.isEmpty { throw Failure("No profiles found. Create a profile in your RoosterTV account.") }
     }
     func signOut() {
         generation = UUID()
-        token = ""; profiles = []; profile = 0; channels = []; local = []; sports = []; zip = ""; catalog = []
+        token = ""; profiles = []; importing = false; icons = []; profile = 0; channels = []; local = []; sports = []; zip = ""; catalog = []
         playing = nil; feedbackStatus = ""
         guest = false; needsSource = false; playlists = []; addons = []; addonProfile = 1
     }
@@ -137,18 +150,24 @@ struct Playing: Identifiable {
         needsSource = !hasSources
         profile = id
         let current = generation
+        guard hasSources else { return }
         Task {
             do { try await loadChannels(current) }
             catch { if current == generation { self.error = "Could not load TV channels. Check your account playlists and retry." } }
+            if current == generation { try? await loadCatalog("movie","") }
         }
-        Task { try? await loadCatalog("movie","") }
     }
     func loadChannels(_ current: UUID? = nil) async throws {
         let session = current ?? generation
+        guard !importing, generation == session else { return }
+        importing = true
+        defer { if generation == session { importing = false } }
         if current == nil { try await readSources() }
+        guard generation == session else { return }
         let sources = playlists
         var result: [Channel] = []
         for source in sources where source["enabled"] as? Bool != false && source["importLive"] as? Bool != false {
+            guard generation == session else { return }
             let id = source.text("id")
             let query = cloud+"/catalog?playlistId="+escape(id)+"&kind="
             if source.text("type") == "m3u" {
@@ -161,7 +180,17 @@ struct Playing: Identifiable {
                     text = (list as? Row)?.text("text") ?? (list as? String ?? "")
                 }
                 var info = ""
-                for line in text.components(separatedBy:.newlines) {
+                var cursor = text.startIndex
+                var processed = 0
+                while cursor < text.endIndex {
+                    let end = text[cursor...].firstIndex(where: { $0.isNewline }) ?? text.endIndex
+                    let line = String(text[cursor..<end])
+                    cursor = end == text.endIndex ? end : text.index(after:end)
+                    processed += 1
+                    if processed % 400 == 0 {
+                        await Task.yield()
+                        guard generation == session else { return }
+                    }
                     if line.hasPrefix("#EXTINF") { info = line; continue }
                     guard !info.isEmpty, line.hasPrefix("https://"), let url = URL(string:line) else { continue }
                     func attr(_ key: String) -> String {
@@ -173,7 +202,11 @@ struct Playing: Identifiable {
                 }
             } else {
                 let rows = (try? await request(query+"live&action=get_live_streams")) as? [Row] ?? []
-                for row in rows where !row.text("stream_id").isEmpty {
+                for (offset,row) in rows.enumerated() where !row.text("stream_id").isEmpty {
+                    if offset % 200 == 0 {
+                        await Task.yield()
+                        guard generation == session else { return }
+                    }
                     let sid = row.text("stream_id")
                     result.append(Channel(id:id+"-"+sid,name:row.text("name"),logo:row.text("stream_icon"),guide:row.text("epg_channel_id"),playlist:id,stream:sid,direct:nil))
                 }
@@ -181,6 +214,8 @@ struct Playing: Identifiable {
         }
         guard generation == session else { return }
         channels = result
+        importing = false
+        needsSource = !hasSources
         if guest { return }
         try? await loadLocal(nil)
         guard generation == session else { return }

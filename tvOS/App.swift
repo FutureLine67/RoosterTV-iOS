@@ -12,7 +12,7 @@ struct ChannelList: View {
                     Text(channel.name)
                 }
             }
-        }.overlay { if channels.isEmpty { Text("No matching channels in your playlists.").foregroundStyle(.secondary) } }
+        }.overlay { if channels.isEmpty { Recovery(emotion:"confused",message:"No matching channels. Try another search or refresh your sources.") } }
     }
 }
 
@@ -93,6 +93,7 @@ struct Watch: View {
     @State private var showSkip = false
     @State private var tick: Any?
     @State private var showSubs = false
+    @State private var failed = false
     @State private var subtitleProblem = ""
     func loadText(_ row:Row) async {
         guard let url = URL(string:row.text("url")), url.scheme == "https" else { return }
@@ -128,6 +129,19 @@ struct Watch: View {
     var body: some View {
         ZStack(alignment:.bottom) {
             VideoPlayer(player:player).ignoresSafeArea()
+                .onReceive(NotificationCenter.default.publisher(for:AVPlayerItem.failedToPlayToEndTimeNotification)) { note in
+                    if let playing = note.object as? AVPlayerItem, playing === player.currentItem { failed = true }
+                }
+                .onReceive(player.publisher(for:\.status)) { if $0 == .failed { failed = true } }
+                .overlay {
+                    if failed {
+                        VStack {
+                            Recovery(emotion:"shocked",message:"This stream stopped playing.")
+                            Button("Retry") { failed = false; player.replaceCurrentItem(with:AVPlayerItem(url:item.url)); player.play() }
+                            Button("Back") { dismiss() }
+                        }.padding(60).background(.black.opacity(0.9))
+                    }
+                }
             VStack(spacing:18) {
                 if !caption.isEmpty { Text(caption).padding(12).background(.black.opacity(0.8)) }
                 HStack {
@@ -181,6 +195,8 @@ struct Settings: View {
                     ForEach([0,5,15,30,60,90,150],id:\.self) { value in Text(value == 0 ? "Automatic" : "\(value) seconds").tag(value) }
                 }
             }
+            AccountLink()
+            Button("Check for Updates") { account.run { try await account.checkUpdates() } }
             NavigationLink("Content & Discovery") { SourceSettings() }
             NavigationLink("About Me") {
                 List {
@@ -270,6 +286,8 @@ struct Home: View {
                                 }
                             }
                         }.padding(36)
+                    }.overlay {
+                        if account.catalog.isEmpty { Recovery(emotion:"sad",message:"Nothing here yet. Search for a movie or TV show.") }
                     }
                 }
             }.tabItem { Label("Discover",systemImage:"film") }
@@ -281,7 +299,6 @@ struct Home: View {
 struct Start: View {
     @StateObject private var account = Account()
     @State private var intro = true
-    @State private var introPlayer = AVPlayer(url:Bundle.main.url(forResource:"rooster-tv-opening",withExtension:"mp4")!)
     @State private var email = ""
     @State private var password = ""
     @State private var pin = ""
@@ -290,12 +307,7 @@ struct Start: View {
         ZStack {
             Color(red:0.055,green:0.052,blue:0.08).ignoresSafeArea()
             if intro {
-                VideoPlayer(player:introPlayer).ignoresSafeArea().allowsHitTesting(false).task {
-                    introPlayer.play()
-                    try? await Task.sleep(for:.seconds(6))
-                    intro = false
-                }.onReceive(NotificationCenter.default.publisher(for:AVPlayerItem.didPlayToEndTimeNotification,object:introPlayer.currentItem)) { _ in intro = false }
-                 .onDisappear { introPlayer.pause() }
+                RoosterOpening(visible: $intro)
             } else if account.profile > 0 {
                 if account.needsSource {
                     NavigationStack { SourceSettings() }
@@ -317,21 +329,33 @@ struct Start: View {
                         Text("Who's watching?").font(.title)
                         ForEach(account.profiles.indices,id:\.self) { index in
                             let row = account.profiles[index]
-                            Button(row.text("name")) {
+                            Button {
                                 if row["pinEnabled"] as? Bool == true { selected = index }
                                 else { account.run { try await account.select(row,pin:"") } }
+                            } label: {
+                                HStack { Portrait(url:account.avatar(row)); Text(row.text("name")) }
                             }
                         }
                         Button("Sign out") { account.signOut() }
                     }
                 }.frame(width:740)
             }
-            if account.busy { ProgressView().padding().background(.black.opacity(0.75)) }
+            if account.importing {
+                Color.black.opacity(0.92).ignoresSafeArea()
+                ProgressView("Loading IPTV channels…")
+            } else if account.busy { ProgressView().padding().background(.black.opacity(0.75)) }
         }
-        .disabled(account.busy)
+        .disabled(account.busy || account.importing)
         .preferredColorScheme(.dark).tint(.orange)
         .environmentObject(account)
-        .alert("RoosterTV",isPresented:Binding(get:{!account.error.isEmpty},set:{ if !$0 { account.error = "" } })) { Button("OK") { account.error = "" } } message: { Text(account.error) }
+        .task(id:intro) { if !intro { try? await account.checkUpdates(automatic:true) } }
+        .alert("RoosterTV",isPresented:Binding(get:{!account.updateNotice.isEmpty},set:{ if !$0 { account.updateNotice = "" } })) { Button("OK") { account.updateNotice = "" } } message: { Text(account.updateNotice) }
+        .fullScreenCover(isPresented:Binding(get:{!account.error.isEmpty},set:{ if !$0 { account.error = "" } })) {
+            VStack {
+                Recovery(emotion:account.error.contains("maintenance") ? "sleepy" : account.error.contains("Request") || account.error.contains("connection") ? "nervous" : "dizzy",message:account.error)
+                Button("Back") { account.error = "" }
+            }
+        }
     }
 }
 @main struct RoosterTV: App {

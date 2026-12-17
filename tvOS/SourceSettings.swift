@@ -94,6 +94,7 @@ struct SourceSettings: View {
                     }
                     Button(account.guest ? "Leave guest mode" : "Sign out") { account.signOut() }
                 }
+                if account.needsSource { AccountLink() }
                 Button("Refresh sources") { account.run { try await account.loadChannels() } }
             }
             iptv

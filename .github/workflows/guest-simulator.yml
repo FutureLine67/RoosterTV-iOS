@@ -1,0 +1,94 @@
+name: Apple TV empty guest simulator check
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  guest:
+    runs-on: macos-15-intel
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Launch a clean Apple TV simulator
+        run: |
+          set -euo pipefail
+          if ! xcrun simctl list runtimes available | grep -q '^tvOS '; then
+            xcodebuild -downloadPlatform tvOS
+          fi
+          runtime=$(xcrun simctl list runtimes available | awk '/^tvOS / {id=$NF} END{print id}')
+          model=$(xcrun simctl list devicetypes | awk '/^Apple TV 4K/ {print $NF; exit}' | tr -d '()')
+          test -n "$model" && test -n "$runtime"
+          device=$(xcrun simctl create RoosterGuest "$model" "$runtime")
+          echo "DEVICE=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+      - name: Exercise guest startup and enabled and disabled sources
+        run: |
+          set -euo pipefail
+          mkdir -p Guest.app
+          cp tvOS/Brand.png tvOS/Reactions/*.png iosApp/iosApp/rooster-tv-opening.mp4 Guest.app/
+          # Only this simulator build drives the same action as Continue as guest.
+          python3 - <<'PY'
+          import plistlib, pathlib
+          keychain = pathlib.Path('tvOS/Sources.swift')
+          keychain.write_text(keychain.read_text().replace('if result == errSecItemNotFound { return [:] }', 'try? Data(String(result).utf8).write(to: FileManager.default.temporaryDirectory.appendingPathComponent("status.txt")); if result == errSecItemNotFound { return [:] }'))
+          appid = 'SIMULATOR1.cc.nolanslab.roostertv.guesttest'
+          with open('Guest.entitlements', 'wb') as f:
+              plistlib.dump({'application-identifier':appid, 'keychain-access-groups':[appid], 'com.apple.developer.team-identifier':'SIMULATOR1'},f)
+          path = pathlib.Path('tvOS/App.swift')
+          view = path.read_text()
+          marker = '.environmentObject(account)\n        .alert("RoosterTV"'
+          assert view.count(marker) == 1
+          path.write_text(view.replace(marker, '''.environmentObject(account)
+                  .task {
+                      do {
+                          precondition(UIImage(named:"rooster_happy") != nil)
+                          account.icons = [["id":"avatar_rooster_happy","url":"https://roostertv-api.nolanslab.cc/storage/v1/object/public/avatars/builtin_rooster_happy.png"]]
+                          precondition(account.avatar(["avatarId":"avatar_rooster_happy"])?.lastPathComponent == "builtin_rooster_happy.png")
+                          try await account.openGuest()
+                          precondition(account.icons.isEmpty)
+                          precondition(account.guest && account.needsSource && !account.hasSources)
+                          account.playlists = [["id":"fixture", "enabled":false]]
+                          precondition(!account.hasSources)
+                          account.playlists = [["id":"fixture", "enabled":true]]
+                          precondition(account.hasSources)
+                          account.playlists = []
+                          intro = false
+                          let path = FileManager.default.temporaryDirectory
+                          try FileManager.default.createDirectory(at: path, withIntermediateDirectories: true)
+                          try Data("passed".utf8).write(to: path.appendingPathComponent("guest.txt"))
+                      } catch { fatalError("Guest test failed: " + error.localizedDescription) }
+                  }
+                  .alert("RoosterTV"'''))
+          with open('Guest.app/Info.plist','wb') as f:
+              plistlib.dump(dict(CFBundleIdentifier='cc.nolanslab.roostertv.guesttest',CFBundleDevelopmentRegion='en',CFBundleExecutable='Guest',CFBundleName='Guest',CFBundlePackageType='APPL',CFBundleVersion='181',CFBundleShortVersionString='1.1.0',MinimumOSVersion='17.0',CFBundleSupportedPlatforms=['AppleTVSimulator'],UIDeviceFamily=[3],UILaunchScreen={}),f)
+          PY
+          bundle=cc.nolanslab.roostertv.guesttest
+          for edition in FULL STORE; do
+            xcrun --sdk appletvsimulator swiftc -parse-as-library -swift-version 5 -target "$(uname -m)-apple-tvos17.0-simulator" -D "$edition" tvOS/*.swift iosApp/iosApp/RoosterOpening.swift -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __entitlements -Xlinker Guest.entitlements -o Guest.app/Guest
+            codesign --force --sign - Guest.app
+            xcrun simctl install "$DEVICE" Guest.app
+            xcrun simctl launch "$DEVICE" "$bundle" || (sleep 8; xcrun simctl launch "$DEVICE" "$bundle")
+            data=$(xcrun simctl get_app_container "$DEVICE" "$bundle" data)
+            for i in {1..60}; do [ -f "$data/tmp/guest.txt" ] && break; sleep 1; done
+            sleep 5
+            xcrun simctl io "$DEVICE" screenshot "$edition.png"
+            cp "$data/tmp/status.txt" "$edition.out" || true
+            cat "$edition.out" || true
+            ls -l "$HOME/Library/Logs/DiagnosticReports/" | tail -n 15 || true
+            xcrun simctl spawn "$DEVICE" launchctl list | grep -i "$bundle" || true
+            grep passed "$data/tmp/guest.txt"
+            xcrun simctl uninstall "$DEVICE" "$bundle"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Apple-TV-guest-screens
+          path: |
+            FULL.png
+            STORE.png
+            *.err
+            *.out
+          retention-days: 3
