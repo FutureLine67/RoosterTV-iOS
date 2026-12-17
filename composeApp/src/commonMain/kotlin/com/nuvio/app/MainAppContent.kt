@@ -233,11 +233,11 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
 import nuvio.composeapp.generated.resources.*
+import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.getString
 import nuvio.composeapp.generated.resources.playlist_download_reconnect
 import org.jetbrains.compose.resources.stringResource
@@ -584,6 +584,29 @@ internal fun MainAppContent(
     var profileSwitchLoading by remember { mutableStateOf(false) }
 
     val rootContentReady = !ownsAppRuntime || (initialHomeReady && !profileSwitchLoading)
+
+    val addSourceTitle = stringResource(Res.string.collections_editor_add_source)
+    var checkedSources by rememberSaveable((authState as? AuthState.Authenticated)?.userId, activeProfileIndex) {
+        mutableStateOf(false)
+    }
+    LaunchedEffect(authState, activeProfileIndex, rootContentReady, currentRoute, selectedTab) {
+        if (!ownsAppRuntime || !rootContentReady || checkedSources) return@LaunchedEffect
+        val user = authState as? AuthState.Authenticated ?: return@LaunchedEffect
+        val profile = activeProfileIndex ?: return@LaunchedEffect
+        if (currentRoute !is TabsRoute || selectedTab != AppScreenTab.Home) {
+            checkedSources = true // Never interrupt a deep link or an explicit tab choice.
+            return@LaunchedEffect
+        }
+        if (!user.isAnonymous) {
+            SyncManager.loadedSourceOwner.first { it == (user.userId to profile) }
+        }
+        if (shouldOpenAddSource(user, profile) && ProfileRepository.activeProfileId == profile &&
+            AuthRepository.state.value == user && navController.currentRoute is TabsRoute
+        ) {
+            navController.navigate(SettingsPageRoute(pageName = "ContentDiscovery", title = addSourceTitle))
+        }
+        checkedSources = true
+    }
 
     LaunchedEffect(
         rootContentReady,

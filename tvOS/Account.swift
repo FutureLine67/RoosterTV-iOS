@@ -46,6 +46,11 @@ struct Playing: Identifiable {
     var episode = ""
 }
 @MainActor final class Account: ObservableObject {
+    @Published var guest = false
+    @Published var playlists: [Row] = []
+    @Published var addons: [Row] = []
+    @Published var needsSource = false
+    var addonProfile = 1
     @Published var profiles: [Row] = []
     @Published var profile = 0
     @Published var channels: [Channel] = []
@@ -59,7 +64,7 @@ struct Playing: Identifiable {
     @Published var feedbackStatus = ""
     private var token = ""
     private var generation = UUID()
-    func request(_ path: String, _ body: Row? = nil) async throws -> Any {
+    func request(_ path: String, _ body: Row? = nil, method: String? = nil) async throws -> Any {
         guard let url = URL(string:path), url.scheme == "https", url.user == nil, url.password == nil else { throw Failure("Invalid address.") }
         var request = URLRequest(url:url, timeoutInterval:35)
         request.httpShouldHandleCookies = false
@@ -68,6 +73,7 @@ struct Playing: Identifiable {
             request.httpBody = try JSONSerialization.data(withJSONObject:body)
             request.setValue("application/json",forHTTPHeaderField:"Content-Type")
         }
+        if let method { request.httpMethod = method }
         let trusted = path.hasPrefix(backend+"/") || path.hasPrefix(site+"/")
         if path.hasPrefix(backend+"/") {
             request.setValue(Bundle.main.object(forInfoDictionaryKey:"RoosterKey") as? String,forHTTPHeaderField:"apikey")
@@ -83,9 +89,11 @@ struct Playing: Identifiable {
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(code) else {
             if code == 401 { throw Failure("Your session expired or the sign-in details are incorrect.") }
+            if code == 409 { throw Failure("The source already exists or the setup changed. Refresh your sources and try again.") }
             if code == 429 { throw Failure("Please wait and try again later.") }
             throw Failure("Request failed (\(code)). Check your settings and try again.")
         }
+        if data.isEmpty { return Row() }
         return try JSONSerialization.jsonObject(with:data)
     }
     func object(_ path: String, _ body: Row? = nil) async throws -> Row {
@@ -110,9 +118,7 @@ struct Playing: Identifiable {
         generation = UUID()
         token = ""; profiles = []; profile = 0; channels = []; local = []; sports = []; zip = ""; catalog = []
         playing = nil; feedbackStatus = ""
-        #if FULL
-        manifest = ""
-        #endif
+        guest = false; needsSource = false; playlists = []; addons = []; addonProfile = 1
     }
     func select(_ row: Row, pin: String) async throws {
         guard let id = Int(row.text("profileIndex")), id > 0 else { throw Failure("Invalid profile.") }
@@ -121,6 +127,14 @@ struct Playing: Identifiable {
             let result = (value as? Row) ?? (value as? [Row])?.first
             guard result?["unlocked"] as? Bool == true else { throw Failure("Incorrect profile PIN.") }
         }
+        addonProfile = row["usesPrimaryAddons"] as? Bool == true ? 1 : id
+        try await readSources()
+        enter(id)
+    }
+
+    func enter(_ id: Int) {
+        generation = UUID()
+        needsSource = !hasSources
         profile = id
         let current = generation
         Task {
@@ -131,14 +145,21 @@ struct Playing: Identifiable {
     }
     func loadChannels(_ current: UUID? = nil) async throws {
         let session = current ?? generation
-        let sources = try await object(cloud+"/playlists").rows("playlists")
+        if current == nil { try await readSources() }
+        let sources = playlists
         var result: [Channel] = []
         for source in sources where source["enabled"] as? Bool != false && source["importLive"] as? Bool != false {
             let id = source.text("id")
             let query = cloud+"/catalog?playlistId="+escape(id)+"&kind="
             if source.text("type") == "m3u" {
-                let list = try? await request(query+"m3u")
-                let text = (list as? Row)?.text("text") ?? (list as? String ?? "")
+                let text: String
+                if guest {
+                    guard let cached = try? await guestPlaylist(source.text("url")) else { continue }
+                    text = cached
+                } else {
+                    let list = try? await request(query+"m3u")
+                    text = (list as? Row)?.text("text") ?? (list as? String ?? "")
+                }
                 var info = ""
                 for line in text.components(separatedBy:.newlines) {
                     if line.hasPrefix("#EXTINF") { info = line; continue }
@@ -160,7 +181,9 @@ struct Playing: Identifiable {
         }
         guard generation == session else { return }
         channels = result
+        if guest { return }
         try? await loadLocal(nil)
+        guard generation == session else { return }
         try? await loadSports()
     }
     func play(_ channel: Channel) async throws {
@@ -196,7 +219,9 @@ struct Playing: Identifiable {
         local = cards.sorted { $0.channels.count > $1.channels.count }
     }
     func loadSports() async throws {
+        let session = generation
         let rows = try await object(site+"/api/account/sports").rows("events")
+        guard generation == session else { return }
         let indexed = channels.map { ($0,$0.terms) }
         sports = rows.prefix(120).map { row in
             let names = Set(row.text("broadcast").uppercased().components(separatedBy:CharacterSet.alphanumerics.inverted).filter{$0.count >= 3})
@@ -210,19 +235,19 @@ struct Playing: Identifiable {
         catalog = data.rows("metas").map { Show(id:$0.text("id"),type:type,name:$0.text("name"),poster:$0.text("poster")) }
     }
     #if FULL
-    @Published var manifest = ""
     func install(_ value: String) async throws {
         let path = value.replacingOccurrences(of:"stremio://",with:"https://")
-        guard path.hasSuffix("/manifest.json"), let host = URL(string:path)?.host, host != URL(string:backend)?.host, host != URL(string:site)?.host else { throw Failure("Enter a valid HTTPS manifest URL.") }
+        guard mediaManifest(path) != nil else { throw Failure("Enter an HTTPS streaming add-on manifest.") }
         let data = try await object(path)
         guard !data.text("id").isEmpty else { throw Failure("Invalid manifest.") }
-        manifest = String(path.dropLast("/manifest.json".count))
+        try await changeAddon(path, name: data.text("name"), method: "POST")
     }
     #endif
     func options(_ type:String, _ video:String, name:String) async throws -> [Playing] {
         var sources: [Playing] = []
         #if FULL
-        if !manifest.isEmpty {
+        for addon in addons where addon["enabled"] as? Bool != false {
+            guard let manifest = mediaManifest(addon.text("url")) else { continue }
             let result = (try? await object(manifest+"/stream/"+type+"/"+video+".json")) ?? [:]
             for row in result.rows("streams") where row.text("url").hasPrefix("https://") {
                 if let url = URL(string:row.text("url")) { sources.append(Playing(url:url,episode:video)) }
@@ -232,7 +257,7 @@ struct Playing: Identifiable {
         if type == "series" {
             let episode = video.components(separatedBy:":")
             guard episode.count == 3 else { return sources }
-            let lists = (try? await object(cloud+"/playlists"))?.rows("playlists") ?? []
+            let lists = playlists
             for list in lists where list["enabled"] as? Bool != false && list["importVod"] as? Bool != false && list.text("type") == "xtream" {
                 let id = escape(list.text("id"))
                 let path = cloud+"/catalog?playlistId="+id+"&kind=series&action="
@@ -251,7 +276,7 @@ struct Playing: Identifiable {
             }
         }
         if type == "movie" {
-            let lists = (try? await object(cloud+"/playlists"))?.rows("playlists") ?? []
+            let lists = playlists
             for list in lists where list["enabled"] as? Bool != false && list["importVod"] as? Bool != false && list.text("type") == "xtream" {
                 let id = escape(list.text("id"))
                 let rows = (try? await request(cloud+"/catalog?playlistId="+id+"&kind=vod&action=get_vod_streams")) as? [Row] ?? []

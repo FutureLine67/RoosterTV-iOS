@@ -11,6 +11,8 @@ import com.nuvio.app.features.livetv.data.LiveTvAutoBackups
 import com.nuvio.app.features.livetv.data.LiveTvDirs
 import com.nuvio.app.features.livetv.data.LiveTvFiles
 import com.nuvio.app.features.livetv.data.LiveTvPreferences
+import com.nuvio.app.features.livetv.data.LiveTvCodec
+import com.nuvio.app.features.livetv.data.LiveTvKeys
 import com.nuvio.app.features.livetv.data.exportForSync
 import com.nuvio.app.features.livetv.data.optInt
 import com.nuvio.app.features.livetv.data.optJSONObject
@@ -118,6 +120,8 @@ internal object LiveTvCloudSync {
     private val _state = MutableStateFlow(CloudSyncState())
     val state: StateFlow<CloudSyncState> = _state.asStateFlow()
 
+    private val cloudSources = MutableStateFlow<Pair<String, Boolean?>?>(null)
+    internal val sourcePresence: StateFlow<Pair<String, Boolean?>?> = cloudSources
     private var started = false
     private var userId: String? = null
 
@@ -163,6 +167,7 @@ internal object LiveTvCloudSync {
     }
 
     private suspend fun onAuthState(authState: AuthState) {
+        cloudSources.value = null
         when (authState) {
             is AuthState.Authenticated -> {
                 // A guest (anonymous) session has no Nuvio account to save under.
@@ -171,9 +176,9 @@ internal object LiveTvCloudSync {
                     _state.value = _state.value.copy(signedIn = false, email = null, enabled = false, prompt = null, busy = false, message = null)
                     return
                 }
-                // Let the app finish opening before the first round.
-                delay(5_000)
+                // Source setup waits on this first read, so start it as soon as auth is ready.
                 if (tokenFor(authState.userId) == null) return
+                if (store.getBoolean(KEY_DECLINED + authState.userId, false)) cloudSources.value = authState.userId to false
                 val switched = userId != authState.userId
                 userId = authState.userId
                 val on = isEnabled(authState.userId)
@@ -650,6 +655,17 @@ internal object LiveTvCloudSync {
         val reply = call(uid, "GET", "/v1/setup")
         // Read with this device's spot tags (the cloud copy keeps plain ones, see CloudSpotTags).
         val data = reply.json?.optJSONObject("data")?.let(CloudSpotTags::toLocal)
+        if (tokenFor(uid) != null) {
+            // A failed account read is unknown. Guide-only and VPN-only backups
+            // do not count as playable source configurations.
+            val hasMedia = when {
+                reply.code == 404 -> false
+                reply.code == 200 && data != null ->
+                    LiveTvCodec.decodePlaylists(data.optJSONObject(LiveTvKeys.playlists)?.optString("v")).any { it.enabled }
+                else -> null
+            }
+            cloudSources.value = uid to hasMedia
+        }
         return when {
             reply.code == 200 && data != null -> Remote.Found(reply.json?.optInt("revision") ?: 0, data)
             reply.code == 404 -> Remote.None

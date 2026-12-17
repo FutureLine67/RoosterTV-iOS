@@ -16,6 +16,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.nuvio.app.core.build.AppVersionConfig
 import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.rooster_about_nuvio
+import nuvio.composeapp.generated.resources.rooster_about_thanks
+import nuvio.composeapp.generated.resources.rooster_about_projects
+import nuvio.composeapp.generated.resources.rooster_about_maintainer
 import nuvio.composeapp.generated.resources.about_licenses_attributions_subtitle
 import nuvio.composeapp.generated.resources.about_supporters_contributors_subtitle
 import nuvio.composeapp.generated.resources.compose_about_made_with
@@ -41,6 +45,25 @@ internal fun LazyListScope.aboutSettingsContent(
     onTestUpdateBannerClick: (() -> Unit)?,
     showSupportersContributorsPage: Boolean,
 ) {
+    item(key = "rooster-about-me") {
+        androidx.compose.foundation.layout.Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = stringResource(Res.string.rooster_about_nuvio),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(stringResource(Res.string.rooster_about_thanks), style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(Res.string.rooster_about_projects), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                text = stringResource(Res.string.rooster_about_maintainer),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
     item {
         val uriHandler = LocalUriHandler.current
         SettingsSection(

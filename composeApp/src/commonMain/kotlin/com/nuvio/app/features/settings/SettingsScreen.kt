@@ -768,6 +768,8 @@ private fun MobileSettingsScreen(
                     showPluginsEntry = AppFeaturePolicy.pluginsEnabled,
                     onAddonsClick = onAddonsClick,
                     onPluginsClick = onPluginsClick,
+                    onIptvClick = { onPageChange(SettingsPage.LiveTv) },
+                    onUsenetSourceClick = { onPageChange(SettingsPage.Usenet) },
                     onMediaServersClick = { onPageChange(SettingsPage.MediaServers) },
                 )
                 SettingsPage.Usenet -> usenetSettingsContent(
@@ -1202,6 +1204,8 @@ private fun TabletSettingsScreen(
                         showPluginsEntry = AppFeaturePolicy.pluginsEnabled,
                         onAddonsClick = { openInlinePage(SettingsPage.Addons) },
                         onPluginsClick = { openInlinePage(SettingsPage.Plugins) },
+                        onIptvClick = { openInlinePage(SettingsPage.LiveTv) },
+                        onUsenetSourceClick = { openInlinePage(SettingsPage.Usenet) },
                         onMediaServersClick = { openInlinePage(SettingsPage.MediaServers) },
                     )
                     SettingsPage.Usenet -> usenetSettingsContent(

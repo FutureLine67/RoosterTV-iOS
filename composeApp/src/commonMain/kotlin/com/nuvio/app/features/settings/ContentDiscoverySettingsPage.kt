@@ -1,6 +1,9 @@
 package com.nuvio.app.features.settings
 
 import androidx.compose.foundation.lazy.LazyListScope
+import com.nuvio.app.features.usenet.UsenetRepository
+import nuvio.composeapp.generated.resources.compose_settings_page_usenet
+import nuvio.composeapp.generated.resources.settings_integrations_usenet_description
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -14,7 +17,8 @@ import nuvio.composeapp.generated.resources.settings_content_discovery_addons_de
 import nuvio.composeapp.generated.resources.settings_content_discovery_addons_description_appstore
 import nuvio.composeapp.generated.resources.settings_content_discovery_media_servers_description
 import nuvio.composeapp.generated.resources.settings_content_discovery_plugins_description
-import nuvio.composeapp.generated.resources.settings_content_discovery_section_sources
+import nuvio.composeapp.generated.resources.collections_editor_add_source
+import nuvio.composeapp.generated.resources.compose_settings_root_livetv_description
 import nuvio.composeapp.generated.resources.settings_content_discovery_section_search
 import nuvio.composeapp.generated.resources.settings_content_discovery_recent_searches
 import nuvio.composeapp.generated.resources.settings_content_discovery_recent_searches_description
@@ -25,36 +29,22 @@ internal fun LazyListScope.contentDiscoveryContent(
     showPluginsEntry: Boolean,
     onAddonsClick: () -> Unit,
     onPluginsClick: () -> Unit,
+    onIptvClick: () -> Unit,
+    onUsenetSourceClick: () -> Unit,
     onMediaServersClick: () -> Unit,
 ) {
     item {
-        val recentSearchesEnabled by remember {
-            SearchHistoryRepository.ensureLoaded()
-            SearchHistoryRepository.enabled
-        }.collectAsStateWithLifecycle()
-
         SettingsSection(
-            title = stringResource(Res.string.settings_content_discovery_section_search),
+            title = stringResource(Res.string.collections_editor_add_source),
             isTablet = isTablet,
         ) {
             SettingsGroup(isTablet = isTablet) {
-                SettingsSwitchRow(
-                    title = stringResource(Res.string.settings_content_discovery_recent_searches),
-                    description = stringResource(Res.string.settings_content_discovery_recent_searches_description),
-                    checked = recentSearchesEnabled,
+                SettingsNavigationRow(
+                    title = "IPTV",
+                    description = stringResource(Res.string.compose_settings_root_livetv_description),
                     isTablet = isTablet,
-                    onCheckedChange = SearchHistoryRepository::setEnabled,
+                    onClick = onIptvClick,
                 )
-            }
-        }
-    }
-
-    item {
-        SettingsSection(
-            title = stringResource(Res.string.settings_content_discovery_section_sources),
-            isTablet = isTablet,
-        ) {
-            SettingsGroup(isTablet = isTablet) {
                 if (AppFeaturePolicy.pluginsEnabled) SettingsNavigationRow(
                     title = stringResource(Res.string.compose_settings_page_addons),
                     description = stringResource(
@@ -73,6 +63,14 @@ internal fun LazyListScope.contentDiscoveryContent(
                     isTablet = isTablet,
                     onClick = onMediaServersClick,
                 )
+                if (UsenetRepository.isSupported) {
+                    SettingsNavigationRow(
+                        title = stringResource(Res.string.compose_settings_page_usenet),
+                        description = stringResource(Res.string.settings_integrations_usenet_description),
+                        isTablet = isTablet,
+                        onClick = onUsenetSourceClick,
+                    )
+                }
                 if (showPluginsEntry) {
                     SettingsNavigationRow(
                         title = stringResource(Res.string.compose_settings_page_plugins),
@@ -81,6 +79,28 @@ internal fun LazyListScope.contentDiscoveryContent(
                         onClick = onPluginsClick,
                     )
                 }
+            }
+        }
+    }
+
+    item {
+        val recentSearchesEnabled by remember {
+            SearchHistoryRepository.ensureLoaded()
+            SearchHistoryRepository.enabled
+        }.collectAsStateWithLifecycle()
+
+        SettingsSection(
+            title = stringResource(Res.string.settings_content_discovery_section_search),
+            isTablet = isTablet,
+        ) {
+            SettingsGroup(isTablet = isTablet) {
+                SettingsSwitchRow(
+                    title = stringResource(Res.string.settings_content_discovery_recent_searches),
+                    description = stringResource(Res.string.settings_content_discovery_recent_searches_description),
+                    checked = recentSearchesEnabled,
+                    isTablet = isTablet,
+                    onCheckedChange = SearchHistoryRepository::setEnabled,
+                )
             }
         }
     }

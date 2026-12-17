@@ -268,6 +268,10 @@ internal class ProfileSyncRequestGate {
 }
 
 object SyncManager {
+    // An empty cache only means "no sources" after this account and profile have loaded.
+    private val sourceOwner = kotlinx.coroutines.flow.MutableStateFlow<Pair<String, Int>?>(null)
+    internal val loadedSourceOwner: kotlinx.coroutines.flow.StateFlow<Pair<String, Int>?> = sourceOwner
+
     private val log = Logger.withTag("SyncManager")
     private val syncRequestGate = ProfileSyncRequestGate()
     private val accountScopeLock = SynchronizedObject()
@@ -327,6 +331,7 @@ object SyncManager {
                 foregroundPullJob = null
                 foregroundPullProfileId = null
                 activityPullFreshness = ProfilePullFreshness()
+                sourceOwner.value = null
                 fullPullFreshness = ProfilePullFreshness()
             }
         }
@@ -408,6 +413,7 @@ object SyncManager {
             if (currentAuthState !is AuthState.Authenticated || currentAuthState.isAnonymous) return@launch
             if (ProfileRepository.activeProfileId != profileId) return@launch
 
+            sourceOwner.value = null
             log.i { "Full profile sync started profile=$profileId reason=$reason" }
             WatchProgressSourceCoordinator.pauseAutomaticTransitions()
             val syncResult = try {
@@ -433,6 +439,12 @@ object SyncManager {
                     completedAtEpochMs = EpisodeReleaseDatePlatform.nowEpochMs(),
                     result = syncResult,
                 )
+            }
+            if (currentAuthState == AuthRepository.state.value && ProfileRepository.activeProfileId == profileId &&
+                syncResult.failedSteps.none { it == ProfileSyncStep.Addons || it == ProfileSyncStep.Plugins ||
+                    it == ProfileSyncStep.MediaServers || it == ProfileSyncStep.ProfileSettings }
+            ) {
+                sourceOwner.value = currentAuthState.userId to profileId
             }
             if (!syncResult.succeeded) {
                 log.w {

@@ -252,7 +252,7 @@ internal enum class SettingsPage(
     LiveTv(
         titleRes = Res.string.compose_settings_page_livetv,
         category = SettingsCategory.Watch,
-        parentPage = Root,
+        parentPage = ContentDiscovery,
     ),
 }
 

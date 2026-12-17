@@ -172,7 +172,6 @@ struct Watch: View {
 struct Settings: View {
     @EnvironmentObject var account: Account
     @AppStorage("buffer") var buffer = 15
-    @State private var addon = ""
     @State private var message = ""
     @State private var kind = "Bug"
     var body: some View {
@@ -182,13 +181,20 @@ struct Settings: View {
                     ForEach([0,5,15,30,60,90,150],id:\.self) { value in Text(value == 0 ? "Automatic" : "\(value) seconds").tag(value) }
                 }
             }
-            #if FULL
-            Section("Stremio add-on") {
-                TextField("HTTPS manifest URL",text:$addon)
-                Button(account.manifest.isEmpty ? "Install" : "Replace add-on") { account.run { try await account.install(addon); addon = "" } }
-                if !account.manifest.isEmpty { Button("Remove add-on") { account.manifest = "" } }
+            NavigationLink("Content & Discovery") { SourceSettings() }
+            NavigationLink("About Me") {
+                List {
+                    Section {
+                        Text("Thank you, Nuvio").font(.title).bold().foregroundStyle(.orange)
+                        Text("Special thanks to NuvioMedia, Tapframe and the Nuvio contributors. Their work on Nuvio Mobile and NuvioTV helped make RoosterTV possible.")
+                        Text("I’m FutureLine67. I maintain RoosterTV and connect the Apple TV app to the same account and playlists as the other apps.")
+                    }
+                    Section("Project credits") {
+                        Text("Thanks to CoreyHayward for NuvioPlusIPTV-IOS and to homelessbrian for NuvioPlusIPTV and NuvioPlusIPTV-Mobile.")
+                        Text("Cinemeta provides movie and series information. OpenSubtitles supplies subtitles, and IntroDB provides intro timings.")
+                    }
+                }.navigationTitle("About Me")
             }
-            #endif
             Section("Suggestions & Bugs") {
                 Text("Reports go to private GitHub issues hourly. Leave out passwords, PINs and links.")
                 Picker("Type",selection:$kind) { Text("Bug").tag("Bug"); Text("Suggestion").tag("Suggestion") }
@@ -201,7 +207,7 @@ struct Settings: View {
                 }.disabled(!(8...2000).contains(message.count))
                 Text(account.feedbackStatus)
             }
-            Button("Sign out") { account.signOut() }
+            Button(account.guest ? "Leave guest mode" : "Sign out") { account.signOut() }
         }
     }
 }
@@ -223,27 +229,29 @@ struct Home: View {
                     ChannelList(channels:query.isEmpty ? account.channels : account.channels.filter{$0.name.localizedCaseInsensitiveContains(query)})
                 }
             }.tabItem { Label("Live TV",systemImage:"tv") }
-            NavigationStack {
-                VStack {
-                    HStack {
-                        if account.zip.isEmpty || editingZip {
-                            TextField("Five-digit ZIP",text:$zip)
-                            Button("Save ZIP") { account.run { try await account.loadLocal(zip); editingZip = false } }
-                            if !account.zip.isEmpty { Button("Cancel") { zip = account.zip; editingZip = false } }
-                        } else {
-                            Text("Local stations · " + account.zip)
-                            Button("Edit ZIP") { editingZip = true }
-                        }
-                    }.padding(.horizontal,48)
-                    Listings(cards:account.local)
-                }.onChange(of:account.zip,initial:true) { _,value in zip = value; editingZip = false }.onDisappear { editingZip = false; zip = account.zip }
-            }.tabItem { Label("Local",systemImage:"location") }
-            NavigationStack {
-                VStack {
-                    Button("Refresh sports") { account.run { try await account.loadSports() } }
-                    Listings(cards:account.sports)
-                }
-            }.tabItem { Label("Sports",systemImage:"sportscourt") }
+            if !account.guest {
+                NavigationStack {
+                    VStack {
+                        HStack {
+                            if account.zip.isEmpty || editingZip {
+                                TextField("Five-digit ZIP",text:$zip)
+                                Button("Save ZIP") { account.run { try await account.loadLocal(zip); editingZip = false } }
+                                if !account.zip.isEmpty { Button("Cancel") { zip = account.zip; editingZip = false } }
+                            } else {
+                                Text("Local stations · " + account.zip)
+                                Button("Edit ZIP") { editingZip = true }
+                            }
+                        }.padding(.horizontal,48)
+                        Listings(cards:account.local)
+                    }.onChange(of:account.zip,initial:true) { _,value in zip = value; editingZip = false }.onDisappear { editingZip = false; zip = account.zip }
+                }.tabItem { Label("Local",systemImage:"location") }
+                NavigationStack {
+                    VStack {
+                        Button("Refresh sports") { account.run { try await account.loadSports() } }
+                        Listings(cards:account.sports)
+                    }
+                }.tabItem { Label("Sports",systemImage:"sportscourt") }
+            }
             NavigationStack {
                 VStack {
                     HStack {
@@ -265,7 +273,7 @@ struct Home: View {
                     }
                 }
             }.tabItem { Label("Discover",systemImage:"film") }
-            Settings().tabItem { Label("Settings",systemImage:"gearshape") }
+            NavigationStack { Settings() }.tabItem { Label("Settings",systemImage:"gearshape") }
         }.fullScreenCover(item:$account.playing) { item in Watch(item:item) }
     }
 }
@@ -288,7 +296,11 @@ struct Start: View {
                     intro = false
                 }.onReceive(NotificationCenter.default.publisher(for:AVPlayerItem.didPlayToEndTimeNotification,object:introPlayer.currentItem)) { _ in intro = false }
                  .onDisappear { introPlayer.pause() }
-            } else if account.profile > 0 { Home() }
+            } else if account.profile > 0 {
+                if account.needsSource {
+                    NavigationStack { SourceSettings() }
+                } else { Home() }
+            }
             else {
                 VStack(spacing:24) {
                     Image("Brand").resizable().scaledToFit().frame(height:135)
@@ -296,6 +308,7 @@ struct Start: View {
                         TextField("Email",text:$email).textContentType(.emailAddress)
                         SecureField("Password",text:$password)
                         Button("Sign in") { account.run { defer { password = "" }; try await account.signIn(email,password) } }
+                        Button("Continue as guest") { account.run { password = ""; try await account.openGuest() } }
                     } else if let index = selected {
                         SecureField("Profile PIN",text:$pin)
                         Button("Continue") { account.run { defer { pin = "" }; try await account.select(account.profiles[index],pin:pin); selected = nil } }
@@ -315,6 +328,7 @@ struct Start: View {
             }
             if account.busy { ProgressView().padding().background(.black.opacity(0.75)) }
         }
+        .disabled(account.busy)
         .preferredColorScheme(.dark).tint(.orange)
         .environmentObject(account)
         .alert("RoosterTV",isPresented:Binding(get:{!account.error.isEmpty},set:{ if !$0 { account.error = "" } })) { Button("OK") { account.error = "" } } message: { Text(account.error) }
