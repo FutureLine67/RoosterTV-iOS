@@ -16,6 +16,12 @@ on:
           - Release
           - Debug
         default: Release
+      edition:
+        description: Edition to package
+        required: true
+        type: choice
+        options: [both, full, appstore]
+        default: both
 
 permissions:
   contents: read
@@ -29,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        edition: [full, appstore]
+        edition: ${{ fromJSON(inputs.edition == 'appstore' && '["appstore"]' || inputs.edition == 'full' && '["full"]' || '["full","appstore"]') }}
     runs-on: xcode-27
     timeout-minutes: ${{ (inputs.configuration || 'Release') == 'Release' && 120 || 90 }}
     defaults:
@@ -220,12 +226,16 @@ jobs:
           artifact_dir="$RUNNER_TEMP/unsigned-ios-artifact"
           ipa="$RUNNER_TEMP/$IPA_BASENAME.ipa"
           test -d "$app"
+          expected_id=com.nuvio.iptv.app
+          if [[ "$NUVIO_IOS_DISTRIBUTION" == "appstore" ]]; then
+            expected_id=cc.nolanslab.roostertv.ios
+          fi
           bundle_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
-          [ "$bundle_id" = "com.nuvio.iptv.app" ] || { echo "::error::Unexpected app bundle ID."; exit 1; }
+          [ "$bundle_id" = "$expected_id" ] || { echo "::error::Unexpected app bundle ID."; exit 1; }
           widget="$app/PlugIns/DownloadsWidgetExtension.appex"
           test -d "$widget"
           widget_bundle_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$widget/Info.plist")
-          [ "$widget_bundle_id" = "com.nuvio.iptv.app.DownloadsWidgetExtension" ] || { echo "::error::Unexpected widget bundle ID."; exit 1; }
+          [ "$widget_bundle_id" = "$expected_id.DownloadsWidgetExtension" ] || { echo "::error::Unexpected widget bundle ID."; exit 1; }
           executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")
           architectures=$(xcrun lipo -archs "$app/$executable")
           case " $architectures " in
@@ -250,7 +260,7 @@ jobs:
           ditto "$app" "$artifact_dir/Payload/Nuvio.app"
           (cd "$artifact_dir" && ditto -c -k --sequesterRsrc --keepParent Payload "$ipa")
           unzip -tq "$ipa"
-          unzip -Z1 "$ipa" | grep -Fxq 'Payload/Nuvio.app/Info.plist'
+          unzip -Z1 "$ipa" | grep -Fx 'Payload/Nuvio.app/Info.plist' >/dev/null
           shasum -a 256 "$ipa" | awk '{print $1}' > "$RUNNER_TEMP/SHA256SUMS"
 
       - name: Write the job summary
