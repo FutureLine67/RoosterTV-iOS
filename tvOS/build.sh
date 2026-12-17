@@ -10,10 +10,17 @@ cp iosApp/iosApp/rooster-tv-opening.mp4 "$app"
 cp tvOS/Brand.png "$app"
 python3 - <<'PY'
 import os,plistlib
+from pathlib import Path
+config = dict(line.strip().split('=', 1) for line in
+              Path('iosApp/Configuration/Version.xcconfig').read_text().splitlines()
+              if '=' in line and not line.startswith('//'))
+marketing = config['MARKETING_VERSION'].split('-')[0]
+build = config['CURRENT_PROJECT_VERSION']
+assert build.isdigit() and all(p.isdigit() for p in marketing.split('.'))
 info = dict(CFBundleDisplayName='RoosterTV', CFBundleName='RoosterTV',CFBundlePackageType='APPL',
     CFBundleExecutable='RoosterTV', CFBundleSupportedPlatforms=['AppleTVOS'], UIDeviceFamily=[3],
     CFBundleIdentifier='cc.nolanslab.roostertv.tvos.'+os.environ['EDITION'],MinimumOSVersion='17.0',
-    CFBundleShortVersionString='1.1.0', CFBundleVersion='167',RoosterKey=os.environ['BACKEND_KEY'],
+    CFBundleShortVersionString=marketing, CFBundleVersion=build,RoosterKey=os.environ['BACKEND_KEY'],
     LSRequiresIPhoneOS=True,CFBundleInfoDictionaryVersion='6.0',UILaunchScreen={})
 with open('Payload/RoosterTV.app/Info.plist','wb') as f: plistlib.dump(info,f)
 PY
