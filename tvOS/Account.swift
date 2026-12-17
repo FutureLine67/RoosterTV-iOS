@@ -1,0 +1,248 @@
+import SwiftUI
+import AVKit
+
+typealias Row = [String: Any]
+extension Dictionary where Key == String, Value == Any {
+    func text(_ field: String) -> String { self[field] as? String ?? (self[field] as? NSNumber)?.stringValue ?? "" }
+    func rows(_ field: String) -> [Row] { self[field] as? [Row] ?? [] }
+}
+let backend = "https://roostertv-api.nolanslab.cc"
+let site = "https://roostertv.nolanslab.cc"
+let cloud = backend + "/functions/v1/livetv-cloud/v1"
+let cinema = "https://v3-cinemeta.strem.io"
+let subs = "https://opensubtitles-v3.strem.io"
+func escape(_ value: String) -> String {
+    value.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
+}
+struct Failure: LocalizedError {
+    let errorDescription: String?
+    init(_ message: String) { errorDescription = message }
+}
+final class NoRedirect: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(nil)
+    }
+}
+private let privateSession = URLSession(configuration: .ephemeral, delegate: NoRedirect(), delegateQueue: nil)
+
+struct Channel: Identifiable {
+    let id, name, logo, guide, playlist, stream: String
+    let direct: URL?
+    var terms: Set<String> {
+        Set((name+" "+guide).uppercased().components(separatedBy:CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty })
+    }
+}
+struct Card: Identifiable {
+    let id, title, subtitle, logo: String
+    var channels: [Channel] = []
+}
+struct Show: Identifiable {
+    let id, type, name, poster: String
+}
+struct Playing: Identifiable {
+    let id = UUID()
+    let url: URL
+    var episode = ""
+}
+@MainActor final class Account: ObservableObject {
+    @Published var profiles: [Row] = []
+    @Published var profile = 0
+    @Published var channels: [Channel] = []
+    @Published var local: [Card] = []
+    @Published var sports: [Card] = []
+    @Published var catalog: [Show] = []
+    @Published var zip = ""
+    @Published var playing: Playing?
+    @Published var error = ""
+    @Published var busy = false
+    @Published var feedbackStatus = ""
+    private var token = ""
+    private var generation = UUID()
+    func request(_ path: String, _ body: Row? = nil) async throws -> Any {
+        guard let url = URL(string:path), url.scheme == "https", url.user == nil, url.password == nil else { throw Failure("Invalid address.") }
+        var request = URLRequest(url:url, timeoutInterval:35)
+        request.httpShouldHandleCookies = false
+        if let body {
+            request.httpMethod = "POST"
+            request.httpBody = try JSONSerialization.data(withJSONObject:body)
+            request.setValue("application/json",forHTTPHeaderField:"Content-Type")
+        }
+        let trusted = path.hasPrefix(backend+"/") || path.hasPrefix(site+"/")
+        if path.hasPrefix(backend+"/") {
+            request.setValue(Bundle.main.object(forInfoDictionaryKey:"RoosterKey") as? String,forHTTPHeaderField:"apikey")
+        }
+        if trusted && !token.isEmpty {
+            if path.hasPrefix(site+"/api/account/") {
+                let cookie = try JSONSerialization.data(withJSONObject:["access_token":token]).base64EncodedString()
+                    .replacingOccurrences(of:"+",with:"-").replacingOccurrences(of:"/",with:"_").replacingOccurrences(of:"=",with:"")
+                request.setValue("rooster_site_session="+cookie,forHTTPHeaderField:"Cookie")
+            } else { request.setValue("Bearer "+token,forHTTPHeaderField:"Authorization") }
+        }
+        let (data, response) = try await (trusted ? privateSession : URLSession.shared).data(for:request)
+        let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(code) else {
+            if code == 401 { throw Failure("Your session expired or the sign-in details are incorrect.") }
+            if code == 429 { throw Failure("Please wait and try again later.") }
+            throw Failure("Request failed (\(code)). Check your settings and try again.")
+        }
+        return try JSONSerialization.jsonObject(with:data)
+    }
+    func object(_ path: String, _ body: Row? = nil) async throws -> Row {
+        try await request(path,body) as? Row ?? [:]
+    }
+    func run(_ job: @escaping @MainActor () async throws -> Void) {
+        guard !busy else { return }
+        busy = true
+        Task {
+            defer { busy = false }
+            do { try await job() } catch { self.error = error.localizedDescription }
+        }
+    }
+    func signIn(_ email: String, _ password: String) async throws {
+        let session = try await object(backend+"/auth/v1/token?grant_type=password",["email":email,"password":password])
+        token = session.text("access_token")
+        guard !token.isEmpty else { throw Failure("Sign-in failed.") }
+        profiles = try await object(site+"/api/account/profiles").rows("profiles")
+        if profiles.isEmpty { throw Failure("No profiles found. Create a profile in your RoosterTV account.") }
+    }
+    func signOut() {
+        generation = UUID()
+        token = ""; profiles = []; profile = 0; channels = []; local = []; sports = []; zip = ""; catalog = []
+        playing = nil; feedbackStatus = ""
+        #if FULL
+        manifest = ""
+        #endif
+    }
+    func select(_ row: Row, pin: String) async throws {
+        guard let id = Int(row.text("profileIndex")), id > 0 else { throw Failure("Invalid profile.") }
+        if row["pinEnabled"] as? Bool == true {
+            let value = try await request(backend+"/rest/v1/rpc/verify_profile_pin",["p_profile_id":id,"p_pin":pin])
+            let result = (value as? Row) ?? (value as? [Row])?.first
+            guard result?["unlocked"] as? Bool == true else { throw Failure("Incorrect profile PIN.") }
+        }
+        profile = id
+        let current = generation
+        Task {
+            do { try await loadChannels(current) }
+            catch { if current == generation { self.error = "Could not load TV channels. Check your account playlists and retry." } }
+        }
+        Task { try? await loadCatalog("movie","") }
+    }
+    func loadChannels(_ current: UUID? = nil) async throws {
+        let session = current ?? generation
+        let sources = try await object(cloud+"/playlists").rows("playlists")
+        var result: [Channel] = []
+        for source in sources where source["enabled"] as? Bool != false && source["importLive"] as? Bool != false {
+            let id = source.text("id")
+            let query = cloud+"/catalog?playlistId="+escape(id)+"&kind="
+            if source.text("type") == "m3u" {
+                let list = try? await request(query+"m3u")
+                let text = (list as? Row)?.text("text") ?? (list as? String ?? "")
+                var info = ""
+                for line in text.components(separatedBy:.newlines) {
+                    if line.hasPrefix("#EXTINF") { info = line; continue }
+                    guard !info.isEmpty, line.hasPrefix("https://"), let url = URL(string:line) else { continue }
+                    func attr(_ key: String) -> String {
+                        guard let field = info.range(of:key+"=\"") else { return "" }
+                        return String(info[field.upperBound...].prefix { $0 != "\"" })
+                    }
+                    result.append(Channel(id:id+"-"+String(result.count),name:String(info.split(separator:",").last ?? ""),logo:attr("tvg-logo"),guide:attr("tvg-id"),playlist:id,stream:"",direct:url))
+                    info = ""
+                }
+            } else {
+                let rows = (try? await request(query+"live&action=get_live_streams")) as? [Row] ?? []
+                for row in rows where !row.text("stream_id").isEmpty {
+                    let sid = row.text("stream_id")
+                    result.append(Channel(id:id+"-"+sid,name:row.text("name"),logo:row.text("stream_icon"),guide:row.text("epg_channel_id"),playlist:id,stream:sid,direct:nil))
+                }
+            }
+        }
+        guard generation == session else { return }
+        channels = result
+        try await loadLocal(nil)
+        try await loadSports()
+    }
+    func play(_ channel: Channel) async throws {
+        if let url = channel.direct { playing = Playing(url:url); return }
+        let query = cloud+"/stream-ticket?kind=live&ext=m3u8&playlistId="+escape(channel.playlist)+"&id="+escape(channel.stream)
+        let ticket = try await object(query).text("ticket")
+        guard !ticket.isEmpty, let url = URL(string:backend+"/api/livetv/hls?ticket="+escape(ticket)) else { throw Failure("No playable stream was found.") }
+        playing = Playing(url:url)
+    }
+    func loadLocal(_ newZip: String?) async throws {
+        let id = profile
+        if let value = newZip, value.range(of:"^[0-9]{5}$",options:.regularExpression) == nil { throw Failure("Enter a five-digit ZIP.") }
+        let response = try await object(site+"/api/account/local-channels?profile=\(id)"+(newZip.map{"&zip="+$0} ?? ""))
+        guard profile == id else { return }
+        if response["saved"] as? Bool == false { throw Failure("The ZIP could not be saved.") }
+        zip = response.text("zip")
+        let indexed = channels.map { ($0,$0.terms) }
+        var cards: [Card] = []
+        for row in response.rows("stations") {
+            let call = row.text("callsign").uppercased().components(separatedBy:"-")[0]
+            let city = row.text("location").components(separatedBy:",")[0].uppercased()
+            for feed in [row]+row.rows("subchannels") {
+                let network = feed.text("network"), number = feed.text("channel")
+                let candidates = indexed.filter { pair in
+                    let exact = !call.isEmpty && pair.1.contains(call)
+                    let affiliate = network.count >= 2 && pair.0.name.uppercased().contains(network.uppercased())
+                    if network != row.text("network") { return affiliate && (exact || (!city.isEmpty && pair.0.name.uppercased().contains(city))) }
+                    return exact || (affiliate && !city.isEmpty && pair.0.name.uppercased().contains(city))
+                }.map { $0.0 }
+                cards.append(Card(id:call+number+network,title:number+"  "+network,subtitle:call+" · "+row.text("location"),logo:candidates.first?.logo ?? "",channels:candidates))
+            }
+        }
+        local = cards.sorted { $0.channels.count > $1.channels.count }
+    }
+    func loadSports() async throws {
+        let rows = try await object(site+"/api/account/sports").rows("events")
+        let indexed = channels.map { ($0,$0.terms) }
+        sports = rows.prefix(120).map { row in
+            let names = Set(row.text("broadcast").uppercased().components(separatedBy:CharacterSet.alphanumerics.inverted).filter{$0.count >= 3})
+            let matches = indexed.filter { !$0.1.isDisjoint(with:names) }.map{$0.0}
+            return Card(id:row.text("id"),title:row.text("title"),subtitle:row.text("status")+" · "+row.text("broadcast"),logo:matches.first?.logo ?? "",channels:matches)
+        }
+    }
+    func loadCatalog(_ type:String,_ search:String) async throws {
+        let suffix = search.isEmpty ? "" : "/search="+escape(search)
+        let data = try await object(cinema+"/catalog/"+type+"/top"+suffix+".json")
+        catalog = data.rows("metas").map { Show(id:$0.text("id"),type:type,name:$0.text("name"),poster:$0.text("poster")) }
+    }
+    #if FULL
+    @Published var manifest = ""
+    func install(_ value: String) async throws {
+        let path = value.replacingOccurrences(of:"stremio://",with:"https://")
+        guard path.hasSuffix("/manifest.json"), let host = URL(string:path)?.host, host != URL(string:backend)?.host, host != URL(string:site)?.host else { throw Failure("Enter a valid HTTPS manifest URL.") }
+        let data = try await object(path)
+        guard !data.text("id").isEmpty else { throw Failure("Invalid manifest.") }
+        manifest = String(path.dropLast("/manifest.json".count))
+    }
+    #endif
+    func options(_ type:String, _ video:String, name:String) async throws -> [Playing] {
+        var sources: [Playing] = []
+        #if FULL
+        if !manifest.isEmpty {
+            let result = try await object(manifest+"/stream/"+type+"/"+video+".json")
+            for row in result.rows("streams") where row.text("url").hasPrefix("https://") {
+                if let url = URL(string:row.text("url")) { sources.append(Playing(url:url,episode:video)) }
+            }
+        }
+        #endif
+        if type == "movie" {
+            let lists = try await object(cloud+"/playlists").rows("playlists")
+            for list in lists where list["enabled"] as? Bool != false && list["importVod"] as? Bool != false && list.text("type") == "xtream" {
+                let id = escape(list.text("id"))
+                let rows = (try? await request(cloud+"/catalog?playlistId="+id+"&kind=vod&action=get_vod_streams")) as? [Row] ?? []
+                for row in rows where row.text("name").localizedCaseInsensitiveContains(name) {
+                    let path = cloud+"/stream-ticket?playlistId="+id+"&kind=vod&id="+escape(row.text("stream_id"))+"&ext="+escape(row.text("container_extension"))
+                    if let ticket = try? await object(path).text("ticket"), !ticket.isEmpty, let url = URL(string:cloud+"/stream?ticket="+escape(ticket)) {
+                        sources.append(Playing(url:url,episode:video))
+                    }
+                    if sources.count >= 6 { break }
+                }
+            }
+        }
+        return sources
+    }
+}

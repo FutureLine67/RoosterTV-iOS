@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+test -n "$BACKEND_KEY"
+flags=()
+if [[ "$EDITION" = full ]]; then flags+=(-D FULL); else test "$EDITION" = appstore; flags+=(-D STORE); fi
+app=Payload/RoosterTV.app
+mkdir -p "$app"
+xcrun --sdk appletvos swiftc -parse-as-library -swift-version 5 -target arm64-apple-tvos17.0 -O "${flags[@]}" tvOS/*.swift -o "$app/RoosterTV"
+cp iosApp/iosApp/rooster-tv-opening.mp4 "$app"
+cp tvOS/Brand.png "$app"
+python3 - <<'PY'
+import os,plistlib
+info = dict(CFBundleDisplayName='RoosterTV', CFBundleName='RoosterTV',CFBundlePackageType='APPL',
+    CFBundleExecutable='RoosterTV', CFBundleSupportedPlatforms=['AppleTVOS'], UIDeviceFamily=[3],
+    CFBundleIdentifier='cc.nolanslab.roostertv.tvos.'+os.environ['EDITION'],MinimumOSVersion='17.0',
+    CFBundleShortVersionString='1.1.0', CFBundleVersion='167',RoosterKey=os.environ['BACKEND_KEY'],
+    LSRequiresIPhoneOS=True,CFBundleInfoDictionaryVersion='6.0',UILaunchScreen={})
+with open('Payload/RoosterTV.app/Info.plist','wb') as f: plistlib.dump(info,f)
+PY
+plutil -lint "$app/Info.plist"
+file "$app/RoosterTV" | grep arm64
+name="RoosterTV-tvos-$EDITION-unsigned.ipa"
+ditto -c -k --keepParent Payload "$name"
+unzip -tq "$name"

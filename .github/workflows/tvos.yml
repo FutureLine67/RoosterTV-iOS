@@ -1,0 +1,29 @@
+name: Build RoosterTV for Apple TV
+on:
+  workflow_dispatch:
+  push:
+    branches: [release/roostertv-ios-167]
+    paths: ["tvOS/**", ".github/workflows/tvos.yml"]
+permissions:
+  contents: read
+jobs:
+  tvOS:
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [full, appstore]
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile and package Apple TV
+        env:
+          BACKEND_KEY: ${{ vars.NUVIO_BACKEND_KEY }}
+          EDITION: ${{ matrix.edition }}
+        run: bash tvOS/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RoosterTV-tvos-${{ matrix.edition }}-unsigned
+          path: RoosterTV-tvos-*.ipa
+          if-no-files-found: error
