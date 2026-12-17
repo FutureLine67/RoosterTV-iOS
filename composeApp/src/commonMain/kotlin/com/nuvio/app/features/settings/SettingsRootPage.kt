@@ -116,6 +116,15 @@ internal fun LazyListScope.settingsRootContent(
                         )
                         PlatformVpnProfilesRow(isTablet)
                         SettingsGroupDivider(isTablet = isTablet)
+                        val feedback = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+                        SettingsNavigationRow(
+                            title = "Suggestions & Bugs",
+                            description = "Send private feedback to RoosterTV",
+                            isTablet = isTablet,
+                            onClick = { feedback.value = true },
+                        )
+                        if (feedback.value) com.roostertv.local.FeedbackDialog { feedback.value = false }
+                        SettingsGroupDivider(isTablet = isTablet)
                         SettingsPageRow(
                             page = SettingsPage.About,
                             description = Res.string.compose_settings_root_about_description,

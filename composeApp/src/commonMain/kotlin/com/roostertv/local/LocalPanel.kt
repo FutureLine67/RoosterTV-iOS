@@ -59,14 +59,14 @@ internal fun decodeMarket(body: String): Market {
 internal class LocalProblem(message: String) : Exception(message)
 
 @Composable
-private fun Label(text: String, size: Int = 14, color: Color = Color.White, bold: Boolean = false) {
+internal fun Label(text: String, size: Int = 14, color: Color = Color.White, bold: Boolean = false) {
     BasicText(text, style = TextStyle(color = color, fontSize = size.sp,
         fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal),
         maxLines = 2, overflow = TextOverflow.Ellipsis)
 }
 
 @Composable
-private fun Tile(label: String, modifier: Modifier = Modifier, tap: () -> Unit) {
+internal fun Tile(label: String, modifier: Modifier = Modifier, tap: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     Box(modifier.clip(round).background(if (focused) accent else Color(0xFF59311D))
         .onFocusChanged { focused = it.isFocused }.clickable(onClick = tap)
