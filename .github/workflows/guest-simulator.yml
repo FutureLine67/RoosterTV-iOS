@@ -2,7 +2,7 @@ name: Apple TV empty guest simulator check
 on:
   workflow_dispatch:
   push:
-    branches: ['checks/tvos-profile-181']
+    branches: ['checks/tvos-profile-206']
 permissions:
   contents: read
 jobs:
@@ -65,7 +65,7 @@ jobs:
                   }
           '''))
           with open('Guest.app/Info.plist','wb') as f:
-              plistlib.dump(dict(CFBundleIdentifier='cc.nolanslab.roostertv.guesttest',CFBundleDevelopmentRegion='en',CFBundleExecutable='Guest',CFBundleName='Guest',CFBundlePackageType='APPL',RoosterRelease='v1.1.0-beta.7',CFBundleVersion='181',CFBundleShortVersionString='1.1.0',MinimumOSVersion='17.0',CFBundleSupportedPlatforms=['AppleTVSimulator'],UIDeviceFamily=[3],UILaunchScreen={}),f)
+              plistlib.dump(dict(CFBundleIdentifier='cc.nolanslab.roostertv.guesttest',CFBundleDevelopmentRegion='en',CFBundleExecutable='Guest',CFBundleName='Guest',CFBundlePackageType='APPL',RoosterRelease='v1.1.0-beta.8',CFBundleVersion='206',CFBundleShortVersionString='1.1.0',MinimumOSVersion='17.0',CFBundleSupportedPlatforms=['AppleTVSimulator'],UIDeviceFamily=[3],UILaunchScreen={}),f)
           PY
           bundle=cc.nolanslab.roostertv.guesttest
           for edition in FULL STORE; do

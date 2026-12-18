@@ -10,6 +10,7 @@ jobs:
   tvOS:
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         edition: [full, appstore]
     runs-on: macos-15-intel
