@@ -5,6 +5,11 @@ struct SportsLeague: Codable, Identifiable {
     let espnPath: String?
     let regions: [String]?
     let query: String?
+    var homeFirst: Bool { Self.homeFirst(sport:sport) }
+    static func homeFirst(sport: String) -> Bool {
+        ["Football", "Rugby", "Cricket", "Aussie Rules", "Handball"].contains(sport)
+    }
+    static let byID = Dictionary(((try? bundled()) ?? []).map { ($0.id,$0) }, uniquingKeysWith: { first,_ in first })
 
     static func bundled() throws -> [SportsLeague] {
         guard let url = Bundle.main.url(forResource:"sportsLeagues", withExtension:"json") else { throw Failure("League list unavailable.") }

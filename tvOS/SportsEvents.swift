@@ -18,9 +18,15 @@ extension Account {
             let phase = state == "in" ? "Live" : state == "post" ? "Final" : "Upcoming"
             let start = ISO8601DateFormatter().date(from: event.text("date"))
             let when = start?.formatted(date: .abbreviated, time: .shortened) ?? ""
-            let score = competitors.map { $0.text("score") }
+            let homeFirst = SportsLeague.byID[league]?.homeFirst ?? false
+            let home = competitors.first { $0.text("homeAway") == "home" } ?? competitors.last
+            let away = competitors.first { $0.text("homeAway") == "away" } ?? competitors.first
+            let ordered = competitors.count == 2 ? (homeFirst ? [home,away] : [away,home]).compactMap { $0 } : competitors
+            let score = ordered.map { ($0["score"] as? Row)?.text("displayValue") ?? $0.text("score") }
             let shownScore = state != "pre" && score.count == 2 && score.allSatisfy { !$0.isEmpty } ? score.joined(separator: " – ") : ""
-            return Card(id:league + ":" + event.text("id"), title:event.text("name"),
+            let names = ordered.map { SportsSide($0).name }
+            let title = competitors.count == 2 && names.allSatisfy { $0 != "Team" } ? names.joined(separator:homeFirst ? " v " : " at ") : event.text("name")
+            return Card(id:league + ":" + event.text("id"), title:title,
                         subtitle:([phase, when] + networks).filter { !$0.isEmpty }.joined(separator: " · "),
                         logo:matches.first?.logo ?? "", channels:matches, score:shownScore)
         }
@@ -231,8 +237,8 @@ private struct SportsMatchRow: View {
     var body: some View {
         HStack(spacing:14) {
             VStack { Text(event.state == "in" ? "LIVE" : event.state == "post" ? "Final" : event.start?.formatted(date:.omitted,time:.shortened) ?? "TBD").bold(); Text(event.leagueName).font(.system(size:14)) }.frame(width:105)
-            if let away = event.away, let home = event.home {
-                side(away); Text("@").foregroundStyle(.secondary); side(home)
+            if event.orderedSides.count == 2 {
+                side(event.orderedSides[0]); Text(SportsLeague.homeFirst(sport:event.sport) ? "v" : "@").foregroundStyle(.secondary); side(event.orderedSides[1])
             } else { Text(event.card.title).bold().lineLimit(2); Spacer() }
             if !event.network.isEmpty { Text(event.network).font(.system(size:14)).lineLimit(1).frame(maxWidth:90) }
             Image(systemName:"chevron.right").font(.system(size:16))

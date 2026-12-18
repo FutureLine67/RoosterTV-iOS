@@ -137,6 +137,20 @@ jobs:
                           precondition(account.sportsCards(["events":[event]], league:"football/nfl", followed:["one"]).count == 1)
                           let leagueDefinitions = try SportsLeague.bundled()
                           precondition(leagueDefinitions.count == 230)
+                          let orderedEvent: Row = ["id":"ordered", "name":"Unordered feed title", "status":["type":["state":"in"]],
+                              "competitions":[["competitors":[
+                                  ["homeAway":"home", "team":["id":"h", "shortDisplayName":"Home"], "score":"3", "records":[["summary":"8-2"]]],
+                                  ["homeAway":"away", "team":["id":"a", "shortDisplayName":"Away"], "score":"1", "records":[["summary":"4-6"]]]]]]]
+                          for definition in leagueDefinitions {
+                              let homeFirst = ["Football", "Rugby", "Cricket", "Aussie Rules", "Handball"].contains(definition.sport)
+                              let cards = account.sportsCards(["events":[orderedEvent]],league:definition.id,matchSources:false)
+                              let orderedGames = SportsEvent.parse(["events":[orderedEvent]],league:definition,cards:cards)
+                              precondition(cards[0].title == (homeFirst ? "Home v Away" : "Away at Home"))
+                              precondition(cards[0].score == (homeFirst ? "3 – 1" : "1 – 3"))
+                              precondition(orderedGames[0].orderedSides.map { $0.name } == (homeFirst ? ["Home","Away"] : ["Away","Home"]))
+                              precondition(orderedGames[0].orderedSides.map { $0.record } == (homeFirst ? ["8-2","4-6"] : ["4-6","8-2"]))
+                              precondition(orderedGames[0].home?.name == "Home" && orderedGames[0].away?.name == "Away")
+                          }
                           let nflLeague = leagueDefinitions.first { $0.id == "football/nfl" }!
                           var eventSettings = SportsEventSettings(region:"US")
                           precondition(eventSettings.active(leagueDefinitions,followed:[]).count == 46)

@@ -50,6 +50,9 @@ struct SportsEvent: Identifiable {
     let networks: [String]
     let home, away: SportsSide?
     var id: String { card.id }
+    var orderedSides: [SportsSide] {
+        SportsLeague.homeFirst(sport:sport) ? [home,away].compactMap { $0 } : [away,home].compactMap { $0 }
+    }
 
     static func parse(_ feed: Row, league: SportsLeague, cards: [Card]) -> [Self] {
         let byID = Dictionary(cards.map { ($0.id,$0) }, uniquingKeysWith: { first,_ in first })
