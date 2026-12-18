@@ -100,7 +100,7 @@ jobs:
                               "status":["type":["state":"in"]],
                               "competitions":[["competitors":eventSides,"broadcasts":[["names":["NFL Network"]]]]]]
                           let events = account.sportsCards(["events":[event]], league:"football/nfl")
-                          try Data(events.map { $0.channels.map { $0.id }.joined(separator:",") + " " + $0.score }.joined(separator:"\n").utf8).write(to:FileManager.default.temporaryDirectory.appendingPathComponent("sports.out"))
+                          try Data(events.map { $0.channels.map { $0.id }.joined(separator:",") + " " + $0.score }.joined(separator:" | ").utf8).write(to:FileManager.default.temporaryDirectory.appendingPathComponent("sports.out"))
                           precondition(events.count == 1 && events[0].channels.map { $0.id } == ["nfl"])
                           precondition(events[0].score == "7 – 10")
                           precondition(account.sportsCards(["events":[event]], league:"football/nfl", followed:["absent"]).isEmpty)
