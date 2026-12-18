@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="ios_availability_page_title">iOS پر دستیابی</string>
+    <string name="ios_availability_intro">کچھ خصوصیات iOS پر مختلف انداز سے کام کرتی ہیں، خاص طور پر جب Nuvio پس منظر میں ہو۔</string>
+    <string name="ios_availability_background_section">پس منظر میں کام</string>
+    <string name="ios_availability_recording_section">ریکارڈنگ کے فرق</string>
+    <string name="ios_availability_unavailable_section">iOS پر دستیاب نہیں یا محدود</string>
+    <string name="ios_availability_sports_updates_title">لائیو کھیلوں کی تازہ کاری</string>
+    <string name="ios_availability_sports_updates_body">لائیو اسکور اور گول کے انتباہات Nuvio کھلا ہونے پر تازہ ہوتے ہیں۔ iOS کے ایپ کو معطل کرنے پر یہ پس منظر کی پُش اطلاعات نہیں ہوتے۔ طے شدہ میچ یاددہانیاں مقامی اطلاعات استعمال کرتی ہیں اور مقررہ وقت پر آ سکتی ہیں۔</string>
+    <string name="ios_availability_downloads_title">پس منظر میں ڈاؤن لوڈ</string>
+    <string name="ios_availability_downloads_body">Nuvio پس منظر میں جانے پر iOS ڈاؤن لوڈ معطل کر سکتا ہے۔ ڈاؤن لوڈ کے دوران Nuvio کھلا رکھیں اور واپس آ کر رکے ہوئے ڈاؤن لوڈ دوبارہ شروع کریں۔</string>
+    <string name="ios_availability_scheduled_recordings_title">طے شدہ ریکارڈنگز</string>
+    <string name="ios_availability_scheduled_recordings_body">iOS کے Nuvio کو معطل کرنے کے بعد طے شدہ ریکارڈنگ شروع نہیں ہو سکتی۔ جاری ریکارڈنگ محدود وقت تک چل سکتی ہے، جب تک iOS ایپ کو چلنے دے۔</string>
+    <string name="ios_availability_recording_storage_title">ریکارڈنگ کا ذخیرہ</string>
+    <string name="ios_availability_recording_storage_body">آپ SMB ریکارڈنگز دیکھ اور چلا سکتے ہیں، لیکن نئی ریکارڈنگز SMB پر اپ لوڈ یا آف لائن چلانے کے لیے محفوظ نہیں کر سکتے۔ iOS پر ریکارڈنگز آلے میں محفوظ ہوتی ہیں؛ Files اور دوسرے دستاویز فراہم کنندگان کے فولڈر معاونت یافتہ نہیں ہیں۔</string>
+    <string name="ios_availability_vpn_title">ایپ کے اندر VPN</string>
+    <string name="ios_availability_vpn_body">iOS پر Nuvio VPN پروفائل درآمد نہیں کر سکتا یا پلے بیک، پلے لسٹ یا گائیڈ کی ٹریفک ایپ کے اندر VPN سے نہیں گزار سکتا۔ iOS میں ترتیب دیا گیا VPN آلے کی ٹریفک گزار سکتا ہے۔</string>
+    <string name="ios_availability_audio_delay_title">ہر چینل کے لیے آڈیو تاخیر</string>
+    <string name="ios_availability_audio_delay_body">iOS پلیئر میں ہر چینل کے لیے آڈیو تاخیر کا کنٹرول دستیاب نہیں۔</string>
+    <string name="ios_availability_sports_checks_title">کھیلوں کے چینل کی جانچ</string>
+    <string name="ios_availability_sports_checks_body">iOS منسلک کھیلوں کے چینلز کی دستیابی خودکار طور پر نہیں جانچتا۔ دستی طور پر جانچنے کے لیے چینل کھولیں۔</string>
+    <string name="ios_availability_recording_tools_title">ریکارڈنگ کے ٹولز</string>
+    <string name="ios_availability_recording_tools_body">اشتہارات کی شناخت اور ریکارڈنگ کی HEVC تبدیلی یا بہتری iOS پر دستیاب نہیں۔</string>
+    <string name="ios_availability_network_recovery_title">نیٹ ورک کی بحالی</string>
+    <string name="ios_availability_network_recovery_body">اسٹریم ختم یا رکنے کے بعد پلیئر دوبارہ جڑ سکتا ہے، لیکن Nuvio کھلا رہنے کے دوران نیٹ ورک واپس آنے پر خودکار طور پر دوبارہ کوشش نہیں کرتا۔</string>
+</resources>

@@ -11,6 +11,7 @@ import coil3.request.ImageRequest
 @Composable
 internal actual fun CollectionCardRemoteImage(
     imageUrl: String,
+    fallbackImageUrl: String?,
     contentDescription: String,
     modifier: Modifier,
     contentScale: ContentScale,

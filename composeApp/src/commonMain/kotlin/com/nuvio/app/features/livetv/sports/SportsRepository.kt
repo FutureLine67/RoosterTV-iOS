@@ -1,5 +1,10 @@
 package com.nuvio.app.features.livetv.sports
 
+import com.nuvio.app.core.concurrent.backgroundRefreshPause
+import com.nuvio.app.isLowMemoryIosDevice
+import com.nuvio.app.features.livetv.AppSettled
+import com.nuvio.app.features.livetv.home.HomeLiveRow
+import com.nuvio.app.features.livetv.home.HomeLiveRows
 import com.nuvio.app.features.livetv.model.BackupOrder
 import com.nuvio.app.features.livetv.data.LiveTvDirs
 import com.nuvio.app.features.livetv.data.LiveTvFiles
@@ -11,9 +16,10 @@ import com.nuvio.app.features.livetv.model.EpgProgram
 import com.nuvio.app.features.livetv.data.VideoPlaying
 import com.nuvio.app.features.livetv.model.LiveTvLoadReport
 import com.nuvio.app.features.livetv.model.LiveChannel
+import com.nuvio.app.features.livetv.model.LiveTvClock
 import com.nuvio.app.features.livetv.model.LiveTvSettings
 import com.nuvio.app.features.livetv.model.LiveUserState
-import com.nuvio.app.features.livetv.model.LiveTvClock
+import com.nuvio.app.features.livetv.model.filterOrSame
 import com.nuvio.app.features.livetv.parental.ParentalControls
 import com.nuvio.app.features.livetv.player.LiveTvPlayback
 import kotlinx.atomicfu.atomic
@@ -638,6 +644,7 @@ internal object SportsRepository {
     private val watching = MutableStateFlow(false)
     /** The games saved last time have been read back (see [awaitSaved]). */
     private val cacheReady = MutableStateFlow(false)
+    private val otherLeaguesWanted = MutableStateFlow(false)
     private val kick = MutableStateFlow(0)
     @Volatile private var started = false
 
@@ -675,6 +682,7 @@ internal object SportsRepository {
                 }
             }
             val tFirst = LiveTvClock.nowMs()
+            awaitOtherLeaguesWanted()
             runCatching { withContext(Dispatchers.Default) { loadCache(skip = first) } }
             cacheReady.value = true
             LiveTvLoadReport.add(
@@ -687,11 +695,19 @@ internal object SportsRepository {
     }
 
     /** The Sports page (or a game) is on screen: keep scores fresh. */
-    fun setViewing(on: Boolean) {
-        viewers.update { (it + if (on) 1 else -1).coerceAtLeast(0) }
+    fun setViewing(on: Boolean) = setViewing(on, homeRow = false)
+
+    fun setViewing(on: Boolean, homeRow: Boolean) {
+        // Keep Home channel matching and saved games, without counting a shelf
+        // appearing during a scroll as opening the full Sports page.
+        val fullViewer = !homeRow || !isLowMemoryIosDevice
+        if (fullViewer) {
+            viewers.update { (it + if (on) 1 else -1).coerceAtLeast(0) }
+        }
         if (on) {
+            wantAllSavedScores()
             liveRepo.ensureLoaded(updateCheckDelayMs = 20_000)
-            kick.value++
+            if (fullViewer) kick.value++
             // Nothing matched yet, one was put off (app away, video playing), or the last is hours old.
             if (_matches.value.isEmpty() || matchMissed || LiveTvClock.nowMs() - lastMatchAt > SAFETY_ROUND) kickMatch("Sports page opened")
         }
@@ -717,7 +733,41 @@ internal object SportsRepository {
      */
     suspend fun awaitSaved() {
         start()
+        wantAllSavedScores()
         withTimeoutOrNull(3_000) { cacheReady.first { it } }
+    }
+
+    /** A Home Sports row, the Sports page, or a reminder needs every saved league now. */
+    fun wantAllSavedScores() {
+        otherLeaguesWanted.value = true
+    }
+
+    private suspend fun awaitOtherLeaguesWanted() {
+        val t0 = LiveTvClock.nowMs()
+        while (viewers.value == 0 && !otherLeaguesWanted.value && !followedGameOn() &&
+            SportsLive.picked.value == null &&
+            !AppSettled.settledFor(OTHER_LEAGUES_AFTER_HOME, OTHER_LEAGUES_FALLBACK)
+        ) {
+            withTimeoutOrNull(1_000) {
+                combine(viewers, otherLeaguesWanted) { active, wanted -> active > 0 || wanted }.first { it }
+            }
+        }
+        val waited = LiveTvClock.nowMs() - t0
+        if (waited > 1_000) LiveTvLoadReport.add("Sports: other leagues' saved scores read ${waited / 1000} s after start-up")
+    }
+
+    private fun followedGameOn(): Boolean {
+        val f = follows.value
+        val alerts = settings.value.scoringAlerts && f.teams.isNotEmpty()
+        val picked = f.alertGames.mapTo(HashSet()) { it.eventId }
+        if (!alerts && picked.isEmpty()) return false
+        val now = LiveTvClock.nowMs()
+        fun active(events: List<SportsEvent>): Boolean = events.any { event ->
+            event.hasTime && event.state != GameState.POST &&
+                now >= event.startMs - 5 * MINUTE && now < event.startMs + 4 * HOUR &&
+                (event.id in picked || (alerts && event.sides.any { f.followsTeam(event.leagueId, it.team.id) }))
+        }
+        return leagueData.value.values.any { active(it.events) } || weekData.value.values.any { active(it.events) }
     }
 
     /** Your follows and reminders as stored (right after the app wakes, [follows] may still be catching up). */
@@ -796,13 +846,27 @@ internal object SportsRepository {
      */
     @Volatile private var indexMaxAge = MINUTE
 
+    private fun startupInProgress() =
+        !AppSettled.settledFor(OTHER_LEAGUES_AFTER_HOME, OTHER_LEAGUES_FALLBACK)
+
+    private fun List<League>.refreshBatch(force: Boolean, priorityIds: Set<String>): List<League> {
+        if (!isLowMemoryIosDevice || viewers.value > 0 || force) return this
+        if (backgroundRefreshPause.active) return filter { it.id in priorityIds }
+        val sources = HomeLiveRows.shownRows.value.asSequence()
+            .filter { it.kind == HomeLiveRow.KIND_SPORTS }
+            .map { it.source }
+            .toSet()
+        return backgroundScoreBatch(priorityIds, sources, startupInProgress())
+    }
+
     private suspend fun updateLoop() {
-        var lastKick = -1
         var lastFixtures = 0L
         var lastTv = 0L
         var lastColors = 0L
         var extrasJob: Job? = null
         while (true) {
+            // Do not lose a page-open or manual refresh during a background round.
+            val lastKick = kick.value
             val full = foreground.value && (settings.value.showInSidebar || viewers.value > 0)
             // Watching your teams' games in the background: only the scores, nothing else.
             val active = full || watching.value
@@ -814,7 +878,10 @@ internal object SportsRepository {
             if (active) runCatching { updateRugbyLive(LiveTvClock.nowMs()) }
             // Week, past and non-league requests can take minutes: the live-score round keeps its
             // own clock while they're still going.
-            if (full && extrasJob?.isActive != true) extrasJob = scope.launch {
+            // The week's fixtures, listings and seasons can wait while Home is loading.
+            val deferExtras = isLowMemoryIosDevice && viewers.value == 0 && !forceExtras &&
+                (startupInProgress() || backgroundRefreshPause.active)
+            if (full && !deferExtras && extrasJob?.isActive != true) extrasJob = scope.launch {
                 val force = forceExtras.also { forceExtras = false }
                 // Your own leagues' rows (weeks ahead, the season, recent results) first: the week
                 // for every league takes a while, and rows like UFC's or F1's (nothing this week)
@@ -838,7 +905,6 @@ internal object SportsRepository {
                 }
             }
             val wait = if (viewers.value > 0 || requested.isNotEmpty()) 10_000L else 30_000L
-            lastKick = kick.value
             withTimeoutOrNull(wait) { kick.first { it != lastKick } }
         }
     }
@@ -892,7 +958,7 @@ internal object SportsRepository {
                 SportsCatalog.shown(l, s) -> 1
                 else -> 0
             }
-        })
+        }).refreshBatch(force, requested + playingLeagues + followedLeagueIds(f) + alertLeagueIds(f))
         if (due.isEmpty()) return
         _loading.value = true
         try {
@@ -1020,7 +1086,7 @@ internal object SportsRepository {
                 isMine(l, f) -> age > 6 * HOUR
                 else -> age > 5 * HOUR
             }
-        }
+        }.refreshBatch(force, followedLeagueIds(f) + alertLeagueIds(f))
         if (due.isEmpty()) return
         val singleDays = (2..DAYS_AHEAD).map { d -> SportsDates.dayKey(now + d * DAY) }
         val gate = Semaphore(3)
@@ -1670,8 +1736,8 @@ internal object SportsRepository {
         scope.launch {
             val saved = LiveTvFiles.readSmall(DIR, "matches.json")
             if (saved != null) {
-                val chans = liveRepo.displayChannels.first { it.isNotEmpty() }.associateBy { it.key }
-                runCatching { restoreMatches(saved, chans) }
+                val all = liveRepo.displayChannels.first { it.isNotEmpty() }
+                runCatching { restoreMatches(saved, all) }
             }
             val pendingWrite = synchronized(publishLock) {
                 initialMatchesRead = true
@@ -1789,8 +1855,15 @@ internal object SportsRepository {
         LiveTvFiles.writeSmall(DIR, "matches.json", arr.toString())
     }
 
-    private fun restoreMatches(text: String, chans: Map<String, LiveChannel>) {
+    private fun restoreMatches(text: String, all: List<LiveChannel>) {
         val arr = JSONArray(text)
+        val wanted = HashSet<String>()
+        for (i in 0 until arr.length()) {
+            val items = arr.getJSONObject(i).getJSONArray("m")
+            for (j in 0 until items.length()) wanted += items.getJSONObject(j).getString("k")
+        }
+        val chans = HashMap<String, LiveChannel>(wanted.size * 2)
+        if (wanted.isNotEmpty()) all.forEach { if (it.key in wanted) chans[it.key] = it }
         val out = HashMap<String, List<ChannelMatch>>()
         for (i in 0 until arr.length()) {
             val o = arr.getJSONObject(i)
@@ -1818,7 +1891,7 @@ internal object SportsRepository {
     private fun matchingChannels(all: List<LiveChannel>, live: LiveTvSettings, user: LiveUserState, resolved: SportsSettings): List<LiveChannel> {
         // Picks in hidden groups still count. Hidden playlists and parental controls always apply.
         val picked = SportsPickedChannels.keys(resolved)
-        return all.filter { ch ->
+        return all.filterOrSame { ch ->
             (ch.key in picked || (ch.key !in user.hiddenChannels && ch.groupId !in user.hiddenGroups)) &&
                 !user.hidesPlaylistOf(ch) &&
                 !ParentalControls.isLocked(ch.groupId, ch.group, live, user.lockedGroups) &&
@@ -1900,7 +1973,7 @@ internal object SportsRepository {
             if (quickEvents.isNotEmpty()) runCatching {
                 matcher.match(SportsMatcher.Input(events = quickEvents, channels = channels, quality = user.channelQuality,
                     shiftMs = shift, settings = s, now = now, readGuide = false, networksUntil = now + 3 * HOUR,
-                    excludedGuideTitles = excluded, channelRanking = ranking))
+                    excludedGuideTitles = excluded, channelRanking = ranking, byKey = keys))
             }.onSuccess { quick ->
                 if (!quickOnly) LiveTvLoadReport.add("Sports quick channels: ${quick.matches.size} games in ${LiveTvClock.nowMs() - quickAt} ms")
                 if (quick.matches.isNotEmpty()) {
@@ -1939,6 +2012,7 @@ internal object SportsRepository {
                     excludedGuideTitles = excluded,
                     gentle = viewers.value == 0,
                     channelRanking = ranking,
+                    byKey = keys,
                 )
             )
             synchronized(publishLock) {
@@ -1985,7 +2059,12 @@ internal object SportsRepository {
         if (latest.eventChannels == before.eventChannels && latest.blocked == before.blocked) return found
         val channels = liveRepo.displayChannels.value
         val now = SportsPickedChannels.resolve(latest, channels)
-        val byKey = channels.associateBy { it.key }
+        val wanted = HashSet<String>()
+        now.eventChannels.forEach { (id, value) ->
+            if (before.eventChannels[id] != latest.eventChannels[id]) wanted += value.substringBeforeLast('|')
+        }
+        val byKey = HashMap<String, LiveChannel>()
+        if (wanted.isNotEmpty()) channels.forEach { if (it.key in wanted) byKey[it.key] = it }
         val out = HashMap(found)
         for ((id, v) in now.eventChannels) {
             if (before.eventChannels[id] == latest.eventChannels[id]) continue
@@ -2632,6 +2711,10 @@ internal object SportsRepository {
     private const val HOUR = 60 * MINUTE
     /** The safety-net round: this long after the last one. */
     private const val SAFETY_ROUND = 4 * HOUR
+    /** Other leagues' saved scores wait until the first screen has been up this long. */
+    private const val OTHER_LEAGUES_AFTER_HOME = 180_000L
+    /** Fallback when the first screen is never marked drawn. */
+    private const val OTHER_LEAGUES_FALLBACK = 240_000L
     /** Full channel searches (they read the whole guide) at most this often, except a channel pick. */
     private const val MIN_FULL_MATCH_GAP = 10 * MINUTE
     /** Quick matches (names and networks only) for games' details moving, at most this often. */

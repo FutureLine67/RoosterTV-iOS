@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="ios_availability_page_title">iOS-இல் அம்சங்களின் கிடைப்புத் தன்மை</string>
+    <string name="ios_availability_intro">குறிப்பாக Nuvio பின்னணியில் இருக்கும்போது, சில அம்சங்கள் iOS-இல் வேறுபடுகின்றன.</string>
+    <string name="ios_availability_background_section">பின்னணி செயல்பாடு</string>
+    <string name="ios_availability_recording_section">பதிவுப் பயன்பாட்டு வேறுபாடுகள்</string>
+    <string name="ios_availability_unavailable_section">iOS-இல் கிடைக்காது அல்லது வரம்புடையது</string>
+    <string name="ios_availability_sports_updates_title">நேரலை விளையாட்டு புதுப்பிப்புகள்</string>
+    <string name="ios_availability_sports_updates_body">Nuvio திறந்திருக்கும் போது நேரலை மதிப்பெண்களும் கோல் எச்சரிக்கைகளும் புதுப்பிக்கப்படும். iOS செயலியை இடைநிறுத்தினால், இவை பின்னணி புஷ் அறிவிப்புகளாக வராது. திட்டமிட்ட போட்டி நினைவூட்டல்கள் உள்ளூர் அறிவிப்புகளைப் பயன்படுத்தி, குறித்த நேரத்தில் வரலாம்.</string>
+    <string name="ios_availability_downloads_title">பின்னணி பதிவிறக்கங்கள்</string>
+    <string name="ios_availability_downloads_body">Nuvio பின்னணிக்குச் செல்லும்போது iOS பதிவிறக்கங்களை இடைநிறுத்தலாம். பதிவிறக்கும் போது Nuvio-வைத் திறந்தே வைத்திருந்து, திரும்பியதும் தடைபட்ட பதிவிறக்கங்களைத் தொடரவும்.</string>
+    <string name="ios_availability_scheduled_recordings_title">திட்டமிட்ட பதிவுகள்</string>
+    <string name="ios_availability_scheduled_recordings_body">iOS Nuvio-வை இடைநிறுத்திய பிறகு திட்டமிட்ட பதிவு தொடங்காது. ஏற்கெனவே நடக்கும் பதிவு, iOS செயலியை அனுமதிக்கும் வரையறுக்கப்பட்ட நேரம் வரை தொடரலாம்.</string>
+    <string name="ios_availability_recording_storage_title">பதிவுகளின் சேமிப்பு</string>
+    <string name="ios_availability_recording_storage_body">SMB பதிவுகளைப் பார்க்கவும் இயக்கவும் முடியும்; ஆனால் புதிய பதிவுகளை SMB-க்கு பதிவேற்றவோ இணையமின்றி இயக்கச் சேமிக்கவோ முடியாது. iOS-இல் பதிவுகள் சாதனத்திலேயே சேமிக்கப்படும்; Files அல்லது பிற ஆவண வழங்குநர் கோப்புறைகள் ஆதரிக்கப்படாது.</string>
+    <string name="ios_availability_vpn_title">செயலிக்குள் VPN</string>
+    <string name="ios_availability_vpn_body">iOS-இல் Nuvio VPN சுயவிவரங்களை இறக்குமதி செய்யவோ, செயலிக்குள் உள்ள VPN வழியாக இயக்கம், பட்டியல் அல்லது வழிகாட்டி போக்குவரத்தை அனுப்பவோ முடியாது. iOS-இல் அமைத்த VPN சாதனத்தின் போக்குவரத்தைத் தொடர்ந்து அனுப்பலாம்.</string>
+    <string name="ios_availability_audio_delay_title">ஒவ்வொரு சேனலுக்குமான ஒலி தாமதம்</string>
+    <string name="ios_availability_audio_delay_body">iOS பிளேயரில் ஒவ்வொரு சேனலுக்குமான ஒலி தாமதக் கட்டுப்பாடு கிடையாது.</string>
+    <string name="ios_availability_sports_checks_title">விளையாட்டு சேனல் சோதனைகள்</string>
+    <string name="ios_availability_sports_checks_body">பொருத்தப்பட்ட விளையாட்டு சேனல்கள் கிடைக்கிறதா என்பதை iOS தானாகச் சரிபார்க்காது. கைமுறையாகச் சோதிக்க சேனலைத் திறக்கவும்.</string>
+    <string name="ios_availability_recording_tools_title">பதிவுக் கருவிகள்</string>
+    <string name="ios_availability_recording_tools_body">விளம்பரக் கண்டறிதலும் பதிவுகளுக்கான HEVC மாற்றம் அல்லது மேம்படுத்தலும் iOS-இல் கிடைக்காது.</string>
+    <string name="ios_availability_network_recovery_title">நெட்வொர்க் மீட்பு</string>
+    <string name="ios_availability_network_recovery_body">ஸ்ட்ரீம் முடிந்தாலோ உறைந்தாலோ பிளேயர் மீண்டும் இணைக்கலாம்; ஆனால் Nuvio திறந்திருக்கும்போது நெட்வொர்க் திரும்பினால் தானாக மீண்டும் முயற்சிக்காது.</string>
+</resources>

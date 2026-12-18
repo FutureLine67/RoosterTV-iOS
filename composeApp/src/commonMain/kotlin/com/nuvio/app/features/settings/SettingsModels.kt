@@ -69,6 +69,11 @@ internal enum class SettingsPage(
         category = SettingsCategory.System,
         parentPage = Root,
     ),
+    IosAvailability(
+        titleRes = Res.string.ios_availability_page_title,
+        category = SettingsCategory.System,
+        parentPage = About,
+    ),
     Account(
         titleRes = Res.string.compose_settings_page_account,
         category = SettingsCategory.You,
@@ -264,7 +269,7 @@ internal fun SettingsPage.previousPage(): SettingsPage? = parentPage
 internal fun settingsCategoryForName(name: String): SettingsCategory = when (name) {
     "Account" -> SettingsCategory.You
     "General" -> SettingsCategory.Look
-    "About", "Advanced" -> SettingsCategory.System
+    "About", "IosAvailability", "Advanced" -> SettingsCategory.System
     else -> SettingsCategory.entries.firstOrNull { it.name == name } ?: SettingsCategory.Look
 }
 
@@ -275,6 +280,7 @@ internal val SettingsPage.icon: ImageVector
         SettingsPage.Account -> Icons.Default.Person
         SettingsPage.SupportersContributors -> Icons.Default.Favorite
         SettingsPage.LicensesAttributions -> Icons.Default.Info
+        SettingsPage.IosAvailability -> Icons.Default.NetworkCheck
         SettingsPage.Playback -> Icons.Rounded.PlayArrow
         SettingsPage.Appearance -> Icons.Default.Palette
         SettingsPage.Layout -> Icons.Default.GridView

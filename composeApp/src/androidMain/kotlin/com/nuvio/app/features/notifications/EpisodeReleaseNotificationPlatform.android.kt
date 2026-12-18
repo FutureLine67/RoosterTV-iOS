@@ -141,7 +141,7 @@ internal actual object EpisodeReleaseNotificationPlatform {
         val context = appContext ?: return EpisodeReleaseNotificationScheduleResult(0, requests.size)
         ensureNotificationChannel()
 
-        withContext(Dispatchers.IO) {
+        return withContext(Dispatchers.IO) {
             val workManager = WorkManager.getInstance(context)
             cancelTrackedWork(workManager)
 
@@ -201,6 +201,16 @@ internal actual object EpisodeReleaseNotificationPlatform {
                 .remove(scopedScheduledIdsKey())
                 .apply()
         }
+    }
+
+    actual suspend fun showTestNotification(request: EpisodeReleaseNotificationRequest) {
+        val context = appContext ?: return
+        check(notificationsAuthorized()) { "Notification permission is not granted" }
+        ensureNotificationChannel()
+        NotificationManagerCompat.from(context).notify(
+            request.requestId.hashCode(),
+            buildNotification(context, request),
+        )
     }
 
     internal suspend fun buildNotification(

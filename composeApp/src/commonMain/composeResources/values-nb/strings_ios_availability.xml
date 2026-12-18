@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="ios_availability_page_title">Tilgjengelighet på iOS</string>
+    <string name="ios_availability_intro">Noen funksjoner virker annerledes på iOS, særlig når Nuvio kjører i bakgrunnen.</string>
+    <string name="ios_availability_background_section">Bruk i bakgrunnen</string>
+    <string name="ios_availability_recording_section">Forskjeller for opptak</string>
+    <string name="ios_availability_unavailable_section">Ikke tilgjengelig eller begrenset på iOS</string>
+    <string name="ios_availability_sports_updates_title">Sportsoppdateringer direkte</string>
+    <string name="ios_availability_sports_updates_body">Direkteresultater og målvarsler oppdateres mens Nuvio er åpent. De er ikke pushvarsler i bakgrunnen når iOS setter appen på pause. Planlagte kampvarsler bruker lokale varslinger og kan vises til angitt tid.</string>
+    <string name="ios_availability_downloads_title">Nedlastinger i bakgrunnen</string>
+    <string name="ios_availability_downloads_body">iOS kan sette nedlastinger på pause når Nuvio er i bakgrunnen. La Nuvio være åpent mens du laster ned, og fortsett avbrutte nedlastinger når du kommer tilbake.</string>
+    <string name="ios_availability_scheduled_recordings_title">Planlagte opptak</string>
+    <string name="ios_availability_scheduled_recordings_body">Et planlagt opptak kan ikke starte etter at iOS har satt Nuvio på pause. Et opptak som allerede er i gang, kan fortsette en begrenset tid mens iOS lar appen kjøre.</string>
+    <string name="ios_availability_recording_storage_title">Lagring av opptak</string>
+    <string name="ios_availability_recording_storage_body">Du kan bla gjennom og spille av SMB-opptak, men ikke laste opp nye opptak til SMB eller lagre dem for avspilling uten nett. På iOS lagres opptak på enheten; mapper fra Filer og andre dokumenttilbydere støttes ikke.</string>
+    <string name="ios_availability_vpn_title">VPN i appen</string>
+    <string name="ios_availability_vpn_body">Nuvio på iOS kan ikke importere VPN-profiler eller rute trafikk for avspilling, spillelister eller programguide gjennom en VPN i appen. En VPN konfigurert i iOS kan fortsatt rute enhetens trafikk.</string>
+    <string name="ios_availability_audio_delay_title">Lydforsinkelse per kanal</string>
+    <string name="ios_availability_audio_delay_body">Lydforsinkelse per kanal er ikke tilgjengelig i iOS-spilleren.</string>
+    <string name="ios_availability_sports_checks_title">Sjekk av sportskanaler</string>
+    <string name="ios_availability_sports_checks_body">iOS sjekker ikke automatisk om tilknyttede sportskanaler er tilgjengelige. Åpne en kanal for å sjekke den manuelt.</string>
+    <string name="ios_availability_recording_tools_title">Opptaksverktøy</string>
+    <string name="ios_availability_recording_tools_body">Reklamedeteksjon og HEVC-konvertering eller optimalisering av opptak er ikke tilgjengelig på iOS.</string>
+    <string name="ios_availability_network_recovery_title">Nettverksgjenoppretting</string>
+    <string name="ios_availability_network_recovery_body">Spilleren kan koble til på nytt etter at en strøm avsluttes eller fryser, men prøver ikke automatisk igjen når nettverket kommer tilbake mens Nuvio er åpent.</string>
+</resources>

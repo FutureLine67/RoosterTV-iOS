@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="ios_availability_page_title">Διαθεσιμότητα στο iOS</string>
+    <string name="ios_availability_intro">Ορισμένες λειτουργίες διαφέρουν στο iOS, ειδικά όταν το Nuvio εκτελείται στο παρασκήνιο.</string>
+    <string name="ios_availability_background_section">Λειτουργία στο παρασκήνιο</string>
+    <string name="ios_availability_recording_section">Διαφορές εγγραφών</string>
+    <string name="ios_availability_unavailable_section">Δεν διατίθεται ή είναι περιορισμένο στο iOS</string>
+    <string name="ios_availability_sports_updates_title">Ζωντανές αθλητικές ενημερώσεις</string>
+    <string name="ios_availability_sports_updates_body">Τα ζωντανά σκορ και οι ειδοποιήσεις γκολ ενημερώνονται όσο το Nuvio είναι ανοιχτό. Δεν είναι ειδοποιήσεις push στο παρασκήνιο όταν το iOS αναστέλλει την εφαρμογή. Οι προγραμματισμένες υπενθυμίσεις αγώνων χρησιμοποιούν τοπικές ειδοποιήσεις και μπορούν να εμφανιστούν την καθορισμένη ώρα.</string>
+    <string name="ios_availability_downloads_title">Λήψεις στο παρασκήνιο</string>
+    <string name="ios_availability_downloads_body">Το iOS μπορεί να αναστείλει τις λήψεις όταν το Nuvio είναι στο παρασκήνιο. Κράτησε το Nuvio ανοιχτό κατά τη λήψη και συνέχισε τις διακοπείσες λήψεις όταν επιστρέψεις.</string>
+    <string name="ios_availability_scheduled_recordings_title">Προγραμματισμένες εγγραφές</string>
+    <string name="ios_availability_scheduled_recordings_body">Μια προγραμματισμένη εγγραφή δεν μπορεί να ξεκινήσει αφού το iOS αναστείλει το Nuvio. Μια εγγραφή που έχει ήδη αρχίσει μπορεί να συνεχιστεί για περιορισμένο χρόνο, όσο το iOS επιτρέπει στην εφαρμογή να εκτελείται.</string>
+    <string name="ios_availability_recording_storage_title">Αποθήκευση εγγραφών</string>
+    <string name="ios_availability_recording_storage_body">Μπορείς να περιηγηθείς και να αναπαραγάγεις εγγραφές SMB, αλλά δεν μπορείς να ανεβάσεις νέες εγγραφές σε SMB ή να τις αποθηκεύσεις για αναπαραγωγή εκτός σύνδεσης. Οι εγγραφές iOS αποθηκεύονται στη συσκευή· δεν υποστηρίζονται φάκελοι Files ή άλλων παρόχων εγγράφων.</string>
+    <string name="ios_availability_vpn_title">VPN στην εφαρμογή</string>
+    <string name="ios_availability_vpn_body">Το Nuvio στο iOS δεν μπορεί να εισαγάγει προφίλ VPN ή να δρομολογήσει κίνηση αναπαραγωγής, λιστών ή οδηγού μέσω VPN εντός της εφαρμογής. Ένα VPN ρυθμισμένο στο iOS μπορεί να δρομολογεί την κίνηση της συσκευής.</string>
+    <string name="ios_availability_audio_delay_title">Καθυστέρηση ήχου ανά κανάλι</string>
+    <string name="ios_availability_audio_delay_body">Ο έλεγχος καθυστέρησης ήχου ανά κανάλι δεν διατίθεται στο πρόγραμμα αναπαραγωγής iOS.</string>
+    <string name="ios_availability_sports_checks_title">Έλεγχοι αθλητικών καναλιών</string>
+    <string name="ios_availability_sports_checks_body">Το iOS δεν ελέγχει αυτόματα αν είναι διαθέσιμα τα αντιστοιχισμένα αθλητικά κανάλια. Άνοιξε ένα κανάλι για χειροκίνητο έλεγχο.</string>
+    <string name="ios_availability_recording_tools_title">Εργαλεία εγγραφών</string>
+    <string name="ios_availability_recording_tools_body">Ο εντοπισμός διαφημίσεων και η μετατροπή ή βελτιστοποίηση εγγραφών HEVC δεν διατίθενται στο iOS.</string>
+    <string name="ios_availability_network_recovery_title">Ανάκτηση δικτύου</string>
+    <string name="ios_availability_network_recovery_body">Το πρόγραμμα αναπαραγωγής μπορεί να συνδεθεί ξανά αν τελειώσει ή παγώσει μια ροή, αλλά δεν δοκιμάζει αυτόματα ξανά όταν επανέλθει το δίκτυο όσο το Nuvio παραμένει ανοιχτό.</string>
+</resources>

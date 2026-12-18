@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="ios_availability_page_title">Ketersediaan di iOS</string>
+    <string name="ios_availability_intro">Beberapa fitur bekerja berbeda di iOS, terutama saat Nuvio berada di latar belakang.</string>
+    <string name="ios_availability_background_section">Perilaku latar belakang</string>
+    <string name="ios_availability_recording_section">Perbedaan perekaman</string>
+    <string name="ios_availability_unavailable_section">Tidak tersedia atau terbatas di iOS</string>
+    <string name="ios_availability_sports_updates_title">Pembaruan olahraga langsung</string>
+    <string name="ios_availability_sports_updates_body">Skor langsung dan peringatan gol diperbarui saat Nuvio terbuka. Ini bukan notifikasi push latar belakang saat iOS menangguhkan aplikasi. Pengingat pertandingan terjadwal menggunakan notifikasi lokal dan dapat muncul pada waktu yang ditentukan.</string>
+    <string name="ios_availability_downloads_title">Unduhan di latar belakang</string>
+    <string name="ios_availability_downloads_body">iOS dapat menangguhkan unduhan saat Nuvio berada di latar belakang. Biarkan Nuvio terbuka selama mengunduh dan lanjutkan unduhan yang terhenti saat Anda kembali.</string>
+    <string name="ios_availability_scheduled_recordings_title">Perekaman terjadwal</string>
+    <string name="ios_availability_scheduled_recordings_body">Perekaman terjadwal tidak dapat dimulai setelah iOS menangguhkan Nuvio. Perekaman yang sudah berjalan mungkin berlanjut untuk waktu terbatas selama iOS mengizinkan aplikasi berjalan.</string>
+    <string name="ios_availability_recording_storage_title">Penyimpanan rekaman</string>
+    <string name="ios_availability_recording_storage_body">Anda dapat menelusuri dan memutar rekaman SMB, tetapi tidak dapat mengunggah rekaman baru ke SMB atau menyimpannya untuk diputar offline. Di iOS, rekaman disimpan di perangkat; folder Files dan penyedia dokumen lainnya tidak didukung.</string>
+    <string name="ios_availability_vpn_title">VPN dalam aplikasi</string>
+    <string name="ios_availability_vpn_body">Nuvio di iOS tidak dapat mengimpor profil VPN atau merutekan lalu lintas pemutaran, daftar putar, atau panduan melalui VPN dalam aplikasi. VPN yang diatur di iOS tetap dapat merutekan lalu lintas perangkat.</string>
+    <string name="ios_availability_audio_delay_title">Jeda audio per kanal</string>
+    <string name="ios_availability_audio_delay_body">Kontrol jeda audio per kanal tidak tersedia di pemutar iOS.</string>
+    <string name="ios_availability_sports_checks_title">Pemeriksaan kanal olahraga</string>
+    <string name="ios_availability_sports_checks_body">iOS tidak memeriksa otomatis ketersediaan kanal olahraga yang dipasangkan. Buka kanal untuk memeriksanya secara manual.</string>
+    <string name="ios_availability_recording_tools_title">Alat perekaman</string>
+    <string name="ios_availability_recording_tools_body">Deteksi iklan serta konversi atau optimasi rekaman HEVC tidak tersedia di iOS.</string>
+    <string name="ios_availability_network_recovery_title">Pemulihan jaringan</string>
+    <string name="ios_availability_network_recovery_body">Pemutar dapat tersambung kembali setelah streaming berakhir atau macet, tetapi tidak akan mencoba lagi secara otomatis saat jaringan pulih selama Nuvio tetap terbuka.</string>
+</resources>

@@ -734,10 +734,12 @@ private fun MobileSettingsScreen(
                     isTablet = false,
                     onSupportersContributorsClick = onSupportersContributorsClick,
                     onLicensesAttributionsClick = onLicensesAttributionsClick,
+                    onIosAvailabilityClick = { onPageChange(SettingsPage.IosAvailability) },
                     onCheckForUpdatesClick = onCheckForUpdatesClick,
                     onTestUpdateBannerClick = onTestUpdateBannerClick,
                     showSupportersContributorsPage = AppFeaturePolicy.supportersContributorsPageEnabled,
                 )
+                SettingsPage.IosAvailability -> iosAvailabilityContent(isTablet = false)
                 SettingsPage.Advanced -> advancedSettingsContent(
                     isTablet = false,
                     rememberLastProfileEnabled = rememberLastProfileEnabled,
@@ -833,7 +835,11 @@ private fun MobileSettingsScreen(
                     mdbListConnected = mdbListConnected,
                     onCommentsEnabledChange = TraktCommentsSettings::setEnabled,
                 )
-                SettingsPage.LiveTv -> liveTvSettingsContent(isTablet = false, onOpenSync = { com.nuvio.app.features.sharing.SharingLaunch.openSection.value = SHARING_SYNC; com.nuvio.app.features.sharing.SharingLaunch.pending.value = true })
+                SettingsPage.LiveTv -> liveTvSettingsContent(
+                    isTablet = false,
+                    onOpenSync = { com.nuvio.app.features.sharing.SharingLaunch.openSection.value = SHARING_SYNC; com.nuvio.app.features.sharing.SharingLaunch.pending.value = true },
+                    onIosAvailabilityClick = { onPageChange(SettingsPage.IosAvailability) },
+                )
             }
         }
         }
@@ -1170,10 +1176,12 @@ private fun TabletSettingsScreen(
                         isTablet = true,
                         onSupportersContributorsClick = { openInlinePage(SettingsPage.SupportersContributors) },
                         onLicensesAttributionsClick = { openInlinePage(SettingsPage.LicensesAttributions) },
+                        onIosAvailabilityClick = { openInlinePage(SettingsPage.IosAvailability) },
                         onCheckForUpdatesClick = onCheckForUpdatesClick,
                         onTestUpdateBannerClick = onTestUpdateBannerClick,
                         showSupportersContributorsPage = AppFeaturePolicy.supportersContributorsPageEnabled,
                     )
+                    SettingsPage.IosAvailability -> iosAvailabilityContent(isTablet = true)
                     SettingsPage.Advanced -> advancedSettingsContent(
                         isTablet = true,
                         rememberLastProfileEnabled = rememberLastProfileEnabled,
@@ -1269,7 +1277,11 @@ private fun TabletSettingsScreen(
                         mdbListConnected = mdbListConnected,
                         onCommentsEnabledChange = TraktCommentsSettings::setEnabled,
                     )
-                    SettingsPage.LiveTv -> liveTvSettingsContent(isTablet = true, onOpenSync = { com.nuvio.app.features.sharing.SharingLaunch.openSection.value = SHARING_SYNC; com.nuvio.app.features.sharing.SharingLaunch.pending.value = true })
+                    SettingsPage.LiveTv -> liveTvSettingsContent(
+                        isTablet = true,
+                        onOpenSync = { com.nuvio.app.features.sharing.SharingLaunch.openSection.value = SHARING_SYNC; com.nuvio.app.features.sharing.SharingLaunch.pending.value = true },
+                        onIosAvailabilityClick = { openInlinePage(SettingsPage.IosAvailability) },
+                    )
                 }
             }
             }

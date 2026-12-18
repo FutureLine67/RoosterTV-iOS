@@ -310,6 +310,7 @@ internal object SharingStrings {
         "live/vod_sorts" to Res.string.sharing_f_live_vod_sorts,
         "live/vod_tidy" to Res.string.livetv_vod_tidy,
         "live/vod_tidy_hidden" to Res.string.sharing_f_live_vod_tidy_hidden,
+        "live/vod_hidden_home" to Res.string.sharing_f_live_vod_hidden_home,
         "native:nuvio_player_settings/external_player_forward_subtitles" to Res.string.sharing_f_native_nuvio_player_settings_external_player_forward_subtitles,
         "native:nuvio_player_settings/libass_render_mode" to Res.string.settings_playback_render_type,
         "native:nuvio_player_settings/libass_render_scale" to Res.string.sharing_f_native_nuvio_player_settings_libass_render_scale,

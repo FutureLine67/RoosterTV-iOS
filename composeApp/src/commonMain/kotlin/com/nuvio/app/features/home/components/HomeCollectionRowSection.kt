@@ -148,6 +148,7 @@ private fun CollectionFolderCard(
                     !imageUrl.isNullOrBlank() -> {
                         CollectionCardRemoteImage(
                             imageUrl = imageUrl,
+                            fallbackImageUrl = folder.coverImageUrl?.takeIf { it.isNotBlank() && it != imageUrl },
                             contentDescription = folder.title,
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop,

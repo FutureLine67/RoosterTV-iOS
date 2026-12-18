@@ -15,6 +15,19 @@ import kotlin.test.assertFalse
 
 class NativeRootTabsTest {
     @Test
+    fun sharedTabletRootTracksHomeLibraryAndNativeStackChanges() {
+        val gate = AppGateController()
+        val selection = gate.tabletTab
+        assertEquals(AppScreenTab.Home, selection.value)
+        for (tab in listOf("Library", "Home", "LiveTv", "Sports", "Settings", "Search", "Home")) {
+            gate.selectTabletTab(tab)
+            assertEquals(tab, selection.value.name)
+        }
+        gate.selectTabletTab("unknown")
+        assertEquals(AppScreenTab.Home, selection.value)
+    }
+
+    @Test
     fun liveTvAndSportsNamesMapAcrossTheNativeBoundary() {
         assertEquals(AppScreenTab.LiveTv, AppScreenTab.fromName("LiveTv"))
         assertEquals(AppScreenTab.LiveTv, AppScreenTab.fromName("livetv"))

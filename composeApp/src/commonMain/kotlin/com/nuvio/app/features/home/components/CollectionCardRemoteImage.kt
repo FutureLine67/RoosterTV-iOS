@@ -7,6 +7,7 @@ import androidx.compose.ui.layout.ContentScale
 @Composable
 internal expect fun CollectionCardRemoteImage(
     imageUrl: String,
+    fallbackImageUrl: String? = null,
     contentDescription: String,
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Crop,

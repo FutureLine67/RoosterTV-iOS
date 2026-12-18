@@ -37,7 +37,7 @@ import platform.posix.rewind
 @OptIn(ExperimentalForeignApi::class)
 internal actual object SubtitleFontStorage {
     private val bundledFamily: FontFamily by lazy {
-        NSBundle.mainBundle.pathForResource("NotoSans-Regular", "ttf")?.let(::readFontFile)?.let {
+        NSBundle.mainBundle.resourcePath?.let { readFontFile("$it/Fonts/NotoSans-Regular.ttf") }?.let {
             FontFamily(Font(identity = "subtitle-default", data = it))
         } ?: FontFamily.SansSerif
     }

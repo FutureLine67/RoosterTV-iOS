@@ -141,4 +141,18 @@ class M3uParserDrmTest {
     fun noKodipropNoDrm() {
         assertNull(drmOf())
     }
+
+    @Test
+    fun quotedExtVlcOptHeadersAreUnquoted() {
+        val entry = M3uParser.parse(
+            """#EXTM3U
+#EXTVLCOPT:http-user-agent="Mozilla/5.0 (iPhone)"
+#EXTVLCOPT:http-referrer="https://example.com/watch?id=1"
+#EXTINF:-1,Test Channel
+https://example.com/stream.m3u8"""
+        ).entries.single()
+
+        assertEquals("Mozilla/5.0 (iPhone)", entry.headers["User-Agent"])
+        assertEquals("https://example.com/watch?id=1", entry.headers["Referer"])
+    }
 }

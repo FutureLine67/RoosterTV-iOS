@@ -342,8 +342,12 @@ internal fun settingsSearchEntries(
     if (checkForUpdatesAvailable) {
         add(
             key = "check-updates",
-            title = stringResource(Res.string.compose_settings_root_check_updates_title),
-            description = stringResource(Res.string.compose_settings_root_check_updates_description),
+            title = stringResource(
+                if (isIos) Res.string.sideload_update_title else Res.string.compose_settings_root_check_updates_title,
+            ),
+            description = stringResource(
+                if (isIos) Res.string.sideload_update_description else Res.string.compose_settings_root_check_updates_description,
+            ),
             page = if (supportersContributorsPageEnabled) supportersPage else licensesPage,
             section = stringResource(Res.string.compose_settings_root_about_section),
             category = aboutCategory,

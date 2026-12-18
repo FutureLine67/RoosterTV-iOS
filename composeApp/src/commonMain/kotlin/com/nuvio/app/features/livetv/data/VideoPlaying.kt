@@ -3,6 +3,7 @@ package com.nuvio.app.features.livetv.data
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 
 /**
@@ -14,6 +15,13 @@ object VideoPlaying {
     private val _open = MutableStateFlow(0)
     val open: StateFlow<Int> = _open.asStateFlow()
 
+    private val _movieOpen = MutableStateFlow(false)
+    val movieOpen: StateFlow<Boolean> = _movieOpen.asStateFlow()
+
     fun opened() = _open.update { it + 1 }
     fun closed() = _open.update { (it - 1).coerceAtLeast(0) }
+
+    fun setMovieOpen(open: Boolean) { _movieOpen.value = open }
+
+    suspend fun awaitNoMovie() { _movieOpen.first { !it } }
 }

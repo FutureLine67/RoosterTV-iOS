@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="ios_availability_page_title">Disponibilitate pe iOS</string>
+    <string name="ios_availability_intro">Unele funcții se comportă diferit pe iOS, mai ales când Nuvio rulează în fundal.</string>
+    <string name="ios_availability_background_section">Comportament în fundal</string>
+    <string name="ios_availability_recording_section">Diferențe pentru înregistrări</string>
+    <string name="ios_availability_unavailable_section">Indisponibil sau limitat pe iOS</string>
+    <string name="ios_availability_sports_updates_title">Actualizări sportive în direct</string>
+    <string name="ios_availability_sports_updates_body">Scorurile și alertele de gol se actualizează cât timp Nuvio este deschis. Când iOS suspendă aplicația, acestea nu sunt notificări push în fundal. Mementourile programate pentru meciuri folosesc notificări locale și pot apărea la ora stabilită.</string>
+    <string name="ios_availability_downloads_title">Descărcări în fundal</string>
+    <string name="ios_availability_downloads_body">iOS poate suspenda descărcările când Nuvio este în fundal. Lasă Nuvio deschis în timpul descărcării și reia descărcările întrerupte când revii.</string>
+    <string name="ios_availability_scheduled_recordings_title">Înregistrări programate</string>
+    <string name="ios_availability_scheduled_recordings_body">O înregistrare programată nu poate începe după ce iOS suspendă Nuvio. O înregistrare deja pornită poate continua o perioadă limitată, cât timp iOS permite aplicației să ruleze.</string>
+    <string name="ios_availability_recording_storage_title">Stocarea înregistrărilor</string>
+    <string name="ios_availability_recording_storage_body">Poți răsfoi și reda înregistrări SMB, dar nu poți încărca înregistrări noi pe SMB sau salva înregistrări SMB pentru redare offline. Pe iOS, înregistrările se păstrează pe dispozitiv; folderele Fișiere și ale altor furnizori de documente nu sunt acceptate.</string>
+    <string name="ios_availability_vpn_title">VPN în aplicație</string>
+    <string name="ios_availability_vpn_body">Nuvio pe iOS nu poate importa profiluri VPN sau direcționa traficul de redare, liste ori ghid printr-un VPN din aplicație. Un VPN configurat în iOS poate direcționa în continuare traficul dispozitivului.</string>
+    <string name="ios_availability_audio_delay_title">Întârziere audio per canal</string>
+    <string name="ios_availability_audio_delay_body">Controlul întârzierii audio per canal nu este disponibil în playerul iOS.</string>
+    <string name="ios_availability_sports_checks_title">Verificarea canalelor sportive</string>
+    <string name="ios_availability_sports_checks_body">iOS nu verifică automat disponibilitatea canalelor sportive asociate. Deschide un canal pentru a-l verifica manual.</string>
+    <string name="ios_availability_recording_tools_title">Instrumente de înregistrare</string>
+    <string name="ios_availability_recording_tools_body">Detectarea reclamelor și conversia sau optimizarea HEVC a înregistrărilor nu sunt disponibile pe iOS.</string>
+    <string name="ios_availability_network_recovery_title">Revenire după pierderea rețelei</string>
+    <string name="ios_availability_network_recovery_body">Playerul se poate reconecta după ce un flux se încheie sau se blochează, dar nu reîncearcă automat când revine rețeaua dacă Nuvio rămâne deschis.</string>
+</resources>

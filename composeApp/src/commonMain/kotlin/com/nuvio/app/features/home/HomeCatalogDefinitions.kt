@@ -35,6 +35,7 @@ fun buildAddonCatalogRefreshSignature(addons: List<ManagedAddon>): List<String> 
     addons.enabledAddons().map { addon ->
         val signature = CatalogDescriptorSignature()
         signature.addAddon(addon)
+        signature.addAddonRefreshState(addon)
         addon.manifest?.let { manifest ->
             signature.addManifest(manifest)
             manifest.catalogs.forEach(signature::addCatalog)
@@ -98,11 +99,15 @@ private class CatalogDescriptorSignature {
     }
 
     fun addAddon(addon: ManagedAddon) {
+        // Keep cache identity tied to the catalog source, not transient manifest refresh state.
         add(addon.userSetName)
         add(addon.enabled)
+        add(addon.manifestUrl)
+    }
+
+    fun addAddonRefreshState(addon: ManagedAddon) {
         add(addon.isRefreshing)
         add(addon.errorMessage)
-        add(addon.manifestUrl)
     }
 
     fun addManifest(manifest: AddonManifest) {

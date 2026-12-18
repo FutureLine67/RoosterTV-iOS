@@ -123,13 +123,15 @@ object XmltvParser {
                 event = parser.next()
             }
         } catch (e: Exception) {
+            // A stopped import must never be treated as a partially usable XML feed.
+            if (e is GuideInterruption || e is GuideScratchFailure || e is kotlinx.coroutines.CancellationException) throw e
             // A guide broken partway (bad characters, cut off): keep everything read up to there
             // instead of throwing the whole guide away.
             error = "line ${parser.lineNumber}: " + (e.message?.take(140) ?: e::class.simpleName)
             if (!wantedResolved) wanted = null
         }
         // The last channel's shows (also when the guide broke partway: what was read is kept).
-        runCatching { flush() }
+        flush()
         val sorted = programs.mapValues { (_, list) -> orderedPrograms(list) }
         return XmltvResult(channels, sorted, error, seenIds)
     }

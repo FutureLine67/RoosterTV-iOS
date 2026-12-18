@@ -194,19 +194,24 @@ internal class IosSqliteSession(private val db: CPointer<sqlite3>) {
 
     fun lastInsertRowId(): Long = platform.sqlite3.sqlite3_last_insert_rowid(db)
 
-    fun <T> query(sql: String, args: List<Any?> = emptyList(), row: (IosSqliteRow) -> T) : List<T> =
+    fun <T> query(sql: String, args: List<Any?> = emptyList(), row: (IosSqliteRow) -> T): List<T> {
+        val rows = ArrayList<T>()
+        forEachRow(sql, args) { rows.add(row(it)) }
+        return rows
+    }
+
+    fun forEachRow(sql: String, args: List<Any?>, consume: (IosSqliteRow) -> Unit) {
         withStatement(sql) { stmt ->
             stmt.bindAll(args)
-            val rows = ArrayList<T>()
             while (true) {
                 when (val result = sqlite3_step(stmt.pointer)) {
-                    SQLITE_ROW -> rows += row(IosSqliteRow(stmt.pointer))
+                    SQLITE_ROW -> consume(IosSqliteRow(stmt.pointer))
                     SQLITE_DONE -> break
                     else -> error("SQLite query failed ($result): ${errorMessage()}")
                 }
             }
-            rows
         }
+    }
 
     fun <T> transaction(block: () -> T): T {
         exec("BEGIN IMMEDIATE")

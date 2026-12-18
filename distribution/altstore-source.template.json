@@ -1,0 +1,30 @@
+{
+  "name": "Nuvio + IPTV iOS",
+  "subtitle": "The iOS port of Nuvio + IPTV",
+  "description": "Nuvio + IPTV for iPhone and iPad. This source lists unsigned IPAs from the official iOS fork releases.",
+  "identifier": "com.coreyhayward.nuvioiptv.ios.source",
+  "iconURL": "https://raw.githubusercontent.com/CoreyHayward/NuvioPlusIPTV-IOS/main/iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/app-icon-1024.png",
+  "website": "https://github.com/CoreyHayward/NuvioPlusIPTV-IOS",
+  "tintColor": "6941C6",
+  "apps": [
+    {
+      "name": "Nuvio + IPTV",
+      "bundleIdentifier": "com.nuvio.iptv.app",
+      "developerName": "Nuvio IPTV",
+      "subtitle": "Media library, IPTV, and sports",
+      "localizedDescription": "The iOS port of Nuvio + IPTV. This IPA is unsigned; SideStore or Feather must sign it with your Apple developer certificate before installation.",
+      "iconURL": "https://raw.githubusercontent.com/CoreyHayward/NuvioPlusIPTV-IOS/main/iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/app-icon-1024.png",
+      "tintColor": "6941C6",
+      "category": "entertainment",
+      "_minOSVersion": "16.1",
+      "versions": [],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSLocalNetworkUsageDescription": "Nuvio finds and connects to media servers and shared folders on your local network."
+        }
+      }
+    }
+  ],
+  "news": []
+}

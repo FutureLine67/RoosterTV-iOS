@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="ios_availability_page_title">זמינות ב‑iOS</string>
+    <string name="ios_availability_intro">חלק מהתכונות פועלות אחרת ב‑iOS, במיוחד כאשר Nuvio פועלת ברקע.</string>
+    <string name="ios_availability_background_section">פעילות ברקע</string>
+    <string name="ios_availability_recording_section">הבדלים בהקלטות</string>
+    <string name="ios_availability_unavailable_section">לא זמין או מוגבל ב‑iOS</string>
+    <string name="ios_availability_sports_updates_title">עדכוני ספורט בשידור חי</string>
+    <string name="ios_availability_sports_updates_body">תוצאות חיות והתראות על שערים מתעדכנות כאשר Nuvio פתוחה. אלה אינן הודעות דחיפה ברקע כאשר iOS משהה את האפליקציה. תזכורות משחק מתוזמנות משתמשות בהתראות מקומיות ויכולות להופיע בזמן שנקבע.</string>
+    <string name="ios_availability_downloads_title">הורדות ברקע</string>
+    <string name="ios_availability_downloads_body">iOS עשויה להשהות הורדות כאשר Nuvio ברקע. השאירו את Nuvio פתוחה בזמן ההורדה והמשיכו הורדות שהופסקו כשתחזרו.</string>
+    <string name="ios_availability_scheduled_recordings_title">הקלטות מתוזמנות</string>
+    <string name="ios_availability_scheduled_recordings_body">הקלטה מתוזמנת לא יכולה להתחיל לאחר ש‑iOS משהה את Nuvio. הקלטה שכבר החלה עשויה להימשך זמן מוגבל, כל עוד iOS מאפשרת לאפליקציה לפעול.</string>
+    <string name="ios_availability_recording_storage_title">אחסון הקלטות</string>
+    <string name="ios_availability_recording_storage_body">אפשר לעיין בהקלטות SMB ולהפעיל אותן, אך אי אפשר להעלות הקלטות חדשות ל‑SMB או לשמור אותן להפעלה ללא חיבור. הקלטות ב‑iOS נשמרות במכשיר; תיקיות של Files ושל ספקי מסמכים אחרים אינן נתמכות.</string>
+    <string name="ios_availability_vpn_title">VPN בתוך האפליקציה</string>
+    <string name="ios_availability_vpn_body">Nuvio ב‑iOS אינה יכולה לייבא פרופילי VPN או לנתב תעבורת הפעלה, רשימות או מדריך דרך VPN בתוך האפליקציה. VPN שהוגדר ב‑iOS עדיין יכול לנתב תעבורת מכשיר.</string>
+    <string name="ios_availability_audio_delay_title">השהיית שמע לכל ערוץ</string>
+    <string name="ios_availability_audio_delay_body">השליטה בהשהיית שמע לכל ערוץ אינה זמינה בנגן iOS.</string>
+    <string name="ios_availability_sports_checks_title">בדיקת ערוצי ספורט</string>
+    <string name="ios_availability_sports_checks_body">ב‑iOS אין בדיקה אוטומטית של זמינות ערוצי הספורט ששויכו. פתחו ערוץ כדי לבדוק אותו ידנית.</string>
+    <string name="ios_availability_recording_tools_title">כלי הקלטה</string>
+    <string name="ios_availability_recording_tools_body">זיהוי פרסומות והמרת HEVC או מיטוב של הקלטות אינם זמינים ב‑iOS.</string>
+    <string name="ios_availability_network_recovery_title">שחזור חיבור לרשת</string>
+    <string name="ios_availability_network_recovery_body">הנגן עשוי להתחבר מחדש לאחר ששידור מסתיים או נתקע, אך אינו מנסה שוב אוטומטית כשהרשת חוזרת כל עוד Nuvio נשארת פתוחה.</string>
+</resources>

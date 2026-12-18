@@ -18,6 +18,30 @@ internal actual object EpgStore {
         fingerprint: String,
         programs: Map<String, List<EpgProgram>>,
         auto: Map<String, EpgAssignment>,
+    ) = replaceGuide(fingerprint, auto) { db ->
+        val budget = GuideMemoryBudget()
+        insertChannels(db, programs.keys) { channel ->
+            if (VideoPlaying.movieOpen.value) throw GuidePlaybackStarted()
+            budget.check()
+            programs.getValue(channel)
+        }
+    }
+
+    internal fun replaceStaged(
+        fingerprint: String,
+        schedules: Map<String, GuideSchedule>,
+        auto: Map<String, EpgAssignment>,
+    ) = replaceGuide(fingerprint, auto) { db ->
+        insertChannels(db, schedules.keys) { channel ->
+            if (VideoPlaying.movieOpen.value) throw GuidePlaybackStarted()
+            schedules.getValue(channel).read()
+        }
+    }
+
+    private fun replaceGuide(
+        fingerprint: String,
+        auto: Map<String, EpgAssignment>,
+        insert: (IosSqliteSession) -> Unit,
     ) = database.access { db ->
         ensureSchema(db)
         db.transaction {
@@ -26,7 +50,7 @@ internal actual object EpgStore {
             db.exec("DROP INDEX IF EXISTS programs_start")
             db.execute("DELETE FROM programs")
             db.execute("DELETE FROM auto")
-            insertAll(db, programs)
+            insert(db)
             putAuto(db, auto)
             createIndices(db)
             putFingerprint(db, fingerprint)
@@ -74,7 +98,7 @@ internal actual object EpgStore {
             val timeArgs = listOf(fromMs - MAX_SHOW_MS, toMs, fromMs)
 
             fun read(filter: String, channelArgs: List<Any?>) {
-                val rows = db.query(
+                db.forEachRow(
                     "SELECT $columns FROM programs WHERE $filter start >= ? AND start < ? AND stop > ?",
                     channelArgs + timeArgs,
                 ) { row ->
@@ -105,9 +129,8 @@ internal actual object EpgStore {
                             stalkerSourceIdentity = row.string(12)?.let { sourceIdentities.getOrPut(it) { it } },
                         )
                     }
-                    row.string(0).orEmpty() to program
+                    output.getOrPut(row.string(0).orEmpty()) { ArrayList() }.add(program)
                 }
-                rows.forEach { (channel, program) -> output.getOrPut(channel) { ArrayList() } += program }
             }
 
             if (channels == null) {
@@ -323,12 +346,15 @@ internal actual object EpgStore {
         db.query("SELECT COUNT(*) FROM programs") { it.long(0) }.firstOrNull() ?: 0L
     }
 
-    private fun insertAll(db: IosSqliteSession, programs: Map<String, List<EpgProgram>>) {
+    private fun insertAll(db: IosSqliteSession, programs: Map<String, List<EpgProgram>>) =
+        insertChannels(db, programs.keys) { programs.getValue(it) }
+
+    private fun insertChannels(db: IosSqliteSession, channels: Set<String>, load: (String) -> List<EpgProgram>) {
         val sql = "INSERT INTO programs (ch, start, stop, title, descr, cat, ep, icon, year, people, stalker_program, stalker_archive, stalker_source) " +
             "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)"
         db.withStatement(sql) { stmt ->
-            programs.forEach { (channel, listings) ->
-                listings.forEach { program ->
+            channels.forEach { channel ->
+                load(channel).forEach { program ->
                     stmt.bindAll(
                         listOf(
                             channel,

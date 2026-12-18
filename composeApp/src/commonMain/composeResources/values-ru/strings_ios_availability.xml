@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="ios_availability_page_title">Доступность в iOS</string>
+    <string name="ios_availability_intro">Некоторые функции работают в iOS иначе, особенно когда Nuvio работает в фоне.</string>
+    <string name="ios_availability_background_section">Работа в фоне</string>
+    <string name="ios_availability_recording_section">Особенности записи</string>
+    <string name="ios_availability_unavailable_section">Недоступно или ограничено в iOS</string>
+    <string name="ios_availability_sports_updates_title">Обновления спортивных событий</string>
+    <string name="ios_availability_sports_updates_body">Текущие результаты и уведомления о голах обновляются, пока Nuvio открыто. Когда iOS приостанавливает приложение, фоновые push-уведомления не приходят. Запланированные напоминания о матчах используют локальные уведомления и могут появиться в назначенное время.</string>
+    <string name="ios_availability_downloads_title">Загрузки в фоне</string>
+    <string name="ios_availability_downloads_body">iOS может приостанавливать загрузки, когда Nuvio работает в фоне. Оставляйте Nuvio открытым во время загрузки и возобновляйте прерванные загрузки после возвращения.</string>
+    <string name="ios_availability_scheduled_recordings_title">Запланированные записи</string>
+    <string name="ios_availability_scheduled_recordings_body">Запланированная запись не начнётся после того, как iOS приостановит Nuvio. Уже идущая запись может продолжаться ограниченное время, пока iOS разрешает приложению работать.</string>
+    <string name="ios_availability_recording_storage_title">Хранение записей</string>
+    <string name="ios_availability_recording_storage_body">Записи на SMB можно просматривать и воспроизводить, но нельзя загружать новые записи на SMB или сохранять их для просмотра офлайн. В iOS записи хранятся на устройстве; папки «Файлы» и других поставщиков документов не поддерживаются.</string>
+    <string name="ios_availability_vpn_title">VPN в приложении</string>
+    <string name="ios_availability_vpn_body">Nuvio для iOS не может импортировать профили VPN или направлять трафик воспроизведения, плейлистов и программы через встроенный VPN. VPN, настроенный в iOS, по-прежнему может маршрутизировать трафик устройства.</string>
+    <string name="ios_availability_audio_delay_title">Задержка звука для канала</string>
+    <string name="ios_availability_audio_delay_body">В проигрывателе iOS нельзя настроить задержку звука для отдельного канала.</string>
+    <string name="ios_availability_sports_checks_title">Проверка спортивных каналов</string>
+    <string name="ios_availability_sports_checks_body">iOS не проверяет автоматически доступность сопоставленных спортивных каналов. Откройте канал, чтобы проверить его вручную.</string>
+    <string name="ios_availability_recording_tools_title">Инструменты записи</string>
+    <string name="ios_availability_recording_tools_body">Распознавание рекламы, а также преобразование записей в HEVC и их оптимизация недоступны в iOS.</string>
+    <string name="ios_availability_network_recovery_title">Восстановление сети</string>
+    <string name="ios_availability_network_recovery_body">Плеер может подключиться снова после завершения или зависания потока, но не повторяет попытку автоматически при восстановлении сети, пока Nuvio остаётся открытым.</string>
+</resources>

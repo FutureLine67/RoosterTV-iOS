@@ -43,6 +43,8 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
         val requestedIds: Set<String> = emptySet(),
         val excludedGuideTitles: SportsGuideTitleExclusions = SportsGuideTitleExclusions(emptyList()),
         val channelRanking: BackupOrder.Ranking? = null,
+        /** Reuse the channel-key lookup when the caller already built one for this list. */
+        val byKey: Map<String, LiveChannel>? = null,
     )
 
     class Result(val matches: Map<String, List<ChannelMatch>>, val summary: String)
@@ -100,7 +102,7 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
     }
 
     fun match(input: Input): Result {
-        val byKey = input.channels.associateBy { it.key }
+        val byKey = input.byKey ?: input.channels.associateBy { it.key }
         val rank = preferenceRank(input.settings)
         // Resolve each channel at most once across the games and broadcasts in this pass.
         val qualities = HashMap<String, SportsChannelQuality>()

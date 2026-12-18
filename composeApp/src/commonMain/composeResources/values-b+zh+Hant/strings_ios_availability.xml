@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="ios_availability_page_title">iOS 功能可用性</string>
+    <string name="ios_availability_intro">部分功能在 iOS 上的運作方式不同，尤其是 Nuvio 在背景執行時。</string>
+    <string name="ios_availability_background_section">背景執行情況</string>
+    <string name="ios_availability_recording_section">錄影功能差異</string>
+    <string name="ios_availability_unavailable_section">iOS 不支援或受限</string>
+    <string name="ios_availability_sports_updates_title">體育賽事即時更新</string>
+    <string name="ios_availability_sports_updates_body">Nuvio 開啟時會更新即時比分和進球提醒。iOS 暫停 App 後，這些不會以背景推播通知送達。已排程的賽事提醒使用本機通知，仍可在指定時間觸發。</string>
+    <string name="ios_availability_downloads_title">背景下載</string>
+    <string name="ios_availability_downloads_body">Nuvio 進入背景後，iOS 可能會暫停下載。下載時請保持 Nuvio 開啟，返回 App 後繼續受中斷的下載。</string>
+    <string name="ios_availability_scheduled_recordings_title">排程錄影</string>
+    <string name="ios_availability_scheduled_recordings_body">iOS 暫停 Nuvio 後，排程錄影無法開始。錄影已開始時，iOS 允許 App 執行多久，錄影就可能繼續多久。</string>
+    <string name="ios_availability_recording_storage_title">錄影儲存位置</string>
+    <string name="ios_availability_recording_storage_body">你可以瀏覽並播放 SMB 上的錄影，但無法將新錄影上傳到 SMB，也無法將 SMB 錄影儲存供離線播放。iOS 錄影只能存放在裝置上；不支援「檔案」或其他文件提供者資料夾。</string>
+    <string name="ios_availability_vpn_title">App 內 VPN</string>
+    <string name="ios_availability_vpn_body">iOS 版 Nuvio 無法匯入 VPN 設定檔，也無法透過 App 內 VPN 傳送播放、播放清單或節目表流量。透過 iOS 設定的 VPN 仍可路由裝置流量。</string>
+    <string name="ios_availability_audio_delay_title">每個頻道的音訊延遲</string>
+    <string name="ios_availability_audio_delay_body">iOS 播放器不提供每個頻道的音訊延遲控制。</string>
+    <string name="ios_availability_sports_checks_title">體育頻道檢查</string>
+    <string name="ios_availability_sports_checks_body">iOS 不會自動檢查配對的體育頻道是否可用。請開啟頻道手動確認。</string>
+    <string name="ios_availability_recording_tools_title">錄影工具</string>
+    <string name="ios_availability_recording_tools_body">iOS 不支援廣告偵測，也不支援錄影的 HEVC 轉換或最佳化。</string>
+    <string name="ios_availability_network_recovery_title">網路恢復</string>
+    <string name="ios_availability_network_recovery_body">串流結束或凍結後，播放器可能會重新連線；但 Nuvio 保持開啟時，即使網路恢復也不會自動重試。</string>
+</resources>

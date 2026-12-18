@@ -22,6 +22,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalGraphicsContext
 import androidx.compose.ui.unit.Dp
+import com.nuvio.app.isLowMemoryIosDevice
 
 internal val LocalPosterClickAnchor = staticCompositionLocalOf<((PosterZoomAnchor) -> Unit)?> { null }
 
@@ -75,13 +76,14 @@ internal fun Modifier.posterCardClickable(
     if (onClick == null && onLongClick == null) return this
 
     val onPosterClickAnchor = LocalPosterClickAnchor.current
-    if (onPosterClickAnchor == null && onLongClick == null) {
-        val click = onClick ?: return this
+    // On small iOS devices the long-press overlay can load its own preview.
+    // Avoid recording an extra graphics layer for every poster on every draw.
+    if (onPosterClickAnchor == null && (onLongClick == null || isLowMemoryIosDevice)) {
         return this.combinedClickable(
             interactionSource = null,
             indication = LocalIndication.current,
-            onClick = click,
-            onLongClick = null,
+            onClick = onClick ?: {},
+            onLongClick = onLongClick,
         )
     }
 

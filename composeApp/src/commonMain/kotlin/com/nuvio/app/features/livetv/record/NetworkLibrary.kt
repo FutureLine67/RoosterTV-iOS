@@ -1,5 +1,6 @@
 package com.nuvio.app.features.livetv.record
 
+import com.nuvio.app.isIos
 import com.nuvio.app.features.livetv.data.LiveTvDirs
 import com.nuvio.app.features.livetv.data.LiveTvFiles
 import com.nuvio.app.features.livetv.data.LiveTvPreferences
@@ -472,14 +473,14 @@ internal object NetworkUploads {
 
     /** Recordings started now go to the network folder (Storage is set to it and one is set up). */
     fun wanted(): Boolean =
-        NetworkLibraryPlatform.available &&
+        !isIos && NetworkLibraryPlatform.available &&
             LiveTvPreferences.currentSettings().recordingStorage == STORAGE_ID &&
             NetworkFolderConfig.fromJson(LiveTvPreferences.currentNetworkFolderJson()) != null
 
     fun mark(dir: String) { runCatching { RecordingPlatform.writeText("$dir/$MARKER", "") } }
 
     fun isPending(rec: LiveTvRecording): Boolean =
-        !NetworkLibrary.isNetwork(rec) && rec.status == RecordingStatus.DONE && runCatching { RecordingPlatform.exists(rec.dir + "/" + MARKER) }.getOrDefault(false)
+        !isIos && !NetworkLibrary.isNetwork(rec) && rec.status == RecordingStatus.DONE && runCatching { RecordingPlatform.exists(rec.dir + "/" + MARKER) }.getOrDefault(false)
 
     /** A recording finished: copy it across if it's one for the network folder. */
     fun finished(rec: LiveTvRecording) {
@@ -491,7 +492,7 @@ internal object NetworkUploads {
      * opening, Recordings opening, a recording finishing). Not more than every minute unless [force].
      */
     fun kick(force: Boolean = false) {
-        if (!NetworkLibraryPlatform.available || RecordingMoves.busy) return
+        if (isIos || !NetworkLibraryPlatform.available || RecordingMoves.busy) return
         val now = LiveTvClock.nowMs()
         if (!force && now - lastTryAt < 60_000L) return
         lastTryAt = now

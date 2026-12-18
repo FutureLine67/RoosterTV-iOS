@@ -17,12 +17,16 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.nuvio.app.core.build.AppVersionConfig
+import com.nuvio.app.isIos
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.rooster_about_nuvio
 import nuvio.composeapp.generated.resources.rooster_about_thanks
 import nuvio.composeapp.generated.resources.rooster_about_projects
 import nuvio.composeapp.generated.resources.rooster_about_maintainer
 import nuvio.composeapp.generated.resources.about_licenses_attributions_subtitle
+import nuvio.composeapp.generated.resources.about_ios_fork_maintainer
+import nuvio.composeapp.generated.resources.about_ios_source_description
+import nuvio.composeapp.generated.resources.about_ios_source_title
 import nuvio.composeapp.generated.resources.about_supporters_contributors_subtitle
 import nuvio.composeapp.generated.resources.compose_about_made_with
 import nuvio.composeapp.generated.resources.compose_about_version_format
@@ -33,9 +37,13 @@ import nuvio.composeapp.generated.resources.compose_settings_root_about_section
 import nuvio.composeapp.generated.resources.compose_settings_root_check_updates_description
 import nuvio.composeapp.generated.resources.compose_settings_root_check_updates_title
 import nuvio.composeapp.generated.resources.compose_settings_root_privacy_policy_description
+import nuvio.composeapp.generated.resources.sideload_update_description
+import nuvio.composeapp.generated.resources.sideload_update_title
 import nuvio.composeapp.generated.resources.updates_debug_test_description
 import nuvio.composeapp.generated.resources.updates_debug_test_title
 import org.jetbrains.compose.resources.stringResource
+import nuvio.composeapp.generated.resources.ios_availability_intro
+import nuvio.composeapp.generated.resources.ios_availability_page_title
 
 private const val PRIVACY_POLICY_URL = "https://roostertv.nolanslab.cc/privacy.html"
 
@@ -43,6 +51,7 @@ internal fun LazyListScope.aboutSettingsContent(
     isTablet: Boolean,
     onSupportersContributorsClick: () -> Unit,
     onLicensesAttributionsClick: () -> Unit,
+    onIosAvailabilityClick: () -> Unit,
     onCheckForUpdatesClick: (() -> Unit)?,
     onTestUpdateBannerClick: (() -> Unit)?,
     showSupportersContributorsPage: Boolean,
@@ -81,6 +90,16 @@ internal fun LazyListScope.aboutSettingsContent(
             isTablet = isTablet,
         ) {
             SettingsGroup(isTablet = isTablet) {
+                if (isIos) {
+                    SettingsNavigationRow(
+                        title = stringResource(Res.string.ios_availability_page_title),
+                        description = stringResource(Res.string.ios_availability_intro),
+                        icon = SettingsPage.IosAvailability.icon,
+                        isTablet = isTablet,
+                        onClick = onIosAvailabilityClick,
+                    )
+                    SettingsGroupDivider(isTablet = isTablet)
+                }
                 if (showSupportersContributorsPage) {
                     SettingsNavigationRow(
                         title = stringResource(Res.string.compose_settings_page_supporters_contributors),
@@ -100,6 +119,20 @@ internal fun LazyListScope.aboutSettingsContent(
                 )
                 SettingsGroupDivider(isTablet = isTablet)
                 SettingsNavigationRow(
+                    title = stringResource(Res.string.about_ios_source_title),
+                    description = stringResource(Res.string.about_ios_source_description),
+                    isTablet = isTablet,
+                    onClick = { uriHandler.openUri(IOS_SOURCE_URL) },
+                )
+                SettingsGroupDivider(isTablet = isTablet)
+                SettingsNavigationRow(
+                    title = stringResource(Res.string.about_ios_fork_maintainer),
+                    description = null,
+                    isTablet = isTablet,
+                    onClick = { uriHandler.openUri(IOS_MAINTAINER_URL) },
+                )
+                SettingsGroupDivider(isTablet = isTablet)
+                SettingsNavigationRow(
                     title = stringResource(Res.string.compose_settings_page_licenses_attributions),
                     description = stringResource(Res.string.about_licenses_attributions_subtitle),
                     icon = SettingsPage.LicensesAttributions.icon,
@@ -107,12 +140,18 @@ internal fun LazyListScope.aboutSettingsContent(
                     onClick = onLicensesAttributionsClick,
                 )
                 if (onCheckForUpdatesClick != null) {
-                    SettingsGroupDivider(isTablet = isTablet)
-                    UpdateChannelSettingsRow(isTablet = isTablet)
+                    if (!isIos) {
+                        SettingsGroupDivider(isTablet = isTablet)
+                        UpdateChannelSettingsRow(isTablet = isTablet)
+                    }
                     SettingsGroupDivider(isTablet = isTablet)
                     SettingsNavigationRow(
-                        title = stringResource(Res.string.compose_settings_root_check_updates_title),
-                        description = stringResource(Res.string.compose_settings_root_check_updates_description),
+                        title = stringResource(
+                            if (isIos) Res.string.sideload_update_title else Res.string.compose_settings_root_check_updates_title,
+                        ),
+                        description = stringResource(
+                            if (isIos) Res.string.sideload_update_description else Res.string.compose_settings_root_check_updates_description,
+                        ),
                         icon = SettingsSearchTarget.CheckForUpdates.icon,
                         isTablet = isTablet,
                         onClick = onCheckForUpdatesClick,
