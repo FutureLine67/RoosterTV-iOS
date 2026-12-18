@@ -2089,7 +2089,7 @@
     <string name="compose_auth_link_code_expired">Ten kod wygasł.</string>
     <string name="compose_auth_link_creating_code">Tworzenie kodu…</string>
     <string name="compose_auth_link_failed">Logowanie przez link nie powiodło się.</string>
-    <string name="compose_auth_link_open">Otwórz roostertv.nolanslab.cc/tv</string>
+    <string name="compose_auth_link_open">Otwórz roostertv.app/link</string>
     <string name="compose_auth_link_open_failed">Nie udało się otworzyć linku.</string>
     <string name="compose_auth_link_sign_in">Zaloguj przez Link</string>
     <string name="compose_auth_link_signing_in">Logowanie…</string>
@@ -2121,8 +2121,8 @@
     <string name="server_official_action">Użyj oficjalnego serwera</string>
     <string name="server_switching">Przełączanie…</string>
     <string name="server_error_invalid_url">Wpisz prawidłowy adres URL HTTP lub HTTPS backendu.</string>
-    <string name="server_error_official_active">roostertv-api.nolanslab.cc to oficjalny serwer i jest już wybrany.</string>
-    <string name="server_error_official_available">roostertv-api.nolanslab.cc to oficjalny serwer. Zamknij to okno i wybierz „Użyj oficjalnego serwera", aby przełączyć.</string>
+    <string name="server_error_official_active">api.roostertv.app to oficjalny serwer i jest już wybrany.</string>
+    <string name="server_error_official_available">api.roostertv.app to oficjalny serwer. Zamknij to okno i wybierz „Użyj oficjalnego serwera", aby przełączyć.</string>
     <string name="server_error_connection">Nie udało się połączyć z punktem konfiguracji. Sprawdź adres URL i dostępność serwera.</string>
     <string name="server_error_http">Punkt konfiguracji zwrócił HTTP %1$d.</string>
     <string name="server_error_response_too_large">Dokument konfiguracji jest większy niż dozwolony.</string>

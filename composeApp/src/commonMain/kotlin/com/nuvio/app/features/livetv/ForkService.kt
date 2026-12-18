@@ -9,7 +9,7 @@ import com.nuvio.app.features.updater.UpdateConfig
  * function also answers.
  */
 internal object ForkService {
-    const val URL = "https://roostertv-api.nolanslab.cc/functions/v1/livetv-cloud"
+    const val URL = "https://api.roostertv.app/functions/v1/livetv-cloud"
     const val HEADER = "X-App-Key"
 
     val appKey: String = UpdateConfig.APP_KEY.trim()

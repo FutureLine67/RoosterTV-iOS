@@ -87,10 +87,10 @@ Rooster TV backend.
 
 | What | Value |
 | --- | --- |
-| Account, profile and settings backend | `https://roostertv-api.nolanslab.cc` |
-| Live TV setup sync | `https://roostertv-api.nolanslab.cc/functions/v1/livetv-cloud` |
+| Account, profile and settings backend | `https://api.roostertv.app` |
+| Live TV setup sync | `https://api.roostertv.app/functions/v1/livetv-cloud` |
 | Device client name (backend allowlist) | `Rooster TV Mobile` |
-| CI secrets | `NUVIO_BACKEND_URL=https://roostertv-api.nolanslab.cc`, `NUVIO_BACKEND_KEY` = Rooster TV publishable key, `LIVETV_APP_KEY` |
+| CI variables | `NUVIO_BACKEND_KEY` = Rooster TV publishable key, `LIVETV_APP_KEY` |
 | Brand name in the UI | `app_brand_name` = Rooster TV in every locale |
 | Launcher name and icons | iOS display name Rooster TV; icons and wordmarks from `brand/` |
 

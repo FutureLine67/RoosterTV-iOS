@@ -358,7 +358,7 @@
     <string name="compose_auth_link_code_expired">This code expired.</string>
     <string name="compose_auth_link_creating_code">Creating code…</string>
     <string name="compose_auth_link_failed">Link sign-in failed.</string>
-    <string name="compose_auth_link_open">Open roostertv.nolanslab.cc/tv</string>
+    <string name="compose_auth_link_open">Open roostertv.app/link</string>
     <string name="compose_auth_link_open_failed">Couldn't open the link.</string>
     <string name="compose_auth_link_sign_in">Sign In with Link</string>
     <string name="compose_auth_link_signing_in">Signing in…</string>
@@ -401,8 +401,8 @@
     <string name="server_official_action">Use official server</string>
     <string name="server_switching">Switching…</string>
     <string name="server_error_invalid_url">Enter a valid HTTP or HTTPS Backend URL.</string>
-    <string name="server_error_official_active">roostertv-api.nolanslab.cc is the official server and is already selected.</string>
-    <string name="server_error_official_available">roostertv-api.nolanslab.cc is the official server. Close this dialog and choose Use official server to switch back.</string>
+    <string name="server_error_official_active">api.roostertv.app is the official server and is already selected.</string>
+    <string name="server_error_official_available">api.roostertv.app is the official server. Close this dialog and choose Use official server to switch back.</string>
     <string name="server_error_connection">Could not reach the discovery endpoint. Check the URL and server availability.</string>
     <string name="server_error_http">The discovery endpoint returned HTTP %1$d.</string>
     <string name="server_error_response_too_large">The discovery document is larger than allowed.</string>

@@ -1,5 +1,7 @@
 package com.roostertv.local
 
+import com.nuvio.app.core.network.FEEDBACK_API
+
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -34,10 +36,9 @@ import io.github.jan.supabase.auth.auth
 import kotlinx.coroutines.launch
 import androidx.compose.ui.window.Dialog
 
-private const val endpoint = "https://roostertv.nolanslab.cc/api/feedback"
 private suspend fun submitReport(token: String, body: String) =
     com.nuvio.app.features.addons.httpRequestRaw(
-        method = "POST", url = endpoint,
+        method = "POST", url = FEEDBACK_API,
         headers = mapOf("Authorization" to "Bearer $token", "Content-Type" to "application/json"),
         body = body, followRedirects = false,
     ).status

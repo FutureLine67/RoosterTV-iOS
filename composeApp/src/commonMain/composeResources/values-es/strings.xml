@@ -352,7 +352,7 @@
     <string name="compose_auth_link_code_expired">Este código ha caducado.</string>
     <string name="compose_auth_link_creating_code">Creando código…</string>
     <string name="compose_auth_link_failed">Error al iniciar sesión mediante enlace.</string>
-    <string name="compose_auth_link_open">Abrir roostertv.nolanslab.cc/tv</string>
+    <string name="compose_auth_link_open">Abrir roostertv.app/link</string>
     <string name="compose_auth_link_open_failed">No se pudo abrir el enlace.</string>
     <string name="compose_auth_link_sign_in">Iniciar sesión con enlace</string>
     <string name="compose_auth_link_signing_in">Iniciando sesión…</string>
@@ -395,8 +395,8 @@
     <string name="server_official_action">Usar servidor oficial</string>
     <string name="server_switching">Cambiando…</string>
     <string name="server_error_invalid_url">Introduce una URL de Backend HTTP o HTTPS válida.</string>
-    <string name="server_error_official_active">roostertv-api.nolanslab.cc es el servidor oficial y ya está seleccionado.</string>
-    <string name="server_error_official_available">roostertv-api.nolanslab.cc es el servidor oficial. Cierra este diálogo y elige Usar servidor oficial para volver a él.</string>
+    <string name="server_error_official_active">api.roostertv.app es el servidor oficial y ya está seleccionado.</string>
+    <string name="server_error_official_available">api.roostertv.app es el servidor oficial. Cierra este diálogo y elige Usar servidor oficial para volver a él.</string>
     <string name="server_error_connection">No se pudo conectar con el endpoint de descubrimiento. Comprueba la URL y la disponibilidad del servidor.</string>
     <string name="server_error_http">El endpoint de descubrimiento devolvió HTTP %1$d.</string>
     <string name="server_error_response_too_large">El documento de descubrimiento es más grande de lo permitido.</string>

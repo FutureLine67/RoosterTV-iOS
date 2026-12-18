@@ -53,8 +53,19 @@ jobs:
                   .task {
                       do {
                           precondition(UIImage(named:"rooster_happy") != nil)
-                          account.icons = [["id":"avatar_rooster_happy","url":"https://roostertv-api.nolanslab.cc/storage/v1/object/public/avatars/builtin_rooster_happy.png"]]
+                          account.icons = [["id":"avatar_rooster_happy","url":"https://api.roostertv.app/storage/v1/object/public/avatars/builtin_rooster_happy.png"]]
                           precondition(account.avatar(["avatarId":"avatar_rooster_happy"])?.lastPathComponent == "builtin_rooster_happy.png")
+                          precondition(account.avatar(["avatarUrl":"/storage/v1/object/public/avatars/test.png"])?.host == "api.roostertv.app")
+                          let legacy = "https://roostertv-api.nolanslab.cc/storage/v1/object/public/avatars/example.png"
+                          precondition(account.avatar(["avatarUrl":legacy])?.host == "api.roostertv.app")
+                          precondition(RoosterRoute(URL(string:backend+"/api/account/profiles")!) == .account)
+                          precondition(RoosterRoute(URL(string:cloud+"/playlists")!) == .supabase)
+                          precondition(RoosterRoute(URL(string:site+"/auth/v1/user")!) == .other)
+                          precondition(RoosterRoute(URL(string:site+"/api/account/profiles")!) == .other)
+                          precondition(RoosterRoute(URL(string:backend+"/api/feedback")!) == .feedback)
+                          precondition(RoosterRoute(URL(string:site+"/api/feedback")!) == .other)
+                          precondition(RoosterRoute(URL(string:site+"/downloads/tvos/info")!) == .other)
+                          precondition(RoosterRoute(URL(string:"https://roostertv.app.invalid/auth/v1/user")!) == .other)
                           try await account.openGuest()
                           precondition(account.icons.isEmpty)
                           precondition(account.guest && account.needsSource && !account.hasSources)

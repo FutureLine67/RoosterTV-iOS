@@ -1,6 +1,6 @@
 package com.nuvio.app.features.updater
 
-internal const val APPLE_RELEASE_FEED = "https://roostertv.nolanslab.cc/downloads/ios/info"
+internal const val APPLE_RELEASE_FEED = "https://roostertv.app/downloads/ios/info"
 internal const val APPLE_RELEASES = "https://github.com/FutureLine67/RoosterTV-iOS/releases"
 
 internal data class AppleRelease(val version: String, val build: Long, val downloadUrl: String) {

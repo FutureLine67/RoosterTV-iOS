@@ -139,7 +139,7 @@
     <string name="compose_auth_link_code_expired">Αυτός ο κωδικός έληξε.</string>
     <string name="compose_auth_link_creating_code">Δημιουργία κωδικού…</string>
     <string name="compose_auth_link_failed">Η σύνδεση μέσω συνδέσμου απέτυχε.</string>
-    <string name="compose_auth_link_open">Άνοιγμα roostertv.nolanslab.cc/tv</string>
+    <string name="compose_auth_link_open">Άνοιγμα roostertv.app/link</string>
     <string name="compose_auth_link_open_failed">Δεν ήταν δυνατό το άνοιγμα του συνδέσμου.</string>
     <string name="compose_auth_link_sign_in">Σύνδεση με σύνδεσμο</string>
     <string name="compose_auth_link_signing_in">Γίνεται σύνδεση…</string>
@@ -180,8 +180,8 @@
     <string name="server_official_action">Χρήση επίσημου διακομιστή</string>
     <string name="server_switching">Εναλλαγή…</string>
     <string name="server_error_invalid_url">Εισαγάγετε ένα έγκυρο URL διακομιστή HTTP ή HTTPS.</string>
-    <string name="server_error_official_active">Το roostertv-api.nolanslab.cc είναι ο επίσημος διακομιστής και είναι ήδη επιλεγμένο.</string>
-    <string name="server_error_official_available">Το roostertv-api.nolanslab.cc είναι ο επίσημος διακομιστής. Κλείστε αυτό το παράθυρο διαλόγου και επιλέξτε «Χρήση επίσημου διακομιστή» για να επιστρέψετε.</string>
+    <string name="server_error_official_active">Το api.roostertv.app είναι ο επίσημος διακομιστής και είναι ήδη επιλεγμένο.</string>
+    <string name="server_error_official_available">Το api.roostertv.app είναι ο επίσημος διακομιστής. Κλείστε αυτό το παράθυρο διαλόγου και επιλέξτε «Χρήση επίσημου διακομιστή» για να επιστρέψετε.</string>
     <string name="server_error_connection">Δεν ήταν δυνατή η πρόσβαση στο τελικό σημείο ανακάλυψης. Ελέγξτε το URL και τη διαθεσιμότητα του διακομιστή.</string>
     <string name="server_error_http">Το τελικό σημείο ανακάλυψης επέστρεψε HTTP %1$d.</string>
     <string name="server_error_response_too_large">Το έγγραφο ανακάλυψης είναι μεγαλύτερο από το επιτρεπόμενο.</string>

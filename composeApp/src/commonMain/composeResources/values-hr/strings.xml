@@ -352,7 +352,7 @@
     <string name="compose_auth_link_code_expired">Ovaj je kôd istekao.</string>
     <string name="compose_auth_link_creating_code">Stvaranje kôda…</string>
     <string name="compose_auth_link_failed">Prijava putem veze nije uspjela.</string>
-    <string name="compose_auth_link_open">Otvorite roostertv.nolanslab.cc/tv</string>
+    <string name="compose_auth_link_open">Otvorite roostertv.app/link</string>
     <string name="compose_auth_link_open_failed">Otvaranje veze nije uspjelo.</string>
     <string name="compose_auth_link_sign_in">Prijavite se putem veze</string>
     <string name="compose_auth_link_signing_in">Prijava…</string>
@@ -395,8 +395,8 @@
     <string name="server_official_action">Koristi službeni poslužitelj</string>
     <string name="server_switching">Prebacivanje…</string>
     <string name="server_error_invalid_url">Unesite valjani HTTP ili HTTPS pozadinski URL.</string>
-    <string name="server_error_official_active">roostertv-api.nolanslab.cc je službeni poslužitelj i već je odabran.</string>
-    <string name="server_error_official_available">roostertv-api.nolanslab.cc je službeni poslužitelj. Zatvorite ovaj prozor i odaberite „Koristi službeni poslužitelj” za povratak.</string>
+    <string name="server_error_official_active">api.roostertv.app je službeni poslužitelj i već je odabran.</string>
+    <string name="server_error_official_available">api.roostertv.app je službeni poslužitelj. Zatvorite ovaj prozor i odaberite „Koristi službeni poslužitelj” za povratak.</string>
     <string name="server_error_connection">Nije moguće dosegnuti krajnju točku otkrivanja. Provjerite URL i dostupnost poslužitelja.</string>
     <string name="server_error_http">Krajnja točka otkrivanja vratila je HTTP %1$d.</string>
     <string name="server_error_response_too_large">Dokument o otkrivanju veći je od dopuštenog.</string>

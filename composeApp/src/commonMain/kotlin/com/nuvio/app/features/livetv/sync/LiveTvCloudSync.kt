@@ -132,8 +132,7 @@ internal object LiveTvCloudSync {
     private fun isOfficialServer(): Boolean {
         val config = ServerConfigurationRepository.active.value
         if (config.isCustom) return false
-        val host = config.backendUrl.substringAfter("://").substringBefore('/').substringBefore(':')
-        return host.equals("roostertv-api.nolanslab.cc", ignoreCase = true)
+        return !config.isCustom && config.backendUrl.trimEnd('/').equals("https://api.roostertv.app", ignoreCase = true)
     }
 
     // ------------------------------------------------------------------ start

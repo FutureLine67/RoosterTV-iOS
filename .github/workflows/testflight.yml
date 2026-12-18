@@ -104,8 +104,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Configure restricted RoosterTV service domains
-        run: python3 .github/scripts/restricted-domains.py
       - name: Set numeric Apple versions
         run: |
           set -euo pipefail

@@ -355,7 +355,7 @@
     <string name="compose_auth_link_code_expired">此代碼已過期。</string>
     <string name="compose_auth_link_creating_code">正在建立代碼…</string>
     <string name="compose_auth_link_failed">連結登入失敗。</string>
-    <string name="compose_auth_link_open">開啟 roostertv.nolanslab.cc/tv</string>
+    <string name="compose_auth_link_open">開啟 roostertv.app/link</string>
     <string name="compose_auth_link_open_failed">無法開啟連結。</string>
     <string name="compose_auth_link_sign_in">使用連結登入</string>
     <string name="compose_auth_link_signing_in">登入中…</string>
@@ -398,8 +398,8 @@
     <string name="server_official_action">使用官方伺服器</string>
     <string name="server_switching">切換中…</string>
     <string name="server_error_invalid_url">請輸入有效的 HTTP 或 HTTPS 後端 URL。</string>
-    <string name="server_error_official_active">roostertv-api.nolanslab.cc 是官方伺服器，且已選取。</string>
-    <string name="server_error_official_available">roostertv-api.nolanslab.cc 是官方伺服器。請關閉此對話框，並選擇「使用官方伺服器」以切換回來。</string>
+    <string name="server_error_official_active">api.roostertv.app 是官方伺服器，且已選取。</string>
+    <string name="server_error_official_available">api.roostertv.app 是官方伺服器。請關閉此對話框，並選擇「使用官方伺服器」以切換回來。</string>
     <string name="server_error_connection">無法連線到探索端點。請檢查 URL 與伺服器可用性。</string>
     <string name="server_error_http">探索端點傳回 HTTP %1$d。</string>
     <string name="server_error_response_too_large">探索文件超過允許大小。</string>
