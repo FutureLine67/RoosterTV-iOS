@@ -1,0 +1,118 @@
+name: Publish Verified Signed Apple IPAs
+on:
+  workflow_dispatch:
+  push:
+    branches: [release/apple-draft]
+    paths: [.github/workflows/apple-release-draft.yml]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Verify signed IPAs and publish release
+        shell: python
+        run: |
+          import hashlib, io, json, os, pathlib, plistlib, re, subprocess, zipfile
+          import xml.etree.ElementTree as ET
+          repo = os.environ['GITHUB_REPOSITORY']
+          run_id = 50367951836
+          source = '8997f2e021b3e1e7b6d53c9710a149fff0f7e382'
+          def api(path):
+              return subprocess.check_output(['gh','api',f'repos/{repo}/{path}'])
+          run = json.loads(api(f'actions/runs/{run_id}'))
+          assert run['head_sha'] == source and run['head_branch'] == 'main'
+          assert run['path'] == '.github/workflows/testflight.yml' and run['conclusion'] == 'success'
+          jobs = {job['name']:job for job in json.loads(api(f'actions/runs/{run_id}/jobs?per_page=100'))['jobs']}
+          for name in ['check','availability / details','archive (iOS)','archive (tvOS)']:
+              assert jobs[name]['conclusion'] == 'success', name
+          artifacts = {a['name']:a for a in json.loads(api(f'actions/runs/{run_id}/artifacts?per_page=100'))['artifacts']}
+          def download(name):
+              artifact = artifacts[name]
+              assert not artifact['expired'] and artifact['workflow_run']['id'] == run_id
+              assert artifact['workflow_run']['head_sha'] == source
+              raw = api(f"actions/artifacts/{artifact['id']}/zip")
+              digest = hashlib.sha256(raw).hexdigest()
+              assert artifact['digest'] == 'sha256:' + digest
+              return artifact, digest, zipfile.ZipFile(io.BytesIO(raw))
+          report, report_hash, archive = download('ios-restricted-media-details-tests')
+          suites = [ET.fromstring(archive.read(n)) for n in archive.namelist() if n.endswith('.xml')]
+          assert sum(int(s.get('tests','0')) for s in suites) == 19
+          for s in suites:
+              assert all(int(s.get(k,'0')) == 0 for k in ['failures','errors','skipped'])
+          cases = [case.get('name','') for s in suites for case in s.findall('testcase')]
+          assert any('loadedDetailsAreHiddenAsSoonAsTheSourceIsDisabled' in case for case in cases)
+          root = pathlib.Path(os.environ['RUNNER_TEMP']) / 'signed-ipa-release'
+          root.mkdir()
+          packages = []
+          for platform, family in [('iOS',2),('tvOS',3)]:
+              artifact, digest, archive = download(f'RoosterTV-{platform}-restricted-signed')
+              files = [f for f in archive.infolist() if not f.is_dir()]
+              assert len(files) == 1 and files[0].filename.endswith('.ipa')
+              raw = archive.read(files[0])
+              ipa = zipfile.ZipFile(io.BytesIO(raw))
+              infos = [n for n in ipa.namelist() if re.fullmatch(r'Payload/[^/]+[.]app/Info[.]plist',n)]
+              assert len(infos) == 1
+              info = plistlib.loads(ipa.read(infos[0]))
+              assert info['CFBundleIdentifier'] == 'com.roostertv'
+              assert family in info['UIDeviceFamily']
+              version, build = info['CFBundleShortVersionString'], info['CFBundleVersion']
+              assert re.fullmatch(r'[0-9]+[.][0-9]+[.][0-9]+',version)
+              assert re.fullmatch(r'[0-9]+',build)
+              assert infos[0].replace('Info.plist','embedded.mobileprovision') in ipa.namelist()
+              if platform == 'iOS':
+                  widget_path = infos[0].replace('Info.plist','PlugIns/DownloadsWidgetExtension.appex/Info.plist')
+                  widget = plistlib.loads(ipa.read(widget_path))
+                  assert widget['CFBundleIdentifier'] == 'com.roostertv.DownloadsWidgetExtension'
+                  assert widget['CFBundleShortVersionString'] == version and widget['CFBundleVersion'] == build
+              name = f'RoosterTV-{platform}-restricted-{version}-{build}.ipa'
+              (root / name).write_bytes(raw)
+              packages.append(dict(platform=platform,version=version,build=build,asset=name,
+                  asset_sha256=hashlib.sha256(raw).hexdigest(),artifact=artifact['id'],
+                  artifact_sha256=digest,signing_job=jobs[f'archive ({platform})']['id']))
+          assert len({(p['version'],p['build']) for p in packages}) == 1
+          version, build = packages[0]['version'], packages[0]['build']
+          (root / 'provenance.json').write_text(json.dumps(dict(source_sha=source,run=run_id,
+              native_test_job=jobs['availability / details']['id'],native_tests=19,
+              test_report_artifact=report['id'],test_report_sha256=report_hash,
+              distribution='app-store-connect export; owner-managed upload',packages=packages),indent=2)+'\n')
+          (root / 'SHA256SUMS').write_text(''.join(
+              f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n'
+              for p in sorted(root.iterdir()) if p.is_file()))
+          notes = pathlib.Path(os.environ['RUNNER_TEMP']) / 'signed-ipa-notes.md'
+          notes.write_text(f'''RoosterTV {version} ({build}) restricted Apple distribution packages.
+
+          Signed iOS/iPadOS and tvOS IPAs for owner-managed distribution. The signing workflow verified distribution signatures, bundle identifiers, numeric versions and embedded provisioning profiles. Native source-availability verification passed 19 tests. Edition-specific tests execute their assertions only in their matching mode.
+
+          No automatic App Store Connect or TestFlight upload was performed. Upload the iOS IPA to App Store Connect using Transporter on a Mac, then complete Apple's processing and TestFlight setup. These App Store distribution IPAs are not direct-install sideload packages. Only iOS/iPadOS is currently intended for TestFlight; tvOS is retained as a signed export.
+
+          The restricted editions use api.roostertv.app and configured-source media availability. Content addons, plugins and torrents are disabled; OpenSubtitles and intro skipping remain supported. Real-device playback and account/provider acceptance testing remain for the owner. Full and unsigned editions remain separate. The full Mac Developer ID signing route remains pending its separately reported permission requirement.
+
+          Source: https://github.com/{repo}/commit/{source}
+          Signing and verification: https://github.com/{repo}/actions/runs/{run_id}
+          Current restricted Mac package: https://github.com/{repo}/releases/tag/apple-restricted-macos-1.1.0-2401
+
+          See provenance.json and SHA256SUMS for exact artifact identities and package hashes.
+          ''')
+          tag = f'apple-restricted-ipas-{version}-{build}'
+          existing = subprocess.run(['gh','release','view',tag,'--repo',repo,'--json','isDraft,targetCommitish'],capture_output=True,text=True)
+          if existing.returncode == 0:
+              release = json.loads(existing.stdout)
+              assert release['isDraft'] and release['targetCommitish'] == source
+          else:
+              subprocess.run(['gh','release','create',tag,'--repo',repo,'--draft','--prerelease',
+                  '--target',source,'--title',f'RoosterTV {version} ({build}) signed restricted IPAs',
+                  '--notes-file',str(notes)],check=True)
+          subprocess.run(['gh','release','upload',tag,'--repo',repo,'--clobber',
+              *[str(p) for p in sorted(root.iterdir())]],check=True)
+          subprocess.run(['gh','release','edit',tag,'--repo',repo,'--draft=false','--prerelease',
+              '--latest=false','--notes-file',str(notes)],check=True)
+          result = json.loads(subprocess.check_output(['gh','release','view',tag,'--repo',repo,
+              '--json','url,isDraft,isPrerelease,assets,targetCommitish']))
+          assert not result['isDraft'] and result['isPrerelease'] and result['targetCommitish'] == source
+          assert {a['name'] for a in result['assets']} == {p.name for p in root.iterdir()}
+          print('Verified published signed IPA prerelease: ' + result['url'])
