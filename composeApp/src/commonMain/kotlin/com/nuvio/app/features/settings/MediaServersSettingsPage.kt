@@ -1,5 +1,12 @@
 package com.nuvio.app.features.settings
 
+import com.nuvio.app.core.build.AppFeaturePolicy
+import com.nuvio.app.features.profiles.ProfileRepository
+import com.nuvio.app.features.servers.DeviceMediaProvider
+import com.nuvio.app.features.servers.ServerSignIn
+import com.nuvio.app.features.servers.rememberMediaImport
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -88,6 +95,30 @@ internal fun LazyListScope.mediaServersSettingsContent(
             isTablet = isTablet,
         ) {
             SettingsGroup(isTablet = isTablet) {
+                if (AppFeaturePolicy.sourceLibraryOnly) {
+                    val scope = rememberCoroutineScope()
+                    var failure by remember { mutableStateOf<String?>(null) }
+                    var importingProfile by remember { mutableStateOf(0) }
+                    val picker = rememberMediaImport { result ->
+                        scope.launch {
+                            if (importingProfile != ProfileRepository.activeProfileId) return@launch
+                            runCatching {
+                                val folder = result.getOrThrow()
+                                ServerRepository.connect(DeviceMediaProvider) {
+                                    ServerSignIn("device-files", "Imported media", folder, "", "", folder)
+                                }
+                            }.onFailure { failure = it.message ?: "Could not import the selected media." }
+                        }
+                    }
+                    SettingsNavigationRow(
+                        title = "Import video files",
+                        description = failure ?: "Copy movies and episodes from this device or a mounted network share.",
+                        icon = Icons.Rounded.Add,
+                        isTablet = isTablet,
+                        onClick = { failure = null; importingProfile = ProfileRepository.activeProfileId; picker() },
+                    )
+                    SettingsGroupDivider(isTablet = isTablet)
+                }
                 ServerProviders.registered.forEachIndexed { index, provider ->
                     if (index > 0) SettingsGroupDivider(isTablet = isTablet)
                     SettingsNavigationRow(

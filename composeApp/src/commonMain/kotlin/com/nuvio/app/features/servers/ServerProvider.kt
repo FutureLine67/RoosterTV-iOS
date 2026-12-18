@@ -1,5 +1,6 @@
 package com.nuvio.app.features.servers
 
+import com.nuvio.app.core.build.AppFeaturePolicy
 import com.nuvio.app.features.servers.emby.EmbyProvider
 import com.nuvio.app.features.servers.jellyfin.JellyfinProvider
 import com.nuvio.app.features.servers.plex.PlexProvider
@@ -124,7 +125,10 @@ private fun unsupported(): Nothing = throw ServerException(ServerFailure.UNSUPPO
 internal object ServerProviders {
     internal val registered: MutableList<ServerProvider> = mutableListOf(JellyfinProvider(), EmbyProvider(), PlexProvider(), SiloProvider())
 
-    fun forId(id: String?): ServerProvider? = registered.firstOrNull { it.id == id }
+    fun forId(id: String?): ServerProvider? {
+        if (AppFeaturePolicy.sourceLibraryOnly && id == DeviceMediaProvider.id) return DeviceMediaProvider
+        return registered.firstOrNull { it.id == id }
+    }
 }
 
 internal fun verifiedTitleMatches(entries: List<ServerIndexEntry>, query: ServerTitleQuery): List<String> {

@@ -54,6 +54,9 @@ jobs:
           ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
 
+      - name: Configure restricted RoosterTV service domains
+        if: matrix.edition == 'appstore'
+        run: python3 .github/scripts/restricted-domains.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -127,7 +130,7 @@ jobs:
       - name: Build the ${{ matrix.edition }} iOS app without signing
         env:
           GRADLE_OPTS: -Dfile.encoding=UTF-8
-          NUVIO_SUPABASE_URL: ${{ vars.NUVIO_BACKEND_URL }}
+          NUVIO_SUPABASE_URL: ${{ matrix.edition == 'appstore' && 'https://api.roostertv.app' || vars.NUVIO_BACKEND_URL }}
           NUVIO_SUPABASE_ANON_KEY: ${{ vars.NUVIO_BACKEND_KEY }}
           LIVETV_APP_KEY: ${{ vars.LIVETV_APP_KEY }}
           TRAKT_CLIENT_ID: ${{ vars.TRAKT_CLIENT_ID }}
@@ -188,7 +191,7 @@ jobs:
 
       - name: Check the generated backend config
         env:
-          NUVIO_SUPABASE_URL: ${{ vars.NUVIO_BACKEND_URL }}
+          NUVIO_SUPABASE_URL: ${{ matrix.edition == 'appstore' && 'https://api.roostertv.app' || vars.NUVIO_BACKEND_URL }}
           NUVIO_SUPABASE_ANON_KEY: ${{ vars.NUVIO_BACKEND_KEY }}
           LIVETV_APP_KEY: ${{ vars.LIVETV_APP_KEY }}
           TRAKT_CLIENT_ID: ${{ vars.TRAKT_CLIENT_ID }}
@@ -272,7 +275,7 @@ jobs:
           IPA_BASENAME: ${{ steps.metadata.outputs.ipa_basename }}
           APP_VERSION: ${{ steps.metadata.outputs.app_version }}
           BUILD_VERSION: ${{ steps.metadata.outputs.build_version }}
-          NUVIO_SUPABASE_URL: ${{ vars.NUVIO_BACKEND_URL }}
+          NUVIO_SUPABASE_URL: ${{ matrix.edition == 'appstore' && 'https://api.roostertv.app' || vars.NUVIO_BACKEND_URL }}
         run: |
           {
             echo "## Unsigned iOS IPA"

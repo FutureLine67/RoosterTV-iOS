@@ -101,6 +101,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Configure restricted RoosterTV service domains
+        run: python3 .github/scripts/restricted-domains.py
       - name: Set numeric Apple versions
         run: |
           set -euo pipefail
@@ -158,7 +160,7 @@ jobs:
         if: matrix.platform == 'iOS'
         env:
           GRADLE_OPTS: -Dfile.encoding=UTF-8
-          NUVIO_SUPABASE_URL: ${{ vars.NUVIO_BACKEND_URL }}
+          NUVIO_SUPABASE_URL: https://api.roostertv.app
           NUVIO_SUPABASE_ANON_KEY: ${{ vars.NUVIO_BACKEND_KEY }}
           LIVETV_APP_KEY: ${{ vars.LIVETV_APP_KEY }}
           TRAKT_CLIENT_ID: ${{ vars.TRAKT_CLIENT_ID }}
@@ -221,7 +223,7 @@ jobs:
       - name: Check the generated backend config
         if: matrix.platform == 'iOS'
         env:
-          NUVIO_SUPABASE_URL: ${{ vars.NUVIO_BACKEND_URL }}
+          NUVIO_SUPABASE_URL: https://api.roostertv.app
           NUVIO_SUPABASE_ANON_KEY: ${{ vars.NUVIO_BACKEND_KEY }}
           LIVETV_APP_KEY: ${{ vars.LIVETV_APP_KEY }}
           TRAKT_CLIENT_ID: ${{ vars.TRAKT_CLIENT_ID }}
@@ -359,6 +361,12 @@ jobs:
           if [[ "${{ matrix.platform }}" == iOS ]]; then
             verify "${apps[0]}/PlugIns/DownloadsWidgetExtension.appex" "$APP_ID.DownloadsWidgetExtension"
           fi
+      - name: Verify migrated release services
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --max-time 30 https://roostertv.app/ | grep -i RoosterTV > /dev/null
+          curl --fail --silent --show-error --max-time 30 https://api.roostertv.app/auth/v1/health | python3 -c 'import json,sys; assert json.load(sys.stdin).get("version")'
       - name: Sign the restricted archive for App Store Connect
         env:
           DESTINATION: ${{ (github.ref == 'refs/heads/main') && 'upload' || 'export' }}
