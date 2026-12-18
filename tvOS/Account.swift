@@ -31,8 +31,8 @@ enum RoosterRoute {
 let cloud = backend + "/functions/v1/livetv-cloud/v1"
 #if FULL
 let cinema = "https://v3-cinemeta.strem.io"
-let subs = "https://opensubtitles-v3.strem.io"
 #endif
+let subs = "https://opensubtitles-v3.strem.io"
 func escape(_ value: String) -> String {
     value.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
 }

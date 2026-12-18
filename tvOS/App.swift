@@ -131,10 +131,8 @@ struct Watch: View {
         if parts.count == 3 { query += "&season="+escape(parts[1])+"&episode="+escape(parts[2]) }
         if let data = try? await account.object(query), let segment = data["intro"] as? Row,
            let a = Double(segment.text("start_sec")), let b = Double(segment.text("end_sec")), b > a { intro = (a,b) }
-        #if FULL
         let results = try? await account.object(subs+"/subtitles/"+type+"/"+item.episode+".json")
         subtitles = results?.rows("subtitles") ?? []
-        #endif
     }
     var body: some View {
         ZStack(alignment:.bottom) {
@@ -220,7 +218,7 @@ struct Settings: View {
                         #if FULL
                         Text("Cinemeta provides movie and series information. OpenSubtitles supplies subtitles, and IntroDB provides intro timings.")
                         #else
-                        Text("Play media from your configured sources. IntroDB provides intro timings.")
+                        Text("Play media from your configured sources. OpenSubtitles supplies subtitles, and IntroDB provides intro timings.")
                         #endif
                     }
                 }.navigationTitle("About Me")
