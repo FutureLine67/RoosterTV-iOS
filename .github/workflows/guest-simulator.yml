@@ -119,6 +119,73 @@ jobs:
                           precondition(events[0].score == "7 – 10")
                           precondition(account.sportsCards(["events":[event]], league:"football/nfl", followed:["absent"]).isEmpty)
                           precondition(account.sportsCards(["events":[event]], league:"football/nfl", followed:["one"]).count == 1)
+                          let leagueDefinitions = try SportsLeague.bundled()
+                          precondition(leagueDefinitions.count == 230)
+                          let nflLeague = leagueDefinitions.first { $0.id == "football/nfl" }!
+                          var eventSettings = SportsEventSettings(region:"US")
+                          precondition(eventSettings.active(leagueDefinitions,followed:[]).count == 46)
+                          eventSettings.set(nflLeague,on:false)
+                          precondition(!eventSettings.shown(nflLeague))
+                          precondition(eventSettings.active(leagueDefinitions,followed:[nflLeague.id]).contains { $0.id == nflLeague.id })
+                          eventSettings = SportsEventSettings(region:"UK")
+                          precondition(!eventSettings.shown(nflLeague))
+                          eventSettings.set(nflLeague,on:true)
+                          precondition(eventSettings.shown(nflLeague))
+                          let manyEvents: [Row] = (0..<65).map { index in
+                              var row = event
+                              row["id"] = String(index)
+                              row["date"] = "2026-12-18T18:00:00Z"
+                              return row
+                          }
+                          let manyCards = account.sportsCards(["events":manyEvents],league:nflLeague.id)
+                          let parsedGames = SportsEvent.parse(["events":manyEvents],league:nflLeague,cards:manyCards)
+                          precondition(parsedGames.count == 65 && parsedGames[0].home != nil)
+                          precondition(SportsEvent.page(parsedGames,index:0).count == 30)
+                          precondition(SportsEvent.page(parsedGames,index:2).count == 5)
+                          precondition(SportsEvent.filtered(parsedGames,sport:"Basketball",league:"all").isEmpty)
+                          var tournament = event
+                          tournament["competitions"] = [["competitors":eventSides + [eventSides[0]]]]
+                          let tournamentRows = SportsEvent.parse(["events":[tournament]],league:nflLeague,cards:account.sportsCards(["events":[tournament]],league:nflLeague.id))
+                          precondition(tournamentRows.count == 1 && tournamentRows[0].home == nil && tournamentRows[0].away == nil)
+                          let feedLeagues = leagueDefinitions.filter { ["football/nfl","basketball/nba","basketball/mens-college-basketball"].contains($0.id) }
+                          let scheduleStore = SportsSchedule()
+                          var calls = 0, concurrent = 0, peak = 0
+                          var paths: [String] = []
+                          let fixtureFetch: @MainActor (String) async throws -> Row = { path in
+                              calls += 1; concurrent += 1; peak = max(peak,concurrent); paths.append(path)
+                              try await Task.sleep(nanoseconds:10_000_000)
+                              concurrent -= 1
+                              return ["events":[event]]
+                          }
+                          let fixtureDay = Date(timeIntervalSince1970:1797616800)
+                          await scheduleStore.load(account:account,leagues:feedLeagues,date:fixtureDay,fetch:fixtureFetch)
+                          precondition(scheduleStore.events.count == 3 && calls == 3 && peak == 2)
+                          precondition(paths.contains { $0.contains("groups=50") })
+                          await scheduleStore.load(account:account,leagues:feedLeagues,date:fixtureDay,fetch:fixtureFetch)
+                          precondition(calls == 3)
+                          let previousProfile = account.profile
+                          account.profile += 1
+                          await scheduleStore.load(account:account,leagues:feedLeagues,date:fixtureDay,fetch:fixtureFetch)
+                          precondition(calls == 6)
+                          account.profile = previousProfile
+                          await scheduleStore.load(account:account,leagues:feedLeagues,date:fixtureDay,force:true,fetch:{ path in
+                              if path.contains("mens-college-basketball") { throw Failure("Fixture failed league") }
+                              return ["events":[event]]
+                          })
+                          precondition(scheduleStore.events.count == 2 && scheduleStore.progress.contains("1 league"))
+                          var cancelledCalls = 0
+                          let cancelStore = SportsSchedule()
+                          let cancelledLoad = Task {
+                              await cancelStore.load(account:account,leagues:feedLeagues,date:fixtureDay,fetch:{ _ in
+                                  cancelledCalls += 1
+                                  try await Task.sleep(nanoseconds:200_000_000)
+                                  return ["events":[event]]
+                              })
+                          }
+                          try await Task.sleep(nanoseconds:20_000_000)
+                          cancelledLoad.cancel()
+                          await cancelledLoad.value
+                          precondition(cancelledCalls <= 2 && cancelStore.events.isEmpty && !cancelStore.loading)
                           let standingsEntries: [Row] = (0..<65).map { index in
                               ["team":["id":String(index),"displayName":"Club " + String(index)],
                                "stats":[["name":"wins","abbreviation":"W","displayValue":"9"],

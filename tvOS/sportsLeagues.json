@@ -1,1106 +1,2422 @@
 [
   {
     "id": "football/nfl",
-    "sport": "American football",
+    "sport": "American Football",
     "name": "NFL",
-    "short": "NFL"
+    "short": "NFL",
+    "espnPath": "football/nfl",
+    "regions": [
+      "US",
+      "CA"
+    ],
+    "query": ""
   },
   {
     "id": "football/college-football",
-    "sport": "American football",
+    "sport": "American Football",
     "name": "College Football",
-    "short": "NCAAF"
-  },
-  {
-    "id": "football/cfl",
-    "sport": "American football",
-    "name": "CFL",
-    "short": "CFL"
+    "short": "NCAAF",
+    "espnPath": "football/college-football",
+    "regions": [
+      "US",
+      "CA"
+    ],
+    "query": "&groups=80"
   },
   {
     "id": "basketball/nba",
     "sport": "Basketball",
     "name": "NBA",
-    "short": "NBA"
+    "short": "NBA",
+    "espnPath": "basketball/nba",
+    "regions": [
+      "US",
+      "CA"
+    ],
+    "query": ""
   },
   {
     "id": "basketball/wnba",
     "sport": "Basketball",
     "name": "WNBA",
-    "short": "WNBA"
+    "short": "WNBA",
+    "espnPath": "basketball/wnba",
+    "regions": [
+      "US",
+      "CA"
+    ],
+    "query": ""
   },
   {
     "id": "basketball/mens-college-basketball",
     "sport": "Basketball",
     "name": "Men's College Basketball",
-    "short": "NCAAM"
+    "short": "NCAAM",
+    "espnPath": "basketball/mens-college-basketball",
+    "regions": [
+      "US"
+    ],
+    "query": "&groups=50"
   },
   {
     "id": "basketball/womens-college-basketball",
     "sport": "Basketball",
     "name": "Women's College Basketball",
-    "short": "NCAAW"
-  },
-  {
-    "id": "basketball/nba-development",
-    "sport": "Basketball",
-    "name": "NBA G League",
-    "short": "G LEAGUE"
-  },
-  {
-    "id": "baseball/mlb",
-    "sport": "Baseball",
-    "name": "MLB",
-    "short": "MLB"
+    "short": "NCAAW",
+    "espnPath": "basketball/womens-college-basketball",
+    "regions": [
+      "US"
+    ],
+    "query": "&groups=50"
   },
   {
     "id": "hockey/nhl",
     "sport": "Hockey",
     "name": "NHL",
-    "short": "NHL"
+    "short": "NHL",
+    "espnPath": "hockey/nhl",
+    "regions": [
+      "US",
+      "CA",
+      "OTHER"
+    ],
+    "query": ""
+  },
+  {
+    "id": "baseball/mlb",
+    "sport": "Baseball",
+    "name": "MLB",
+    "short": "MLB",
+    "espnPath": "baseball/mlb",
+    "regions": [
+      "US",
+      "CA",
+      "OTHER"
+    ],
+    "query": ""
   },
   {
     "id": "soccer/eng.1",
     "sport": "Football",
     "name": "Premier League",
-    "short": "EPL"
-  },
-  {
-    "id": "soccer/esp.1",
-    "sport": "Football",
-    "name": "LaLiga",
-    "short": "LALIGA"
-  },
-  {
-    "id": "soccer/ita.1",
-    "sport": "Football",
-    "name": "Serie A",
-    "short": "SERIE A"
-  },
-  {
-    "id": "soccer/ger.1",
-    "sport": "Football",
-    "name": "Bundesliga",
-    "short": "BUNDES"
-  },
-  {
-    "id": "soccer/fra.1",
-    "sport": "Football",
-    "name": "Ligue 1",
-    "short": "LIGUE 1"
-  },
-  {
-    "id": "soccer/uefa.champions",
-    "sport": "Football",
-    "name": "Champions League",
-    "short": "UCL"
-  },
-  {
-    "id": "soccer/usa.1",
-    "sport": "Football",
-    "name": "MLS",
-    "short": "MLS"
-  },
-  {
-    "id": "soccer/usa.nwsl",
-    "sport": "Football",
-    "name": "NWSL",
-    "short": "NWSL"
-  },
-  {
-    "id": "soccer/mex.1",
-    "sport": "Football",
-    "name": "Liga MX",
-    "short": "LIGA MX"
+    "short": "EPL",
+    "espnPath": "soccer/eng.1",
+    "regions": [
+      "US",
+      "UK",
+      "IE",
+      "CA",
+      "AU",
+      "OTHER"
+    ],
+    "query": ""
   },
   {
     "id": "soccer/eng.2",
     "sport": "Football",
     "name": "Championship",
-    "short": "EFL"
-  },
-  {
-    "id": "soccer/sco.1",
-    "sport": "Football",
-    "name": "Scottish Premiership",
-    "short": "SPFL"
-  },
-  {
-    "id": "rugby/180659",
-    "sport": "Rugby",
-    "name": "Six Nations",
-    "short": "6N"
+    "short": "EFL",
+    "espnPath": "soccer/eng.2",
+    "regions": [
+      "UK",
+      "IE"
+    ],
+    "query": ""
   },
   {
     "id": "soccer/eng.3",
     "sport": "Football",
     "name": "League One",
-    "short": "L1"
+    "short": "L1",
+    "espnPath": "soccer/eng.3",
+    "regions": [
+      "UK",
+      "IE"
+    ],
+    "query": ""
   },
   {
     "id": "soccer/eng.4",
     "sport": "Football",
     "name": "League Two",
-    "short": "L2"
+    "short": "L2",
+    "espnPath": "soccer/eng.4",
+    "regions": [
+      "UK",
+      "IE"
+    ],
+    "query": ""
   },
   {
     "id": "soccer/eng.fa",
     "sport": "Football",
     "name": "FA Cup",
-    "short": "FA CUP"
+    "short": "FA CUP",
+    "espnPath": "soccer/eng.fa",
+    "regions": [
+      "UK",
+      "IE"
+    ],
+    "query": ""
   },
   {
     "id": "soccer/eng.league_cup",
     "sport": "Football",
     "name": "Carabao Cup",
-    "short": "EFL CUP"
+    "short": "EFL CUP",
+    "espnPath": "soccer/eng.league_cup",
+    "regions": [
+      "UK",
+      "IE"
+    ],
+    "query": ""
+  },
+  {
+    "id": "soccer/sco.1",
+    "sport": "Football",
+    "name": "Scottish Premiership",
+    "short": "SPFL",
+    "espnPath": "soccer/sco.1",
+    "regions": [
+      "UK",
+      "IE"
+    ],
+    "query": ""
   },
   {
     "id": "soccer/eng.w.1",
     "sport": "Football",
     "name": "Women's Super League",
-    "short": "WSL"
+    "short": "WSL",
+    "espnPath": "soccer/eng.w.1",
+    "regions": [
+      "UK",
+      "IE"
+    ],
+    "query": ""
+  },
+  {
+    "id": "soccer/uefa.champions",
+    "sport": "Football",
+    "name": "Champions League",
+    "short": "UCL",
+    "espnPath": "soccer/uefa.champions",
+    "regions": [
+      "US",
+      "UK",
+      "IE",
+      "CA",
+      "AU",
+      "OTHER"
+    ],
+    "query": ""
   },
   {
     "id": "soccer/uefa.europa",
     "sport": "Football",
     "name": "Europa League",
-    "short": "UEL"
+    "short": "UEL",
+    "espnPath": "soccer/uefa.europa",
+    "regions": [
+      "UK",
+      "IE",
+      "US",
+      "OTHER"
+    ],
+    "query": ""
   },
   {
     "id": "soccer/uefa.europa.conf",
     "sport": "Football",
     "name": "Conference League",
-    "short": "UECL"
+    "short": "UECL",
+    "espnPath": "soccer/uefa.europa.conf",
+    "regions": [
+      "UK",
+      "IE"
+    ],
+    "query": ""
+  },
+  {
+    "id": "soccer/esp.1",
+    "sport": "Football",
+    "name": "LaLiga",
+    "short": "LALIGA",
+    "espnPath": "soccer/esp.1",
+    "regions": [
+      "US",
+      "UK",
+      "IE",
+      "CA",
+      "AU",
+      "OTHER"
+    ],
+    "query": ""
+  },
+  {
+    "id": "soccer/ita.1",
+    "sport": "Football",
+    "name": "Serie A",
+    "short": "SERIE A",
+    "espnPath": "soccer/ita.1",
+    "regions": [
+      "UK",
+      "IE",
+      "US",
+      "AU",
+      "OTHER"
+    ],
+    "query": ""
+  },
+  {
+    "id": "soccer/ger.1",
+    "sport": "Football",
+    "name": "Bundesliga",
+    "short": "BUNDES",
+    "espnPath": "soccer/ger.1",
+    "regions": [
+      "UK",
+      "IE",
+      "US",
+      "AU",
+      "OTHER"
+    ],
+    "query": ""
+  },
+  {
+    "id": "soccer/fra.1",
+    "sport": "Football",
+    "name": "Ligue 1",
+    "short": "LIGUE 1",
+    "espnPath": "soccer/fra.1",
+    "regions": [
+      "UK",
+      "IE",
+      "OTHER"
+    ],
+    "query": ""
+  },
+  {
+    "id": "soccer/usa.1",
+    "sport": "Football",
+    "name": "MLS",
+    "short": "MLS",
+    "espnPath": "soccer/usa.1",
+    "regions": [
+      "US",
+      "CA"
+    ],
+    "query": ""
+  },
+  {
+    "id": "soccer/usa.nwsl",
+    "sport": "Football",
+    "name": "NWSL",
+    "short": "NWSL",
+    "espnPath": "soccer/usa.nwsl",
+    "regions": [
+      "US"
+    ],
+    "query": ""
+  },
+  {
+    "id": "soccer/mex.1",
+    "sport": "Football",
+    "name": "Liga MX",
+    "short": "LIGA MX",
+    "espnPath": "soccer/mex.1",
+    "regions": [
+      "US"
+    ],
+    "query": ""
   },
   {
     "id": "soccer/fifa.world",
     "sport": "Football",
     "name": "World Cup",
-    "short": "WORLD CUP"
+    "short": "WORLD CUP",
+    "espnPath": "soccer/fifa.world",
+    "regions": [
+      "US",
+      "UK",
+      "IE",
+      "CA",
+      "AU",
+      "OTHER"
+    ],
+    "query": ""
   },
   {
     "id": "soccer/uefa.euro",
     "sport": "Football",
     "name": "European Championship",
-    "short": "EURO"
+    "short": "EURO",
+    "espnPath": "soccer/uefa.euro",
+    "regions": [
+      "UK",
+      "IE",
+      "OTHER"
+    ],
+    "query": ""
   },
   {
     "id": "soccer/uefa.nations",
     "sport": "Football",
     "name": "Nations League",
-    "short": "UNL"
+    "short": "UNL",
+    "espnPath": "soccer/uefa.nations",
+    "regions": [
+      "UK",
+      "IE",
+      "OTHER"
+    ],
+    "query": ""
   },
   {
     "id": "soccer/fifa.worldq.uefa",
     "sport": "Football",
     "name": "World Cup Qualifying (Europe)",
-    "short": "WCQ"
+    "short": "WCQ",
+    "espnPath": "soccer/fifa.worldq.uefa",
+    "regions": [
+      "UK",
+      "IE",
+      "OTHER"
+    ],
+    "query": ""
   },
   {
     "id": "soccer/uefa.euroq",
     "sport": "Football",
     "name": "Euro Qualifying",
-    "short": "EURO Q"
+    "short": "EURO Q",
+    "espnPath": "soccer/uefa.euroq",
+    "regions": [
+      "UK",
+      "IE",
+      "OTHER"
+    ],
+    "query": ""
   },
   {
     "id": "soccer/fifa.friendly",
     "sport": "Football",
     "name": "International Friendlies",
-    "short": "FRIENDLY"
+    "short": "FRIENDLY",
+    "espnPath": "soccer/fifa.friendly",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/fifa.worldq.concacaf",
     "sport": "Football",
     "name": "World Cup Qualifying (CONCACAF)",
-    "short": "WCQ"
+    "short": "WCQ",
+    "espnPath": "soccer/fifa.worldq.concacaf",
+    "regions": [
+      "US",
+      "CA"
+    ],
+    "query": ""
   },
   {
     "id": "soccer/concacaf.nations.league",
     "sport": "Football",
     "name": "CONCACAF Nations League",
-    "short": "CNL"
+    "short": "CNL",
+    "espnPath": "soccer/concacaf.nations.league",
+    "regions": [
+      "US",
+      "CA"
+    ],
+    "query": ""
   },
   {
     "id": "soccer/concacaf.gold",
     "sport": "Football",
     "name": "Gold Cup",
-    "short": "GOLD CUP"
+    "short": "GOLD CUP",
+    "espnPath": "soccer/concacaf.gold",
+    "regions": [
+      "US",
+      "CA"
+    ],
+    "query": ""
   },
   {
     "id": "soccer/conmebol.america",
     "sport": "Football",
     "name": "Copa América",
-    "short": "COPA"
+    "short": "COPA",
+    "espnPath": "soccer/conmebol.america",
+    "regions": [
+      "US",
+      "OTHER"
+    ],
+    "query": ""
+  },
+  {
+    "id": "rugby/180659",
+    "sport": "Rugby",
+    "name": "Six Nations",
+    "short": "6N",
+    "espnPath": "rugby/180659",
+    "regions": [
+      "UK",
+      "IE",
+      "OTHER"
+    ],
+    "query": ""
   },
   {
     "id": "rugby/289234",
     "sport": "Rugby",
     "name": "Rugby Test Matches",
-    "short": "TESTS"
+    "short": "TESTS",
+    "espnPath": "rugby/289234",
+    "regions": [
+      "UK",
+      "IE",
+      "AU",
+      "OTHER"
+    ],
+    "query": ""
   },
   {
     "id": "rugby/244293",
     "sport": "Rugby",
     "name": "The Rugby Championship",
-    "short": "TRC"
+    "short": "TRC",
+    "espnPath": "rugby/244293",
+    "regions": [
+      "AU",
+      "OTHER"
+    ],
+    "query": ""
   },
   {
     "id": "rugby/164205",
     "sport": "Rugby",
     "name": "Rugby World Cup",
-    "short": "RWC"
+    "short": "RWC",
+    "espnPath": "rugby/164205",
+    "regions": [
+      "UK",
+      "IE",
+      "AU",
+      "US",
+      "OTHER"
+    ],
+    "query": ""
   },
   {
     "id": "rugby/17567",
     "sport": "Rugby",
     "name": "Nations Championship",
-    "short": "NATIONS"
+    "short": "NATIONS",
+    "espnPath": "rugby/17567",
+    "regions": [
+      "UK",
+      "IE",
+      "AU",
+      "OTHER"
+    ],
+    "query": ""
   },
   {
     "id": "rugby/289237",
     "sport": "Rugby",
     "name": "Women's Rugby World Cup",
-    "short": "WRWC"
+    "short": "WRWC",
+    "espnPath": "rugby/289237",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "rugby/267979",
     "sport": "Rugby",
     "name": "Premiership Rugby",
-    "short": "PREM"
+    "short": "PREM",
+    "espnPath": "rugby/267979",
+    "regions": [
+      "UK",
+      "IE"
+    ],
+    "query": ""
   },
   {
     "id": "rugby/270557",
     "sport": "Rugby",
     "name": "United Rugby Championship",
-    "short": "URC"
+    "short": "URC",
+    "espnPath": "rugby/270557",
+    "regions": [
+      "UK",
+      "IE"
+    ],
+    "query": ""
   },
   {
     "id": "rugby/271937",
     "sport": "Rugby",
     "name": "Champions Cup",
-    "short": "EPCR"
+    "short": "EPCR",
+    "espnPath": "rugby/271937",
+    "regions": [
+      "UK",
+      "IE",
+      "OTHER"
+    ],
+    "query": ""
   },
   {
     "id": "rugby/272073",
     "sport": "Rugby",
     "name": "Challenge Cup",
-    "short": "CHALL"
+    "short": "CHALL",
+    "espnPath": "rugby/272073",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "rugby/270559",
     "sport": "Rugby",
     "name": "Top 14",
-    "short": "TOP 14"
+    "short": "TOP 14",
+    "espnPath": "rugby/270559",
+    "regions": [
+      "OTHER"
+    ],
+    "query": ""
   },
   {
     "id": "rugby/242041",
     "sport": "Rugby",
     "name": "Super Rugby Pacific",
-    "short": "SUPER"
+    "short": "SUPER",
+    "espnPath": "rugby/242041",
+    "regions": [
+      "AU"
+    ],
+    "query": ""
   },
   {
     "id": "rugby/270563",
     "sport": "Rugby",
     "name": "NPC (New Zealand)",
-    "short": "NPC"
+    "short": "NPC",
+    "espnPath": "rugby/270563",
+    "regions": [
+      "AU"
+    ],
+    "query": ""
   },
   {
     "id": "rugby/270555",
     "sport": "Rugby",
     "name": "Currie Cup",
-    "short": "CURRIE"
+    "short": "CURRIE",
+    "espnPath": "rugby/270555",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "rugby/289262",
     "sport": "Rugby",
     "name": "Major League Rugby",
-    "short": "MLR"
+    "short": "MLR",
+    "espnPath": "rugby/289262",
+    "regions": [
+      "US"
+    ],
+    "query": ""
+  },
+  {
+    "id": "rugby-league/3",
+    "sport": "Rugby",
+    "name": "NRL",
+    "short": "NRL",
+    "espnPath": "rugby-league/3",
+    "regions": [
+      "AU"
+    ],
+    "query": ""
+  },
+  {
+    "id": "cricket/8048",
+    "sport": "Cricket",
+    "name": "Indian Premier League",
+    "short": "IPL",
+    "espnPath": "cricket/8048",
+    "regions": [
+      "UK",
+      "IE",
+      "AU",
+      "OTHER"
+    ],
+    "query": ""
+  },
+  {
+    "id": "cricket/8044",
+    "sport": "Cricket",
+    "name": "Big Bash League",
+    "short": "BBL",
+    "espnPath": "cricket/8044",
+    "regions": [
+      "AU"
+    ],
+    "query": ""
+  },
+  {
+    "id": "cricket/21275",
+    "sport": "Cricket",
+    "name": "SA20",
+    "short": "SA20",
+    "espnPath": "cricket/21275",
+    "regions": [],
+    "query": ""
+  },
+  {
+    "id": "cricket/21266",
+    "sport": "Cricket",
+    "name": "Major League Cricket",
+    "short": "MLC",
+    "espnPath": "cricket/21266",
+    "regions": [
+      "US"
+    ],
+    "query": ""
+  },
+  {
+    "id": "cricket/panel",
+    "sport": "Cricket",
+    "name": "International Cricket",
+    "short": "INTL",
+    "espnPath": "cricket/panel",
+    "regions": [
+      "UK",
+      "IE",
+      "AU",
+      "OTHER"
+    ],
+    "query": ""
+  },
+  {
+    "id": "australian-football/afl",
+    "sport": "Aussie Rules",
+    "name": "AFL",
+    "short": "AFL",
+    "espnPath": "australian-football/afl",
+    "regions": [
+      "AU"
+    ],
+    "query": ""
   },
   {
     "id": "soccer/eng.5",
     "sport": "Football",
     "name": "National League",
-    "short": "NL"
+    "short": "NL",
+    "espnPath": "soccer/eng.5",
+    "regions": [
+      "UK",
+      "IE"
+    ],
+    "query": ""
   },
   {
     "id": "soccer/eng.trophy",
     "sport": "Football",
     "name": "EFL Trophy",
-    "short": "EFL TR"
+    "short": "EFL TR",
+    "espnPath": "soccer/eng.trophy",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/eng.w.fa",
     "sport": "Football",
     "name": "Women's FA Cup",
-    "short": "WFA"
+    "short": "WFA",
+    "espnPath": "soccer/eng.w.fa",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/eng.w.league_cup",
     "sport": "Football",
     "name": "Women's League Cup",
-    "short": "WLC"
+    "short": "WLC",
+    "espnPath": "soccer/eng.w.league_cup",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/sco.2",
     "sport": "Football",
     "name": "Scottish Championship",
-    "short": "SCO 2"
+    "short": "SCO 2",
+    "espnPath": "soccer/sco.2",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/sco.tennents",
     "sport": "Football",
     "name": "Scottish Cup",
-    "short": "SCO CUP"
+    "short": "SCO CUP",
+    "espnPath": "soccer/sco.tennents",
+    "regions": [
+      "UK",
+      "IE"
+    ],
+    "query": ""
   },
   {
     "id": "soccer/sco.cis",
     "sport": "Football",
     "name": "Scottish League Cup",
-    "short": "SCO LC"
+    "short": "SCO LC",
+    "espnPath": "soccer/sco.cis",
+    "regions": [
+      "UK",
+      "IE"
+    ],
+    "query": ""
   },
   {
     "id": "soccer/uefa.wchampions",
     "sport": "Football",
     "name": "Women's Champions League",
-    "short": "UWCL"
+    "short": "UWCL",
+    "espnPath": "soccer/uefa.wchampions",
+    "regions": [
+      "UK",
+      "IE",
+      "US"
+    ],
+    "query": ""
   },
   {
     "id": "soccer/esp.2",
     "sport": "Football",
     "name": "LaLiga 2",
-    "short": "LALIGA2"
+    "short": "LALIGA2",
+    "espnPath": "soccer/esp.2",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/ita.2",
     "sport": "Football",
     "name": "Serie B",
-    "short": "SERIE B"
+    "short": "SERIE B",
+    "espnPath": "soccer/ita.2",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/ger.2",
     "sport": "Football",
     "name": "2. Bundesliga",
-    "short": "BUNDES2"
+    "short": "BUNDES2",
+    "espnPath": "soccer/ger.2",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/fra.2",
     "sport": "Football",
     "name": "Ligue 2",
-    "short": "LIGUE 2"
+    "short": "LIGUE 2",
+    "espnPath": "soccer/fra.2",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/ned.1",
     "sport": "Football",
     "name": "Eredivisie",
-    "short": "ERE"
+    "short": "ERE",
+    "espnPath": "soccer/ned.1",
+    "regions": [
+      "OTHER"
+    ],
+    "query": ""
   },
   {
     "id": "soccer/por.1",
     "sport": "Football",
     "name": "Primeira Liga",
-    "short": "POR"
+    "short": "POR",
+    "espnPath": "soccer/por.1",
+    "regions": [
+      "OTHER"
+    ],
+    "query": ""
   },
   {
     "id": "soccer/bel.1",
     "sport": "Football",
     "name": "Belgian Pro League",
-    "short": "BEL"
+    "short": "BEL",
+    "espnPath": "soccer/bel.1",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/tur.1",
     "sport": "Football",
     "name": "Süper Lig",
-    "short": "TUR"
+    "short": "TUR",
+    "espnPath": "soccer/tur.1",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/gre.1",
     "sport": "Football",
     "name": "Greek Super League",
-    "short": "GRE"
+    "short": "GRE",
+    "espnPath": "soccer/gre.1",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/aut.1",
     "sport": "Football",
     "name": "Austrian Bundesliga",
-    "short": "AUT"
+    "short": "AUT",
+    "espnPath": "soccer/aut.1",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/den.1",
     "sport": "Football",
     "name": "Danish Superliga",
-    "short": "DEN"
+    "short": "DEN",
+    "espnPath": "soccer/den.1",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/swe.1",
     "sport": "Football",
     "name": "Allsvenskan",
-    "short": "SWE"
+    "short": "SWE",
+    "espnPath": "soccer/swe.1",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/nor.1",
     "sport": "Football",
     "name": "Eliteserien",
-    "short": "NOR"
+    "short": "NOR",
+    "espnPath": "soccer/nor.1",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/rus.1",
     "sport": "Football",
     "name": "Russian Premier League",
-    "short": "RUS"
+    "short": "RUS",
+    "espnPath": "soccer/rus.1",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/ksa.1",
     "sport": "Football",
     "name": "Saudi Pro League",
-    "short": "SPL"
+    "short": "SPL",
+    "espnPath": "soccer/ksa.1",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/esp.copa_del_rey",
     "sport": "Football",
     "name": "Copa del Rey",
-    "short": "CDR"
+    "short": "CDR",
+    "espnPath": "soccer/esp.copa_del_rey",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/ger.dfb_pokal",
     "sport": "Football",
     "name": "DFB-Pokal",
-    "short": "POKAL"
+    "short": "POKAL",
+    "espnPath": "soccer/ger.dfb_pokal",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/ita.coppa_italia",
     "sport": "Football",
     "name": "Coppa Italia",
-    "short": "COPPA"
+    "short": "COPPA",
+    "espnPath": "soccer/ita.coppa_italia",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/fra.coupe_de_france",
     "sport": "Football",
     "name": "Coupe de France",
-    "short": "CDF"
+    "short": "CDF",
+    "espnPath": "soccer/fra.coupe_de_france",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/ned.cup",
     "sport": "Football",
     "name": "KNVB Cup",
-    "short": "KNVB"
+    "short": "KNVB",
+    "espnPath": "soccer/ned.cup",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/por.taca.portugal",
     "sport": "Football",
     "name": "Taça de Portugal",
-    "short": "TACA"
+    "short": "TACA",
+    "espnPath": "soccer/por.taca.portugal",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/uefa.super_cup",
     "sport": "Football",
     "name": "UEFA Super Cup",
-    "short": "SUPER C"
+    "short": "SUPER C",
+    "espnPath": "soccer/uefa.super_cup",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/eng.charity",
     "sport": "Football",
     "name": "Community Shield",
-    "short": "SHIELD"
+    "short": "SHIELD",
+    "espnPath": "soccer/eng.charity",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/fifa.cwc",
     "sport": "Football",
     "name": "Club World Cup",
-    "short": "CWC"
+    "short": "CWC",
+    "espnPath": "soccer/fifa.cwc",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/bra.1",
     "sport": "Football",
     "name": "Brasileirão",
-    "short": "BRA"
+    "short": "BRA",
+    "espnPath": "soccer/bra.1",
+    "regions": [
+      "OTHER"
+    ],
+    "query": ""
   },
   {
     "id": "soccer/arg.1",
     "sport": "Football",
     "name": "Liga Profesional (Argentina)",
-    "short": "ARG"
+    "short": "ARG",
+    "espnPath": "soccer/arg.1",
+    "regions": [
+      "OTHER"
+    ],
+    "query": ""
   },
   {
     "id": "soccer/col.1",
     "sport": "Football",
     "name": "Colombian Primera A",
-    "short": "COL"
+    "short": "COL",
+    "espnPath": "soccer/col.1",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/chi.1",
     "sport": "Football",
     "name": "Chilean Primera",
-    "short": "CHI"
+    "short": "CHI",
+    "espnPath": "soccer/chi.1",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/conmebol.libertadores",
     "sport": "Football",
     "name": "Copa Libertadores",
-    "short": "LIBERT"
+    "short": "LIBERT",
+    "espnPath": "soccer/conmebol.libertadores",
+    "regions": [
+      "US",
+      "OTHER"
+    ],
+    "query": ""
   },
   {
     "id": "soccer/conmebol.sudamericana",
     "sport": "Football",
     "name": "Copa Sudamericana",
-    "short": "SUDAM"
+    "short": "SUDAM",
+    "espnPath": "soccer/conmebol.sudamericana",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/usa.usl.1",
     "sport": "Football",
     "name": "USL Championship",
-    "short": "USL"
+    "short": "USL",
+    "espnPath": "soccer/usa.usl.1",
+    "regions": [
+      "US"
+    ],
+    "query": ""
   },
   {
     "id": "soccer/usa.usl.l1",
     "sport": "Football",
     "name": "USL League One",
-    "short": "USL1"
+    "short": "USL1",
+    "espnPath": "soccer/usa.usl.l1",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/usa.w.usl.1",
     "sport": "Football",
     "name": "USL Super League",
-    "short": "USLS"
+    "short": "USLS",
+    "espnPath": "soccer/usa.w.usl.1",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/usa.open",
     "sport": "Football",
     "name": "U.S. Open Cup",
-    "short": "USOC"
+    "short": "USOC",
+    "espnPath": "soccer/usa.open",
+    "regions": [
+      "US"
+    ],
+    "query": ""
   },
   {
     "id": "soccer/concacaf.champions",
     "sport": "Football",
     "name": "CONCACAF Champions Cup",
-    "short": "CCC"
+    "short": "CCC",
+    "espnPath": "soccer/concacaf.champions",
+    "regions": [
+      "US"
+    ],
+    "query": ""
   },
   {
     "id": "soccer/concacaf.leagues.cup",
     "sport": "Football",
     "name": "Leagues Cup",
-    "short": "LGS CUP"
+    "short": "LGS CUP",
+    "espnPath": "soccer/concacaf.leagues.cup",
+    "regions": [
+      "US"
+    ],
+    "query": ""
   },
   {
     "id": "soccer/mex.w.1",
     "sport": "Football",
     "name": "Liga MX Femenil",
-    "short": "MX FEM"
+    "short": "MX FEM",
+    "espnPath": "soccer/mex.w.1",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/jpn.1",
     "sport": "Football",
     "name": "J1 League",
-    "short": "J1"
+    "short": "J1",
+    "espnPath": "soccer/jpn.1",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/chn.1",
     "sport": "Football",
     "name": "Chinese Super League",
-    "short": "CSL"
+    "short": "CSL",
+    "espnPath": "soccer/chn.1",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/ind.1",
     "sport": "Football",
     "name": "Indian Super League",
-    "short": "ISL"
+    "short": "ISL",
+    "espnPath": "soccer/ind.1",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/aus.1",
     "sport": "Football",
     "name": "A-League Men",
-    "short": "ALM"
+    "short": "ALM",
+    "espnPath": "soccer/aus.1",
+    "regions": [
+      "AU"
+    ],
+    "query": ""
   },
   {
     "id": "soccer/aus.w.1",
     "sport": "Football",
     "name": "A-League Women",
-    "short": "ALW"
+    "short": "ALW",
+    "espnPath": "soccer/aus.w.1",
+    "regions": [
+      "AU"
+    ],
+    "query": ""
   },
   {
     "id": "soccer/afc.champions",
     "sport": "Football",
     "name": "AFC Champions League Elite",
-    "short": "ACL"
+    "short": "ACL",
+    "espnPath": "soccer/afc.champions",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/caf.champions",
     "sport": "Football",
     "name": "CAF Champions League",
-    "short": "CAF CL"
+    "short": "CAF CL",
+    "espnPath": "soccer/caf.champions",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/rsa.1",
     "sport": "Football",
     "name": "South African Premiership",
-    "short": "PSL"
+    "short": "PSL",
+    "espnPath": "soccer/rsa.1",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/fifa.wwc",
     "sport": "Football",
     "name": "Women's World Cup",
-    "short": "WWC"
+    "short": "WWC",
+    "espnPath": "soccer/fifa.wwc",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/uefa.weuro",
     "sport": "Football",
     "name": "Women's Euro",
-    "short": "WEURO"
+    "short": "WEURO",
+    "espnPath": "soccer/uefa.weuro",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/uefa.w.nations",
     "sport": "Football",
     "name": "Women's Nations League",
-    "short": "WUNL"
+    "short": "WUNL",
+    "espnPath": "soccer/uefa.w.nations",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/fifa.friendly.w",
     "sport": "Football",
     "name": "Women's International Friendlies",
-    "short": "W FRIEND"
+    "short": "W FRIEND",
+    "espnPath": "soccer/fifa.friendly.w",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/concacaf.womens.championship",
     "sport": "Football",
     "name": "CONCACAF W Championship",
-    "short": "W CHAMP"
+    "short": "W CHAMP",
+    "espnPath": "soccer/concacaf.womens.championship",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/bra.camp.paulista",
     "sport": "Football",
     "name": "Campeonato Paulista",
-    "short": "PAULISTA"
+    "short": "PAULISTA",
+    "espnPath": "soccer/bra.camp.paulista",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/bra.camp.carioca",
     "sport": "Football",
     "name": "Campeonato Carioca",
-    "short": "CARIOCA"
+    "short": "CARIOCA",
+    "espnPath": "soccer/bra.camp.carioca",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/bra.camp.mineiro",
     "sport": "Football",
     "name": "Campeonato Mineiro",
-    "short": "MINEIRO"
+    "short": "MINEIRO",
+    "espnPath": "soccer/bra.camp.mineiro",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/bra.camp.gaucho",
     "sport": "Football",
     "name": "Campeonato Gaúcho",
-    "short": "GAUCHO"
+    "short": "GAUCHO",
+    "espnPath": "soccer/bra.camp.gaucho",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/fifa.worldq.conmebol",
     "sport": "Football",
     "name": "World Cup Qualifying (South America)",
-    "short": "WCQ SA"
+    "short": "WCQ SA",
+    "espnPath": "soccer/fifa.worldq.conmebol",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/fifa.worldq.afc",
     "sport": "Football",
     "name": "World Cup Qualifying (Asia)",
-    "short": "WCQ AS"
+    "short": "WCQ AS",
+    "espnPath": "soccer/fifa.worldq.afc",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/fifa.worldq.caf",
     "sport": "Football",
     "name": "World Cup Qualifying (Africa)",
-    "short": "WCQ AF"
+    "short": "WCQ AF",
+    "espnPath": "soccer/fifa.worldq.caf",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/fifa.worldq.ofc",
     "sport": "Football",
     "name": "World Cup Qualifying (Oceania)",
-    "short": "WCQ OC"
+    "short": "WCQ OC",
+    "espnPath": "soccer/fifa.worldq.ofc",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/caf.nations",
     "sport": "Football",
     "name": "Africa Cup of Nations",
-    "short": "AFCON"
+    "short": "AFCON",
+    "espnPath": "soccer/caf.nations",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/caf.nations_qual",
     "sport": "Football",
     "name": "AFCON Qualifying",
-    "short": "AFCON Q"
+    "short": "AFCON Q",
+    "espnPath": "soccer/caf.nations_qual",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/afc.asian.cup",
     "sport": "Football",
     "name": "AFC Asian Cup",
-    "short": "ASIAN"
+    "short": "ASIAN",
+    "espnPath": "soccer/afc.asian.cup",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/fifa.olympics",
     "sport": "Football",
     "name": "Olympic Football",
-    "short": "OLY"
+    "short": "OLY",
+    "espnPath": "soccer/fifa.olympics",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/club.friendly",
     "sport": "Football",
     "name": "Club Friendlies",
-    "short": "FRIENDLY"
+    "short": "FRIENDLY",
+    "espnPath": "soccer/club.friendly",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/eng.fa_qual",
     "sport": "Football",
     "name": "FA Cup Qualifying",
-    "short": "FA Q"
+    "short": "FA Q",
+    "espnPath": "soccer/eng.fa_qual",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/sco.challenge",
     "sport": "Football",
     "name": "Scottish Challenge Cup",
-    "short": "SCO CC"
+    "short": "SCO CC",
+    "espnPath": "soccer/sco.challenge",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/ned.2",
     "sport": "Football",
     "name": "Eerste Divisie",
-    "short": "NED 2"
+    "short": "NED 2",
+    "espnPath": "soccer/ned.2",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/esp.w.1",
     "sport": "Football",
     "name": "Liga F",
-    "short": "LIGA F"
+    "short": "LIGA F",
+    "espnPath": "soccer/esp.w.1",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/fra.w.1",
     "sport": "Football",
     "name": "Première Ligue (Women)",
-    "short": "FRA W"
+    "short": "FRA W",
+    "espnPath": "soccer/fra.w.1",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/ned.w.1",
     "sport": "Football",
     "name": "Vrouwen Eredivisie",
-    "short": "NED W"
+    "short": "NED W",
+    "espnPath": "soccer/ned.w.1",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/esp.copa_de_la_reina",
     "sport": "Football",
     "name": "Copa de la Reina",
-    "short": "REINA"
+    "short": "REINA",
+    "espnPath": "soccer/esp.copa_de_la_reina",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/uefa.w.europa",
     "sport": "Football",
     "name": "Women's Europa Cup",
-    "short": "UWEC"
+    "short": "UWEC",
+    "espnPath": "soccer/uefa.w.europa",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/can.w.nsl",
     "sport": "Football",
     "name": "Northern Super League",
-    "short": "NSL"
+    "short": "NSL",
+    "espnPath": "soccer/can.w.nsl",
+    "regions": [
+      "CA"
+    ],
+    "query": ""
   },
   {
     "id": "soccer/bra.2",
     "sport": "Football",
     "name": "Brasileirão Série B",
-    "short": "BRA 2"
+    "short": "BRA 2",
+    "espnPath": "soccer/bra.2",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/bra.copa_do_brazil",
     "sport": "Football",
     "name": "Copa do Brasil",
-    "short": "CDB"
+    "short": "CDB",
+    "espnPath": "soccer/bra.copa_do_brazil",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/arg.2",
     "sport": "Football",
     "name": "Primera Nacional (Argentina)",
-    "short": "ARG 2"
+    "short": "ARG 2",
+    "espnPath": "soccer/arg.2",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/arg.3",
     "sport": "Football",
     "name": "Primera B (Argentina)",
-    "short": "ARG 3"
+    "short": "ARG 3",
+    "espnPath": "soccer/arg.3",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/arg.copa",
     "sport": "Football",
     "name": "Copa Argentina",
-    "short": "COPA ARG"
+    "short": "COPA ARG",
+    "espnPath": "soccer/arg.copa",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/col.copa",
     "sport": "Football",
     "name": "Copa Colombia",
-    "short": "COPA COL"
+    "short": "COPA COL",
+    "espnPath": "soccer/col.copa",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/chi.copa_chi",
     "sport": "Football",
     "name": "Copa Chile",
-    "short": "COPA CHI"
+    "short": "COPA CHI",
+    "espnPath": "soccer/chi.copa_chi",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/per.1",
     "sport": "Football",
     "name": "Liga 1 (Peru)",
-    "short": "PER"
+    "short": "PER",
+    "espnPath": "soccer/per.1",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/par.1",
     "sport": "Football",
     "name": "Paraguayan Primera",
-    "short": "PAR"
+    "short": "PAR",
+    "espnPath": "soccer/par.1",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/par.1.supercopa",
     "sport": "Football",
     "name": "Supercopa Paraguay",
-    "short": "SUPERCOPA"
+    "short": "SUPERCOPA",
+    "espnPath": "soccer/par.1.supercopa",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/uru.1",
     "sport": "Football",
     "name": "Liga AUF (Uruguay)",
-    "short": "URU"
+    "short": "URU",
+    "espnPath": "soccer/uru.1",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/ecu.1",
     "sport": "Football",
     "name": "LigaPro (Ecuador)",
-    "short": "ECU"
+    "short": "ECU",
+    "espnPath": "soccer/ecu.1",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/bol.1",
     "sport": "Football",
     "name": "Bolivian Primera",
-    "short": "BOL"
+    "short": "BOL",
+    "espnPath": "soccer/bol.1",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/ven.1",
     "sport": "Football",
     "name": "Venezuelan Primera",
-    "short": "VEN"
+    "short": "VEN",
+    "espnPath": "soccer/ven.1",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/mex.2",
     "sport": "Football",
     "name": "Liga de Expansión MX",
-    "short": "MX 2"
+    "short": "MX 2",
+    "espnPath": "soccer/mex.2",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/gua.1",
     "sport": "Football",
     "name": "Liga Nacional (Guatemala)",
-    "short": "GUA"
+    "short": "GUA",
+    "espnPath": "soccer/gua.1",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/hon.1",
     "sport": "Football",
     "name": "Liga Nacional (Honduras)",
-    "short": "HON"
+    "short": "HON",
+    "espnPath": "soccer/hon.1",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/crc.1",
     "sport": "Football",
     "name": "Primera División (Costa Rica)",
-    "short": "CRC"
+    "short": "CRC",
+    "espnPath": "soccer/crc.1",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/slv.1",
     "sport": "Football",
     "name": "Primera División (El Salvador)",
-    "short": "SLV"
+    "short": "SLV",
+    "espnPath": "soccer/slv.1",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/concacaf.central.american.cup",
     "sport": "Football",
     "name": "Concacaf Central American Cup",
-    "short": "CAC"
+    "short": "CAC",
+    "espnPath": "soccer/concacaf.central.american.cup",
+    "regions": [
+      "US",
+      "OTHER"
+    ],
+    "query": ""
   },
   {
     "id": "soccer/ksa.kings.cup",
     "sport": "Football",
     "name": "King's Cup (Saudi)",
-    "short": "KINGS"
+    "short": "KINGS",
+    "espnPath": "soccer/ksa.kings.cup",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/ind.2",
     "sport": "Football",
     "name": "I-League",
-    "short": "I-LEAGUE"
+    "short": "I-LEAGUE",
+    "espnPath": "soccer/ind.2",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/afc.cup",
     "sport": "Football",
     "name": "AFC Champions League Two",
-    "short": "ACL2"
+    "short": "ACL2",
+    "espnPath": "soccer/afc.cup",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/caf.confed",
     "sport": "Football",
     "name": "CAF Confederation Cup",
-    "short": "CAF CC"
+    "short": "CAF CC",
+    "espnPath": "soccer/caf.confed",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/fifa.world.u17",
     "sport": "Football",
     "name": "U-17 World Cup",
-    "short": "U17 WC"
+    "short": "U17 WC",
+    "espnPath": "soccer/fifa.world.u17",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/fifa.wworld.u17",
     "sport": "Football",
     "name": "Women's U-17 World Cup",
-    "short": "WU17"
+    "short": "WU17",
+    "espnPath": "soccer/fifa.wworld.u17",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/uefa.euro_u21_qual",
     "sport": "Football",
     "name": "U-21 Euro Qualifying",
-    "short": "U21 Q"
+    "short": "U21 Q",
+    "espnPath": "soccer/uefa.euro_u21_qual",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/fifa.wworldq.uefa",
     "sport": "Football",
     "name": "Women's World Cup Qualifying (Europe)",
-    "short": "WWCQ"
+    "short": "WWCQ",
+    "espnPath": "soccer/fifa.wworldq.uefa",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/usa.ncaa.m.1",
     "sport": "Football",
     "name": "Men's College Soccer",
-    "short": "NCAAS"
+    "short": "NCAAS",
+    "espnPath": "soccer/usa.ncaa.m.1",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "soccer/usa.ncaa.w.1",
     "sport": "Football",
     "name": "Women's College Soccer",
-    "short": "NCAAWS"
+    "short": "NCAAWS",
+    "espnPath": "soccer/usa.ncaa.w.1",
+    "regions": [],
+    "query": ""
+  },
+  {
+    "id": "basketball/nba-development",
+    "sport": "Basketball",
+    "name": "NBA G League",
+    "short": "G LEAGUE",
+    "espnPath": "basketball/nba-development",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "basketball/nbl",
     "sport": "Basketball",
     "name": "NBL (Australia)",
-    "short": "NBL"
+    "short": "NBL",
+    "espnPath": "basketball/nbl",
+    "regions": [
+      "AU"
+    ],
+    "query": ""
   },
   {
     "id": "hockey/mens-college-hockey",
     "sport": "Hockey",
     "name": "Men's College Hockey",
-    "short": "NCAAH"
+    "short": "NCAAH",
+    "espnPath": "hockey/mens-college-hockey",
+    "regions": [],
+    "query": ""
+  },
+  {
+    "id": "football/cfl",
+    "sport": "American Football",
+    "name": "CFL",
+    "short": "CFL",
+    "espnPath": "football/cfl",
+    "regions": [
+      "CA"
+    ],
+    "query": ""
   },
   {
     "id": "football/ufl",
-    "sport": "American football",
+    "sport": "American Football",
     "name": "UFL",
-    "short": "UFL"
+    "short": "UFL",
+    "espnPath": "football/ufl",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "baseball/college-baseball",
     "sport": "Baseball",
     "name": "College Baseball",
-    "short": "NCAAB"
+    "short": "NCAAB",
+    "espnPath": "baseball/college-baseball",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "volleyball/womens-college-volleyball",
     "sport": "Volleyball",
     "name": "Women's College Volleyball",
-    "short": "NCAAV"
+    "short": "NCAAV",
+    "espnPath": "volleyball/womens-college-volleyball",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "lacrosse/pll",
     "sport": "Lacrosse",
     "name": "Premier Lacrosse League",
-    "short": "PLL"
+    "short": "PLL",
+    "espnPath": "lacrosse/pll",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "lacrosse/nll",
     "sport": "Lacrosse",
     "name": "National Lacrosse League",
-    "short": "NLL"
+    "short": "NLL",
+    "espnPath": "lacrosse/nll",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "hockey/womens-college-hockey",
     "sport": "Hockey",
     "name": "Women's College Hockey",
-    "short": "NCAAWH"
+    "short": "NCAAWH",
+    "espnPath": "hockey/womens-college-hockey",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "baseball/college-softball",
     "sport": "Baseball",
     "name": "College Softball",
-    "short": "NCAASB"
+    "short": "NCAASB",
+    "espnPath": "baseball/college-softball",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "volleyball/mens-college-volleyball",
     "sport": "Volleyball",
     "name": "Men's College Volleyball",
-    "short": "NCAAMV"
+    "short": "NCAAMV",
+    "espnPath": "volleyball/mens-college-volleyball",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "lacrosse/mens-college-lacrosse",
     "sport": "Lacrosse",
     "name": "Men's College Lacrosse",
-    "short": "NCAAL"
+    "short": "NCAAL",
+    "espnPath": "lacrosse/mens-college-lacrosse",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "lacrosse/womens-college-lacrosse",
     "sport": "Lacrosse",
     "name": "Women's College Lacrosse",
-    "short": "NCAAWL"
+    "short": "NCAAWL",
+    "espnPath": "lacrosse/womens-college-lacrosse",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "hockey/olympics-mens-ice-hockey",
     "sport": "Hockey",
     "name": "Olympic Hockey",
-    "short": "OLY"
+    "short": "OLY",
+    "espnPath": "hockey/olympics-mens-ice-hockey",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "hockey/olympics-womens-ice-hockey",
     "sport": "Hockey",
     "name": "Olympic Women's Hockey",
-    "short": "OLY W"
+    "short": "OLY W",
+    "espnPath": "hockey/olympics-womens-ice-hockey",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "baseball/world-baseball-classic",
     "sport": "Baseball",
     "name": "World Baseball Classic",
-    "short": "WBC"
+    "short": "WBC",
+    "espnPath": "baseball/world-baseball-classic",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "baseball/dominican-winter-league",
     "sport": "Baseball",
     "name": "Dominican Winter League",
-    "short": "LIDOM"
+    "short": "LIDOM",
+    "espnPath": "baseball/dominican-winter-league",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "baseball/puerto-rican-winter-league",
     "sport": "Baseball",
     "name": "Puerto Rican Winter League",
-    "short": "LBPRC"
+    "short": "LBPRC",
+    "espnPath": "baseball/puerto-rican-winter-league",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "baseball/venezuelan-winter-league",
     "sport": "Baseball",
     "name": "Venezuelan Winter League",
-    "short": "LVBP"
+    "short": "LVBP",
+    "espnPath": "baseball/venezuelan-winter-league",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "baseball/mexican-winter-league",
     "sport": "Baseball",
     "name": "Mexican Pacific League",
-    "short": "LMP"
+    "short": "LMP",
+    "espnPath": "baseball/mexican-winter-league",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "baseball/caribbean-series",
     "sport": "Baseball",
     "name": "Caribbean Series",
-    "short": "SERIE C"
+    "short": "SERIE C",
+    "espnPath": "baseball/caribbean-series",
+    "regions": [],
+    "query": ""
+  },
+  {
+    "id": "field-hockey/womens-college-field-hockey",
+    "sport": "More Sports",
+    "name": "College Field Hockey",
+    "short": "NCAAFH",
+    "espnPath": "field-hockey/womens-college-field-hockey",
+    "regions": [],
+    "query": ""
+  },
+  {
+    "id": "golf/ntw",
+    "sport": "Golf",
+    "name": "Korn Ferry Tour",
+    "short": "KFT",
+    "espnPath": "golf/ntw",
+    "regions": [],
+    "query": ""
   },
   {
     "id": "baseball/llb",
     "sport": "Baseball",
     "name": "Little League World Series",
-    "short": "LLWS"
+    "short": "LLWS",
+    "espnPath": "baseball/llb",
+    "regions": [],
+    "query": ""
+  },
+  {
+    "id": "hockeytech/ahl",
+    "sport": "Hockey",
+    "name": "AHL",
+    "short": "AHL",
+    "espnPath": "hockeytech/ahl",
+    "regions": [
+      "US",
+      "CA"
+    ],
+    "query": ""
+  },
+  {
+    "id": "hockeytech/pwhl",
+    "sport": "Hockey",
+    "name": "PWHL",
+    "short": "PWHL",
+    "espnPath": "hockeytech/pwhl",
+    "regions": [
+      "US",
+      "CA"
+    ],
+    "query": ""
+  },
+  {
+    "id": "hockeytech/echl",
+    "sport": "Hockey",
+    "name": "ECHL",
+    "short": "ECHL",
+    "espnPath": "hockeytech/echl",
+    "regions": [],
+    "query": ""
+  },
+  {
+    "id": "hockeytech/ohl",
+    "sport": "Hockey",
+    "name": "OHL",
+    "short": "OHL",
+    "espnPath": "hockeytech/ohl",
+    "regions": [],
+    "query": ""
+  },
+  {
+    "id": "hockeytech/whl",
+    "sport": "Hockey",
+    "name": "WHL",
+    "short": "WHL",
+    "espnPath": "hockeytech/whl",
+    "regions": [],
+    "query": ""
+  },
+  {
+    "id": "hockeytech/lhjmq",
+    "sport": "Hockey",
+    "name": "QMJHL",
+    "short": "QMJHL",
+    "espnPath": "hockeytech/lhjmq",
+    "regions": [],
+    "query": ""
+  },
+  {
+    "id": "hockeytech/ushl",
+    "sport": "Hockey",
+    "name": "USHL",
+    "short": "USHL",
+    "espnPath": "hockeytech/ushl",
+    "regions": [],
+    "query": ""
+  },
+  {
+    "id": "milb/11",
+    "sport": "Baseball",
+    "name": "Triple-A",
+    "short": "AAA",
+    "espnPath": "milb/11",
+    "regions": [],
+    "query": ""
+  },
+  {
+    "id": "milb/12",
+    "sport": "Baseball",
+    "name": "Double-A",
+    "short": "AA",
+    "espnPath": "milb/12",
+    "regions": [],
+    "query": ""
+  },
+  {
+    "id": "milb/13",
+    "sport": "Baseball",
+    "name": "High-A",
+    "short": "HIGH-A",
+    "espnPath": "milb/13",
+    "regions": [],
+    "query": ""
+  },
+  {
+    "id": "milb/14",
+    "sport": "Baseball",
+    "name": "Single-A",
+    "short": "A",
+    "espnPath": "milb/14",
+    "regions": [],
+    "query": ""
+  },
+  {
+    "id": "mma/pfl",
+    "sport": "Fighting",
+    "name": "PFL",
+    "short": "PFL",
+    "espnPath": "mma/pfl",
+    "regions": [],
+    "query": ""
+  },
+  {
+    "id": "racing/nascar-secondary",
+    "sport": "Racing",
+    "name": "NASCAR O'Reilly Series",
+    "short": "NXS",
+    "espnPath": "racing/nascar-secondary",
+    "regions": [],
+    "query": ""
+  },
+  {
+    "id": "racing/nascar-truck",
+    "sport": "Racing",
+    "name": "NASCAR Truck Series",
+    "short": "TRUCKS",
+    "espnPath": "racing/nascar-truck",
+    "regions": [],
+    "query": ""
+  },
+  {
+    "id": "golf/liv",
+    "sport": "Golf",
+    "name": "LIV Golf",
+    "short": "LIV",
+    "espnPath": "golf/liv",
+    "regions": [],
+    "query": ""
+  },
+  {
+    "id": "golf/champions-tour",
+    "sport": "Golf",
+    "name": "PGA Tour Champions",
+    "short": "CHAMPS",
+    "espnPath": "golf/champions-tour",
+    "regions": [],
+    "query": ""
+  },
+  {
+    "id": "mma/ufc",
+    "sport": "Fighting",
+    "name": "UFC",
+    "short": "UFC",
+    "espnPath": "mma/ufc",
+    "regions": [
+      "US",
+      "UK",
+      "IE",
+      "CA",
+      "AU",
+      "OTHER"
+    ],
+    "query": ""
+  },
+  {
+    "id": "guide/boxing",
+    "sport": "Fighting",
+    "name": "Boxing",
+    "short": "BOXING",
+    "espnPath": null,
+    "regions": [
+      "US",
+      "UK",
+      "IE",
+      "CA",
+      "AU",
+      "OTHER"
+    ],
+    "query": ""
+  },
+  {
+    "id": "guide/wwe",
+    "sport": "Wrestling",
+    "name": "WWE",
+    "short": "WWE",
+    "espnPath": null,
+    "regions": [
+      "US",
+      "UK",
+      "IE",
+      "CA",
+      "AU",
+      "OTHER"
+    ],
+    "query": ""
+  },
+  {
+    "id": "guide/aew",
+    "sport": "Wrestling",
+    "name": "AEW",
+    "short": "AEW",
+    "espnPath": null,
+    "regions": [
+      "US",
+      "UK",
+      "IE",
+      "CA",
+      "AU",
+      "OTHER"
+    ],
+    "query": ""
+  },
+  {
+    "id": "guide/wrestling",
+    "sport": "Wrestling",
+    "name": "Wrestling",
+    "short": "WRESTLING",
+    "espnPath": null,
+    "regions": [
+      "US",
+      "CA",
+      "UK",
+      "OTHER"
+    ],
+    "query": ""
+  },
+  {
+    "id": "racing/f1",
+    "sport": "Racing",
+    "name": "Formula 1",
+    "short": "F1",
+    "espnPath": "racing/f1",
+    "regions": [
+      "US",
+      "UK",
+      "IE",
+      "CA",
+      "AU",
+      "OTHER"
+    ],
+    "query": ""
+  },
+  {
+    "id": "racing/nascar-premier",
+    "sport": "Racing",
+    "name": "NASCAR Cup",
+    "short": "NASCAR",
+    "espnPath": "racing/nascar-premier",
+    "regions": [
+      "US"
+    ],
+    "query": ""
+  },
+  {
+    "id": "racing/irl",
+    "sport": "Racing",
+    "name": "IndyCar",
+    "short": "INDY",
+    "espnPath": "racing/irl",
+    "regions": [
+      "US"
+    ],
+    "query": ""
+  },
+  {
+    "id": "guide/motogp",
+    "sport": "Racing",
+    "name": "MotoGP",
+    "short": "MOTOGP",
+    "espnPath": null,
+    "regions": [
+      "UK",
+      "IE",
+      "AU",
+      "OTHER"
+    ],
+    "query": ""
+  },
+  {
+    "id": "golf/pga",
+    "sport": "Golf",
+    "name": "PGA Tour",
+    "short": "PGA",
+    "espnPath": "golf/pga",
+    "regions": [
+      "US",
+      "UK",
+      "IE",
+      "CA",
+      "AU",
+      "OTHER"
+    ],
+    "query": ""
+  },
+  {
+    "id": "golf/eur",
+    "sport": "Golf",
+    "name": "DP World Tour",
+    "short": "DPWT",
+    "espnPath": "golf/eur",
+    "regions": [
+      "UK",
+      "IE",
+      "OTHER"
+    ],
+    "query": ""
+  },
+  {
+    "id": "golf/lpga",
+    "sport": "Golf",
+    "name": "LPGA Tour",
+    "short": "LPGA",
+    "espnPath": "golf/lpga",
+    "regions": [
+      "US"
+    ],
+    "query": ""
+  },
+  {
+    "id": "tennis/atp",
+    "sport": "Tennis",
+    "name": "ATP Tour",
+    "short": "ATP",
+    "espnPath": "tennis/atp",
+    "regions": [
+      "US",
+      "UK",
+      "IE",
+      "CA",
+      "AU",
+      "OTHER"
+    ],
+    "query": ""
+  },
+  {
+    "id": "tennis/wta",
+    "sport": "Tennis",
+    "name": "WTA Tour",
+    "short": "WTA",
+    "espnPath": "tennis/wta",
+    "regions": [
+      "US",
+      "UK",
+      "IE",
+      "CA",
+      "AU",
+      "OTHER"
+    ],
+    "query": ""
+  },
+  {
+    "id": "guide/rugby-union",
+    "sport": "Rugby",
+    "name": "Rugby Union",
+    "short": "RUGBY",
+    "espnPath": null,
+    "regions": [
+      "UK",
+      "IE",
+      "AU",
+      "OTHER"
+    ],
+    "query": ""
+  },
+  {
+    "id": "guide/rugby-league",
+    "sport": "Rugby",
+    "name": "Rugby League",
+    "short": "RL",
+    "espnPath": null,
+    "regions": [
+      "UK",
+      "AU",
+      "OTHER"
+    ],
+    "query": ""
+  },
+  {
+    "id": "guide/cricket",
+    "sport": "Cricket",
+    "name": "Cricket",
+    "short": "CRICKET",
+    "espnPath": null,
+    "regions": [
+      "UK",
+      "IE",
+      "AU",
+      "OTHER"
+    ],
+    "query": ""
+  },
+  {
+    "id": "guide/darts",
+    "sport": "Darts",
+    "name": "Darts",
+    "short": "DARTS",
+    "espnPath": null,
+    "regions": [
+      "UK",
+      "IE",
+      "AU",
+      "OTHER"
+    ],
+    "query": ""
+  },
+  {
+    "id": "guide/snooker",
+    "sport": "Snooker",
+    "name": "Snooker",
+    "short": "SNOOKER",
+    "espnPath": null,
+    "regions": [
+      "UK",
+      "IE",
+      "OTHER"
+    ],
+    "query": ""
+  },
+  {
+    "id": "guide/horse-racing",
+    "sport": "More Sports",
+    "name": "Horse Racing",
+    "short": "RACING",
+    "espnPath": null,
+    "regions": [
+      "UK",
+      "IE",
+      "AU",
+      "OTHER"
+    ],
+    "query": ""
+  },
+  {
+    "id": "guide/cycling",
+    "sport": "More Sports",
+    "name": "Cycling",
+    "short": "CYCLING",
+    "espnPath": null,
+    "regions": [
+      "UK",
+      "IE",
+      "OTHER"
+    ],
+    "query": ""
   }
 ]

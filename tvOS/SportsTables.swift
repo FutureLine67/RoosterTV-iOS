@@ -101,7 +101,7 @@ struct SportsTables: View {
             do {
                 if leagues.isEmpty {
                     guard let url = Bundle.main.url(forResource: "sportsLeagues", withExtension: "json") else { throw Failure("League list unavailable.") }
-                    leagues = try JSONDecoder().decode([SportsLeague].self, from: Data(contentsOf: url))
+                    leagues = try JSONDecoder().decode([SportsLeague].self, from: Data(contentsOf: url)).filter { $0.espnPath != nil }
                         .filter { $0.id.range(of: "^[a-z.-]+/[a-z0-9.-]+$", options: [.regularExpression, .caseInsensitive]) != nil }
                 }
                 let divisionLeagues = ["football/nfl", "basketball/nba", "hockey/nhl", "baseball/mlb"]

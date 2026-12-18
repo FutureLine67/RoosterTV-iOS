@@ -2,6 +2,14 @@ import SwiftUI
 
 struct SportsLeague: Codable, Identifiable {
     let id, name, sport, short: String
+    let espnPath: String?
+    let regions: [String]?
+    let query: String?
+
+    static func bundled() throws -> [SportsLeague] {
+        guard let url = Bundle.main.url(forResource:"sportsLeagues", withExtension:"json") else { throw Failure("League list unavailable.") }
+        return try JSONDecoder().decode([SportsLeague].self, from:Data(contentsOf:url))
+    }
 }
 
 private struct LeagueNetwork: Decodable {
@@ -76,30 +84,42 @@ struct SportsHub: View {
     @State private var hideScores = false
     @State private var loading = true
     @State private var error = ""
+    @State private var tab = "my"
+    init(initialTab: String = "my") { _tab = State(initialValue:initialTab) }
     var body: some View {
         VStack(alignment: .leading) {
             HStack {
-                NavigationLink("League Networks") { SportsNetworks() }
-                NavigationLink("Tables") { SportsTables() }
-                NavigationLink("All Events") { SportsEvents(hideScores:$hideScores) }
+                Button("My Sports") { tab = "my" }.tint(tab == "my" ? .white : .gray)
+                Button("All Events") { tab = "all" }.tint(tab == "all" ? .white : .gray)
+                Button("Tables") { tab = "tables" }.tint(tab == "tables" ? .white : .gray)
+                Button("League Networks") { tab = "networks" }.tint(tab == "networks" ? .white : .gray)
             }
-            HStack {
-                NavigationLink("Follow Teams & Leagues") { SportsTeams(reload: $reload) }
-                Toggle("Hide Scores", isOn:$hideScores)
-                Button("Refresh") { reload += 1 }
+            if tab == "my" {
+                HStack {
+                    NavigationLink("Follow Teams & Leagues") { SportsTeams(reload: $reload) }
+                    Toggle("Hide Scores", isOn:$hideScores)
+                    Button("Refresh") { reload += 1 }
+                }
+                if !error.isEmpty { Text(error) }
+                if loading { ProgressView() }
+                else if games.isEmpty {
+                    Text(teams.isEmpty ? "Choose a team to see its games." : "No games for your followed teams.")
+                }
+                Listings(cards:games, hideScores:hideScores)
+            } else if tab == "all" {
+                SportsEvents(hideScores:$hideScores)
+            } else if tab == "tables" {
+                SportsTables()
+            } else {
+                SportsNetworks()
             }
-            if !error.isEmpty { Text(error) }
-            if loading { ProgressView() }
-            else if games.isEmpty {
-                Text(teams.isEmpty ? "Choose a team to see its games." : "No games for your followed teams.")
-            }
-            Listings(cards:games, hideScores:hideScores)
         }.navigationTitle("Sports")
         .onChange(of:hideScores) { _, value in
             UserDefaults.standard.set(value, forKey:"sportsHideScores-" + String(account.profile))
         }
-        .task(id:"\(reload)-\(account.generation)-\(account.profile)") {
+        .task(id:"\(tab)-\(reload)-\(account.generation)-\(account.profile)") {
             hideScores = UserDefaults.standard.bool(forKey:"sportsHideScores-" + String(account.profile))
+            guard tab == "my" else { return }
             loading = true; error = ""
             do {
                 let follows = try await account.followedTeams()
@@ -161,7 +181,7 @@ private struct SportsTeams: View {
             do {
                 if leagues.isEmpty {
                     guard let url = Bundle.main.url(forResource: "sportsLeagues", withExtension: "json") else { throw Failure("League list unavailable.") }
-                    leagues = try JSONDecoder().decode([SportsLeague].self, from: Data(contentsOf: url))
+                    leagues = try JSONDecoder().decode([SportsLeague].self, from: Data(contentsOf: url)).filter { $0.espnPath != nil }
                 }
                 let saved = try await account.followedTeams()
                 let data = try await account.object("https://site.api.espn.com/apis/site/v2/sports/" + selected + "/teams?limit=40&page=\(page)")
