@@ -53,7 +53,7 @@ struct SportsEvents: View {
     @State private var sport = "all"
     @State private var league = "all"
     @State private var page = 0
-    @State private var revision = 0
+    @Binding var revision: Int
     @State private var appliedRevision = 0
     @State private var editing = false
     @State private var failure = ""
@@ -85,23 +85,17 @@ struct SportsEvents: View {
                     }.padding(.vertical,8)
                 }.frame(height:90)
             }
-            HStack {
-                Text("Showing \(active.count) leagues")
-                Spacer()
-                Button("Edit League List ›") { editing = true }
-                Toggle("Hide Scores",isOn:$hideScores)
-                Button("Refresh") { revision += 1 }
-            }
-            if account.playlists.isEmpty { Text("Add a playlist in Settings to watch games. Scores and times still show.").font(.caption).foregroundStyle(.secondary) }
+            SportsActionRow(title:"Showing \(active.count) leagues",trailing:"Edit League List ›") { editing = true }
+            if account.playlists.isEmpty { Text("Add a playlist in Settings to watch games. Scores and times still show.").font(.system(size:21)).foregroundStyle(.secondary) }
             if !failure.isEmpty { Text(failure) }
             if !schedule.progress.isEmpty { Text(schedule.progress).font(.caption) }
             if schedule.loading && schedule.events.isEmpty { ProgressView() }
             if !schedule.loading && filtered.isEmpty { Text("No events scheduled for this selection.") }
             SportsEventRows(events:SportsEvent.page(filtered,index:page), all:filtered, hideScores:hideScores)
             HStack {
-                if page > 0 { Button("Previous games") { page -= 1 } }
-                if !filtered.isEmpty { Text("\(min(page*30+1,filtered.count))–\(min((page+1)*30,filtered.count)) of \(filtered.count) games").font(.caption) }
-                if (page+1)*30 < filtered.count { Button("Next games") { page += 1 } }
+                if page > 0 { SportsPill(title:"Previous games") { page -= 1 } }
+                if !filtered.isEmpty { Text("\(min(page*30+1,filtered.count))–\(min((page+1)*30,filtered.count)) of \(filtered.count) games").font(.system(size:20)) }
+                if (page+1)*30 < filtered.count { SportsPill(title:"Next games") { page += 1 } }
             }
         }
         .sheet(isPresented:$editing) { SportsLeagueEditor(leagues:leagues,settings:$settings,followed:followed) }
@@ -141,14 +135,14 @@ struct SportsEvents: View {
                     ForEach(-7...7,id:\.self) { offset in
                         let value = Calendar.current.date(byAdding:.day,value:offset,to:Date()) ?? Date()
                         let label = offset == 0 ? "Today" : offset == 1 ? "Tomorrow" : offset == -1 ? "Yesterday" : value.formatted(.dateTime.weekday(.abbreviated).day())
-                        Button(label) { day = offset }.tint(day == offset ? .white : .gray).id(offset)
+                        SportsPill(title:label,selected:day == offset) { day = offset }.id(offset)
                     }
                 }.padding(.vertical,8)
             }.onAppear { proxy.scrollTo(day,anchor:.center) }
         }
     }
     private func filterButton(_ title: String, value: String, selection: Binding<String>) -> some View {
-        Button(title) { selection.wrappedValue = value }.tint(selection.wrappedValue == value ? .white : .gray)
+        SportsPill(title:title,selected:selection.wrappedValue == value) { selection.wrappedValue = value }
     }
 }
 
@@ -166,30 +160,38 @@ private struct SportsLeagueEditor: View {
     private var sports: [String] { Array(Set(leagues.map(\.sport))).sorted() }
     var body: some View {
         VStack(alignment:.leading) {
-            HStack { Text("Edit League List").font(.title); Spacer(); Button("Done") { dismiss() } }
-            Text("Leagues you follow always show.").font(.caption)
-            List {
-                Picker("Region",selection:$settings.region) {
-                    ForEach(SportsEventSettings.regions,id:\.0) { Text($0.1).tag($0.0) }
+            HStack { Text("Edit League List").font(.system(size:34,weight:.bold)); Spacer(); SportsPill(title:"Done") { dismiss() } }
+            Text("Leagues you follow always show.").font(.system(size:22))
+            ScrollView(.horizontal) {
+                HStack {
+                    ForEach(SportsEventSettings.regions,id:\.0) { region in
+                        SportsPill(title:region.1,selected:settings.region == region.0) { settings.region = region.0 }
+                    }
                 }
-                TextField("Search leagues",text:$search)
-                Picker("Sport",selection:$sport) {
-                    Text("All sports").tag("all")
-                    ForEach(sports,id:\.self) { Text($0).tag($0) }
+            }.frame(height:80)
+            TextField("Search leagues",text:$search).font(.system(size:22)).frame(height:62)
+            ScrollView(.horizontal) {
+                HStack {
+                    SportsPill(title:"All sports",selected:sport == "all") { sport = "all" }
+                    ForEach(sports,id:\.self) { item in SportsPill(title:item,selected:sport == item) { sport = item } }
                 }
-                HStack { Button("Turn all on") { setAll(true) }; Button("Turn all off") { setAll(false) } }
-                ForEach(Array(matches.dropFirst(page*30).prefix(30))) { item in
-                    let locked = followed.contains(item.id)
-                    Button {
-                        settings.set(item,on:!settings.shown(item))
-                    } label: {
-                        HStack { Text(item.name); Spacer(); Text(locked ? "Following" : settings.shown(item) ? "On" : "Off") }
-                    }.disabled(locked)
+            }.frame(height:80)
+            HStack { SportsPill(title:"Turn all on") { setAll(true) }; SportsPill(title:"Turn all off") { setAll(false) } }
+            ScrollView {
+                LazyVStack {
+                    ForEach(Array(matches.dropFirst(page*30).prefix(30))) { item in
+                        let locked = followed.contains(item.id)
+                        SportsActionRow(title:item.name,trailing:locked ? "Following" : settings.shown(item) ? "On" : "Off") {
+                            settings.set(item,on:!settings.shown(item))
+                        }.disabled(locked)
+                    }
                 }
-                if page > 0 { Button("Previous leagues") { page -= 1 } }
-                if (page+1)*30 < matches.count { Button("Next leagues") { page += 1 } }
             }
-        }.padding(40)
+            HStack {
+                if page > 0 { SportsPill(title:"Previous leagues") { page -= 1 } }
+                if (page+1)*30 < matches.count { SportsPill(title:"Next leagues") { page += 1 } }
+            }
+        }.padding(40).background(Color(white:0.065).ignoresSafeArea())
         .onChange(of:search) { _, _ in page = 0 }
         .onChange(of:sport) { _, _ in page = 0 }
         .onExitCommand { dismiss() }
@@ -212,11 +214,11 @@ private struct SportsEventRows: View {
                 ForEach(0..<3) { index in
                     let rows = events.filter { phase($0) == index }
                     if !rows.isEmpty {
-                        HStack { Text(["Live now","Coming up","Finished"][index]).font(.headline); Spacer(); Text("\(all.filter { phase($0) == index }.count) games").font(.caption) }
+                        HStack { Text(["Live now","Coming up","Finished"][index]).font(.system(size:22,weight:.bold)); Spacer(); Text("\(all.filter { phase($0) == index }.count) games").font(.system(size:20)) }
                         LazyVGrid(columns:[GridItem(.flexible()),GridItem(.flexible())],spacing:18) {
                             ForEach(rows) { event in
                                 NavigationLink { SportsEventDetail(event:event,hideScores:hideScores) } label: {
-                                    SportsMatchRow(event:event,hideScores:hideScores).padding(16).frame(height:108)
+                                    SportsMatchRow(event:event,hideScores:hideScores).foregroundStyle(.white).padding(16).frame(height:100)
                                         .background(RoundedRectangle(cornerRadius:24).fill(Color(white:0.15)))
                                         .overlay(RoundedRectangle(cornerRadius:24).stroke(focused == event.id ? .white : .gray,lineWidth:2))
                                 }.buttonStyle(.plain).focused($focused,equals:event.id)
@@ -234,18 +236,18 @@ private struct SportsMatchRow: View {
     let hideScores: Bool
     var body: some View {
         HStack(spacing:14) {
-            VStack { Text(event.state == "in" ? "LIVE" : event.state == "post" ? "Final" : event.start?.formatted(date:.omitted,time:.shortened) ?? "TBD").bold(); Text(event.leagueName).font(.caption2) }.frame(width:105)
+            VStack { Text(event.state == "in" ? "LIVE" : event.state == "post" ? "Final" : event.start?.formatted(date:.omitted,time:.shortened) ?? "TBD").bold(); Text(event.leagueName).font(.system(size:14)) }.frame(width:105)
             if let away = event.away, let home = event.home {
                 side(away); Text("@").foregroundStyle(.secondary); side(home)
             } else { Text(event.card.title).bold().lineLimit(2); Spacer() }
-            if !event.network.isEmpty { Text(event.network).font(.caption2).lineLimit(1).frame(maxWidth:90) }
-            Image(systemName:"chevron.right").font(.caption)
+            if !event.network.isEmpty { Text(event.network).font(.system(size:14)).lineLimit(1).frame(maxWidth:90) }
+            Image(systemName:"chevron.right").font(.system(size:16))
         }.font(.system(size:21))
     }
     private func side(_ team: SportsSide) -> some View {
         HStack(spacing:8) {
             AsyncImage(url:URL(string:team.logo)) { image in image.resizable().scaledToFit() } placeholder: { Image(systemName:"person.2") }.frame(width:42,height:42)
-            VStack(alignment:.leading) { Text(team.name).bold().lineLimit(1); Text(team.record).font(.caption2).foregroundStyle(.secondary) }
+            VStack(alignment:.leading) { Text(team.name).bold().lineLimit(1); Text(team.record).font(.system(size:14)).foregroundStyle(.secondary) }
             if !hideScores && event.state != "pre" { Text(team.score).bold() }
         }.frame(maxWidth:.infinity,alignment:.leading)
     }
@@ -261,14 +263,18 @@ private struct SportsEventDetail: View {
     private var matches: [Channel] { matchedScope == scope ? channels : [] }
     var body: some View {
         VStack(alignment:.leading,spacing:24) {
-            Text(event.card.title).font(.title)
-            Text(event.card.subtitle)
-            if !hideScores && !event.card.score.isEmpty { Text(event.card.score).font(.title2).bold() }
+            Text(event.card.title).font(.system(size:34,weight:.bold))
+            Text(event.card.subtitle).font(.system(size:22))
+            if !hideScores && !event.card.score.isEmpty { Text(event.card.score).font(.system(size:30,weight:.bold)) }
             if matches.isEmpty { Text("No matching channel in your sources.") }
-            List(matches) { channel in
-                Button(channel.name) { account.run { try await account.play(channel) } }
+            ScrollView {
+                LazyVStack {
+                    ForEach(matches) { channel in
+                        SportsActionRow(title:channel.name,trailing:"Play ›") { account.run { try await account.play(channel) } }
+                    }
+                }
             }
-        }.padding(40).task(id:scope) {
+        }.padding(40).background(Color(white:0.065).ignoresSafeArea()).task(id:scope) {
             channels = account.sportsChannels(event.networks)
             matchedScope = scope
         }

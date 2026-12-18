@@ -85,20 +85,24 @@ struct SportsHub: View {
     @State private var loading = true
     @State private var error = ""
     @State private var tab = "my"
+    @State private var allRevision = 0
     init(initialTab: String = "my") { _tab = State(initialValue:initialTab) }
     var body: some View {
         VStack(alignment: .leading) {
             HStack {
-                Button("My Sports") { tab = "my" }.tint(tab == "my" ? .white : .gray)
-                Button("All Events") { tab = "all" }.tint(tab == "all" ? .white : .gray)
-                Button("Tables") { tab = "tables" }.tint(tab == "tables" ? .white : .gray)
-                Button("League Networks") { tab = "networks" }.tint(tab == "networks" ? .white : .gray)
+                SportsPill(title:"My Sports",selected:tab == "my",focusInitially:tab == "my") { tab = "my" }
+                SportsPill(title:"All Events",selected:tab == "all",focusInitially:tab == "all") { tab = "all" }
+                SportsPill(title:"Tables",selected:tab == "tables") { tab = "tables" }
+                SportsPill(title:"League Networks",selected:tab == "networks") { tab = "networks" }
+                Spacer()
+                if tab == "my" || tab == "all" {
+                    SportsIcon(title:hideScores ? "Show Scores" : "Hide Scores",symbol:hideScores ? "eye.slash" : "eye") { hideScores.toggle() }
+                    SportsIcon(title:"Refresh",symbol:"arrow.clockwise") { if tab == "all" { allRevision += 1 } else { reload += 1 } }
+                }
             }
             if tab == "my" {
                 HStack {
                     NavigationLink("Follow Teams & Leagues") { SportsTeams(reload: $reload) }
-                    Toggle("Hide Scores", isOn:$hideScores)
-                    Button("Refresh") { reload += 1 }
                 }
                 if !error.isEmpty { Text(error) }
                 if loading { ProgressView() }
@@ -107,13 +111,13 @@ struct SportsHub: View {
                 }
                 Listings(cards:games, hideScores:hideScores)
             } else if tab == "all" {
-                SportsEvents(hideScores:$hideScores)
+                SportsEvents(hideScores:$hideScores,revision:$allRevision)
             } else if tab == "tables" {
                 SportsTables()
             } else {
                 SportsNetworks()
             }
-        }.navigationTitle("Sports")
+        }.navigationTitle("").background(Color(white:0.065).ignoresSafeArea()).tint(.white)
         .onChange(of:hideScores) { _, value in
             UserDefaults.standard.set(value, forKey:"sportsHideScores-" + String(account.profile))
         }
