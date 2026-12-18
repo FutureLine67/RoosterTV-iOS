@@ -1,0 +1,134 @@
+name: Apple TV Sports rendering check
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/android-tv-parity]
+    paths: ['.github/workflows/sports-simulator.yml']
+permissions:
+  contents: read
+jobs:
+  sports:
+    runs-on: macos-15-intel
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Launch an Apple TV simulator
+        run: |
+          set -euo pipefail
+          if ! xcrun simctl list runtimes available | grep -q '^tvOS '; then
+            xcodebuild -downloadPlatform tvOS
+          fi
+          runtime=$(xcrun simctl list runtimes available | awk '/^tvOS / {id=$NF} END{print id}')
+          model=$(xcrun simctl list devicetypes | awk '/^Apple TV 4K/ {print $NF; exit}' | tr -d '()')
+          test -n "$model" && test -n "$runtime"
+          device=$(xcrun simctl create RoosterSports "$model" "$runtime")
+          echo "DEVICE=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+      - name: Render the production Sports views with fixture responses
+        run: |
+          set -euo pipefail
+          mkdir -p Sports.app
+          cp tvOS/Brand.png tvOS/sportsLeagues.json tvOS/leagueNetworks.json tvOS/Reactions/*.png iosApp/iosApp/rooster-tv-opening.mp4 Sports.app/
+          python3 - <<'PY'
+          import json, pathlib, plistlib
+          account = pathlib.Path('tvOS/Account.swift')
+          code = account.read_text()
+          signature = '    func request(_ path: String, _ body: Row? = nil, method: String? = nil, emptyOnNotFound: Bool = false) async throws -> Any {'
+          assert code.count(signature) == 1
+          code = code.replace(signature, signature + '''
+                  if path.contains("/scoreboard?") { return SportsSmoke.feed(path) }
+                  if path.contains("/sports/follows") { return ["teams":[]] as Row }
+                  throw Failure("Unexpected Sports fixture request: " + path)
+          ''')
+          account.write_text(code)
+          app = pathlib.Path('tvOS/App.swift')
+          code = app.read_text()
+          assert code.count('WindowGroup { Start() }') == 1
+          app.write_text(code.replace('WindowGroup { Start() }', 'WindowGroup { SportsSmoke() }'))
+          sports = pathlib.Path('tvOS/SportsEvents.swift')
+          with sports.open('a') as f:
+              f.write('''
+          @MainActor struct SportsSmoke: View {
+              @StateObject private var account: Account
+              @State private var settings = SportsEventSettings(region:"US")
+              init() {
+                  let value = Account()
+                  value.guest = true
+                  value.profile = 1
+                  value.channels = [Channel(id:"fox",name:"KTVI FOX",logo:"",guide:"",playlist:"fixture",stream:"",direct:URL(string:"https://example.test/live.m3u8"))]
+                  SportsEventSettings(region:"US").save(key:"sportsEventSettings-1")
+                  _account = StateObject(wrappedValue:value)
+              }
+              static func feed(_ path: String) -> Row {
+                  let count = path.contains("football/nfl/") ? 65 : 1
+                  let formatter = ISO8601DateFormatter()
+                  let events: [Row] = (0..<count).map { index in
+                      let away: Row = ["homeAway":"away","team":["id":"away","displayName":"Away Team " + String(index),"shortDisplayName":"Away " + String(index)],"score":"7","records":[["summary":"6–2"]]]
+                      let home: Row = ["homeAway":"home","team":["id":"home","displayName":"Home Team " + String(index),"shortDisplayName":"Home " + String(index)],"score":"10","records":[["summary":"7–1"]]]
+                      return ["id":String(index),"name":"Away Team " + String(index) + " at Home Team " + String(index),
+                              "date":formatter.string(from:Date().addingTimeInterval(Double(index+1)*3600)),
+                              "status":["type":["state":index == 0 ? "in" : "pre"]],
+                              "competitions":[["competitors":[away,home],"broadcasts":[["names":["FOX"]]]]]]
+                  }
+                  return ["events":events]
+              }
+              private var mode: String { ProcessInfo.processInfo.environment["SPORTS_SCREEN"] ?? "all" }
+              var body: some View {
+                  NavigationStack {
+                      if mode == "editor" {
+                          SportsLeagueEditor(leagues:(try? SportsLeague.bundled()) ?? [],settings:$settings,followed:[])
+                      } else if mode == "detail" {
+                          let league = try! SportsLeague.bundled().first { $0.id == "football/nfl" }!
+                          let feed = Self.feed("football/nfl/scoreboard?")
+                          let event = SportsEvent.parse(feed,league:league,cards:account.sportsCards(feed,league:league.id))[0]
+                          SportsEventDetail(event:event,hideScores:false)
+                      } else {
+                          SportsHub(initialTab:"all")
+                      }
+                  }.environmentObject(account).preferredColorScheme(.dark).tint(.orange)
+                      .onAppear {
+                          if mode != "all" { try? Data("ready".utf8).write(to:FileManager.default.temporaryDirectory.appendingPathComponent("sports-ready.txt")) }
+                      }
+              }
+          }
+          ''')
+          schedule = pathlib.Path('tvOS/SportsSchedule.swift')
+          code = schedule.read_text()
+          marker = '        if feeds.isEmpty { progress = "" }'
+          assert marker in code
+          schedule.write_text(code.replace(marker, marker + '\n        try? Data(String(events.count).utf8).write(to:FileManager.default.temporaryDirectory.appendingPathComponent("sports-ready.txt"))'))
+          leagues = json.loads(pathlib.Path('tvOS/sportsLeagues.json').read_text())
+          count = sum('US' in row['regions'] and row['espnPath'] is not None for row in leagues) + 64
+          pathlib.Path('expected-count.txt').write_text(str(count))
+          with open('Sports.app/Info.plist','wb') as f:
+              plistlib.dump(dict(CFBundleIdentifier='cc.nolanslab.roostertv.sportssmoke',CFBundleDevelopmentRegion='en',CFBundleExecutable='Sports',CFBundleName='Sports',CFBundlePackageType='APPL',CFBundleVersion='207',CFBundleShortVersionString='1.1.0',MinimumOSVersion='17.0',CFBundleSupportedPlatforms=['AppleTVSimulator'],UIDeviceFamily=[3],UILaunchScreen={}),f)
+          PY
+          bundle=cc.nolanslab.roostertv.sportssmoke
+          for edition in FULL STORE; do
+            xcrun --sdk appletvsimulator swiftc -parse-as-library -swift-version 5 -target "$(uname -m)-apple-tvos17.0-simulator" -D "$edition" tvOS/*.swift iosApp/iosApp/RoosterOpening.swift -o Sports.app/Sports
+            codesign --force --sign - Sports.app
+            xcrun simctl install "$DEVICE" Sports.app
+            data=$(xcrun simctl get_app_container "$DEVICE" "$bundle" data)
+            for mode in all editor detail; do
+              xcrun simctl terminate "$DEVICE" "$bundle" || true
+              rm -f "$data/tmp/sports-ready.txt"
+              SIMCTL_CHILD_SPORTS_SCREEN="$mode" xcrun simctl launch "$DEVICE" "$bundle"
+              for i in {1..60}; do [ -f "$data/tmp/sports-ready.txt" ] && break; sleep 1; done
+              cat "$data/tmp/sports-ready.txt"
+              if [[ "$mode" == all ]]; then diff -w expected-count.txt "$data/tmp/sports-ready.txt"; fi
+              sleep 5
+              xcrun simctl io "$DEVICE" screenshot "$edition-$mode.png"
+            done
+            xcrun simctl uninstall "$DEVICE" "$bundle"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Apple-TV-Sports-rendering
+          path: |
+            FULL-*.png
+            STORE-*.png
+          retention-days: 3
