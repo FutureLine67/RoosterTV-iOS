@@ -152,14 +152,34 @@ enum GuideTimeline {
     }
 }
 
+enum GuideGroups {
+    static func counts(_ channels: [Channel]) -> [String:Int] {
+        channels.reduce(into:[:]) { $0[$1.group,default:0] += 1 }
+    }
+}
+
 struct TVGuide: View {
     @EnvironmentObject var account: Account
     let channels: [Channel]
     @StateObject private var schedule = GuideSchedule()
     @State private var start = GuideTimeline.origin(Date())
+    @State private var groups: [String:Int] = [:]
+    @State private var group: String?
+    @State private var selectedID: String?
+    @State private var selectedShow: TVProgramme?
+    @State private var revision = 0
     private var scope: String { account.generation.uuidString + ":" + String(account.profile) }
+    private var visibleChannels: [Channel] { group.map { key in channels.filter { $0.group == key } } ?? channels }
+    private var chosen: Channel? { channels.first { $0.id == selectedID } ?? visibleChannels.first }
+    private var show: TVProgramme? {
+        guard let chosen, schedule.scope == scope else { return nil }
+        let rows = schedule.rows[chosen.id] ?? []
+        if let selectedShow, rows.contains(where:{ $0.id == selectedShow.id }) { return selectedShow }
+        return rows.first { $0.start <= Date() && $0.stop > Date() } ?? rows.first
+    }
     var body: some View {
         VStack(alignment:.leading,spacing:14) {
+            GuideProgrammeHeader(channel:chosen,show:show)
             HStack {
                 Text(start.formatted(date:.abbreviated,time:.omitted)).font(.system(size:24,weight:.bold))
                 Spacer()
@@ -169,29 +189,84 @@ struct TVGuide: View {
             }
             if channels.isEmpty { Text("Add an IPTV playlist to see channels and programmes.") }
             GeometryReader { geometry in
-                let width = max(1,geometry.size.width-272)
-                VStack(spacing:8) {
-                    HStack(spacing:12) {
-                        Text("Channels").frame(width:260,alignment:.leading)
-                        HStack(spacing:0) {
-                            ForEach(0..<4) { tick in
-                                Text(start.addingTimeInterval(Double(tick)*1800).formatted(date:.omitted,time:.shortened))
-                                    .frame(width:width/4,alignment:.leading)
-                            }
-                        }
-                    }.font(.system(size:18,weight:.semibold)).foregroundStyle(.secondary).frame(height:36)
+                let groupWidth = min(364,geometry.size.width*0.22)
+                let remaining = max(1,geometry.size.width-groupWidth-16)
+                let channelWidth = min(568,remaining*0.45)
+                let width = max(1,remaining-channelWidth-12)
+                HStack(alignment:.top,spacing:16) {
                     ScrollView {
-                        LazyVStack(spacing:8) {
-                            ForEach(channels) { channel in
-                                GuideChannelRow(channel:channel,shows:schedule.scope == scope ? schedule.rows[channel.id] ?? [] : [],
-                                    message:schedule.scope == scope ? schedule.errors[channel.id] : nil,start:start,width:width)
-                                    .task(id:scope) { schedule.enqueue(channel,account:account) }
+                        LazyVStack(spacing:10) {
+                            groupButton(nil,title:"All channels",count:channels.count)
+                            ForEach(groups.keys.sorted(),id:\.self) { key in
+                                groupButton(key,title:key.isEmpty ? "Ungrouped" : key,count:groups[key] ?? 0)
                             }
-                        }.padding(.vertical,8)
+                        }.padding(.vertical,44)
+                    }.frame(width:groupWidth)
+                    VStack(spacing:8) {
+                        HStack(spacing:12) {
+                            Text("Channels").frame(width:channelWidth,alignment:.leading)
+                            HStack(spacing:0) {
+                                ForEach(0..<4) { tick in
+                                    Text(start.addingTimeInterval(Double(tick)*1800).formatted(date:.omitted,time:.shortened))
+                                        .frame(width:width/4,alignment:.leading)
+                                }
+                            }
+                        }.font(.system(size:18,weight:.semibold)).foregroundStyle(.secondary).frame(height:36)
+                        ScrollView {
+                            LazyVStack(spacing:8) {
+                                ForEach(visibleChannels) { channel in
+                                    GuideChannelRow(channel:channel,shows:schedule.scope == scope ? schedule.rows[channel.id] ?? [] : [],
+                                        message:schedule.scope == scope ? schedule.errors[channel.id] : nil,start:start,width:width,channelWidth:channelWidth,
+                                        onSelect:{ item,programme in selectedID=item.id; selectedShow=programme })
+                                        .task(id:scope+":"+String(revision)) { schedule.enqueue(channel,account:account) }
+                                }
+                            }.padding(.vertical,8)
+                        }.overlay(alignment:.topLeading) {
+                            TimelineView(.periodic(from:.now,by:30)) { context in
+                                let elapsed = context.date.timeIntervalSince(start)
+                                if elapsed >= 0 && elapsed < GuideTimeline.span && !visibleChannels.isEmpty {
+                                    Rectangle().fill(.white.opacity(0.7)).frame(width:2)
+                                        .offset(x:channelWidth+12+CGFloat(elapsed/GuideTimeline.span)*width)
+                                }
+                            }.allowsHitTesting(false)
+                        }
                     }
                 }
             }
         }.foregroundStyle(.white).onDisappear { schedule.stop() }
+            .onAppear { groups=GuideGroups.counts(channels) }
+            .onChange(of:channels) { _, value in
+                schedule.stop(); groups=GuideGroups.counts(value); revision += 1
+                if let group, groups[group] == nil { self.group=nil }
+            }
+    }
+    private func groupButton(_ key: String?, title: String, count: Int) -> some View {
+        SportsActionRow(title:title,trailing:String(count)) {
+            schedule.stop(); group=key; selectedID=nil; selectedShow=nil; revision += 1
+        }.overlay(RoundedRectangle(cornerRadius:18).stroke(group == key ? Color.white : Color.clear,lineWidth:2))
+    }
+}
+
+private struct GuideProgrammeHeader: View {
+    let channel: Channel?
+    let show: TVProgramme?
+    var body: some View {
+        HStack(spacing:28) {
+            AsyncImage(url:URL(string:channel?.logo ?? "")) { image in image.resizable().scaledToFit() }
+                placeholder: { Image(systemName:"tv").font(.system(size:52)) }.frame(width:150,height:190)
+            VStack(alignment:.leading,spacing:12) {
+                Text(channel?.name ?? "Guide").font(.system(size:22)).foregroundStyle(.secondary).lineLimit(1)
+                Text(show?.title ?? "No programme information").font(.system(size:32,weight:.bold)).lineLimit(2)
+                if let show {
+                    Text(show.start.formatted(date:.omitted,time:.shortened)+" - "+show.stop.formatted(date:.omitted,time:.shortened)).font(.system(size:20))
+                    TimelineView(.periodic(from:.now,by:30)) { context in
+                        ProgressView(value:min(1,max(0,context.date.timeIntervalSince(show.start)/max(1,show.stop.timeIntervalSince(show.start)))))
+                    }.tint(.white)
+                }
+                Text("Select a channel to watch").font(.system(size:18)).foregroundStyle(.secondary)
+            }.frame(maxWidth:.infinity,alignment:.leading)
+        }.padding(22).frame(height:240)
+            .background(RoundedRectangle(cornerRadius:24).fill(Color(white:0.07)))
     }
 }
 
@@ -202,22 +277,27 @@ private struct GuideChannelRow: View {
     let message: String?
     let start: Date
     let width: CGFloat
+    let channelWidth: CGFloat
+    let onSelect: (Channel,TVProgramme?) -> Void
+    @FocusState private var channelFocused: Bool
     var body: some View {
         HStack(spacing:12) {
             Button { account.run { try await account.play(channel) } } label: {
                 HStack(spacing:10) {
                     AsyncImage(url:URL(string:channel.logo)) { image in image.resizable().scaledToFit() }
                         placeholder: { Image(systemName:"tv") }.frame(width:48,height:48)
+                    if !channel.number.isEmpty { Text(channel.number).font(.system(size:18)).foregroundStyle(.secondary) }
                     Text(channel.name).font(.system(size:20,weight:.semibold)).lineLimit(2)
-                }.frame(width:244,height:76,alignment:.leading).padding(.horizontal,8)
-            }.buttonStyle(.plain)
+                }.frame(width:max(1,channelWidth-16),height:68,alignment:.leading).padding(.horizontal,8)
+            }.buttonStyle(.plain).focused($channelFocused)
+                .onChange(of:channelFocused) { _, value in if value { onSelect(channel,nil) } }
             ZStack(alignment:.leading) {
                 ForEach(GuideTimeline.cells(shows,start:start)) { cell in
-                    GuideProgrammeCell(channel:channel,cell:cell,message:message)
-                        .frame(width:max(1,cell.stop.timeIntervalSince(cell.start)/GuideTimeline.span*width-4),height:76)
+                    GuideProgrammeCell(channel:channel,cell:cell,message:message,onSelect:onSelect)
+                        .frame(width:max(1,cell.stop.timeIntervalSince(cell.start)/GuideTimeline.span*width-4),height:68)
                         .offset(x:cell.start.timeIntervalSince(start)/GuideTimeline.span*width)
                 }
-            }.frame(width:width,height:76,alignment:.leading).clipped()
+            }.frame(width:width,height:68,alignment:.leading).clipped()
         }.focusSection()
     }
 }
@@ -227,6 +307,7 @@ private struct GuideProgrammeCell: View {
     let channel: Channel
     let cell: GuideCell
     let message: String?
+    let onSelect: (Channel,TVProgramme?) -> Void
     @FocusState private var focused: Bool
     var body: some View {
         Group {
@@ -245,6 +326,7 @@ private struct GuideProgrammeCell: View {
                 }
             }
         }.buttonStyle(.plain).focusEffectDisabled().focused($focused)
+            .onChange(of:focused) { _, value in if value { onSelect(channel,cell.programme) } }
     }
     private func content(_ title: String, show: TVProgramme?) -> some View {
         VStack(alignment:.leading,spacing:5) {

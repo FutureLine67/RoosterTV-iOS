@@ -52,9 +52,11 @@ final class NoRedirect: NSObject, URLSessionTaskDelegate {
 }
 private let privateSession = URLSession(configuration: .ephemeral, delegate: NoRedirect(), delegateQueue: nil)
 
-struct Channel: Identifiable {
+struct Channel: Identifiable, Equatable {
     let id, name, logo, guide, playlist, stream: String
     let direct: URL?
+    var group = ""
+    var number = ""
     var terms: Set<String> {
         Set((name+" "+guide).uppercased().components(separatedBy:CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty })
     }
@@ -243,10 +245,13 @@ struct Playing: Identifiable {
                         guard let field = info.range(of:key+"=\"") else { return "" }
                         return String(info[field.upperBound...].prefix { $0 != "\"" })
                     }
-                    result.append(Channel(id:id+"-"+String(result.count),name:String(info.split(separator:",").last ?? ""),logo:attr("tvg-logo"),guide:attr("tvg-id"),playlist:id,stream:"",direct:url))
+                    result.append(Channel(id:id+"-"+String(result.count),name:String(info.split(separator:",").last ?? ""),logo:attr("tvg-logo"),guide:attr("tvg-id"),playlist:id,stream:"",direct:url,group:attr("group-title"),number:attr("tvg-chno")))
                     info = ""
                 }
             } else {
+                let categories = (try? await request(query+"live&action=get_live_categories")) as? [Row] ?? []
+                guard generation == session else { return }
+                let groupNames = Dictionary(categories.map { ($0.text("category_id"),$0.text("category_name")) },uniquingKeysWith:{ first,_ in first })
                 let rows = (try? await request(query+"live&action=get_live_streams")) as? [Row] ?? []
                 for (offset,row) in rows.enumerated() where !row.text("stream_id").isEmpty {
                     if offset % 200 == 0 {
@@ -254,7 +259,7 @@ struct Playing: Identifiable {
                         guard generation == session else { return }
                     }
                     let sid = row.text("stream_id")
-                    result.append(Channel(id:id+"-"+sid,name:row.text("name"),logo:row.text("stream_icon"),guide:row.text("epg_channel_id"),playlist:id,stream:sid,direct:nil))
+                    result.append(Channel(id:id+"-"+sid,name:row.text("name"),logo:row.text("stream_icon"),guide:row.text("epg_channel_id"),playlist:id,stream:sid,direct:nil,group:groupNames[row.text("category_id")] ?? "",number:row.text("num")))
                 }
             }
         }
