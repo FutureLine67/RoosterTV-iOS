@@ -87,6 +87,10 @@ struct Playing: Identifiable {
     var guideURLs: [String: URL] = [:]
     var cachedGuide: (url: URL, expires: Date, channels: [String: [TVProgramme]])?
     @Published var local: [Card] = []
+    @Published var localMatches: [LocalStationMatch] = []
+    @Published var localArea = ""
+    @Published var localLoading = false
+    private var localRequest = UUID()
     @Published var sports: [Card] = []
     @Published var catalog: [Show] = []
     @Published var library: [Show] = []
@@ -165,6 +169,7 @@ struct Playing: Identifiable {
     }
     func signOut() {
         generation = UUID()
+        localRequest = UUID(); localMatches = []; localArea = ""; localLoading = false
         library = []; libraryReady = false; libraryRevision = UUID()
         token = ""; profiles = []; importing = false; icons = []; profile = 0; channels = []; local = []; sports = []; zip = ""; catalog = []
         playing = nil; feedbackStatus = ""
@@ -184,6 +189,8 @@ struct Playing: Identifiable {
 
     func enter(_ id: Int) {
         generation = UUID()
+        localRequest = UUID(); localMatches = []; localArea = ""; localLoading = false
+        importing = false; channels = []; local = []; zip = ""
         guideURLs = [:]; cachedGuide = nil
         library = []; libraryReady = false; libraryRevision = UUID()
         needsSource = !hasSources
@@ -282,26 +289,18 @@ struct Playing: Identifiable {
         playing = Playing(url:url)
     }
     func loadLocal(_ newZip: String?) async throws {
-        let id = profile
+        let id = profile, session = generation, token = UUID()
         if let value = newZip, value.range(of:"^[0-9]{5}$",options:.regularExpression) == nil { throw Failure("Enter a five-digit ZIP.") }
+        localRequest = token; localLoading = true
+        defer { if localRequest == token { localLoading = false } }
         let response = try await object(backend+"/api/account/local-channels?profile=\(id)&starred=1"+(newZip.map{"&zip="+$0} ?? ""))
-        guard profile == id else { return }
-        if response["saved"] as? Bool == false { throw Failure("The ZIP could not be saved.") }
+        try Task.checkCancellation()
+        guard profile == id && generation == session && localRequest == token else { return }
+        if response["saved"] as? Bool == false || response["error"] != nil { throw Failure("The ZIP could not be saved. Check it and try again.") }
         zip = response.text("zip")
-        let indexed = channels.map { ($0,$0.terms) }
-        var cards: [Card] = []
-        for row in response.rows("stations") {
-            let call = row.text("callsign").uppercased().components(separatedBy:"-")[0]
-            let city = row.text("location").components(separatedBy:",")[0].uppercased()
-            let network = row.text("network"), number = row.text("channel")
-            let candidates = indexed.filter { pair in
-                let exact = !call.isEmpty && pair.1.contains(call)
-                let affiliate = network.count >= 2 && pair.0.name.uppercased().contains(network.uppercased())
-                return exact || (affiliate && !city.isEmpty && pair.0.name.uppercased().contains(city))
-            }.map { $0.0 }
-            cards.append(Card(id:call+number+network,title:number+"  "+network,subtitle:call+" · "+row.text("location"),logo:candidates.first?.logo ?? "",channels:candidates))
-        }
-        local = cards.sorted { $0.channels.count > $1.channels.count }
+        localArea = response.text("area")
+        localMatches = StationMatcher.stations(response.rows("stations"),channels:channels)
+        local = localMatches.map { Card(id:$0.id,title:$0.station.title,subtitle:$0.station.detail,logo:$0.logo,channels:$0.channels) }
     }
     func loadSports() async throws {
         let session = generation

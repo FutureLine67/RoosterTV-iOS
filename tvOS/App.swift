@@ -376,23 +376,8 @@ struct Home: View {
             }
         case .calendar: NavigationStack { ProgrammeCalendar() }
         case .local:
-            if account.guest { Text("Sign in to load your ZIP and local stations.") } else {
-                NavigationStack {
-                    VStack {
-                        HStack {
-                            if account.zip.isEmpty || editingZip {
-                                TextField("Five-digit ZIP",text:$zip)
-                                Button("Save ZIP") { account.run { try await account.loadLocal(zip); editingZip = false } }
-                                if !account.zip.isEmpty { Button("Cancel") { zip = account.zip; editingZip = false } }
-                            } else {
-                                Text("Local stations · " + account.zip)
-                                Button("Edit ZIP") { editingZip = true }
-                            }
-                        }.padding(.horizontal,48)
-                        Listings(cards:account.local)
-                    }.onChange(of:account.zip,initial:true) { _,value in zip = value; editingZip = false }.onDisappear { editingZip = false; zip = account.zip }
-                }
-            }
+            if account.guest { Text("Sign in to load your ZIP and local stations.") }
+            else { NavigationStack { LocalTV().id(account.generation.uuidString+":"+String(account.profile)) } }
         case .sports:
             NavigationStack { SportsHub() }
         case .search:

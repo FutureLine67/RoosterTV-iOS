@@ -295,6 +295,25 @@ jobs:
                           let groupCounts = GuideGroups.counts([station,groupedStation,groupedStation])
                           precondition(groupCounts["USA | Local FOX"] == 2 && groupCounts[""] == 1)
                           precondition(GuideGroups.counts([]).isEmpty)
+                          let localStation = LocalStation(["callsign":"KSDK-TV","channel":"5","network":"NBC","location":"Saint Louis, MO","distance":"about 17 miles away"])
+                          let localFeeds: [Channel] = [
+                              Channel(id:"city",name:"NBC",logo:"",guide:"",playlist:"fixture",stream:"",direct:nil,group:"St Louis"),
+                              Channel(id:"exact",name:"KSDK HD",logo:"",guide:"",playlist:"fixture",stream:"",direct:nil),
+                              Channel(id:"wrong-sub",name:"KSDKDT2",logo:"",guide:"",playlist:"fixture",stream:"",direct:nil),
+                              Channel(id:"other",name:"NBC Chicago",logo:"",guide:"",playlist:"fixture",stream:"",direct:nil),
+                              Channel(id:"national",name:"NBC",logo:"",guide:"",playlist:"fixture",stream:"",direct:nil)]
+                          precondition(StationMatcher.rank(localStation,feeds:StationMatcher.index(localFeeds)).map { $0.id } == ["exact","city"])
+                          precondition(localStation.detail.contains("17 miles"))
+                          var localSub = LocalStation(["callsign":"KSDK-TV","channel":"5.2","network":"MeTV"])
+                          localSub.sub = true
+                          precondition(StationMatcher.rank(localSub,feeds:StationMatcher.index(localFeeds)).map { $0.id } == ["wrong-sub"])
+                          let localRows: [Row] = [["callsign":"KAAA","network":"ABC"],["callsign":"KBBB","network":"CBS"],["callsign":"KAAA","network":"ABC"]]
+                          let orderedFeeds: [Channel] = [
+                              Channel(id:"a",name:"KAAA HD",logo:"",guide:"",playlist:"fixture",stream:"",direct:nil),
+                              Channel(id:"b",name:"KBBB HD",logo:"",guide:"",playlist:"fixture",stream:"",direct:nil),
+                              Channel(id:"b2",name:"KBBB SD",logo:"",guide:"",playlist:"fixture",stream:"",direct:nil)]
+                          let localMatches = StationMatcher.stations(localRows,channels:orderedFeeds)
+                          precondition(localMatches.count == 2 && localMatches[0].station.call == "KAAA" && localMatches[1].channels.count == 2)
                           try await account.saveAiring(schedule[0], channel:station)
                           try await account.saveAiring(schedule[0], channel:station)
                           let agenda = try await account.calendarRows()
@@ -306,6 +325,9 @@ jobs:
                           try await account.play(station)
                           precondition(account.playing?.url == station.direct)
                           account.playing = nil
+                          account.localMatches = localMatches; account.localArea = "Old profile"; account.zip = "62232"
+                          account.enter(2)
+                          precondition(account.localMatches.isEmpty && account.localArea.isEmpty && account.zip.isEmpty && account.channels.isEmpty)
                           intro = false
                           let path = FileManager.default.temporaryDirectory
                           try FileManager.default.createDirectory(at: path, withIntermediateDirectories: true)
