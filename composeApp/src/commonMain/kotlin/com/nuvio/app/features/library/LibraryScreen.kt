@@ -157,8 +157,9 @@ fun LibraryScreen(
         ServerRepository.ensureLoaded()
         ServerRepository.uiState
     }.collectAsStateWithLifecycle()
+    val availabilityScope = com.nuvio.app.features.details.observeRestrictedMediaScope()
     val playableIds = if (AppFeaturePolicy.sourceLibraryOnly) {
-        key(savedLibrary, serversUiState.revision, serversUiState.connections) {
+        key(savedLibrary, availabilityScope) {
             produceState<Map<Pair<String,String>,String>>(emptyMap()) {
                 val items = (savedLibrary.items + savedLibrary.sections.flatMap { it.items }).distinctBy { it.type to it.id }
                 val matches = mutableMapOf<Pair<String,String>,String>()
@@ -1235,7 +1236,7 @@ private fun cloudLibrarySubtitle(item: CloudLibraryItem): String {
         1 -> item.playableFiles.first().name
         else -> stringResource(Res.string.cloud_library_playable_file_count, playableCount)
     }
-    return listOf(item.providerName, cloudLibraryTypeLabel(item.type), fileLine).joinToString(" • ")
+    return listOf(item.providerName, cloudLibraryTypeLabel(item.type), fileLine).joinToString(" â€¢ ")
 }
 
 @Composable
@@ -1249,7 +1250,7 @@ private fun cloudLibraryStatusLine(item: CloudLibraryItem): String {
         item.status?.toDisplayStatus(),
         item.sizeBytes?.let(::formatCloudBytes),
         item.progressFraction?.let { "${(it * 100f).toInt()}%" },
-    ).joinToString(" • ").ifBlank { fallback }
+    ).joinToString(" â€¢ ").ifBlank { fallback }
 }
 
 @Composable

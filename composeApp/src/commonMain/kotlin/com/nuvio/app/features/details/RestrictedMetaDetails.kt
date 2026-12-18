@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.build.AppFeaturePolicy
 import com.nuvio.app.features.downloads.DownloadsRepository
+import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.servers.catalogIds
 import com.nuvio.app.features.servers.MatchRequest
@@ -35,16 +36,32 @@ internal fun observeRestrictedMediaScope(): List<Any?>? {
 
 internal data class RestrictedMetaResult(val meta: MetaDetails, val serverDetails: List<ServerItemDetails>)
 
-internal suspend fun resolveRestrictedMeta(type: String, id: String): RestrictedMetaResult? {
+internal suspend fun resolveRestrictedMeta(type: String, id: String, includeRelated: Boolean = true): RestrictedMetaResult? {
     val kind = ServerMediaKind.fromContentType(type) ?: return null
-    val servers = restrictedServerDetails(kind, id)
+    val servers = restrictedServerDetails(kind, id).filter { ServerMediaKind.fromContentType(it.meta.type) == kind }
     val downloads = downloadedDetails(type, id)
     val iptv = sourceOrEmpty { restrictedIptvDetails(type, id) }
     val meta = mergeRestrictedDetails(type, id, servers.map { it.meta } + iptv + listOfNotNull(downloads)) ?: return null
+    if (!includeRelated) return RestrictedMetaResult(meta, servers)
     return RestrictedMetaResult(meta.copy(
         moreLikeThis = ServerCatalog.playablePreviews(meta.moreLikeThis),
         collectionItems = ServerCatalog.playablePreviews(meta.collectionItems),
     ), servers)
+}
+
+/** Validates saved and enriched previews without recursively expanding their related titles. */
+internal suspend fun restrictedPlayablePreviews(previews: List<MetaPreview>): List<MetaPreview> {
+    val sourceScope = restrictedMediaScope()
+    val result = previews.mapNotNull { preview ->
+        try {
+            val available = resolveRestrictedMeta(preview.type, preview.id, includeRelated = false) ?: return@mapNotNull null
+            preview.copy(id = available.serverDetails.firstOrNull()?.meta?.id ?: preview.id)
+        } catch (error: Exception) {
+            if (error is CancellationException) throw error
+            null
+        }
+    }
+    return result.takeIf { sourceScope == restrictedMediaScope() }.orEmpty()
 }
 
 internal fun mergeRestrictedDetails(type: String, id: String, sources: List<MetaDetails>): MetaDetails? {
@@ -97,4 +114,3 @@ private fun downloadedDetails(type: String, id: String): MetaDetails? {
             item.episodeTitle ?: item.title, thumbnail = item.episodeThumbnail,
             season = item.seasonNumber, episode = item.episodeNumber) })
 }
-

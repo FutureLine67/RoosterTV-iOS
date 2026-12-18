@@ -80,7 +80,7 @@ internal data class ServerLibraryRef(
     val library: ServerLibrary,
 ) {
     val title: String
-        get() = "${connection.name} · ${library.name}"
+        get() = "${connection.name} Â· ${library.name}"
 
     val target: CatalogTarget.Server
         get() = CatalogTarget.Server(connection.id, library.id, library.kind.contentType)
@@ -139,7 +139,7 @@ internal object ServerCatalog {
         if (connections.isEmpty()) return emptyList()
         val rowName = runBlocking { getString(Res.string.servers_resume_row) }
         return connections.map { connection ->
-            val title = "${connection.name} · $rowName"
+            val title = "${connection.name} Â· $rowName"
             HomeCatalogDefinition(
                 key = homeKey(connection.id, RESUME_ID),
                 defaultTitle = title,
@@ -234,7 +234,7 @@ internal object ServerCatalog {
         val label = ServerRepository.sourceLabel(ref.connection)
         return HomeCatalogSection(
             key = "${homeKey(ref.connection.id, SEARCH_PREFIX + ref.kind.contentType)}:${query.lowercase()}",
-            title = "${ref.connection.name} · ${getString(ref.kind.searchLabel())}",
+            title = "${ref.connection.name} Â· ${getString(ref.kind.searchLabel())}",
             subtitle = label,
             addonName = label,
             target = CatalogTarget.Server(ref.connection.id, null, ref.kind.contentType),
@@ -265,38 +265,7 @@ internal object ServerCatalog {
 
     suspend fun playablePreviews(previews: List<MetaPreview>): List<MetaPreview> {
         if (!AppFeaturePolicy.sourceLibraryOnly) return previews
-        val connections = ServerRepository.enabledConnections()
-        if (connections.isEmpty()) return emptyList()
-        val revision = ServerRepository.uiState.value.revision
-        val result = previews.mapNotNull { preview ->
-            val kind = ServerMediaKind.fromContentType(preview.type) ?: return@mapNotNull null
-            val native = ServerItemRef.parse(preview.id)
-            val ids = parseTrackingExternalIds(preview.id)
-            val request = MatchRequest(kind, preview.id, ids, name = preview.name, year = preview.releaseInfo?.take(4)?.toIntOrNull())
-            connections.firstNotNullOfOrNull { connection ->
-                if (connection.selectedLibraries(kind).isEmpty()) return@firstNotNullOfOrNull null
-                try {
-                    val refs = when {
-                        native != null -> listOfNotNull(native.takeIf { it.connectionId == connection.id })
-                        ids.catalogIds().isNotEmpty() && ServerMatcher.shared.supports(connection, kind) ->
-                            ServerMatcher.shared.titleItemIds(connection, request, forceRefresh = false).map { ServerItemRef(connection.id, it) }
-                        else -> emptyList()
-                    }
-                    refs.firstNotNullOfOrNull { ref ->
-                        val playable = try {
-                            details(ref)
-                        } catch (error: ServerException) {
-                            if (error.failure != ServerFailure.NOT_FOUND) throw error
-                            null
-                        }
-                        playable?.let { preview.copy(id = ref.encode()) }
-                    }
-                } catch (error: ServerException) {
-                    null
-                }
-            }
-        }
-        return if (revision == ServerRepository.uiState.value.revision) result else emptyList()
+        return com.nuvio.app.features.details.restrictedPlayablePreviews(previews)
     }
 
     private fun homeKey(connectionId: String, libraryId: String) = "$HOME_KEY_PREFIX$connectionId:$libraryId"

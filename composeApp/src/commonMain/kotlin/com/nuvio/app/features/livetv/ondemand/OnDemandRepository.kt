@@ -175,7 +175,7 @@ internal object OnDemandRepository {
             // The daily re-import of a catalog that's already there happens without a progress line
             // (people took it for the app reloading everything); a first import still shows it.
             quietImport = !force && last > 0L
-            _status.value = OnDemandStatus(true, "Importing movies and series from ${pl.name}…", silent = quietImport)
+            _status.value = OnDemandStatus(true, "Importing movies and series from ${pl.name}â€¦", silent = quietImport)
             LiveTvRepository.catalogImport.withLock {
                 val problems = mutableListOf<String>()
                 val failureDetails = mutableListOf<String>()
@@ -334,10 +334,10 @@ internal object OnDemandRepository {
         val series = kind == VodKind.SERIES
         val what = if (series) "series" else "movies"
         val categories = xtream.vodCategories(pl, series)
-        _status.value = OnDemandStatus(true, "Importing $what from ${pl.name}…", silent = quietImport)
+        _status.value = OnDemandStatus(true, "Importing $what from ${pl.name}â€¦", silent = quietImport)
         val latest = VodTitles.latestYear()
         val raw = xtream.vodItems(pl, series)
-        _status.value = OnDemandStatus(true, "Storing ${raw.size} $what from ${pl.name}…", silent = quietImport)
+        _status.value = OnDemandStatus(true, "Storing ${raw.size} $what from ${pl.name}â€¦", silent = quietImport)
         val items = raw.asSequence().map { x ->
             VodItem(
                 playlistId = pl.id,
@@ -425,7 +425,7 @@ internal object OnDemandRepository {
             M3uParser.parse(LiveTvRepository.linesOf(chunks)) { url -> !LiveTvRepository.isVodEntry(url) }
         } ?: error("the playlist couldn't be read")
         val latest = VodTitles.latestYear()
-        _status.value = OnDemandStatus(true, "Importing $what from ${pl.name}…", silent = quietImport)
+        _status.value = OnDemandStatus(true, "Importing $what from ${pl.name}â€¦", silent = quietImport)
         fun extOf(url: String) = url.substringBefore('?').substringAfterLast('.', "").takeIf { it.length in 2..5 && it.all { c -> c.isLetterOrDigit() } }?.lowercase()
         fun groupOf(e: com.nuvio.app.features.livetv.data.M3uEntry) = e.group?.trim()?.ifBlank { null } ?: "Uncategorized"
         val categories = LinkedHashMap<String, String>()
@@ -445,7 +445,7 @@ internal object OnDemandRepository {
                     addedSec = (count++).toLong(), url = e.url,
                 )
             }
-            _status.value = OnDemandStatus(true, "Storing ${items.size} movies from ${pl.name}…", silent = quietImport)
+            _status.value = OnDemandStatus(true, "Storing ${items.size} movies from ${pl.name}â€¦", silent = quietImport)
             OnDemandStore.replace(pl.id, VodKind.MOVIE, categories.entries.map { it.key to it.value }, items.asSequence())
             com.nuvio.app.features.livetv.model.LiveTvLoadReport.add("On Demand \"${pl.name}\": ${items.size} movies from the playlist, ${categories.size} categories")
             return@withContext
@@ -476,7 +476,7 @@ internal object OnDemandRepository {
             lines += listOf(id, ep.season, number, clean(e.name), clean(e.url), clean(e.logo?.takeIf { it.startsWith("http") }.orEmpty())).joinToString("\t")
         }
         LiveTvFiles.writeText(LiveTvDirs.PLAYLISTS, episodesFile(pl.id), lines.joinToString("\n"))
-        _status.value = OnDemandStatus(true, "Storing ${shows.size} series from ${pl.name}…", silent = quietImport)
+        _status.value = OnDemandStatus(true, "Storing ${shows.size} series from ${pl.name}â€¦", silent = quietImport)
         OnDemandStore.replace(pl.id, VodKind.SERIES, categories.entries.map { it.key to it.value }, shows.values.asSequence())
         com.nuvio.app.features.livetv.model.LiveTvLoadReport.add("On Demand \"${pl.name}\": ${shows.size} series (${lines.size} episodes) from the playlist, ${categories.size} categories")
         infoCache.keys.removeAll { it.substringAfter(':').substringBefore(':') == pl.id }
@@ -679,12 +679,12 @@ internal object OnDemandRepository {
         all.map { v ->
             val cats = catNames.getOrPut(v.playlistId) { runCatching { OnDemandStore.categoryNames(v.playlistId, v.kind) }.getOrDefault(emptyMap()) }
             val quality = VodTitles.qualityOf(v.name)
-            val label = listOfNotNull(quality, v.ext?.uppercase()).joinToString(" · ").ifBlank { "Standard" }
+            val label = listOfNotNull(quality, v.ext?.uppercase()).joinToString(" Â· ").ifBlank { "Standard" }
             val detail = listOfNotNull(
                 playlists[v.playlistId]?.name.takeIf { playlists.size > 1 },
                 cats[v.categoryId],
                 v.year?.toString()
-            ).joinToString(" · ")
+            ).joinToString(" Â· ")
             Version(v, label, detail)
         }.sortedByDescending { qualityRank(it.label) }
     }
@@ -707,7 +707,7 @@ internal object OnDemandRepository {
         val providerName: String,
         val ext: String,
         val episodeTag: String? = null,
-        /** The provider's full title, tags included ("4K-D+ - …"): where the quality is read from. */
+        /** The provider's full title, tags included ("4K-D+ - â€¦"): where the quality is read from. */
         val providerTitle: String = "",
         /** A fresh portal link is requested only when this source is actually selected. */
         val stalkerSourceId: String? = null,
@@ -740,7 +740,7 @@ internal object OnDemandRepository {
                 if (kind == VodKind.MOVIE) {
                     val url = movieUrl(item) ?: continue
                     val ext = if (pl.isStalker) item.ext.orEmpty() else item.ext ?: "mp4"
-                    out += OnDemandSource(pl.name + if (ext.isNotBlank()) " · ${ext.uppercase()}" else "", url, headers,
+                    out += OnDemandSource(pl.name + if (ext.isNotBlank()) " Â· ${ext.uppercase()}" else "", url, headers,
                         item.displayTitle, item.year, pl.name, ext, providerTitle = item.name,
                         stalkerSourceId = pl.id.takeIf { pl.isStalker }, stalkerStream = item.stalker,
                         downloadItemUid = item.uid.takeIf { !pl.isStalker || playlistPortalDownloadsSupported() })
@@ -752,7 +752,7 @@ internal object OnDemandRepository {
                             ?.firstOrNull { it.episode == episode }
                         ?: continue
                     out += OnDemandSource(
-                        "${pl.name} · S${season}E${episode}" + if (ep.ext.isNotBlank()) " · ${ep.ext.uppercase()}" else "", ep.url, headers, item.displayTitle, item.year, pl.name, ep.ext,
+                        "${pl.name} Â· S${season}E${episode}" + if (ep.ext.isNotBlank()) " Â· ${ep.ext.uppercase()}" else "", ep.url, headers, item.displayTitle, item.year, pl.name, ep.ext,
                         episodeTag = "S" + season.toString().padStart(2, '0') + "E" + episode.toString().padStart(2, '0'),
                         providerTitle = item.name,
                         stalkerSourceId = pl.id.takeIf { pl.isStalker }, stalkerStream = ep.stalker,
@@ -861,9 +861,9 @@ internal object OnDemandRepository {
     internal fun cachedMovieSizeEstimate(item: VodItem): Long? = infoCache[item.uid]?.estimatedBytes
 
     /** Provider details for a movie or series (series include every episode). Cached. */
-    suspend fun info(item: VodItem): VodInfo? = withContext(Dispatchers.Default) {
+    suspend fun info(item: VodItem, forceRefresh: Boolean = false): VodInfo? = withContext(Dispatchers.Default) {
         val pl = playlist(item.playlistId) ?: return@withContext null
-        infoCache[item.uid]?.let { return@withContext it }
+        if (!forceRefresh) infoCache[item.uid]?.let { return@withContext it }
         if (pl.isStalker) return@withContext stalkerInfo(pl, item).also { infoCache[item.uid] = it }
         if (item.id.startsWith(M3U_ID)) return@withContext m3uInfo(item, pl).also { infoCache[item.uid] = it }
         if (item.url != null || !pl.isXtream) return@withContext null

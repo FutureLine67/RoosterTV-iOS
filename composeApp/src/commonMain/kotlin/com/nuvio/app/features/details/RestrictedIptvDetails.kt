@@ -50,7 +50,7 @@ internal suspend fun restrictedIptvDetails(type: String, id: String): List<MetaD
     return items.mapNotNull { item ->
         try {
             val playlist = OnDemandRepository.playlist(item.playlistId) ?: return@mapNotNull null
-            val info = OnDemandRepository.info(item)
+            val info = OnDemandRepository.info(item, forceRefresh = true)
             val episodes = info?.episodes.orEmpty().filter { it.url.isNotBlank() }
             fun stream(url: String, episode: com.nuvio.app.features.livetv.ondemand.VodEpisode?): StreamItem = StreamItem(
                 name = playlist.name, url = url, addonName = OnDemandStreams.GROUP_NAME, addonId = OnDemandStreams.GROUP_ID,

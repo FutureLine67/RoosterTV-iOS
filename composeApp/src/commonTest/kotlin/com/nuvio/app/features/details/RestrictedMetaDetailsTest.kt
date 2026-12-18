@@ -6,7 +6,15 @@ import com.nuvio.app.features.servers.ServerItemRef
 import com.nuvio.app.features.servers.ServerRepository
 import com.nuvio.app.features.servers.installFakeServer
 import com.nuvio.app.features.servers.removeFakeServer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.withTimeout
+import com.nuvio.app.features.home.MetaPreview
+import com.nuvio.app.features.servers.ServerCatalog
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -48,6 +56,37 @@ class RestrictedMetaDetailsTest {
         assertEquals(1, assertNotNull(MetaDetailsRepository.fetch("series", id)).videos.size)
         provider.unavailableItems += "901"
         assertNull(MetaDetailsRepository.fetch("series", id))
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun loadedDetailsAreHiddenAsSoonAsTheSourceIsDisabled() = runBlocking {
+        if (!AppFeaturePolicy.sourceLibraryOnly) return@runBlocking
+        Dispatchers.setMain(Dispatchers.Unconfined)
+        try {
+            val connection = installFakeServer()
+            val id = ServerItemRef(connection.id, "0").encode()
+            MetaDetailsRepository.load("movie", id, force = true)
+            withTimeout(10_000) { MetaDetailsRepository.uiState.first { !it.isLoading && it.meta != null } }
+            assertNotNull(MetaDetailsRepository.peek("movie", id))
+            ServerRepository.setEnabled(connection.id, false)
+            assertNull(MetaDetailsRepository.peek("movie", id))
+            assertNull(MetaDetailsRepository.fetch("movie", id))
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun savedPreviewsRequireCurrentPlaybackAvailability() = runBlocking {
+        if (!AppFeaturePolicy.sourceLibraryOnly) return@runBlocking
+        val provider = FakeServerProvider()
+        val connection = installFakeServer(provider)
+        val id = ServerItemRef(connection.id, "0").encode()
+        val saved = listOf(MetaPreview(id, "movie", "Saved movie"))
+        assertEquals(listOf(id), ServerCatalog.playablePreviews(saved).map { it.id })
+        provider.unavailableItems += "0"
+        assertTrue(ServerCatalog.playablePreviews(saved).isEmpty())
     }
 
     @Test
