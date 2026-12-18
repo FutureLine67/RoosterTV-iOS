@@ -1,0 +1,96 @@
+name: Preserve Verified Apple Packages in Draft Release
+on:
+  workflow_dispatch:
+  push:
+    branches: [release/apple-draft]
+    paths: [.github/workflows/apple-release-draft.yml]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  preserve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      SOURCE_SHA: 4f1be8383647bcadda32acf8958a09d99708452e
+      RELEASE_TAG: apple-restricted-1.1.0-mac-tvos
+    steps:
+      - name: Verify successful jobs and preserve their exact signed packages
+        shell: python
+        run: |
+          import hashlib, io, json, os, pathlib, subprocess, zipfile
+          repo = os.environ['GITHUB_REPOSITORY']
+          source = os.environ['SOURCE_SHA']
+          root = pathlib.Path(os.environ['RUNNER_TEMP']) / 'apple-release-assets'
+          root.mkdir()
+          def api(path):
+              return subprocess.check_output(['gh','api',f'repos/{repo}/{path}'])
+          records = [
+              dict(platform='macOS', run=50299332639, job=155155134255, artifact=17231735430,
+                   digest='90a6d97d661017c1ad701d970528242b44628c14e178ae11ec0cc4708aa9078d',
+                   name='RoosterTV-macOS-restricted-signed', extension='.pkg'),
+              dict(platform='tvOS', run=50299331782, job=155155981822, artifact=17229470771,
+                   digest='e9393300bfc14e388761a29dac406faddd08a2d836e9a44a6ef498a3bb2212ad',
+                   name='RoosterTV-tvOS-restricted-signed', extension='.ipa'),
+          ]
+          for item in records:
+              run = json.loads(api(f"actions/runs/{item['run']}"))
+              job = json.loads(api(f"actions/jobs/{item['job']}"))
+              artifact = json.loads(api(f"actions/artifacts/{item['artifact']}"))
+              assert run['head_sha'] == source and run['head_branch'] == 'main'
+              assert job['run_id'] == item['run'] and job['conclusion'] == 'success'
+              assert artifact['name'] == item['name'] and not artifact['expired']
+              assert artifact['workflow_run']['id'] == item['run']
+              assert artifact['workflow_run']['head_sha'] == source
+              assert artifact['digest'] == 'sha256:' + item['digest']
+              raw = api(f"actions/artifacts/{item['artifact']}/zip")
+              assert hashlib.sha256(raw).hexdigest() == item['digest']
+              with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+                  files = [entry for entry in archive.infolist() if not entry.is_dir()]
+                  assert len(files) == 1 and files[0].filename.endswith(item['extension'])
+                  payload = archive.read(files[0])
+              name = f"RoosterTV-{item['platform']}-restricted-1.1.0{item['extension']}"
+              (root / name).write_bytes(payload)
+              item['asset'] = name
+              item['asset_sha256'] = hashlib.sha256(payload).hexdigest()
+              print(f"Verified {item['platform']} signed package provenance and artifact digest.")
+          (root / 'provenance.json').write_text(json.dumps(dict(source_sha=source, packages=records), indent=2)+'\n')
+          (root / 'SHA256SUMS').write_text(''.join(
+              f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n"
+              for path in sorted(root.iterdir()) if path.is_file()
+          ))
+          notes = pathlib.Path(os.environ['RUNNER_TEMP']) / 'apple-release-notes.md'
+          notes.write_text('''Verified restricted macOS and tvOS App Store distribution packages.
+
+          These packages passed their platform signing, identifier, numeric-version, and provisioning checks. They are App Store distribution artifacts. The full Mac edition uses a separate Developer ID signing and notarization workflow.
+
+          This release remains a draft. iOS upload validation and TestFlight processing are unfinished; external beta review and the public invitation link are unfinished. macOS and tvOS were exported without TestFlight upload.
+
+          The packages use `api.roostertv.app`. Restricted browsing is limited to configured media sources; content addons and plugins are disabled, with OpenSubtitles subtitles and IntroDB intro skipping retained.
+
+          Source: https://github.com/FutureLine67/RoosterTV-iOS/commit/4f1be8383647bcadda32acf8958a09d99708452e
+          Mac source: https://github.com/FutureLine67/RoosterTV-Desktop/commit/b06c5823ba26b2ab9da1bb4feca005db4189b924
+          Mac verification: https://github.com/FutureLine67/RoosterTV-iOS/actions/runs/50299332639
+          tvOS verification: https://github.com/FutureLine67/RoosterTV-iOS/actions/runs/50299331782 (tvOS matrix job only).
+
+          See `provenance.json` and `SHA256SUMS` for exact artifact identities and asset checksums. Device playback and account sync validation remain incomplete.
+          ''')
+          tag = os.environ['RELEASE_TAG']
+          view = ['gh','release','view',tag,'--repo',repo,'--json','isDraft,targetCommitish']
+          existing = subprocess.run(view, capture_output=True, text=True)
+          if existing.returncode == 0:
+              release = json.loads(existing.stdout)
+              assert release['isDraft'] and release['targetCommitish'] == source
+          else:
+              subprocess.run(['gh','release','create',tag,'--repo',repo,'--draft','--prerelease',
+                  '--target',source,'--title','RoosterTV 1.1.0 restricted Apple packages (draft)',
+                  '--notes-file',str(notes)], check=True)
+          subprocess.run(['gh','release','upload',tag,'--repo',repo,'--clobber',
+              *[str(path) for path in sorted(root.iterdir())]], check=True)
+          result = json.loads(subprocess.check_output(['gh','release','view',tag,'--repo',repo,
+              '--json','url,isDraft,assets']))
+          assert result['isDraft'] and len(result['assets']) == 4
+          print('Verified draft release and four retained assets: ' + result['url'])
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as out:
+              out.write('Preserved the verified Mac/tvOS packages in a draft release: '+result['url']+'\n')
