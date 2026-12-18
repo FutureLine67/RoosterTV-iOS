@@ -24,6 +24,16 @@ info = dict(CFBundleDisplayName='RoosterTV', CFBundleName='RoosterTV',CFBundlePa
     LSRequiresIPhoneOS=True,CFBundleInfoDictionaryVersion='6.0',UILaunchScreen={})
 with open('Payload/RoosterTV.app/Info.plist','wb') as f: plistlib.dump(info,f)
 PY
+if [[ "$EDITION" = appstore ]]; then
+python3 - <<'PYVERIFY'
+from pathlib import Path
+binary = Path("Payload/RoosterTV.app/RoosterTV").read_bytes()
+for marker in [b"/api/account/addons", b"/manifest.json", b"HTTPS manifest URL", b"Invalid manifest."]:
+    if marker in binary:
+        raise SystemExit("Store build contains add-on capability marker: " + marker.decode())
+print("Store executable excludes add-on installation and provider endpoints.")
+PYVERIFY
+fi
 plutil -lint "$app/Info.plist"
 file "$app/RoosterTV" | grep arm64
 name="RoosterTV-tvos-$EDITION-unsigned.ipa"

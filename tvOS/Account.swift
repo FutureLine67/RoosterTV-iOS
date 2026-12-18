@@ -1,3 +1,7 @@
+#if FULL && STORE
+#error("Select exactly one Apple TV edition.")
+#endif
+
 import SwiftUI
 import AVKit
 
