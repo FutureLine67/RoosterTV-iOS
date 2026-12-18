@@ -735,6 +735,19 @@ internal fun LiveTvSettingsBody(
     val status by remember { LiveTvRepository.ensureLoaded(); LiveTvRepository.status }.collectAsStateWithLifecycle()
     val drive by remember { LiveTvDriveSync.start(); LiveTvDriveSync.state }.collectAsStateWithLifecycle()
     val vodStatus by remember { OnDemandRepository.start(); OnDemandRepository.status }.collectAsStateWithLifecycle()
+    val initialLive = status.loading && playlists.any { it.liveEnabled && it.lastUpdatedMs == 0L }
+    val foregroundImport = initialLive || (vodStatus.loading && !vodStatus.silent)
+    var minimized by remember(foregroundImport) { mutableStateOf(false) }
+    if (full && foregroundImport && !minimized) {
+        com.nuvio.app.core.ui.NuvioStatusModal(
+            title = "Importing IPTV",
+            message = (if (initialLive) status.message else vodStatus.message)
+                ?: "Preparing your channels and library…",
+            isVisible = true,
+            confirmText = "Continue in background",
+            onConfirm = { minimized = true },
+        )
+    }
     val sports by SportsRepository.settings.collectAsStateWithLifecycle()
     val networkFolderJson by LiveTvPreferences.networkFolderJson.collectAsStateWithLifecycle(LiveTvPreferences.currentNetworkFolderJson())
     val userState by LiveTvPreferences.userState.collectAsStateWithLifecycle()

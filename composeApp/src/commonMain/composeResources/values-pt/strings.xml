@@ -357,7 +357,7 @@
     <string name="compose_auth_link_code_expired">Este código expirou.</string>
     <string name="compose_auth_link_creating_code">A criar código…</string>
     <string name="compose_auth_link_failed">A autenticação por hiperligação falhou.</string>
-    <string name="compose_auth_link_open">Abrir nuvio.tv/link</string>
+    <string name="compose_auth_link_open">Abrir roostertv-app.nolanslab.cc/tv-login.html</string>
     <string name="compose_auth_link_open_failed">Não foi possível abrir a hiperligação.</string>
     <string name="compose_auth_link_sign_in">Iniciar sessão com hiperligação</string>
     <string name="compose_auth_link_signing_in">A iniciar sessão…</string>
@@ -400,8 +400,8 @@
     <string name="server_official_action">Utilizar o servidor oficial</string>
     <string name="server_switching">A mudar…</string>
     <string name="server_error_invalid_url">Introduz um URL de backend HTTP ou HTTPS válido.</string>
-    <string name="server_error_official_active">api.nuvio.tv é o servidor oficial e já está selecionado.</string>
-    <string name="server_error_official_available">api.nuvio.tv é o servidor oficial. Fecha esta caixa de diálogo e escolhe Utilizar o servidor oficial para voltar a mudar.</string>
+    <string name="server_error_official_active">roostertv-api.nolanslab.cc é o servidor oficial e já está selecionado.</string>
+    <string name="server_error_official_available">roostertv-api.nolanslab.cc é o servidor oficial. Fecha esta caixa de diálogo e escolhe Utilizar o servidor oficial para voltar a mudar.</string>
     <string name="server_error_connection">Não foi possível aceder ao ponto final de descoberta. Verifica o URL e a disponibilidade do servidor.</string>
     <string name="server_error_http">O ponto final de descoberta devolveu o código HTTP %1$d.</string>
     <string name="server_error_response_too_large">O documento de descoberta é maior do que o permitido.</string>

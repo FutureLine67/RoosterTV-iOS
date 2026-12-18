@@ -10,6 +10,8 @@ import androidx.compose.material.icons.rounded.Policy
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
+import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextAlign
@@ -116,6 +118,10 @@ internal fun LazyListScope.aboutSettingsContent(
                         onClick = onCheckForUpdatesClick,
                     )
                 }
+                if (com.nuvio.app.isIos && onCheckForUpdatesClick == null) {
+                    SettingsGroupDivider(isTablet = isTablet)
+                    AppleReleaseCheck(isTablet)
+                }
                 if (onTestUpdateBannerClick != null) {
                     SettingsGroupDivider(isTablet = isTablet)
                     SettingsNavigationRow(
@@ -166,4 +172,50 @@ internal fun LazyListScope.settingsFooterContent(isTablet: Boolean) {
             )
         }
     }
+}
+
+@kotlinx.serialization.Serializable
+private data class AppleRelease(val version: String)
+
+@Composable
+private fun AppleReleaseCheck(isTablet: Boolean) {
+    val scope = rememberCoroutineScope()
+    var checking by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf<String?>(null) }
+    SettingsNavigationRow(
+        title = stringResource(Res.string.compose_settings_root_check_updates_title),
+        description = if (checking) "Checking RoosterTV…" else "Compare this version with the latest iOS release.",
+        icon = SettingsSearchTarget.CheckForUpdates.icon,
+        isTablet = isTablet,
+        onClick = {
+            if (!checking) {
+                checking = true
+                scope.launch {
+                    try {
+                        val response = com.nuvio.app.features.addons.httpRequestRaw(
+                            "GET", "https://roostertv.nolanslab.cc/downloads/ios/info", mapOf("Accept" to "application/json"), "",
+                        )
+                        check(response.status == 200)
+                        val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+                        val current = AppVersionConfig.VERSION_NAME
+                        val latest = json.decodeFromString(AppleRelease.serializer(), response.body).version.removePrefix("v")
+                        result = if (current == latest) "You're using the latest version ($current)."
+                            else "Installed version $current. Latest RoosterTV release $latest. Update through your installation channel."
+                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        result = "Could not reach RoosterTV. Check your connection and try again."
+                    } finally {
+                        checking = false
+                    }
+                }
+            }
+        },
+    )
+    com.nuvio.app.core.ui.NuvioStatusModal(
+        title = "RoosterTV updates",
+        message = result.orEmpty(),
+        isVisible = result != null,
+        onConfirm = { result = null },
+    )
 }

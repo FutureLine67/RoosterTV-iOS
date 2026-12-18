@@ -61,6 +61,8 @@ data class LiveTvStatus(
  * setup synced from a TV behaves the same here.
  */
 internal object LiveTvRepository {
+    // Serialize large catalog downloads across the live and VOD queues.
+    internal val catalogImport = Mutex()
     private val prefs = LiveTvPreferences
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val mutex = Mutex()
@@ -613,7 +615,7 @@ internal object LiveTvRepository {
         val newlyAdded = ArrayList<String>()
 
         val playlistsT0 = LiveTvClock.nowMs()
-        for (pl in playlists) {
+        for (pl in playlists.sortedByDescending { it.id in forceIds }) {
             val file = playlistFile(pl.id)
             val exists = LiveTvFiles.exists(LiveTvDirs.PLAYLISTS, file)
             val stale = !exists || now - LiveTvFiles.lastModified(LiveTvDirs.PLAYLISTS, file) > settings.playlistRefreshHours.coerceAtLeast(1) * HOUR
@@ -628,11 +630,13 @@ internal object LiveTvRepository {
             setStatus(loading = true, message = "Updating playlist \"${pl.name}\"…")
             REPORT.add("Checking playlist \"${pl.name}\" for updates")
             val result = runCatching {
-                if (pl.isStalker) downloadStalker(pl, file)
-                else if (pl.isAddon) downloadAddonList(pl, file)
-                else if (pl.isXtream) downloadXtream(pl, file)
-                else if (!pl.isM3u) throw StalkerException(StalkerError.UNSUPPORTED)
-                else downloadM3u(pl, file)
+                catalogImport.withLock {
+                    if (pl.isStalker) downloadStalker(pl, file)
+                    else if (pl.isAddon) downloadAddonList(pl, file)
+                    else if (pl.isXtream) downloadXtream(pl, file)
+                    else if (!pl.isM3u) throw StalkerException(StalkerError.UNSUPPORTED)
+                    else downloadM3u(pl, file)
+                }
             }
             if (pl.isM3u) runCatching { refreshM3uAccount(pl) }
             val err = result.exceptionOrNull()?.let {

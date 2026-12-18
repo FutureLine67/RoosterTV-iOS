@@ -17,8 +17,14 @@ fun HomeEmptyStateCard(
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
     onActionClick: (() -> Unit)? = null,
+    emptyLibrary: Boolean = false,
 ) {
     NuvioSurfaceCard(modifier = modifier) {
+        com.nuvio.app.core.ui.RoosterArt(when {
+            emptyLibrary -> com.nuvio.app.core.ui.RoosterReaction.EmptyLibrary
+            onActionClick != null -> com.nuvio.app.core.ui.RoosterReaction.Unexpected
+            else -> com.nuvio.app.core.ui.RoosterReaction.Missing
+        })
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge,

@@ -294,6 +294,47 @@ object ProfileRepository {
         profileBackgroundUrl: String? = null,
         usesPrimaryAddons: Boolean = false,
     ) {
+        val session = AuthRepository.state.value
+        if (!session.isAnonymous) {
+            val profile = requireNotNull(_state.value.profiles.find { it.profileIndex == profileIndex })
+            val changes = buildJsonObject {
+                put("p_profile_id", profileIndex)
+                if (name != profile.name) put("p_name", name.trim())
+                if (avatarColorHex != profile.avatarColorHex) put("p_avatar_color_hex", avatarColorHex)
+                if (usesPrimaryAddons != profile.usesPrimaryAddons) put("p_uses_primary_addons", usesPrimaryAddons)
+                if (avatarId != profile.avatarId || avatarUrl != profile.avatarUrl) {
+                    put("p_avatar_url_provided", true)
+                    put("p_avatar_url", avatarUrl)
+                    put("p_avatar_id_provided", true)
+                    put("p_avatar_id", avatarId)
+                }
+                if (profileBackgroundId != profile.profileBackgroundId || profileBackgroundUrl != profile.profileBackgroundUrl) {
+                    put("p_profile_background_id_provided", true)
+                    put("p_profile_background_id", profileBackgroundId)
+                    put("p_profile_background_url_provided", true)
+                    put("p_profile_background_url", profileBackgroundUrl)
+                }
+            }
+            val saved = SupabaseProvider.client.postgrest.rpc("sync_patch_profile", changes)
+                .decodeList<NuvioProfile>().single()
+            check(AuthRepository.state.value == session && saved.profileIndex == profileIndex)
+            val current = _state.value
+            val updated = profile.copy(
+                name = saved.name,
+                avatarColorHex = saved.avatarColorHex,
+                avatarUrl = saved.avatarUrl,
+                avatarId = saved.avatarId,
+                usesPrimaryAddons = saved.usesPrimaryAddons,
+                profileBackgroundId = saved.profileBackgroundId,
+                profileBackgroundUrl = saved.profileBackgroundUrl,
+            )
+            _state.value = current.copy(
+                profiles = current.profiles.map { if (it.profileIndex == profileIndex) updated else it },
+                activeProfile = if (current.activeProfile?.profileIndex == profileIndex) updated else current.activeProfile,
+            )
+            persist()
+            return
+        }
         val allPayloads = _state.value.profiles.map { profile ->
             if (profile.profileIndex == profileIndex) {
                 ProfilePushPayload(

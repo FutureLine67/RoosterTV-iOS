@@ -65,6 +65,22 @@ private fun AccountSettingsBody(
     isTablet: Boolean,
 ) {
     val authState by AuthRepository.state.collectAsStateWithLifecycle()
+    val profiles by com.nuvio.app.features.profiles.ProfileRepository.state.collectAsStateWithLifecycle()
+    var editProfile by remember { mutableStateOf(false) }
+    profiles.activeProfile?.let { active ->
+        if (editProfile) {
+            androidx.compose.ui.window.Dialog(
+                onDismissRequest = { editProfile = false },
+                properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+            ) {
+                androidx.compose.material3.Surface {
+                    com.nuvio.app.features.profiles.ProfileEditScreen(
+                        profile = active, onBack = { editProfile = false }, onSaved = { editProfile = false },
+                    )
+                }
+            }
+        }
+    }
     val scope = rememberCoroutineScope()
     var showSignOutConfirm by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
@@ -74,6 +90,19 @@ private fun AccountSettingsBody(
     val canDeleteAccount = AppFeaturePolicy.accountDeletionEnabled && authState is AuthState.Authenticated
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        profiles.activeProfile?.let { active ->
+            NuvioSurfaceCard {
+                Text("Profile & Sync", style = MaterialTheme.typography.titleLarge)
+                Text(active.name, style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    if ((authState as? AuthState.Authenticated)?.isAnonymous == false)
+                        "Your name, PIN and icon sync through RoosterTV."
+                    else "Guest profile changes stay on this device.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                NuvioPrimaryButton("Profile Settings") { editProfile = true }
+            }
+        }
         NuvioSurfaceCard {
             Text(
                 text = stringResource(Res.string.compose_settings_page_account),

@@ -76,6 +76,18 @@ fun ProfileEditScreen(
     }
     val fallbackColorHex = currentProfile?.avatarColorHex ?: PROFILE_COLORS.first()
 
+    val account = com.nuvio.app.core.auth.AuthRepository.state.value as? com.nuvio.app.core.auth.AuthState.Authenticated
+    var pendingPhoto by remember(account?.userId, profile?.profileIndex) { mutableStateOf<ByteArray?>(null) }
+    var saveError by remember { mutableStateOf<String?>(null) }
+    val pickPhoto = rememberProfilePhotoPicker { result ->
+        val bytes = result.getOrNull()
+        if (result.isFailure || (bytes != null && profilePhotoType(bytes) == null)) {
+            saveError = "Select a PNG, JPEG, GIF or WebP file up to 1.5 MB."
+        } else if (bytes != null) {
+            saveError = null
+            pendingPhoto = bytes
+        }
+    }
     var name by rememberSaveable { mutableStateOf(currentProfile?.name ?: "") }
     var selectedAvatarId by rememberSaveable { mutableStateOf(currentProfile?.avatarId) }
     var avatarUrl by rememberSaveable { mutableStateOf(currentProfile?.avatarUrl.orEmpty()) }
@@ -153,7 +165,7 @@ fun ProfileEditScreen(
                 onNameChange = { name = it },
                 onUsesPrimaryAddonsChange = { usesPrimaryAddons = it },
                 selectedAvatar = visibleAvatarItem,
-                customAvatarUrl = customAvatarUrl,
+                customAvatarUrl = pendingPhoto ?: customAvatarUrl,
                 accentColor = previewAccent,
                 hasAvatarChoices = avatars.isNotEmpty(),
             )
@@ -213,35 +225,23 @@ fun ProfileEditScreen(
             }
         }
 
-        item {
-            NuvioSurfaceCard {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (account != null && !account.isAnonymous && !isNew) {
+            item {
+                NuvioSurfaceCard {
+                    Text("Profile picture", style = MaterialTheme.typography.titleLarge)
                     Text(
-                        text = stringResource(Res.string.profile_custom_avatar_url),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = stringResource(Res.string.profile_custom_avatar_url_description),
+                        "Choose a PNG, JPEG, GIF or WebP up to 1.5 MB. When saved, anyone with the picture link can view it.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    NuvioInputField(
-                        value = avatarUrl,
-                        onValueChange = { value ->
-                            avatarUrl = value
-                            if (value.isNotBlank()) {
-                                selectedAvatarId = null
-                            }
-                        },
-                        placeholder = stringResource(Res.string.profile_custom_avatar_url_placeholder),
-                    )
-                    if (avatarUrlIsInvalid) {
-                        Text(
-                            text = stringResource(Res.string.profile_avatar_url_invalid),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                        )
+                    NuvioPrimaryButton("Choose picture", enabled = !isSaving, onClick = pickPhoto)
+                    if (pendingPhoto != null || avatarUrl.isNotBlank() || selectedAvatarId != null) {
+                        Button(onClick = {
+                            pendingPhoto = null
+                            selectedAvatarId = null
+                            avatarUrl = ""
+                            saveError = null
+                        }, enabled = !isSaving) { Text("Remove picture") }
                     }
                 }
             }
@@ -300,6 +300,8 @@ fun ProfileEditScreen(
                         avatars = avatars,
                         selectedAvatarId = selectedAvatarId.takeIf { customAvatarUrl == null },
                         onAvatarSelected = { avatar ->
+                            pendingPhoto = null
+                            saveError = null
                             avatarUrl = ""
                             selectedAvatarId = avatar.id
                         },
@@ -483,6 +485,7 @@ fun ProfileEditScreen(
 
         item {
             Spacer(modifier = Modifier.height(8.dp))
+            saveError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             NuvioPrimaryButton(
                 text = if (isSaving) {
                     stringResource(Res.string.profile_saving)
@@ -493,56 +496,69 @@ fun ProfileEditScreen(
                 },
                 enabled = name.isNotBlank() && !avatarUrlIsInvalid && !isSaving,
                 onClick = {
+                    saveError = null
                     isSaving = true
                     scope.launch {
-                        val avatarColorHex = visibleAvatarItem?.bgColor ?: fallbackColorHex
-                        if (isNew) {
-                            val newProfileIndex = ProfileRepository.createProfile(
-                                name = name,
-                                avatarColorHex = avatarColorHex,
-                                avatarId = if (customAvatarUrl == null) selectedAvatarId else null,
-                                avatarUrl = customAvatarUrl,
-                                usesPrimaryAddons = usesPrimaryAddons,
-                            )
-                            val sourceId = createSourceProfileId
-                            if (newProfileIndex != null && sourceId != null) {
-                                val sourceName = profileState.profiles
-                                    .firstOrNull { it.profileIndex == sourceId }?.name.orEmpty()
-                                val result = copyProfileSettings(
-                                    sourceProfileId = sourceId,
-                                    targetProfileId = newProfileIndex,
-                                    copyProviderCredentials = createCopyCredentials,
-                                    copyLiveTv = true,
-                                    keepMatched = createKeepMatched,
+                        try {
+                            val avatarColorHex = visibleAvatarItem?.bgColor ?: fallbackColorHex
+                            if (isNew) {
+                                val newProfileIndex = ProfileRepository.createProfile(
+                                    name = name,
+                                    avatarColorHex = avatarColorHex,
+                                    avatarId = if (customAvatarUrl == null) selectedAvatarId else null,
+                                    avatarUrl = customAvatarUrl,
+                                    usesPrimaryAddons = usesPrimaryAddons,
                                 )
-                                isSaving = false
-                                createFeedbackSourceName = sourceName
-                                createFeedbackFailed = result.isFailure
-                                showCreateFeedback = true
+                                check(newProfileIndex != null)
+                                val sourceId = createSourceProfileId
+                                if (sourceId != null) {
+                                    val sourceName = profileState.profiles
+                                        .firstOrNull { it.profileIndex == sourceId }?.name.orEmpty()
+                                    val result = copyProfileSettings(
+                                        sourceProfileId = sourceId,
+                                        targetProfileId = newProfileIndex,
+                                        copyProviderCredentials = createCopyCredentials,
+                                        copyLiveTv = true,
+                                        keepMatched = createKeepMatched,
+                                    )
+                                    isSaving = false
+                                    createFeedbackSourceName = sourceName
+                                    createFeedbackFailed = result.isFailure
+                                    showCreateFeedback = true
+                                } else {
+                                    isSaving = false
+                                    onSaved()
+                                }
                             } else {
+                                val photoUrl = pendingPhoto?.let {
+                                    uploadProfilePhoto(requireNotNull(account).userId, requireNotNull(currentProfile).profileIndex, it)
+                                } ?: customAvatarUrl
+                                ProfileRepository.updateProfile(
+                                    profileIndex = currentProfile!!.profileIndex,
+                                    name = name,
+                                    avatarColorHex = avatarColorHex,
+                                    avatarId = if (photoUrl == null) selectedAvatarId else null,
+                                    avatarUrl = photoUrl,
+                                    profileBackgroundId = selectedBackgroundId,
+                                    profileBackgroundUrl = selectedBackgroundUrl,
+                                    usesPrimaryAddons = usesPrimaryAddons,
+                                )
                                 isSaving = false
                                 onSaved()
                             }
-                        } else {
-                            ProfileRepository.updateProfile(
-                                profileIndex = currentProfile!!.profileIndex,
-                                name = name,
-                                avatarColorHex = avatarColorHex,
-                                avatarId = if (customAvatarUrl == null) selectedAvatarId else null,
-                                avatarUrl = customAvatarUrl,
-                                profileBackgroundId = selectedBackgroundId,
-                                profileBackgroundUrl = selectedBackgroundUrl,
-                                usesPrimaryAddons = usesPrimaryAddons,
-                            )
+                        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            saveError = "Could not save your profile. Check your connection and try again."
+                        } finally {
                             isSaving = false
-                            onSaved()
                         }
                     }
                 },
             )
         }
 
-        if (!isNew && (currentProfile?.profileIndex ?: 0) > 1) {
+        if (!isNew && currentProfile?.profileIndex != profileState.activeProfile?.profileIndex && (currentProfile?.profileIndex ?: 0) > 1) {
             item {
                 Spacer(modifier = Modifier.height(8.dp))
                 Button(
@@ -652,7 +668,7 @@ private fun ProfileIdentityCard(
     onNameChange: (String) -> Unit,
     onUsesPrimaryAddonsChange: (Boolean) -> Unit,
     selectedAvatar: AvatarCatalogItem?,
-    customAvatarUrl: String?,
+    customAvatarUrl: Any?,
     accentColor: Color,
     hasAvatarChoices: Boolean,
 ) {

@@ -34,6 +34,7 @@ jobs:
   build:
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         edition: ${{ fromJSON(inputs.edition == 'appstore' && '["appstore"]' || inputs.edition == 'full' && '["full"]' || '["full","appstore"]') }}
     runs-on: xcode-27

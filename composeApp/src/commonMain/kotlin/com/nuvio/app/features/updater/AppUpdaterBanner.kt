@@ -101,43 +101,17 @@ fun AppUpdaterHost(
     val update = state.update
     val showBanner = state.showDialog && update != null
 
-    Column(modifier = modifier) {
-        AnimatedVisibility(
-            visible = showBanner,
-            enter = expandVertically(
-                expandFrom = Alignment.Top,
-                animationSpec = tween(durationMillis = 300),
-            ) + fadeIn(animationSpec = tween(durationMillis = 180)),
-            exit = shrinkVertically(
-                shrinkTowards = Alignment.Top,
-                animationSpec = tween(durationMillis = 240),
-            ) + fadeOut(animationSpec = tween(durationMillis = 150)),
-        ) {
-            update?.let { availableUpdate ->
-                AppUpdateBanner(
-                    state = state,
-                    update = availableUpdate,
-                    onDownload = controller::downloadUpdate,
-                    onInstall = controller::installDownloadedUpdate,
-                    onShowReleaseNotes = { showReleaseNotes = true },
-                    onDismiss = controller::dismissDialog,
-                )
-            }
-        }
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .then(
-                    if (showBanner) {
-                        Modifier.consumeWindowInsets(WindowInsets.statusBars)
-                    } else {
-                        Modifier
-                    },
-                ),
-        ) {
-            content()
+    Box(modifier = modifier) { content() }
+    if (showBanner && update != null && !showReleaseNotes && !state.showUnknownSourcesDialog) {
+        androidx.compose.ui.window.Dialog(onDismissRequest = controller::dismissDialog) {
+            AppUpdateBanner(
+                state = state,
+                update = update,
+                onDownload = controller::downloadUpdate,
+                onInstall = controller::installDownloadedUpdate,
+                onShowReleaseNotes = { showReleaseNotes = true },
+                onDismiss = controller::dismissDialog,
+            )
         }
     }
 

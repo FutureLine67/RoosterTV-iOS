@@ -520,6 +520,7 @@ fun LibraryScreen(
                     uiState.sections.isEmpty() -> {
                         item {
                             HomeEmptyStateCard(
+                                emptyLibrary = true,
                                 modifier = Modifier.padding(horizontal = 16.dp),
                                 title = when (uiState.sourceMode) {
                                     LibrarySourceMode.LOCAL -> stringResource(Res.string.library_empty_title)

@@ -297,6 +297,7 @@ internal fun ErrorModal(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            com.nuvio.app.core.ui.RoosterArt(com.nuvio.app.core.ui.RoosterReaction.Playback)
             Text(
                 text = stringResource(Res.string.compose_player_playback_error),
                 style = MaterialTheme.nuvioTypeScale.displaySm.copy(fontWeight = FontWeight.Bold),

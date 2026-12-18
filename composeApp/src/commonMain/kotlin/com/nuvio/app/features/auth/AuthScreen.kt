@@ -773,7 +773,7 @@ private fun AuthForm(
             Spacer(modifier = Modifier.height(14.dp * scale))
             AuthTermsAcknowledgement(
                 scale = scale,
-                onTermsClick = { uriHandler.openUri("https://nuvio.tv/terms") },
+                onTermsClick = { uriHandler.openUri("https://roostertv.nolanslab.cc/licenses") },
             )
         }
 
@@ -851,7 +851,7 @@ private fun AuthTermsAcknowledgement(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = stringResource(Res.string.compose_auth_terms_prefix),
+            text = "View",
             style = MaterialTheme.typography.bodyMedium.copy(
                 color = AuthTextSecondary,
                 fontSize = (13f * scale).sp,
@@ -861,7 +861,7 @@ private fun AuthTermsAcknowledgement(
         )
         Spacer(modifier = Modifier.width(4.dp * scale))
         Text(
-            text = stringResource(Res.string.compose_auth_terms_link),
+            text = "Licenses and notices",
             modifier = Modifier.clickable(onClick = onTermsClick),
             style = MaterialTheme.typography.bodyMedium.copy(
                 color = AuthTextPrimary,

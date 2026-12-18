@@ -21,6 +21,7 @@ fun NuvioNetworkOfflineCard(
 ) {
     val tokens = MaterialTheme.nuvio
     NuvioSurfaceCard(modifier = modifier) {
+        RoosterArt(if (condition == NetworkCondition.ServersUnreachable) RoosterReaction.Service else RoosterReaction.Connection)
         Text(
             text = condition.titleForEmptyState(),
             style = MaterialTheme.typography.titleLarge,
