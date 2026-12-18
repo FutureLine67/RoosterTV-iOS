@@ -289,7 +289,8 @@ object MetaDetailsRepository {
         activeRequestKey = requestKey
         restrictedScope = sourceScope
         _uiState.value = MetaDetailsUiState(isLoading = true)
-        scope.launch {
+        // Resolve Main when launching: a native test may replace it after this singleton is initialized.
+        scope.launch(Dispatchers.Main) {
             val result = runCatching { resolveRestrictedMeta(type, id) }
             result.exceptionOrNull()?.let { if (it is CancellationException) throw it }
             if (generation != restrictedGeneration || activeRequestKey != requestKey) return@launch

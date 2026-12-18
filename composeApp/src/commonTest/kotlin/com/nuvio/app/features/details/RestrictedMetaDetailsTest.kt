@@ -67,7 +67,8 @@ class RestrictedMetaDetailsTest {
             val connection = installFakeServer()
             val id = ServerItemRef(connection.id, "0").encode()
             MetaDetailsRepository.load("movie", id, force = true)
-            withTimeout(10_000) { MetaDetailsRepository.uiState.first { !it.isLoading && it.meta != null } }
+            val loaded = withTimeout(10_000) { MetaDetailsRepository.uiState.first { !it.isLoading } }
+            assertNotNull(loaded.meta, "Source-backed details must load before removal: ${loaded.errorMessage}")
             assertNotNull(MetaDetailsRepository.peek("movie", id))
             ServerRepository.setEnabled(connection.id, false)
             assertNull(MetaDetailsRepository.peek("movie", id))
