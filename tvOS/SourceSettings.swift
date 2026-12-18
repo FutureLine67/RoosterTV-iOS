@@ -98,6 +98,17 @@ struct SourceSettings: View {
                 Button("Refresh sources") { account.run { try await account.loadChannels() } }
             }
             iptv
+            #if !FULL
+            if !account.guest {
+                Section("Media servers") {
+                    if account.libraryServers.isEmpty {
+                        Text("Connect Plex, Jellyfin or Emby in RoosterTV on your iPhone or iPad, select libraries for this profile, then refresh sources here.")
+                    } else {
+                        ForEach(account.libraryServers,id:\.id) { server in Text(server.name) }
+                    }
+                }
+            }
+            #endif
             #if FULL
             addonSettings
             #endif

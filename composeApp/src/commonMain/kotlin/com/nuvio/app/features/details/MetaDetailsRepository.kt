@@ -1,5 +1,6 @@
 package com.nuvio.app.features.details
 
+import com.nuvio.app.core.build.AppFeaturePolicy
 import co.touchlab.kermit.Logger
 import com.nuvio.app.core.concurrent.PlaybackMemory
 import com.nuvio.app.isIos
@@ -267,7 +268,7 @@ object MetaDetailsRepository {
         activeRequestKey = requestKey
         _uiState.value = MetaDetailsUiState(
             isLoading = true,
-            meta = MetadataCache[requestKey]?.baseMeta,
+            meta = if (AppFeaturePolicy.sourceLibraryOnly) null else MetadataCache[requestKey]?.baseMeta,
         )
         scope.launch {
             val result = runCatching { ServerCatalog.details(ref) }
@@ -282,7 +283,7 @@ object MetaDetailsRepository {
                 onFailure = { error ->
                     if (error is CancellationException) throw error
                     log.w { "Server details failed: ${error.serverFailure()}" }
-                    val cached = MetadataCache[requestKey]?.baseMeta
+                    val cached = if (AppFeaturePolicy.sourceLibraryOnly) null else MetadataCache[requestKey]?.baseMeta
                     _uiState.value = MetaDetailsUiState(
                         meta = cached,
                         errorMessage = if (cached == null) getString(error.serverFailure().message()) else null,
@@ -502,7 +503,7 @@ object MetaDetailsRepository {
             }.getOrDefault(emptyList())
 
             return meta.copy(
-                moreLikeThis = items,
+                moreLikeThis = ServerCatalog.playablePreviews(items),
                 moreLikeThisSource = MoreLikeThisSource.SIMKL.takeIf { items.isNotEmpty() },
             )
         }
@@ -525,7 +526,7 @@ object MetaDetailsRepository {
             }.getOrDefault(emptyList())
 
             return meta.copy(
-                moreLikeThis = items,
+                moreLikeThis = ServerCatalog.playablePreviews(items),
                 moreLikeThisSource = MoreLikeThisSource.TRAKT.takeIf { items.isNotEmpty() },
             )
         }
@@ -536,6 +537,7 @@ object MetaDetailsRepository {
         }
 
         return meta.copy(
+            moreLikeThis = ServerCatalog.playablePreviews(meta.moreLikeThis),
             moreLikeThisSource = MoreLikeThisSource.TMDB.takeIf { meta.moreLikeThis.isNotEmpty() },
         )
     }

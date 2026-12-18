@@ -1,5 +1,9 @@
 package com.nuvio.app.features.library
 
+import com.nuvio.app.features.servers.ServerCatalog
+import com.nuvio.app.core.build.AppFeaturePolicy
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.key
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -121,7 +125,7 @@ fun LibraryScreen(
     onCalendarClick: (() -> Unit)? = null,
     disintegrationRequest: DisintegrationRequest<String>? = null,
 ) {
-    val uiState by remember {
+    val savedLibrary by remember {
         LibraryRepository.ensureLoaded()
         LibraryRepository.uiState
     }.collectAsStateWithLifecycle()
@@ -153,11 +157,38 @@ fun LibraryScreen(
         ServerRepository.ensureLoaded()
         ServerRepository.uiState
     }.collectAsStateWithLifecycle()
+    val playableIds = if (AppFeaturePolicy.sourceLibraryOnly) {
+        key(savedLibrary, serversUiState.revision, serversUiState.connections) {
+            produceState<Map<Pair<String,String>,String>>(emptyMap()) {
+                val items = (savedLibrary.items + savedLibrary.sections.flatMap { it.items }).distinctBy { it.type to it.id }
+                val matches = mutableMapOf<Pair<String,String>,String>()
+                for (item in items) {
+                    ServerCatalog.playablePreviews(listOf(item.toMetaPreview())).firstOrNull()?.let { matches[item.type to item.id] = it.id }
+                }
+                value = matches
+            }.value
+        }
+    } else null
+    val uiState = remember(savedLibrary, playableIds) {
+        if (playableIds == null) savedLibrary else {
+            val visible = savedLibrary.sections.mapNotNull { section ->
+                val items = section.items.filter { (it.type to it.id) in playableIds }
+                section.copy(items = items).takeIf { items.isNotEmpty() }
+            }
+            savedLibrary.copy(items = savedLibrary.items.filter { (it.type to it.id) in playableIds }, sections = visible)
+        }
+    }
+    val openSavedItem: ((LibraryItem) -> Unit)? = onPosterClick?.let { open ->
+        { item ->
+            if (playableIds == null) open(item)
+            else playableIds[item.type to item.id]?.let { nativeId -> open(item.copy(id = nativeId)) }
+        }
+    }
     val hasServers = serversUiState.connections.any { it.enabled }
     var sourceModeName by rememberSaveable { mutableStateOf(LibraryViewMode.Saved.name) }
     val sourceMode = remember(sourceModeName, hasServers) {
         runCatching { LibraryViewMode.valueOf(sourceModeName) }.getOrDefault(LibraryViewMode.Saved)
-            .takeUnless { it == LibraryViewMode.Servers && !hasServers }
+            .takeUnless { (it == LibraryViewMode.Servers && !hasServers) || (it == LibraryViewMode.Cloud && AppFeaturePolicy.sourceLibraryOnly) }
             ?: LibraryViewMode.Saved
     }
     var serverShelves by remember { mutableStateOf<List<LibraryServerShelf>?>(null) }
@@ -568,7 +599,7 @@ fun LibraryScreen(
                                 fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
                                 sortOption = effectiveSortOption,
                                 posterPattern = effectivePosterPattern,
-                                onPosterClick = onPosterClick,
+                                onPosterClick = openSavedItem,
                                 onSectionViewAllClick = onSectionViewAllClick,
                                 onPosterLongClick = onPosterLongClick,
                                 onDisintegrated = disintegration::onExited,
@@ -579,7 +610,7 @@ fun LibraryScreen(
                                 watchedKeys = watchedUiState.watchedKeys,
                                 fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
                                 posterPattern = effectivePosterPattern,
-                                onPosterClick = onPosterClick,
+                                onPosterClick = openSavedItem,
                                 onPosterLongClick = onPosterLongClick,
                             )
                         }
@@ -842,11 +873,13 @@ private fun LibrarySourceSwitch(
             selected = selectedMode == LibraryViewMode.Saved,
             onClick = { onModeSelected(LibraryViewMode.Saved) },
         )
-        LibraryChip(
-            label = stringResource(Res.string.library_source_cloud),
-            selected = selectedMode == LibraryViewMode.Cloud,
-            onClick = { onModeSelected(LibraryViewMode.Cloud) },
-        )
+        if (!AppFeaturePolicy.sourceLibraryOnly) {
+            LibraryChip(
+                label = stringResource(Res.string.library_source_cloud),
+                selected = selectedMode == LibraryViewMode.Cloud,
+                onClick = { onModeSelected(LibraryViewMode.Cloud) },
+            )
+        }
         if (showServers) {
             LibraryChip(
                 label = stringResource(Res.string.library_source_servers),

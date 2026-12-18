@@ -301,7 +301,7 @@ object ServerRepository {
         return ServerSyncSnapshot(
             profileId = profileId,
             version = localVersion,
-            servers = _uiState.value.connections.mapNotNull { connection ->
+            servers = _uiState.value.connections.filterNot { it.providerId == DeviceMediaProvider.id }.mapNotNull { connection ->
                 token(connection.credentialRef)
                     ?.let { token -> provider(connection)?.tokenForAccount(token) ?: token }
                     ?.takeIf { it.length <= MAX_ACCOUNT_TOKEN_LENGTH }
@@ -318,7 +318,7 @@ object ServerRepository {
         val currentByKey = current.associateBy { serverKey(it.providerId, it.remoteServerId, it.remoteUserId) }
         val usedIds = mutableSetOf<String>()
         var changed = false
-        val merged = servers.map { server ->
+        val merged = servers.filterNot { it.providerId == DeviceMediaProvider.id }.map { server ->
             val local = currentByKey[server.key]
             val credentialRef = local?.credentialRef ?: newId("k")
             val id = local?.id ?: server.id.takeUnless { id -> current.any { it.id == id } || id in usedIds } ?: newId("c")

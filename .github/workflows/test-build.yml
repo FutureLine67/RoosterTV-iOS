@@ -3,6 +3,9 @@ name: Build Unsigned iOS IPA
 on:
   workflow_call:
     inputs:
+      edition:
+        type: string
+        default: both
       ref:
         required: true
         type: string
@@ -28,7 +31,7 @@ permissions:
 
 concurrency:
   group: ios-unsigned-ipa-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/release/universal-testflight' }}
 
 jobs:
   build:
@@ -119,7 +122,7 @@ jobs:
       - name: Use a separate identifier for the restricted edition
         if: matrix.edition == 'appstore'
         run: |
-          sed -i '' 's/com\.nuvio\.iptv\.app/cc.nolanslab.roostertv.ios/g' iosApp/iosApp.xcodeproj/project.pbxproj iosApp/Configuration/Config.xcconfig
+          sed -i '' 's/com\.nuvio\.iptv\.app/com.roostertv/g' iosApp/iosApp.xcodeproj/project.pbxproj iosApp/Configuration/Config.xcconfig
 
       - name: Build the ${{ matrix.edition }} iOS app without signing
         env:
@@ -229,7 +232,7 @@ jobs:
           test -d "$app"
           expected_id=com.nuvio.iptv.app
           if [[ "$NUVIO_IOS_DISTRIBUTION" == "appstore" ]]; then
-            expected_id=cc.nolanslab.roostertv.ios
+            expected_id=com.roostertv
           fi
           bundle_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
           [ "$bundle_id" = "$expected_id" ] || { echo "::error::Unexpected app bundle ID."; exit 1; }

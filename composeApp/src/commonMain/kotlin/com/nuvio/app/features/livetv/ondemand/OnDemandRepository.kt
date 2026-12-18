@@ -6,6 +6,7 @@ import com.nuvio.stalker.StalkerSeries
 import com.nuvio.stalker.StalkerSeriesVariant
 import com.nuvio.stalker.StalkerException
 import com.nuvio.stalker.StalkerError
+import com.nuvio.app.core.build.AppFeaturePolicy
 import com.nuvio.app.features.addons.httpGetText
 import com.nuvio.app.features.livetv.data.LiveTvDirs
 import com.nuvio.app.features.livetv.data.LiveTvFiles
@@ -633,9 +634,15 @@ internal object OnDemandRepository {
      * in it: those already known are left out by the catalog itself, and titles on the page not
      * checked yet are checked first (a short wait, once per title) and the page read again.
      */
+    private fun List<VodItem>.fromCurrentSources(): List<VodItem> {
+        if (!AppFeaturePolicy.sourceLibraryOnly) return this
+        val active = importing(prefs.currentPlaylists()).mapTo(mutableSetOf()) { it.id }
+        return filter { it.playlistId in active }
+    }
+
     suspend fun items(kind: VodKind, category: VodCategory?, hidden: Set<String>, limit: Int, offset: Int, sort: VodSort, merge: Boolean, seed: Long = 1L): List<VodItem> =
         withContext(Dispatchers.Default) {
-            fun read() = runCatching { OnDemandStore.items(kind, category, hidden, limit, offset, sort, merge, seed) }.getOrDefault(emptyList())
+            fun read() = runCatching { OnDemandStore.items(kind, category, hidden, limit, offset, sort, merge, seed) }.getOrDefault(emptyList()).fromCurrentSources()
             var page = read()
             if (hideForeign && page.isNotEmpty()) {
                 repeat(2) {
@@ -652,7 +659,7 @@ internal object OnDemandRepository {
             if (hideForeign && found.isNotEmpty() && OnDemandLanguages.check(found.take(SEARCH_CHECK), PAGE_CHECK_MS)) {
                 runCatching { OnDemandStore.search(kind, text, hidden, limit, sort, merge) }.getOrDefault(found)
             } else found
-        }
+        }.fromCurrentSources()
 
     /** "Hide Non-English Titles" is on (kept up to date from the settings). */
     @kotlin.concurrent.Volatile private var hideForeign = false
@@ -775,7 +782,8 @@ internal object OnDemandRepository {
                     val episodes = runCatching { info(item) }
                         .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()?.episodes.orEmpty()
                     val ep = episodes.firstOrNull { it.season == season && it.episode == episode }
-                        ?: episodes.takeIf { list -> list.map { it.season }.distinct().size == 1 }?.firstOrNull { it.episode == episode }
+                        ?: episodes.takeIf { list -> !AppFeaturePolicy.sourceLibraryOnly && list.map { it.season }.distinct().size == 1 }
+                            ?.firstOrNull { it.episode == episode }
                         ?: continue
                     out += OnDemandSource(
                         "${pl.name} · S${season}E${episode}" + if (ep.ext.isNotBlank()) " · ${ep.ext.uppercase()}" else "", ep.url, headers, item.displayTitle, item.year, pl.name, ep.ext,
@@ -817,7 +825,7 @@ internal object OnDemandRepository {
         runCatching { OnDemandStore.item(parts[1], VodKind.of(parts[0]), parts[2]) }.getOrNull()
     }
 
-    fun playlist(id: String): PlaylistSource? = prefs.currentPlaylists().firstOrNull { it.id == id }?.withVodLogin()
+    fun playlist(id: String): PlaylistSource? = prefs.currentPlaylists().firstOrNull { it.id == id && (!AppFeaturePolicy.sourceLibraryOnly || (it.enabled && it.importVod)) }?.withVodLogin()
 
     /** The headers to play a title with (the playlist's user agent, when it has one). */
     fun headersFor(item: VodItem): Map<String, String> {
@@ -841,8 +849,8 @@ internal object OnDemandRepository {
 
     /** Provider details for a movie or series (series include every episode). Cached. */
     suspend fun info(item: VodItem): VodInfo? = withContext(Dispatchers.Default) {
-        infoCache[item.uid]?.let { return@withContext it }
         val pl = playlist(item.playlistId) ?: return@withContext null
+        infoCache[item.uid]?.let { return@withContext it }
         if (pl.isStalker) return@withContext stalkerInfo(pl, item).also { infoCache[item.uid] = it }
         if (item.id.startsWith(M3U_ID)) return@withContext m3uInfo(item, pl).also { infoCache[item.uid] = it }
         if (item.url != null || !pl.isXtream) return@withContext null

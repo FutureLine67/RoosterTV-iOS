@@ -1,5 +1,7 @@
 package com.nuvio.app.features.servers
 
+import com.nuvio.app.core.build.AppFeaturePolicy
+import com.nuvio.app.features.tracking.parseTrackingExternalIds
 import com.nuvio.app.features.addons.AddonManifest
 import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.features.addons.enabledAddons
@@ -21,7 +23,7 @@ internal const val SERVER_CATALOG_PAGE_SIZE = 50
 private const val SERVER_SEARCH_LIMIT = 30
 
 internal fun ServerTitle.catalogPreview(manifests: List<AddonManifest>): MetaPreview {
-    if (preview.type == ServerMediaKind.COLLECTION.contentType) return preview
+    if (AppFeaturePolicy.sourceLibraryOnly || preview.type == ServerMediaKind.COLLECTION.contentType) return preview
     val ids = externalIds.catalogIds()
     val id = manifests.firstNotNullOfOrNull { manifest ->
         ids.firstOrNull { manifest.supportsResource("meta", preview.type, it) }
@@ -36,6 +38,41 @@ private fun ServerConnection.presenter(): (ServerTitle) -> MetaPreview {
     if (!useCatalogMetadata) return ServerTitle::preview
     val manifests = metaManifests()
     return { title -> title.catalogPreview(manifests) }
+}
+
+private suspend fun ServerProvider.hasPlaybackCandidate(session: ServerSession, id: String): Boolean =
+    try {
+        candidates(session, id).isNotEmpty()
+    } catch (error: ServerException) {
+        if (error.failure != ServerFailure.NOT_FOUND) throw error
+        false
+    }
+
+private suspend fun List<ServerTitle>.visibleItems(connection: ServerConnection): List<MetaPreview> {
+    val present = connection.presenter()
+    if (!AppFeaturePolicy.sourceLibraryOnly) return map(present)
+    return ServerRepository.call(connection.id) { provider, session ->
+        filter { title ->
+            val item = ServerItemRef.parse(title.preview.id) ?: return@filter false
+            when (title.preview.type) {
+                ServerMediaKind.MOVIE.contentType -> provider.hasPlaybackCandidate(session, item.itemId)
+                ServerMediaKind.SERIES.contentType -> {
+                    val episodes = try {
+                        provider.details(session, item.itemId).meta.videos
+                    } catch (error: ServerException) {
+                        if (error.failure != ServerFailure.NOT_FOUND) throw error
+                        emptyList()
+                    }
+                    episodes.any { video ->
+                        val ref = ServerItemRef.parse(video.id)
+                        ref != null && provider.hasPlaybackCandidate(session, ref.itemId)
+                    }
+                }
+                ServerMediaKind.COLLECTION.contentType -> true
+                else -> false
+            }
+        }.map(present)
+    }
 }
 
 internal data class ServerLibraryRef(
@@ -143,7 +180,7 @@ internal object ServerCatalog {
                 emptyList()
             } else {
                 ServerRepository.call(target.connectionId) { provider, session -> provider.resumeItems(session, limit) }
-            }.map(connection.presenter())
+            }.visibleItems(connection)
             return CatalogPage(items = items, rawItemCount = items.size, nextSkip = null)
         }
         val library = connection.libraries.firstOrNull { it.id == target.libraryId }
@@ -165,7 +202,7 @@ internal object ServerCatalog {
         val loaded = skip + page.items.size
         val hasMore = page.items.isNotEmpty() && (page.totalCount?.let { loaded < it } ?: (page.items.size >= limit))
         return CatalogPage(
-            items = page.items.map(connection.presenter()),
+            items = page.items.visibleItems(connection),
             rawItemCount = page.items.size,
             nextSkip = loaded.takeIf { hasMore },
         )
@@ -190,7 +227,7 @@ internal object ServerCatalog {
         ServerRepository.call(ref.connection.id) { provider, session ->
             if (!provider.supports(ServerCapability.SEARCH)) throw ServerException(ServerFailure.UNSUPPORTED)
             provider.search(session, ref.kind, ref.connection.selectedLibraries(ref.kind), query, SERVER_SEARCH_LIMIT)
-        }.map(ref.connection.presenter())
+        }.visibleItems(ref.connection)
 
     suspend fun searchSection(ref: ServerSearchRef, query: String): HomeCatalogSection {
         val items = search(ref, query)
@@ -209,7 +246,58 @@ internal object ServerCatalog {
         if (this == ServerMediaKind.SERIES) Res.string.media_series else Res.string.media_movies
 
     suspend fun details(ref: ServerItemRef): ServerItemDetails =
-        ServerRepository.call(ref.connectionId) { provider, session -> provider.details(session, ref.itemId) }
+        ServerRepository.call(ref.connectionId) { provider, session ->
+            val details = provider.details(session, ref.itemId)
+            if (!AppFeaturePolicy.sourceLibraryOnly) return@call details
+            val meta = details.meta
+            if (meta.type == ServerMediaKind.SERIES.contentType) {
+                val videos = meta.videos.filter { video ->
+                    val item = ServerItemRef.parse(video.id)
+                    item != null && provider.hasPlaybackCandidate(session, item.itemId)
+                }
+                if (videos.isEmpty()) throw ServerException(ServerFailure.NOT_FOUND)
+                details.copy(meta = meta.copy(videos = videos))
+            } else {
+                if (!provider.hasPlaybackCandidate(session, ref.itemId)) throw ServerException(ServerFailure.NOT_FOUND)
+                details
+            }
+        }
+
+    suspend fun playablePreviews(previews: List<MetaPreview>): List<MetaPreview> {
+        if (!AppFeaturePolicy.sourceLibraryOnly) return previews
+        val connections = ServerRepository.enabledConnections()
+        if (connections.isEmpty()) return emptyList()
+        val revision = ServerRepository.uiState.value.revision
+        val result = previews.mapNotNull { preview ->
+            val kind = ServerMediaKind.fromContentType(preview.type) ?: return@mapNotNull null
+            val native = ServerItemRef.parse(preview.id)
+            val ids = parseTrackingExternalIds(preview.id)
+            val request = MatchRequest(kind, preview.id, ids, name = preview.name, year = preview.releaseInfo?.take(4)?.toIntOrNull())
+            connections.firstNotNullOfOrNull { connection ->
+                if (connection.selectedLibraries(kind).isEmpty()) return@firstNotNullOfOrNull null
+                try {
+                    val refs = when {
+                        native != null -> listOfNotNull(native.takeIf { it.connectionId == connection.id })
+                        ids.catalogIds().isNotEmpty() && ServerMatcher.shared.supports(connection, kind) ->
+                            ServerMatcher.shared.titleItemIds(connection, request, forceRefresh = false).map { ServerItemRef(connection.id, it) }
+                        else -> emptyList()
+                    }
+                    refs.firstNotNullOfOrNull { ref ->
+                        val playable = try {
+                            details(ref)
+                        } catch (error: ServerException) {
+                            if (error.failure != ServerFailure.NOT_FOUND) throw error
+                            null
+                        }
+                        playable?.let { preview.copy(id = ref.encode()) }
+                    }
+                } catch (error: ServerException) {
+                    null
+                }
+            }
+        }
+        return if (revision == ServerRepository.uiState.value.revision) result else emptyList()
+    }
 
     private fun homeKey(connectionId: String, libraryId: String) = "$HOME_KEY_PREFIX$connectionId:$libraryId"
 

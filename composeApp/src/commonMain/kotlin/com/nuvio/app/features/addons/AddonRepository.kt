@@ -1,5 +1,6 @@
 package com.nuvio.app.features.addons
 
+import com.nuvio.app.core.build.AppFeaturePolicy
 import co.touchlab.kermit.Logger
 import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthState
@@ -65,10 +66,10 @@ object AddonRepository {
     private val _uiState = MutableStateFlow(AddonsUiState())
     val uiState: StateFlow<AddonsUiState> = _uiState.asStateFlow()
 
-    private val builtInManifests = listOf(
-        "https://v3-cinemeta.strem.io/manifest.json",
-        "https://opensubtitles-v3.strem.io/manifest.json",
-    )
+    private val builtInManifests = buildList {
+        if (!AppFeaturePolicy.sourceLibraryOnly) add("https://v3-cinemeta.strem.io/manifest.json")
+        add("https://opensubtitles-v3.strem.io/manifest.json")
+    }
     private val customAddons get() = com.nuvio.app.core.build.AppFeaturePolicy.pluginsEnabled
     private var initialized = false
     private var currentProfileId: Int = 1

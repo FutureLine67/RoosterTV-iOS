@@ -1,5 +1,6 @@
 package com.nuvio.app.features.search
 
+import com.nuvio.app.core.build.AppFeaturePolicy
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -218,7 +219,7 @@ private fun DiscoverEmptyStateCard(
     when (reason) {
         DiscoverEmptyStateReason.NoActiveAddons -> {
             title = stringResource(Res.string.home_empty_no_sources_title)
-            message = stringResource(Res.string.search_empty_no_sources_message)
+            message = stringResource(if (AppFeaturePolicy.sourceLibraryOnly) Res.string.restricted_source_setup else Res.string.search_empty_no_sources_message)
         }
 
         DiscoverEmptyStateReason.NoDiscoverCatalogs -> {

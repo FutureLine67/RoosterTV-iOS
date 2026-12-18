@@ -2,20 +2,22 @@ name: Restricted Apple TestFlight
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, release/universal-testflight]
 permissions:
   contents: read
 concurrency:
-  group: restricted-testflight
+  group: restricted-testflight-${{ github.ref == 'refs/heads/main' && 'production' || github.sha }}
   cancel-in-progress: false
 env:
-  APP_ID: cc.nolanslab.roostertv.ios
+  APP_ID: com.roostertv
 jobs:
   check:
-    if: github.ref == 'refs/heads/main'
+    outputs:
+      platforms: ${{ steps.apple.outputs.platforms }}
     runs-on: ubuntu-latest
     steps:
       - name: Check Apple credentials and app record
+        id: apple
         env:
           KEY: ${{ secrets.ASC_PRIVATE_KEY }}
           KID: ${{ secrets.ASC_KEY_ID }}
@@ -44,20 +46,68 @@ jobs:
             abort '::error::Replace ASC_PRIVATE_KEY with the entire original .p8 text, including BEGIN and END lines.'
           end
           sig = OpenSSL::ASN1.decode(key.sign('SHA256',token)).value.map { |v| v.value.to_s(2).rjust(32,"\x00".b) }.join
-          uri = URI('https://api.appstoreconnect.apple.com/v1/apps')
-          uri.query = URI.encode_www_form('filter[bundleId]' => ENV.fetch('APP_ID'))
-          res = Net::HTTP.get_response(uri, {'Authorization'=>"Bearer #{token}.#{encode(sig)}"})
-          abort "Apple API returned HTTP #{res.code}. Check key and permissions." unless res.code == '200'
-          abort "Create an App Store Connect record for #{ENV['APP_ID']} first" if JSON.parse(res.body).fetch('data').empty?
-          puts 'Apple app record found.'
+          headers = {'Authorization'=>"Bearer #{token}.#{encode(sig)}"}
+          def records(resource, filters, headers)
+            uri = URI("https://api.appstoreconnect.apple.com/v1/#{resource}")
+            uri.query = URI.encode_www_form(filters)
+            response = Net::HTTP.get_response(uri, headers)
+            abort "Apple #{resource} check returned HTTP #{response.code}" unless response.code == '200'
+            JSON.parse(response.body).fetch('data')
+          end
+          id = ENV.fetch('APP_ID')
+          apps = records('apps', {'filter[bundleId]' => id}, headers)
+          abort 'Universal app record or SKU mismatch' unless apps.any? { |app| app.dig('attributes','sku') == 'ROOSTERTV-001' }
+          app = apps.find { |entry| entry.dig('attributes','sku') == 'ROOSTERTV-001' }
+          uri = URI("https://api.appstoreconnect.apple.com/v1/apps/#{app.fetch('id')}/betaGroups?limit=200")
+          groups_reply = Net::HTTP.get_response(uri, headers)
+          if groups_reply.code == '200'
+            groups = JSON.parse(groups_reply.body).fetch('data')
+            internal = groups.count { |g| g.dig('attributes','isInternalGroup') }
+            public_groups = groups.count { |g| g.dig('attributes','publicLinkEnabled') }
+            puts "TestFlight groups: #{internal} internal, #{groups.size-internal} external, #{public_groups} with a public link."
+          else
+            puts "::warning::TestFlight group inspection returned HTTP #{groups_reply.code}"
+          end
+          platforms = %w[tvOS iOS]
+          [id, "#{id}.DownloadsWidgetExtension"].each do |identifier|
+            ids = records('bundleIds', {'filter[identifier]' => identifier}, headers)
+            if ids.any? { |row| row.dig('attributes','identifier') == identifier }
+              puts "Verified App ID #{identifier}."
+              next
+            end
+            abort "Universal App ID is missing" if identifier == id
+            uri = URI('https://api.appstoreconnect.apple.com/v1/bundleIds')
+            body = {data:{type:'bundleIds',attributes:{identifier:identifier,platform:'IOS',name:'RoosterTV Downloads Widget'}}}
+            result = Net::HTTP.post(uri, body.to_json, headers.merge('Content-Type'=>'application/json'))
+            unless result.code == '201'
+              puts "::warning::Register #{identifier} in Apple Developer (HTTP #{result.code})"
+              platforms.delete('iOS')
+            end
+          end
+          File.open(ENV.fetch('GITHUB_OUTPUT'),'a') { |f| f.puts "platforms=#{platforms.to_json}" }
+          puts 'Universal app and SKU verified.'
+  ios-compile:
+    needs: check
+    if: ${{ !contains(fromJSON(needs.check.outputs.platforms), 'iOS') && github.ref == 'refs/heads/release/universal-testflight' }}
+    uses: ./.github/workflows/test-build.yml
+    with:
+      ref: ${{ github.sha }}
+      edition: appstore
+  widget:
+    needs: check
+    if: ${{ !contains(fromJSON(needs.check.outputs.platforms), 'iOS') }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo '::error::Missing Downloads widget App ID for iOS provisioning.' && exit 1
   archive:
     needs: check
-    if: github.ref == 'refs/heads/main'
+    concurrency:
+      group: apple-restricted-archive-${{ github.ref }}-${{ matrix.platform }}
+      cancel-in-progress: false
     strategy:
       fail-fast: false
-      max-parallel: 1
       matrix:
-        platform: [iOS, tvOS]
+        platform: ${{ fromJSON(needs.check.outputs.platforms) }}
     runs-on: xcode-27
     timeout-minutes: 150
     env:
@@ -118,7 +168,7 @@ jobs:
       - name: Use a separate identifier for the restricted edition
         if: matrix.platform == 'iOS'
         run: |
-          sed -i '' 's/com\.nuvio\.iptv\.app/cc.nolanslab.roostertv.ios/g' iosApp/iosApp.xcodeproj/project.pbxproj iosApp/Configuration/Config.xcconfig
+          sed -i '' 's/com\.nuvio\.iptv\.app/com.roostertv/g' iosApp/iosApp.xcodeproj/project.pbxproj iosApp/Configuration/Config.xcconfig
 
       - name: Build the restricted iOS app without signing
         if: matrix.platform == 'iOS'
@@ -325,8 +375,14 @@ jobs:
           if [[ "${{ matrix.platform }}" == iOS ]]; then
             verify "${apps[0]}/PlugIns/DownloadsWidgetExtension.appex" "$APP_ID.DownloadsWidgetExtension"
           fi
-      - name: Cloud sign and upload restricted build to TestFlight
+      - name: Verify migrated release services
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --max-time 30 https://api.roostertv.app/auth/v1/health | python3 -c 'import json,sys; assert json.load(sys.stdin).get("version")'
+      - name: Sign the restricted archive for App Store Connect
         env:
+          DESTINATION: ${{ (github.ref == 'refs/heads/main' && matrix.platform == 'iOS') && 'upload' || 'export' }}
           KEY: ${{ secrets.ASC_PRIVATE_KEY }}
           KID: ${{ secrets.ASC_KEY_ID }}
           ISS: ${{ secrets.ASC_ISSUER_ID }}
@@ -351,7 +407,7 @@ jobs:
           python3 - "$dir/export.plist" <<'PY'
           import os, plistlib, sys
           with open(sys.argv[1], 'wb') as f:
-              plistlib.dump(dict(method='app-store-connect',destination='upload',
+              plistlib.dump(dict(method='app-store-connect',destination=os.environ['DESTINATION'],
                   teamID=os.environ['TEAM'].strip(),signingStyle='automatic',
                   manageAppVersionAndBuildNumber=False,uploadSymbols=True),f)
           PY
@@ -359,4 +415,19 @@ jobs:
             -exportPath "$dir/out" -exportOptionsPlist "$dir/export.plist" \
             -allowProvisioningUpdates -authenticationKeyPath "$dir/AuthKey.p8" \
             -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS"
-          echo "Uploaded restricted ${{ matrix.platform }} $VERSION ($BUILD) for TestFlight processing." >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$DESTINATION" == export ]]; then
+            python3 .github/scripts/verify-apple-export.py "$dir/out" "${{ matrix.platform }}"
+            mkdir -p "$RUNNER_TEMP/verified-export"
+            cp "$dir/out/"*.ipa "$RUNNER_TEMP/verified-export/"
+            echo "Exported signed $VERSION ($BUILD)." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Uploaded $VERSION ($BUILD) to App Store Connect." >> "$GITHUB_STEP_SUMMARY"
+            ruby .github/scripts/apple-build-status.rb "$dir/AuthKey.p8" "${{ matrix.platform }}"
+          fi
+      - name: Retain verified signed package
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoosterTV-${{ matrix.platform }}-restricted-signed
+          path: ${{ runner.temp }}/verified-export/*.ipa
+          if-no-files-found: ignore
+          retention-days: 7
