@@ -1,0 +1,100 @@
+package com.nuvio.app.features.details
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nuvio.app.core.build.AppFeaturePolicy
+import com.nuvio.app.features.downloads.DownloadsRepository
+import com.nuvio.app.features.profiles.ProfileRepository
+import com.nuvio.app.features.servers.catalogIds
+import com.nuvio.app.features.servers.MatchRequest
+import com.nuvio.app.features.servers.ServerCatalog
+import com.nuvio.app.features.servers.ServerItemDetails
+import com.nuvio.app.features.servers.ServerItemRef
+import com.nuvio.app.features.servers.ServerMatcher
+import com.nuvio.app.features.servers.ServerMediaKind
+import com.nuvio.app.features.servers.ServerRepository
+import com.nuvio.app.features.tracking.parseTrackingExternalIds
+import kotlinx.coroutines.CancellationException
+
+internal fun restrictedMediaScope(): List<Any?> {
+    ServerRepository.ensureLoaded()
+    DownloadsRepository.ensureLoaded()
+    return listOf(ProfileRepository.activeProfileId, ServerRepository.uiState.value.revision,
+        DownloadsRepository.uiState.value.completedItems, restrictedIptvScope())
+}
+
+@Composable
+internal fun observeRestrictedMediaScope(): List<Any?>? {
+    if (!AppFeaturePolicy.sourceLibraryOnly) return null
+    val servers by ServerRepository.uiState.collectAsStateWithLifecycle()
+    val downloads by DownloadsRepository.uiState.collectAsStateWithLifecycle()
+    val iptv = observeRestrictedIptvScope()
+    return listOf(ProfileRepository.activeProfileId, servers.revision, downloads.completedItems, iptv)
+}
+
+internal data class RestrictedMetaResult(val meta: MetaDetails, val serverDetails: List<ServerItemDetails>)
+
+internal suspend fun resolveRestrictedMeta(type: String, id: String): RestrictedMetaResult? {
+    val kind = ServerMediaKind.fromContentType(type) ?: return null
+    val servers = restrictedServerDetails(kind, id)
+    val downloads = downloadedDetails(type, id)
+    val iptv = sourceOrEmpty { restrictedIptvDetails(type, id) }
+    val meta = mergeRestrictedDetails(type, id, servers.map { it.meta } + iptv + listOfNotNull(downloads)) ?: return null
+    return RestrictedMetaResult(meta.copy(
+        moreLikeThis = ServerCatalog.playablePreviews(meta.moreLikeThis),
+        collectionItems = ServerCatalog.playablePreviews(meta.collectionItems),
+    ), servers)
+}
+
+internal fun mergeRestrictedDetails(type: String, id: String, sources: List<MetaDetails>): MetaDetails? {
+    val matching = sources.filter { ServerMediaKind.fromContentType(it.type) == ServerMediaKind.fromContentType(type) }
+    val first = matching.firstOrNull() ?: return null
+    if (ServerMediaKind.fromContentType(type) != ServerMediaKind.SERIES) return first.copy(id = id, type = type)
+    val videos = matching.flatMap { it.videos }.filter { it.available }
+        .distinctBy { video -> video.season?.let { season -> video.episode?.let { season to it } } ?: video.id }
+        .sortedWith(compareBy({ it.season }, { it.episode }, { it.id }))
+    if (videos.isEmpty()) return null
+    val seasons = videos.mapNotNull { it.season }.toSet()
+    return first.copy(id = id, type = type, videos = videos, hasScheduledVideos = false,
+        defaultVideoId = first.defaultVideoId?.takeIf { selected -> videos.any { it.id == selected } } ?: videos.first().id,
+        seasonPosters = first.seasonPosters.filterKeys { it in seasons })
+}
+
+private suspend fun <T> sourceOrEmpty(load: suspend () -> List<T>): List<T> = try {
+    load()
+} catch (error: Exception) {
+    if (error is CancellationException) throw error
+    emptyList()
+}
+
+private suspend fun restrictedServerDetails(kind: ServerMediaKind, id: String): List<ServerItemDetails> {
+    val native = ServerItemRef.parse(id)
+    val ids = parseTrackingExternalIds(id)
+    return ServerRepository.enabledConnections().flatMap { connection ->
+        if (connection.selectedLibraries(kind).isEmpty()) return@flatMap emptyList()
+        sourceOrEmpty {
+            val refs = if (native != null) listOfNotNull(native.takeIf { it.connectionId == connection.id })
+                else if (ids.catalogIds().isNotEmpty() && ServerMatcher.shared.supports(connection, kind)) {
+                    // An explicit empty name prevents a metadata-only fallback through this repository.
+                    val request = MatchRequest(kind, id, ids, name = "")
+                    ServerMatcher.shared.titleItemIds(connection, request, false).map { ServerItemRef(connection.id, it) }
+                } else emptyList()
+            refs.flatMap { ref -> sourceOrEmpty { listOf(ServerCatalog.details(ref)) } }
+        }
+    }
+}
+
+private fun downloadedDetails(type: String, id: String): MetaDetails? {
+    DownloadsRepository.ensureLoaded()
+    val items = DownloadsRepository.uiState.value.completedItems.filter { item ->
+        item.parentMetaId == id && item.parentMetaType == type &&
+            DownloadsRepository.findPlayableDownload(id, item.seasonNumber, item.episodeNumber, item.videoId)?.id == item.id
+    }
+    val first = items.firstOrNull() ?: return null
+    return MetaDetails(id, type, first.title, poster = first.poster, background = first.background, logo = first.logo,
+        videos = items.filter { it.isEpisode }.map { item -> MetaVideo(item.videoId,
+            item.episodeTitle ?: item.title, thumbnail = item.episodeThumbnail,
+            season = item.seasonNumber, episode = item.episodeNumber) })
+}
+

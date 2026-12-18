@@ -1,0 +1,46 @@
+name: Verify restricted iOS media details
+on:
+  push:
+    branches: [fix/restricted-detail-availability]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  details:
+    runs-on: xcode-27
+    timeout-minutes: 85
+    env:
+      NUVIO_IOS_DISTRIBUTION: appstore
+      NUVIO_SUPABASE_URL: https://api.roostertv.app
+      NUVIO_SUPABASE_ANON_KEY: ${{ vars.NUVIO_BACKEND_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Select Apple toolchain
+        run: |
+          set -euo pipefail
+          export DEVELOPER_DIR=/Applications/Xcode_27.1.app/Contents/Developer
+          "$DEVELOPER_DIR/usr/bin/xcodebuild" -version
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          chmod +x gradlew
+      - name: Test real iOS restricted source policy
+        run: |
+          set -euo pipefail
+          ./gradlew :composeApp:iosSimulatorArm64Test \
+            --tests '*RestrictedMetaDetailsTest' --tests '*SourceAvailabilityTest' \
+            --tests '*LibraryServerContentTest' \
+            --no-configuration-cache --no-daemon --max-workers=1 \
+            '-Dorg.gradle.jvmargs=-Xmx9g -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-restricted-media-details-tests
+          path: |
+            composeApp/build/test-results/iosSimulatorArm64Test/
+            composeApp/build/reports/tests/iosSimulatorArm64Test/
+          retention-days: 7

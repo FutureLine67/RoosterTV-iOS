@@ -729,41 +729,7 @@ internal object OnDemandRepository {
                 else -> return@withContext emptyList()
             }
             if (!_hasContent.value) return@withContext emptyList()
-            val candidates = LinkedHashMap<String, VodItem>()
-            tmdbId?.takeIf { it.isNotBlank() }?.let { id ->
-                runCatching { OnDemandStore.byTmdb(kind, id) }.getOrDefault(emptyList()).forEach { candidates[it.uid] = it }
-            }
-            // Same name (and year within one), as on the TV: catches titles whose provider TMDB id is missing or wrong.
-            if (title.isNotBlank()) {
-                runCatching { OnDemandStore.byTitle(kind, title) }.getOrDefault(emptyList())
-                    .filter { year == null || it.year == null || kotlin.math.abs(it.year - year) <= 1 }
-                    .forEach { candidate -> candidates.getOrPut(candidate.uid) { candidate } }
-            }
-            val core = VodTitles.coreKey(title)
-            if (candidates.isEmpty() && title.isNotBlank() && core.length >= 3) {
-                val found = runCatching { OnDemandStore.search(kind, VodTitles.displayTitle(title), emptySet(), 80, VodSort.DEFAULT, false) }
-                    .getOrDefault(emptyList())
-                    .filter { VodTitles.coreKey(it.name) == core }
-                val withYears = found.map { it to (it.year ?: VodTitles.yearInTitle(it.name)) }
-                val picked = when {
-                    year == null -> withYears.map { it.first }
-                    withYears.any { it.second != null && kotlin.math.abs(it.second!! - year) <= 1 } ->
-                        withYears.filter { it.second != null && kotlin.math.abs(it.second!! - year) <= 1 }.map { it.first }
-                    else -> withYears.filter { it.second == null }.map { it.first }
-                }
-                picked.forEach { candidate -> candidates.getOrPut(candidate.uid) { candidate } }
-            }
-            val user = prefs.currentUserState()
-            val settings = prefs.currentSettings()
-            val allowed = candidates.values.filter { item ->
-                val source = playlist(item.playlistId) ?: return@filter false
-                if (!source.enabled || !source.importVod) return@filter false
-                if (source.isStalker && item.stalker?.sourceIdentity != StalkerGateway.sourceIdentity(source)) return@filter false
-                val uid = "${item.kind.key}:${item.playlistId}:${item.categoryId}"
-                if (user.hidesVodCategory(uid)) return@filter false
-                val name = runCatching { OnDemandStore.categoryNames(item.playlistId, item.kind)[item.categoryId] }.getOrNull().orEmpty()
-                !com.nuvio.app.features.livetv.parental.ParentalControls.isLocked("vod:$uid", name, settings, user.lockedGroups)
-            }
+            val allowed = matchingDetailsItems(kind, tmdbId, title, year)
             val out = ArrayList<OnDemandSource>()
             // Highest quality first (4K, Full HD, HD, SD, from the provider's name for each copy;
             // the full name, since the shown title drops tags like "4K-D+ - "). Copies with no
@@ -795,6 +761,53 @@ internal object OnDemandRepository {
                 }
             }
             out
+        }
+
+    private fun matchingDetailsItems(kind: VodKind, tmdbId: String?, title: String, year: Int?): List<VodItem> {
+        val candidates = LinkedHashMap<String, VodItem>()
+        tmdbId?.takeIf { it.isNotBlank() }?.let { id ->
+            runCatching { OnDemandStore.byTmdb(kind, id) }.getOrDefault(emptyList()).forEach { candidates[it.uid] = it }
+        }
+        // Same name (and year within one), as on the TV: catches titles whose provider TMDB id is missing or wrong.
+        if (title.isNotBlank()) {
+            runCatching { OnDemandStore.byTitle(kind, title) }.getOrDefault(emptyList())
+                .filter { year == null || it.year == null || kotlin.math.abs(it.year - year) <= 1 }
+                .forEach { candidate -> candidates.getOrPut(candidate.uid) { candidate } }
+        }
+        val core = VodTitles.coreKey(title)
+        if (candidates.isEmpty() && title.isNotBlank() && core.length >= 3) {
+            val found = runCatching { OnDemandStore.search(kind, VodTitles.displayTitle(title), emptySet(), 80, VodSort.DEFAULT, false) }
+                .getOrDefault(emptyList())
+                .filter { VodTitles.coreKey(it.name) == core }
+            val withYears = found.map { it to (it.year ?: VodTitles.yearInTitle(it.name)) }
+            val picked = when {
+                year == null -> withYears.map { it.first }
+                withYears.any { it.second != null && kotlin.math.abs(it.second!! - year) <= 1 } ->
+                    withYears.filter { it.second != null && kotlin.math.abs(it.second!! - year) <= 1 }.map { it.first }
+                else -> withYears.filter { it.second == null }.map { it.first }
+            }
+            picked.forEach { candidate -> candidates.getOrPut(candidate.uid) { candidate } }
+        }
+        return candidates.values.filter(::isAllowedDetailsItem)
+    }
+
+    private fun isAllowedDetailsItem(item: VodItem): Boolean {
+        val source = playlist(item.playlistId) ?: return false
+        if (!source.enabled || !source.importVod) return false
+        if (source.isStalker && item.stalker?.sourceIdentity != StalkerGateway.sourceIdentity(source)) return false
+        val user = prefs.currentUserState()
+        val uid = "${item.kind.key}:${item.playlistId}:${item.categoryId}"
+        if (user.hidesVodCategory(uid)) return false
+        val name = runCatching { OnDemandStore.categoryNames(item.playlistId, item.kind)[item.categoryId] }.getOrNull().orEmpty()
+        return !ParentalControls.isLocked("vod:$uid", name, prefs.currentSettings(), user.lockedGroups)
+    }
+
+    internal suspend fun detailsItems(kind: VodKind, tmdbId: String?, nativeUid: String?, title: String = "", year: Int? = null): List<VodItem> =
+        withContext(Dispatchers.Default) {
+            if (!prefs.currentSettings().onDemandEnabled) return@withContext emptyList()
+            val items = if (nativeUid != null) listOfNotNull(itemByUid(nativeUid))
+                else matchingDetailsItems(kind, tmdbId, title, year)
+            items.filter { it.kind == kind && isAllowedDetailsItem(it) }
         }
 
     /** Current adult classification; exact regular-TMDB evidence prevents false progress suppression. */
