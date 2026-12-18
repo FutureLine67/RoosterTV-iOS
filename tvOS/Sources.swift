@@ -58,7 +58,11 @@ extension Account {
         if guest {
             let local = try GuestSetup.read()
             playlists = local.rows("playlists")
+            #if FULL
             addons = local.rows("addons")
+            #else
+            addons = []
+            #endif
             return
         }
         let listing = try await object(cloud + "/playlists")
