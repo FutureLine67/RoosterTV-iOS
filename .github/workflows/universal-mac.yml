@@ -1,0 +1,19 @@
+name: Universal Mac TestFlight
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, release/universal-testflight]
+    paths: [.github/workflows/universal-mac.yml]
+permissions:
+  contents: read
+jobs:
+  mac:
+    uses: FutureLine67/RoosterTV-Desktop/.github/workflows/mac-testflight.yml@6fdec097564abeb01678a477bcb4aae0b9fac85f
+    with:
+      desktop_ref: 6fdec097564abeb01678a477bcb4aae0b9fac85f
+      publish: ${{ github.ref == 'refs/heads/main' }}
+    secrets:
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
