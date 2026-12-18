@@ -1,5 +1,6 @@
 package com.nuvio.app.features.profiles
 
+import com.nuvio.app.core.network.ROOSTER_ORIGIN
 import androidx.compose.runtime.Composable
 import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthState
@@ -33,7 +34,7 @@ internal suspend fun uploadProfilePhoto(owner: String, index: Int, bytes: ByteAr
     val account = AuthRepository.state.value as? AuthState.Authenticated
     require(account != null && !account.isAnonymous && account.userId == owner && index > 0)
     val server = ServerConfigurationRepository.active.value
-    require(server.backendUrl.trimEnd('/') == "https://roostertv-api.nolanslab.cc")
+    require(server.backendUrl.trimEnd('/') == ROOSTER_ORIGIN)
     val type = requireNotNull(profilePhotoType(bytes))
     val path = "$owner/$index/${Uuid.random()}.$type"
     SupabaseProvider.client.storage["avatars"].upload(path, bytes) {

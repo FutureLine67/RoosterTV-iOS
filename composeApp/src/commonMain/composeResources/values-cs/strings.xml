@@ -1952,7 +1952,7 @@
     <string name="compose_auth_link_code_expired">Platnost tohoto kódu vypršela.</string>
     <string name="compose_auth_link_creating_code">Vytváření kódu…</string>
     <string name="compose_auth_link_failed">Přihlášení pomocí odkazu se nezdařilo.</string>
-    <string name="compose_auth_link_open">Otevřít roostertv.nolanslab.cc/tv</string>
+    <string name="compose_auth_link_open">Otevřít roostertv.app/link</string>
     <string name="compose_auth_link_open_failed">Odkaz se nepodařilo otevřít.</string>
     <string name="compose_auth_link_sign_in">Přihlásit se pomocí odkazu</string>
     <string name="compose_auth_link_signing_in">Přihlašování…</string>
@@ -1984,8 +1984,8 @@
     <string name="server_official_action">Použít oficiální server</string>
     <string name="server_switching">Přepínání…</string>
     <string name="server_error_invalid_url">Zadejte platnou HTTP nebo HTTPS URL backendu.</string>
-    <string name="server_error_official_active">roostertv-api.nolanslab.cc je oficiální server a už je vybraný.</string>
-    <string name="server_error_official_available">roostertv-api.nolanslab.cc je oficiální server. Zavřete toto okno a volbou Použít oficiální server se přepněte zpět.</string>
+    <string name="server_error_official_active">api.roostertv.app je oficiální server a už je vybraný.</string>
+    <string name="server_error_official_available">api.roostertv.app je oficiální server. Zavřete toto okno a volbou Použít oficiální server se přepněte zpět.</string>
     <string name="server_error_connection">Nepodařilo se připojit ke koncovému bodu pro zjištění konfigurace. Zkontrolujte URL a dostupnost serveru.</string>
     <string name="server_error_http">Koncový bod pro zjištění konfigurace vrátil HTTP %1$d.</string>
     <string name="server_error_response_too_large">Konfigurační dokument je větší, než je povoleno.</string>

@@ -124,7 +124,7 @@ jobs:
       - name: Build the ${{ matrix.edition }} iOS app without signing
         env:
           GRADLE_OPTS: -Dfile.encoding=UTF-8
-          NUVIO_SUPABASE_URL: ${{ vars.NUVIO_BACKEND_URL }}
+          NUVIO_SUPABASE_URL: https://api.roostertv.app
           NUVIO_SUPABASE_ANON_KEY: ${{ vars.NUVIO_BACKEND_KEY }}
           LIVETV_APP_KEY: ${{ vars.LIVETV_APP_KEY }}
           TRAKT_CLIENT_ID: ${{ vars.TRAKT_CLIENT_ID }}
@@ -185,7 +185,7 @@ jobs:
 
       - name: Check the generated backend config
         env:
-          NUVIO_SUPABASE_URL: ${{ vars.NUVIO_BACKEND_URL }}
+          NUVIO_SUPABASE_URL: https://api.roostertv.app
           NUVIO_SUPABASE_ANON_KEY: ${{ vars.NUVIO_BACKEND_KEY }}
           LIVETV_APP_KEY: ${{ vars.LIVETV_APP_KEY }}
           TRAKT_CLIENT_ID: ${{ vars.TRAKT_CLIENT_ID }}
@@ -269,7 +269,7 @@ jobs:
           IPA_BASENAME: ${{ steps.metadata.outputs.ipa_basename }}
           APP_VERSION: ${{ steps.metadata.outputs.app_version }}
           BUILD_VERSION: ${{ steps.metadata.outputs.build_version }}
-          NUVIO_SUPABASE_URL: ${{ vars.NUVIO_BACKEND_URL }}
+          NUVIO_SUPABASE_URL: https://api.roostertv.app
         run: |
           {
             echo "## Unsigned iOS IPA"
