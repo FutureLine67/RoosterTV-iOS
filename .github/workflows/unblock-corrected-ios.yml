@@ -1,29 +1,32 @@
-name: Stop unintended old-source iOS release
+name: Diagnose iOS runner allocation
 on:
   push:
     branches: [release/ios-queue-fix]
     paths: [.github/workflows/unblock-corrected-ios.yml]
 permissions:
-  actions: write
+  actions: read
+  checks: read
   contents: read
 jobs:
-  unblock:
+  diagnose:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      - name: Cancel only the unintended old-source release
+      - name: Read terminal runner diagnostics
         shell: python
         run: |
           import json, os, subprocess
           repo = os.environ['GITHUB_REPOSITORY']
-          run = json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/runs/50347694118']))
-          assert run['head_sha'] == 'e5139092db8cbd6272e17e23bad3879c04949744'
-          assert run['head_branch'] == 'main'
-          assert run['path'] == '.github/workflows/testflight.yml'
-          if run['status'] != 'completed':
-              subprocess.run(['gh','api','--method','POST',f'repos/{repo}/actions/runs/50347694118/cancel'], check=True)
-              print('Canceled the unintended old-source release; corrected feature verification and Mac export remain untouched.')
-          else:
-              print('Target already terminal:', run['conclusion'])
+          def get(path):
+              return json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/{path}']))
+          run = get('actions/runs/50347514759')
+          assert run['head_sha'] == '734996b8a8dbddf4cb7794ad26312919362ab3d5'
+          print('Run status:', run['status'], 'conclusion:', run['conclusion'])
+          for job in get('actions/runs/50347514759/jobs')['jobs']:
+              print('Job:', json.dumps({k:job.get(k) for k in ('id','status','conclusion','started_at','completed_at','runner_name','labels')}))
+              check = get('check-runs/' + job['check_run_url'].rsplit('/',1)[1])
+              print('Check output:', json.dumps(check.get('output',{})))
+              for annotation in get('check-runs/' + str(check['id']) + '/annotations'):
+                  print('Annotation:', json.dumps(annotation))
