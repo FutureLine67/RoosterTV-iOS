@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, release/universal-testflight]
+    paths-ignore: [.github/workflows/universal-mac.yml]
 permissions:
   contents: read
 concurrency:
