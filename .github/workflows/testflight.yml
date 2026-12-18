@@ -359,9 +359,9 @@ jobs:
           if [[ "${{ matrix.platform }}" == iOS ]]; then
             verify "${apps[0]}/PlugIns/DownloadsWidgetExtension.appex" "$APP_ID.DownloadsWidgetExtension"
           fi
-      - name: Cloud sign and upload restricted build to TestFlight
-        if: github.ref == 'refs/heads/main'
+      - name: Sign the restricted archive for App Store Connect
         env:
+          DESTINATION: ${{ (github.ref == 'refs/heads/main') && 'upload' || 'export' }}
           KEY: ${{ secrets.ASC_PRIVATE_KEY }}
           KID: ${{ secrets.ASC_KEY_ID }}
           ISS: ${{ secrets.ASC_ISSUER_ID }}
@@ -386,7 +386,7 @@ jobs:
           python3 - "$dir/export.plist" <<'PY'
           import os, plistlib, sys
           with open(sys.argv[1], 'wb') as f:
-              plistlib.dump(dict(method='app-store-connect',destination='upload',
+              plistlib.dump(dict(method='app-store-connect',destination=os.environ['DESTINATION'],
                   teamID=os.environ['TEAM'].strip(),signingStyle='automatic',
                   manageAppVersionAndBuildNumber=False,uploadSymbols=True),f)
           PY
@@ -394,4 +394,10 @@ jobs:
             -exportPath "$dir/out" -exportOptionsPlist "$dir/export.plist" \
             -allowProvisioningUpdates -authenticationKeyPath "$dir/AuthKey.p8" \
             -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS"
-          echo "Uploaded restricted ${{ matrix.platform }} $VERSION ($BUILD) for TestFlight processing." >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$DESTINATION" == export ]]; then
+            find "$dir/out" -maxdepth 1 -type f \( -name '*.ipa' -o -name '*.pkg' \) | grep -q .
+            echo "Exported signed $VERSION ($BUILD)." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Uploaded $VERSION ($BUILD) to App Store Connect." >> "$GITHUB_STEP_SUMMARY"
+            ruby .github/scripts/apple-build-status.rb "$dir/AuthKey.p8" "${{ matrix.platform }}"
+          fi
