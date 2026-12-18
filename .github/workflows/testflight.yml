@@ -128,6 +128,19 @@ jobs:
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           echo "VERSION=$version" >> "$GITHUB_ENV"
           echo "BUILD=$((1000 + GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))" >> "$GITHUB_ENV"
+          if [[ "${{ matrix.platform }}" == iOS ]]; then
+            python3 - "$version" <<'PY'
+          from pathlib import Path
+          import re, sys
+          path = Path('gradle.properties')
+          text = path.read_text()
+          for key, value in {'nuvio.app.versionName':sys.argv[1], 'nuvio.ios.bundleBuildNumber':'true'}.items():
+              pattern = rf'(?m)^{re.escape(key)}=.*$'
+              line = f'{key}={value}'
+              text = re.sub(pattern, lambda _:line, text, count=1) if re.search(pattern, text) else text + '\n' + line + '\n'
+          path.write_text(text)
+          PY
+          fi
       - uses: actions/setup-java@v4
         if: matrix.platform == 'iOS'
         with:
