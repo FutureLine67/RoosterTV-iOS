@@ -280,6 +280,13 @@ struct Playing: Identifiable {
         for list in sources where vodEnabled(list) {
             let playlist = list.text("id")
             let base = cloud+"/catalog?playlistId="+escape(playlist)
+            if list.text("type") == "m3u" {
+                let text: String
+                if guest { text = try await guestPlaylist(list.text("url")) }
+                else { text = try await object(base+"&kind=m3u").text("text") }
+                matches += PlaylistMedia.catalog(text, playlist:playlist, type:type, search:search)
+                continue
+            }
             let action = series ? "&kind=series&action=get_series" : "&kind=vod&action=get_vod_streams"
             let rows = try await request(base+action) as? [Row] ?? []
             for row in rows {
@@ -310,7 +317,7 @@ struct Playing: Identifiable {
         #endif
     }
     func vodEnabled(_ list: Row) -> Bool {
-        list["enabled"] as? Bool != false && list["importVod"] as? Bool != false && list.text("type") == "xtream"
+        list["enabled"] as? Bool != false && list["importVod"] as? Bool != false && ["xtream","m3u"].contains(list.text("type"))
     }
     func vodPlaylistExists(_ id: String) -> Bool {
         playlists.contains { $0.text("id") == id && vodEnabled($0) }
@@ -319,6 +326,7 @@ struct Playing: Identifiable {
         let series = show.type == "series"
         guard vodPlaylistExists(show.playlist),
               let row = show.items.first(where: { series ? $0.text("id") == video : show.id == video }) else { return [] }
+        if let url = row["direct"] as? URL { return [Playing(url:url,episode:video)] }
         let id = row.text(series ? "id" : "stream_id")
         let ext = row.text("container_extension")
         let session = generation

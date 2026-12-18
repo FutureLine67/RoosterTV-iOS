@@ -26,6 +26,11 @@ enum AvailabilityFixture {
         account.playlists = [["id":"fixture", "type":"xtream"]]
         try await account.loadCatalog("movie","")
         precondition(account.catalog.map(\.name) == ["Playable"])
+        let playlist = "#EXTM3U\n#EXTINF:-1,Local film\nhttps://nas.example/film.mp4\n#EXTINF:-1,TV S01E03\nhttps://nas.example/ep3.mp4\n#EXTINF:-1,Live channel\nhttps://nas.example/live/one.m3u8"
+        let movies = PlaylistMedia.catalog(playlist,playlist:"nas",type:"movie",search:"")
+        precondition(movies.map(\.name) == ["Local film"])
+        let shows = PlaylistMedia.catalog(playlist,playlist:"nas",type:"series",search:"")
+        precondition(shows.count == 1 && shows[0].items.count == 1 && shows[0].items[0].text("episode") == "03")
         let movie = account.catalog[0]
         let streams = try await account.libraryOptions(movie,video:movie.id)
         precondition(streams.count == 1)
