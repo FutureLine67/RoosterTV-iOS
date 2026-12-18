@@ -72,6 +72,13 @@ jobs:
           end
           File.open(ENV.fetch('GITHUB_OUTPUT'),'a') { |f| f.puts "platforms=#{platforms.to_json}" }
           puts 'Universal app and SKU verified.'
+  ios-compile:
+    needs: check
+    if: ${{ !contains(fromJSON(needs.check.outputs.platforms), 'iOS') && github.ref == 'refs/heads/release/universal-testflight' }}
+    uses: ./.github/workflows/test-build.yml
+    with:
+      ref: ${{ github.sha }}
+      edition: appstore
   widget:
     needs: check
     if: ${{ !contains(fromJSON(needs.check.outputs.platforms), 'iOS') }}

@@ -114,4 +114,5 @@
     <string name="silo_error_temporary_password">Change your temporary password in Silo's web app first, then sign in again.</string>
     <string name="silo_error_password_off">This server has password sign-in turned off. Use a code instead.</string>
     <string name="silo_error_too_many_tries">Too many attempts. Wait a moment and try again.</string>
+    <string name="restricted_source_setup">Open Settings to connect your media server, or add an IPTV playlist with movies and series enabled.</string>
 </resources>

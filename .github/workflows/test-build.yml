@@ -3,6 +3,9 @@ name: Build Unsigned iOS IPA
 on:
   workflow_call:
     inputs:
+      edition:
+        type: string
+        default: both
       ref:
         required: true
         type: string

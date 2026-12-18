@@ -1,5 +1,6 @@
 package com.nuvio.app.features.home
 
+import com.nuvio.app.core.build.AppFeaturePolicy
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.MutatePriority
@@ -1177,7 +1178,7 @@ fun HomeScreen(
                                 HomeEmptyStateCard(
                                     modifier = Modifier.padding(horizontal = 16.dp),
                                     title = stringResource(Res.string.home_empty_no_sources_title),
-                                    message = stringResource(Res.string.home_empty_no_sources_message),
+                                    message = stringResource(if (AppFeaturePolicy.sourceLibraryOnly) Res.string.restricted_source_setup else Res.string.home_empty_no_sources_message),
                                 )
                             }
                         }
@@ -2135,7 +2136,7 @@ private fun List<ManagedAddon>.toHomeAddonSignals(): HomeAddonSignals =
             .joinToString(separator = "|") { addon ->
                 "${addon.manifestUrl}:${addon.manifest != null}:${addon.isRefreshing}:${addon.errorMessage.orEmpty()}"
             },
-        hasActiveAddons = any { it.manifest != null },
+        hasActiveAddons = !AppFeaturePolicy.sourceLibraryOnly && any { it.manifest != null },
         manifestsLoading = any { it.isRefreshing },
-        manifestErrorMessage = firstEnabledManifestError(),
+        manifestErrorMessage = if (AppFeaturePolicy.sourceLibraryOnly) null else firstEnabledManifestError(),
     )

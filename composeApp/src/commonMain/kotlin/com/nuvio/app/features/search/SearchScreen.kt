@@ -1,5 +1,7 @@
 package com.nuvio.app.features.search
 
+import nuvio.composeapp.generated.resources.restricted_source_setup
+import com.nuvio.app.core.build.AppFeaturePolicy
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -438,7 +440,7 @@ private fun SearchEmptyStateCard(
     when (reason) {
         SearchEmptyStateReason.NoActiveAddons -> {
             title = stringResource(Res.string.home_empty_no_sources_title)
-            message = stringResource(Res.string.search_empty_no_sources_message)
+            message = stringResource(if (AppFeaturePolicy.sourceLibraryOnly) Res.string.restricted_source_setup else Res.string.search_empty_no_sources_message)
         }
 
         SearchEmptyStateReason.NoSearchCatalogs -> {
