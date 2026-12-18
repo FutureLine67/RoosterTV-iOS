@@ -625,12 +625,13 @@ fun HomeScreen(
     val shuffledContinueWatchingItems = remember(rawShuffledContinueWatchingItems, cwPosterPattern) {
         rawShuffledContinueWatchingItems.withCustomPosterUrls(cwPosterPattern)
     }
+    val availableProgress = playableProgress(shuffledContinueWatchingItems, activeProfileId)
     val (continueWatchingItems, upcomingItems) = remember(
-        shuffledContinueWatchingItems,
+        availableProgress,
         continueWatchingPreferences.sortMode,
     ) {
         splitUpcomingItems(
-            items = shuffledContinueWatchingItems,
+            items = availableProgress,
             mode = continueWatchingPreferences.sortMode,
         )
     }

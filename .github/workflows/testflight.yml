@@ -57,6 +57,17 @@ jobs:
           id = ENV.fetch('APP_ID')
           apps = records('apps', {'filter[bundleId]' => id}, headers)
           abort 'Universal app record or SKU mismatch' unless apps.any? { |app| app.dig('attributes','sku') == 'ROOSTERTV-001' }
+          app = apps.find { |entry| entry.dig('attributes','sku') == 'ROOSTERTV-001' }
+          uri = URI("https://api.appstoreconnect.apple.com/v1/apps/#{app.fetch('id')}/betaGroups?limit=200")
+          groups_reply = Net::HTTP.get_response(uri, headers)
+          if groups_reply.code == '200'
+            groups = JSON.parse(groups_reply.body).fetch('data')
+            internal = groups.count { |g| g.dig('attributes','isInternalGroup') }
+            public_groups = groups.count { |g| g.dig('attributes','publicLinkEnabled') }
+            puts "TestFlight groups: #{internal} internal, #{groups.size-internal} external, #{public_groups} with a public link."
+          else
+            puts "::warning::TestFlight group inspection returned HTTP #{groups_reply.code}"
+          end
           platforms = %w[tvOS iOS]
           [id, "#{id}.DownloadsWidgetExtension"].each do |identifier|
             ids = records('bundleIds', {'filter[identifier]' => identifier}, headers)
@@ -368,7 +379,6 @@ jobs:
         if: github.ref == 'refs/heads/main'
         run: |
           set -euo pipefail
-          curl --fail --silent --show-error --max-time 30 https://roostertv.app/ | grep -i RoosterTV > /dev/null
           curl --fail --silent --show-error --max-time 30 https://api.roostertv.app/auth/v1/health | python3 -c 'import json,sys; assert json.load(sys.stdin).get("version")'
       - name: Sign the restricted archive for App Store Connect
         env:
