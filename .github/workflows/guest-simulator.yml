@@ -44,7 +44,7 @@ jobs:
           python3 -m http.server 8765 --bind 127.0.0.1 --directory "$RUNNER_TEMP/guide-fixture" >/dev/null 2>&1 &
           server=$!
           trap 'kill "$server" || true' EXIT
-          cp tvOS/Brand.png tvOS/sportsLeagues.json tvOS/Reactions/*.png iosApp/iosApp/rooster-tv-opening.mp4 Guest.app/
+          cp tvOS/Brand.png tvOS/sportsLeagues.json tvOS/leagueNetworks.json tvOS/Reactions/*.png iosApp/iosApp/rooster-tv-opening.mp4 Guest.app/
           # Only this simulator build drives the same action as Continue as guest.
           python3 - <<'PY'
           import plistlib, pathlib
@@ -82,6 +82,17 @@ jobs:
                           account.playlists = [["id":"fixture", "enabled":true]]
                           precondition(account.hasSources)
                           account.playlists = []
+                          account.channels = [
+                              Channel(id:"nfl", name:"NFL Network HD", logo:"", guide:"", playlist:"fixture", stream:"", direct:nil),
+                              Channel(id:"archive", name:"NFL Network Replay", logo:"", guide:"", playlist:"fixture", stream:"", direct:nil),
+                              Channel(id:"canada", name:"NBA TV Canada", logo:"", guide:"", playlist:"fixture", stream:"", direct:nil)
+                          ]
+                          let networks = try account.leagueNetworkCards()
+                          precondition(networks.count == 11)
+                          precondition(networks.first { $0.id == "nfl" }?.channels.map { $0.id } == ["nfl"])
+                          precondition(networks.first { $0.id == "nbatv" }?.channels.isEmpty == true)
+                          precondition(networks.first { $0.id == "nbatvca" }?.channels.map { $0.id } == ["canada"])
+                          account.channels = []
                           let station = Channel(id:"fixture:station", name:"Station", logo:"", guide:"station", playlist:"fixture", stream:"", direct:URL(string:"https://example.test/live.m3u8"))
                           account.guideURLs["fixture"] = URL(string:"http://127.0.0.1:8765/guide.xml")!
                           let schedule = try await account.programmes(station)

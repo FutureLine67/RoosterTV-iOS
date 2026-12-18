@@ -4,6 +4,35 @@ private struct SportsLeague: Codable, Identifiable {
     let id, name, sport, short: String
 }
 
+private struct LeagueNetwork: Decodable {
+    let id, name, sport: String
+    let words, exclude: [String]
+}
+
+extension Account {
+    func leagueNetworkCards() throws -> [Card] {
+        guard let url = Bundle.main.url(forResource: "leagueNetworks", withExtension: "json") else {
+            throw Failure("League networks unavailable.")
+        }
+        let networks = try JSONDecoder().decode([LeagueNetwork].self, from: Data(contentsOf: url))
+        func normalized(_ value: String) -> String {
+            let words = value.lowercased().replacingOccurrences(of: "+", with: " plus ")
+                .components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }
+            return " " + words.joined(separator: " ") + " "
+        }
+        let excluded = ["replay", "replays", "24 7", "classic", "vault", "encore", "highlights"]
+        let indexed = channels.map { ($0, normalized($0.name)) }
+        return networks.map { network in
+            let matches = indexed.filter { _, name in
+                network.words.contains { name.contains(normalized($0)) } &&
+                    !(network.exclude + excluded).contains { name.contains(normalized($0)) }
+            }.map { $0.0 }
+            return Card(id: network.id, title: network.name, subtitle: network.sport,
+                        logo: matches.first?.logo ?? "", channels: matches)
+        }
+    }
+}
+
 extension Account {
     func followedTeams() async throws -> [Row] {
         if guest { return UserDefaults.standard.array(forKey: "guestSportsTeams") as? [Row] ?? [] }
@@ -65,6 +94,7 @@ struct SportsHub: View {
     var body: some View {
         VStack(alignment: .leading) {
             HStack {
+                NavigationLink("League Networks") { SportsNetworks() }
                 NavigationLink("Follow Teams & Leagues") { SportsTeams(reload: $reload) }
                 if !account.guest { Toggle("All games", isOn: $allGames) }
                 Button("Refresh") { reload += 1 }
@@ -87,6 +117,21 @@ struct SportsHub: View {
                 }
             } catch { if !Task.isCancelled { self.error = error.localizedDescription } }
             if !Task.isCancelled { loading = false }
+        }
+    }
+}
+
+private struct SportsNetworks: View {
+    @EnvironmentObject var account: Account
+    @State private var cards: [Card] = []
+    @State private var failure = ""
+    var body: some View {
+        VStack {
+            if !failure.isEmpty { Text(failure) }
+            Listings(cards: cards)
+        }.navigationTitle("League Networks").task(id: account.generation) {
+            do { cards = try account.leagueNetworkCards() }
+            catch { failure = error.localizedDescription }
         }
     }
 }

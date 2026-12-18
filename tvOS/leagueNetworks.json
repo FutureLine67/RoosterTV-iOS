@@ -1,0 +1,110 @@
+[
+  {
+    "id": "nfl",
+    "sport": "FOOTBALL",
+    "name": "NFL Network",
+    "words": [
+      "nfl network"
+    ],
+    "exclude": [
+      "redzone",
+      "red zone"
+    ]
+  },
+  {
+    "id": "redzone",
+    "sport": "FOOTBALL",
+    "name": "NFL RedZone",
+    "words": [
+      "redzone",
+      "red zone"
+    ],
+    "exclude": []
+  },
+  {
+    "id": "nbatv",
+    "sport": "BASKETBALL",
+    "name": "NBA TV",
+    "words": [
+      "nba tv"
+    ],
+    "exclude": [
+      "canada"
+    ]
+  },
+  {
+    "id": "nbatvca",
+    "sport": "BASKETBALL",
+    "name": "NBA TV Canada",
+    "words": [
+      "nba tv canada"
+    ],
+    "exclude": []
+  },
+  {
+    "id": "mlb",
+    "sport": "BASEBALL",
+    "name": "MLB Network",
+    "words": [
+      "mlb network"
+    ],
+    "exclude": [
+      "strike zone"
+    ]
+  },
+  {
+    "id": "strikezone",
+    "sport": "BASEBALL",
+    "name": "MLB Strike Zone",
+    "words": [
+      "strike zone"
+    ],
+    "exclude": []
+  },
+  {
+    "id": "nhl",
+    "sport": "HOCKEY",
+    "name": "NHL Network",
+    "words": [
+      "nhl network"
+    ],
+    "exclude": []
+  },
+  {
+    "id": "golf",
+    "sport": "GOLF",
+    "name": "Golf Channel",
+    "words": [
+      "golf channel"
+    ],
+    "exclude": []
+  },
+  {
+    "id": "tennis",
+    "sport": "TENNIS",
+    "name": "Tennis Channel",
+    "words": [
+      "tennis channel"
+    ],
+    "exclude": []
+  },
+  {
+    "id": "laliga",
+    "sport": "SOCCER",
+    "name": "LaLiga TV",
+    "words": [
+      "laliga tv",
+      "la liga tv"
+    ],
+    "exclude": []
+  },
+  {
+    "id": "ligue1",
+    "sport": "SOCCER",
+    "name": "Ligue 1+",
+    "words": [
+      "ligue 1 plus"
+    ],
+    "exclude": []
+  }
+]
