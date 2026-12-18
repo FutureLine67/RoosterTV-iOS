@@ -28,7 +28,7 @@ if [[ "$EDITION" = appstore ]]; then
 python3 - <<'PYVERIFY'
 from pathlib import Path
 binary = Path("Payload/RoosterTV.app/RoosterTV").read_bytes()
-for marker in [b"/api/account/addons", b"/manifest.json", b"HTTPS manifest URL", b"Invalid manifest."]:
+for marker in [b"/api/account/addons", b"/manifest.json", b"HTTPS manifest URL", b"Invalid manifest.", b"strem.io", b"/subtitles/"]:
     if marker in binary:
         raise SystemExit("Store build contains add-on capability marker: " + marker.decode())
 print("Store executable excludes add-on installation and provider endpoints.")

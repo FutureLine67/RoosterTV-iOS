@@ -33,8 +33,10 @@ enum RoosterRoute {
 }
 
 let cloud = backend + "/functions/v1/livetv-cloud/v1"
+#if FULL
 let cinema = "https://v3-cinemeta.strem.io"
 let subs = "https://opensubtitles-v3.strem.io"
+#endif
 func escape(_ value: String) -> String {
     value.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
 }
@@ -314,9 +316,13 @@ struct Playing: Identifiable {
         }
     }
     func catalogEntries(_ type:String,_ search:String) async throws -> [Show] {
+        #if FULL
         let suffix = search.isEmpty ? "" : "/search="+escape(search)
         let data = try await object(cinema+"/catalog/"+type+"/top"+suffix+".json")
         return data.rows("metas").map { Show(id:$0.text("id"),type:type,name:$0.text("name"),poster:$0.text("poster"),background:$0.text("background"),description:$0.text("description")) }
+        #else
+        return try await storeCatalog(type, search)
+        #endif
     }
     func loadCatalog(_ type:String,_ search:String) async throws {
         catalog = try await catalogEntries(type, search)
@@ -331,6 +337,9 @@ struct Playing: Identifiable {
     }
     #endif
     func options(_ type:String, _ video:String, name:String) async throws -> [Playing] {
+        #if STORE
+        return try await storeOptions(type, video)
+        #else
         var sources: [Playing] = []
         #if FULL
         for addon in addons where addon["enabled"] as? Bool != false {
@@ -377,5 +386,6 @@ struct Playing: Identifiable {
             }
         }
         return sources
+        #endif
     }
 }

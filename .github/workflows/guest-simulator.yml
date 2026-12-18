@@ -82,6 +82,20 @@ jobs:
                           account.playlists = [["id":"fixture", "enabled":true]]
                           precondition(account.hasSources)
                           account.playlists = []
+                          #if STORE
+                          let providerID = StoreCatalog.identifier("one:two|three", "42", "mkv")
+                          precondition(StoreCatalog.parts(providerID) == ["one:two|three", "42", "mkv"])
+                          precondition(StoreCatalog.parts("tt123:1:2") == nil)
+                          let providerShows = StoreCatalog.shows([["stream_id":42,"name":"Test Movie","container_extension":"mkv"]], playlist:"fixture", type:"movie", search:"test")
+                          precondition(providerShows.count == 1 && StoreCatalog.parts(providerShows[0].id)?[1] == "42")
+                          precondition(StoreCatalog.shows([["stream_id":42,"name":"Test Movie"]], playlist:"fixture", type:"movie", search:"absent").isEmpty)
+                          let providerEpisodes = StoreCatalog.episodes(["2":[["id":10,"episode_num":2,"title":"Second"]],"1":[["id":9,"episode_num":1,"title":"First"]]], playlist:"fixture")
+                          precondition(providerEpisodes.map { $0.text("season") } == ["1","2"])
+                          precondition(StoreCatalog.parts(providerEpisodes[0].text("id"))?[1] == "9")
+                          // Removed or disabled providers and legacy metadata cannot obtain a ticket.
+                          let removedProviderOptions = try await account.storeOptions("movie", providerID)
+                          precondition(removedProviderOptions.isEmpty)
+                          #endif
                           account.channels = [
                               Channel(id:"nfl", name:"NFL Network HD", logo:"", guide:"", playlist:"fixture", stream:"", direct:nil),
                               Channel(id:"archive", name:"NFL Network Replay", logo:"", guide:"", playlist:"fixture", stream:"", direct:nil),

@@ -82,8 +82,13 @@ struct Details: View {
                 catch { if !Task.isCancelled { account.error = error.localizedDescription } }
             }
             if show.type == "series" {
+                #if FULL
                 let data = try? await account.object(cinema+"/meta/series/"+show.id+".json")
                 episodes = (data?["meta"] as? Row)?.rows("videos") ?? []
+                #else
+                do { episodes = try await account.storeEpisodes(show.id) }
+                catch { message = error.localizedDescription }
+                #endif
             }
         }
     }
@@ -132,8 +137,10 @@ struct Watch: View {
         if parts.count == 3 { query += "&season="+escape(parts[1])+"&episode="+escape(parts[2]) }
         if let data = try? await account.object(query), let segment = data["intro"] as? Row,
            let a = Double(segment.text("start_sec")), let b = Double(segment.text("end_sec")), b > a { intro = (a,b) }
+        #if FULL
         let results = try? await account.object(subs+"/subtitles/"+type+"/"+item.episode+".json")
         subtitles = results?.rows("subtitles") ?? []
+        #endif
     }
     var body: some View {
         ZStack(alignment:.bottom) {
