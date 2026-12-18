@@ -113,7 +113,7 @@ internal fun LazyListScope.settingsRootContent(
                             isTablet = isTablet,
                             onPageClick = onPageClick,
                         )
-                        if (isIos) {
+                        if (isIos && !AppFeaturePolicy.sourceLibraryOnly) {
                             SettingsGroupDivider(isTablet = isTablet)
                             SettingsNavigationRow(
                                 title = stringResource(IosAvailabilityCopy.vpn.title),

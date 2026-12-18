@@ -12,15 +12,16 @@ import com.nuvio.app.features.livetv.sync.LiveTvCloudSync
 import kotlinx.coroutines.flow.first
 
 internal suspend fun shouldOpenAddSource(user: AuthState.Authenticated, profile: Int): Boolean {
+    if (AppFeaturePolicy.sourceLibraryOnly && user.isAnonymous) return true
     UsenetRepository.ensureLoaded()
     val usenet = UsenetRepository.uiState.value
-    if (usenet.sources.enabled &&
+    if (!AppFeaturePolicy.sourceLibraryOnly && usenet.sources.enabled &&
         (usenet.sources.providers.any { it.enabled } || usenet.sources.indexers.any { it.enabled })
     ) return false
     ServerRepository.ensureLoaded()
-    if (ServerRepository.uiState.value.connections.any { it.enabled }) return false
+    if (!AppFeaturePolicy.sourceLibraryOnly && ServerRepository.uiState.value.connections.any { it.enabled }) return false
     AddonRepository.initialize()
-    if (AddonRepository.uiState.value.addons.any { it.enabled && hasMediaAddon(it.manifestUrl) }) return false
+    if (!AppFeaturePolicy.sourceLibraryOnly && AddonRepository.uiState.value.addons.any { it.enabled && hasMediaAddon(it.manifestUrl) }) return false
     if (AppFeaturePolicy.pluginsEnabled) {
         PluginRepository.initialize()
         val plugins = PluginRepository.uiState.value
