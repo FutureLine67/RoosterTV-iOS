@@ -1,6 +1,6 @@
 import SwiftUI
 
-private struct SportsLeague: Codable, Identifiable {
+struct SportsLeague: Codable, Identifiable {
     let id, name, sport, short: String
 }
 
@@ -95,6 +95,7 @@ struct SportsHub: View {
         VStack(alignment: .leading) {
             HStack {
                 NavigationLink("League Networks") { SportsNetworks() }
+                NavigationLink("Tables") { SportsTables() }
                 NavigationLink("Follow Teams & Leagues") { SportsTeams(reload: $reload) }
                 if !account.guest { Toggle("All games", isOn: $allGames) }
                 Button("Refresh") { reload += 1 }

@@ -92,6 +92,18 @@ jobs:
                           precondition(networks.first { $0.id == "nfl" }?.channels.map { $0.id } == ["nfl"])
                           precondition(networks.first { $0.id == "nbatv" }?.channels.isEmpty == true)
                           precondition(networks.first { $0.id == "nbatvca" }?.channels.map { $0.id } == ["canada"])
+                          let standingsEntries: [Row] = (0..<65).map { index in
+                              ["team":["id":String(index),"displayName":"Club " + String(index)],
+                               "stats":[["name":"wins","abbreviation":"W","displayValue":"9"],
+                                        ["name":"wins","abbreviation":"HOME W","displayValue":"4"],
+                                        ["name":"losses","abbreviation":"L","displayValue":"2"]]]
+                          }
+                          let tables = StandingGroup.parse(["children":[["name":"East","standings":["entries":standingsEntries]]]], league:"NFL")
+                          precondition(tables.count == 1 && tables[0].teams.count == 65)
+                          precondition(tables[0].teams[30].name == "Club 30")
+                          precondition(tables[0].teams[0].stats.count == 2)
+                          precondition(tables[0].teams[0].stats[0].value == "9")
+                          precondition(StandingGroup.parse([:], league:"NFL").isEmpty)
                           account.channels = []
                           let station = Channel(id:"fixture:station", name:"Station", logo:"", guide:"station", playlist:"fixture", stream:"", direct:URL(string:"https://example.test/live.m3u8"))
                           account.guideURLs["fixture"] = URL(string:"http://127.0.0.1:8765/guide.xml")!
