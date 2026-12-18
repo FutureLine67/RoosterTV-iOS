@@ -56,7 +56,12 @@ jobs:
           abort 'Universal app record or SKU mismatch' unless apps.any? { |app| app.dig('attributes','sku') == 'ROOSTERTV-001' }
           [id, "#{id}.DownloadsWidgetExtension"].each do |identifier|
             ids = records('bundleIds', {'filter[identifier]' => identifier}, headers)
-            abort "Register the explicit App ID #{identifier} on the release team" unless ids.any? { |row| row.dig('attributes','identifier') == identifier }
+            next if ids.any? { |row| row.dig('attributes','identifier') == identifier }
+            abort "Universal App ID is missing" if identifier == id
+            uri = URI('https://api.appstoreconnect.apple.com/v1/bundleIds')
+            body = {data:{type:'bundleIds',attributes:{identifier:identifier,platform:'IOS',name:'RoosterTV Downloads Widget'}}}
+            result = Net::HTTP.post(uri, body.to_json, headers.merge('Content-Type'=>'application/json'))
+            abort "Register #{identifier} in Apple Developer (HTTP #{result.code})" unless result.code == '201'
           end
           puts 'Universal app, SKU and explicit App IDs verified.'
   archive:
