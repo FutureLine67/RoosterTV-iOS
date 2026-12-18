@@ -36,29 +36,41 @@ struct ReleaseCalendar: View {
         return result
     }
     var body: some View {
+        calendarPanel
+            .ignoresSafeArea(.container,edges:.vertical)
+            .task(id:scope+"-"+String(reload)) { await feed.load(account:account,source:dates,force:reload>0) }
+            .task(id:scope+"-"+tab+"-"+String(reload)) { if tab == "airing" { await feed.loadToday(account:account,source:dates) } }
+            .onChange(of:focus) { _,value in updateHero(value) }
+            .sheet(item:$detail,onDismiss:{focus=returnID}) { entry in
+                CalendarReleaseDetail(entry:entry) { reload += 1 }.environmentObject(account)
+            }
+            .sheet(item:$followingDetail) { seed in followingSheet(seed) }
+    }
+    private func updateHero(_ value: String?) {
+        if let value,rows.contains(where:{$0.id == value}) { heroID=value }
+    }
+    private func followingSheet(_ seed: CalendarSeed) -> some View {
+        let show=Show(id:seed.id,type:seed.type,name:seed.name,poster:seed.poster,background:seed.background,description:"")
+        return NavigationStack { Details(show:show) }.environmentObject(account)
+    }
+    private var calendarPanel: some View {
         ZStack(alignment:.topLeading) {
             background
             VStack(alignment:.leading,spacing:16) {
                 header.frame(height:360,alignment:.topLeading)
                 toolbar
                 kindbar
-                if !(tab == "airing" ? feed.dailyWarning : feed.warning).isEmpty {
-                    Text(tab == "airing" ? feed.dailyWarning : feed.warning).font(.system(size:22)).foregroundStyle(.orange)
-                }
+                warningBanner
                 content.frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.topLeading)
                 footer
             }.padding(.horizontal,36).padding(.top,44).padding(.bottom,12)
         }.frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.topLeading)
-            .ignoresSafeArea(.container,edges:.vertical)
-            .task(id:scope+"-"+String(reload)) { await feed.load(account:account,source:dates,force:reload>0) }
-            .task(id:scope+"-"+tab+"-"+String(reload)) { if tab == "airing" { await feed.loadToday(account:account,source:dates) } }
-            .onChange(of:focus) { _,value in if rows.contains(where:{$0.id == value}) { heroID=value } }
-            .sheet(item:$detail,onDismiss:{focus=returnID}) { entry in
-                CalendarReleaseDetail(entry:entry) { reload += 1 }.environmentObject(account)
-            }
-            .sheet(item:$followingDetail) { seed in
-                NavigationStack { Details(show:Show(id:seed.id,type:seed.type,name:seed.name,poster:seed.poster,background:seed.background,description:"")) }.environmentObject(account)
-            }
+    }
+    @ViewBuilder private var warningBanner: some View {
+        let message=tab == "airing" ? feed.dailyWarning : feed.warning
+        if !message.isEmpty {
+            Text(message).font(.system(size:22)).foregroundStyle(.orange)
+        }
     }
     private var background: some View {
         GeometryReader { geometry in
