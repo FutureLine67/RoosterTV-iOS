@@ -1,5 +1,7 @@
 package com.nuvio.app.features.streams
 
+import com.nuvio.app.core.ui.ScreenActivityEffect
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -136,7 +138,10 @@ fun StreamsScreen(
     downloadMode: Boolean = false,
 ) {
     val useNativeNavigation = LocalUseNativeNavigation.current
-    val repositoryState by StreamsRepository.uiState.collectAsStateWithLifecycle()
+    val storedRepositoryState by StreamsRepository.uiState.collectAsStateWithLifecycle()
+    val restrictedSourceScope = com.nuvio.app.features.details.observeRestrictedMediaScope()
+    val repositoryState = if (AppFeaturePolicy.sourceLibraryOnly && !StreamsRepository.sourcesAreCurrent())
+        StreamsUiState(isAnyLoading = true) else storedRepositoryState
     val manualRequest = manualSelection || downloadMode
     val streamDisplaySettings by remember {
         StreamBadgeSettingsRepository.ensureLoaded()
@@ -220,7 +225,8 @@ fun StreamsScreen(
     val effectiveResumePositionMs = resumeState.positionMs.takeUnless { downloadMode }
     val effectiveResumeProgressFraction = resumeState.progressFraction.takeUnless { downloadMode }
 
-    LaunchedEffect(type, videoId, seasonNumber, episodeNumber, manualRequest, downloadMode) {
+    ScreenActivityEffect(type, videoId, seasonNumber, episodeNumber, manualRequest, downloadMode, restrictedSourceScope) { active ->
+        if (!active) return@ScreenActivityEffect
         com.nuvio.app.features.livetv.ondemand.OnDemandStreams.rememberTitle(parentMetaId, videoId, title)
         StreamsRepository.load(
             type = type,

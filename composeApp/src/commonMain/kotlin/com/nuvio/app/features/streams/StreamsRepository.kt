@@ -36,6 +36,10 @@ object StreamsRepository {
     @kotlin.concurrent.Volatile private var preparationJob: Job? = null
     private val loadGeneration = atomic(0L)
     @kotlin.concurrent.Volatile private var activeRequestKey: String? = null
+    @kotlin.concurrent.Volatile private var restrictedSourceScope: List<Any?>? = null
+
+    internal fun sourcesAreCurrent(): Boolean = !AppFeaturePolicy.sourceLibraryOnly ||
+        restrictedSourceScope == com.nuvio.app.features.details.restrictedMediaScope()
     private val recovery = ActiveStreamRecovery(scope) { ProfileRepository.activeProfileId }
     @kotlin.concurrent.Volatile private var armRecovery: (() -> Unit)? = null
     private var onDemandOnlyRetryJob: Job? = null
@@ -88,7 +92,7 @@ object StreamsRepository {
         val requestKey = "$profileId::$requestToken::pluginsGrouped=$pluginGroupsByRepository"
         val currentState = _uiState.value
         if (
-            !forceRefresh && !recovering &&
+            !AppFeaturePolicy.sourceLibraryOnly && !forceRefresh && !recovering &&
             activeRequestKey == requestKey &&
             (currentState.groups.isNotEmpty() || currentState.emptyStateReason != null || currentState.isAnyLoading)
         ) {
@@ -101,6 +105,8 @@ object StreamsRepository {
         onDemandOnlyRetryJob = null
         if (!recovering) onDemandOnlyRetried = false
         val generation = loadGeneration.incrementAndGet()
+        restrictedSourceScope = if (AppFeaturePolicy.sourceLibraryOnly)
+            com.nuvio.app.features.details.restrictedMediaScope() else null
         activeRequestKey = requestKey
         recovery.cancel()
         armRecovery = null
@@ -150,7 +156,7 @@ object StreamsRepository {
         } else {
             PluginsUiState(pluginsEnabled = false)
         }
-        if (generation != loadGeneration.value || profileId != ProfileRepository.activeProfileId) return
+        if (generation != loadGeneration.value || profileId != ProfileRepository.activeProfileId || !sourcesAreCurrent()) return
         val profile = profileId
         val recoveryRevision = StreamSourceRecovery.revision.value
         val requestKey = "$profile::$requestToken::pluginsGrouped=${pluginUiState.groupStreamsByRepository}"
@@ -179,7 +185,7 @@ object StreamsRepository {
         val persistedInfoHash = if (persistedBingeGroup != null) {
             parentMetaId?.let { BingeGroupCacheRepository.getInfoHash(it) }
         } else null
-        if (generation != loadGeneration.value || profile != ProfileRepository.activeProfileId) return
+        if (generation != loadGeneration.value || profile != ProfileRepository.activeProfileId || !sourcesAreCurrent()) return
 
         // Enable direct auto-play flow if normal auto-play is enabled,
         // OR if we have a persisted binge group in MANUAL mode
@@ -198,7 +204,7 @@ object StreamsRepository {
         }
 
         val embeddedStreams = MetaDetailsRepository.findEmbeddedStreams(videoId)
-        if (generation != loadGeneration.value || profile != ProfileRepository.activeProfileId) return
+        if (generation != loadGeneration.value || profile != ProfileRepository.activeProfileId || !sourcesAreCurrent()) return
         if (embeddedStreams.isNotEmpty()) {
             log.d { "Using ${embeddedStreams.size} embedded streams for type=$type id=$videoId" }
             val group = AddonStreamGroup(
@@ -235,7 +241,7 @@ object StreamsRepository {
             repositories = pluginUiState.repositories,
             groupByRepository = pluginUiState.groupStreamsByRepository,
         )
-        if (generation != loadGeneration.value || profile != ProfileRepository.activeProfileId) return
+        if (generation != loadGeneration.value || profile != ProfileRepository.activeProfileId || !sourcesAreCurrent()) return
 
         if (installedAddons.isEmpty() && pluginProviderGroups.isEmpty() && serverSources.isEmpty()) {
             _uiState.value = StreamsUiState(
@@ -260,7 +266,7 @@ object StreamsRepository {
             }
 
         log.d { "Found ${streamAddons.size} addons for stream type=$type id=$videoId" }
-        if (generation != loadGeneration.value || profile != ProfileRepository.activeProfileId) return
+        if (generation != loadGeneration.value || profile != ProfileRepository.activeProfileId || !sourcesAreCurrent()) return
 
         if (streamAddons.isEmpty() && pluginProviderGroups.isEmpty() && serverSources.isEmpty()) {
             _uiState.value = StreamsUiState(
@@ -300,7 +306,7 @@ object StreamsRepository {
         } + serverSources.map { it.loadingGroup() }, installedAddonOrder, preferredGroupIds)
             .let { if (recovering) it.recoveringGroups(currentState) else it }
         val isInitiallyLoading = initialGroups.any { it.isLoading }
-        if (generation != loadGeneration.value || profile != ProfileRepository.activeProfileId) return
+        if (generation != loadGeneration.value || profile != ProfileRepository.activeProfileId || !sourcesAreCurrent()) return
         _uiState.value = if (recovering) currentState.copy(
             groups = initialGroups,
             isAnyLoading = isInitiallyLoading,
@@ -320,7 +326,7 @@ object StreamsRepository {
             showDirectAutoPlayOverlay = isDirectAutoPlayFlow,
         )
 
-        if (generation != loadGeneration.value || profile != ProfileRepository.activeProfileId) return
+        if (generation != loadGeneration.value || profile != ProfileRepository.activeProfileId || !sourcesAreCurrent()) return
         activeJob = scope.launch {
             val pluginRemainingByAddonId = pluginProviderGroups
                 .associate { it.addonId to it.scrapers.size }
@@ -350,6 +356,7 @@ object StreamsRepository {
                 )
 
             fun settleAutoPlay(evaluation: StreamAutoPlayEvaluation) {
+                if (!sourcesAreCurrent()) return
                 if (autoSelectTriggered) return
                 autoSelectTriggered = true
                 _uiState.update { current ->
@@ -505,7 +512,7 @@ object StreamsRepository {
                 targets = searchTargets,
                 forceRefresh = forceRefresh,
             ).collect { completion ->
-                if (activeRequestKey != requestKey || ProfileRepository.activeProfileId != profile) return@collect
+                if (activeRequestKey != requestKey || ProfileRepository.activeProfileId != profile || !sourcesAreCurrent()) return@collect
                 when (completion) {
                     is StreamLoadCompletion.Addon -> {
                         val result = completion.group
@@ -695,6 +702,7 @@ object StreamsRepository {
     }
 
     fun clear() {
+        restrictedSourceScope = null
         loadGeneration.incrementAndGet()
         onDemandOnlyRetryJob?.cancel()
         onDemandOnlyRetryJob = null

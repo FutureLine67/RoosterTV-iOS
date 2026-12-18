@@ -37,7 +37,7 @@ jobs:
           set -euo pipefail
           printf 'NUVIO_SUPABASE_URL=https://api.roostertv.app\nNUVIO_SUPABASE_ANON_KEY=%s\n' "$NUVIO_SUPABASE_ANON_KEY" > local.properties
           ./gradlew :composeApp:iosSimulatorArm64Test \
-            --tests '*RestrictedMetaDetailsTest' --tests '*RestrictedDownloadAvailabilityTest' --tests '*SourceAvailabilityTest' \
+            --tests '*RestrictedMetaDetailsTest' --tests '*RestrictedStreamAvailabilityTest' --tests '*RestrictedDownloadAvailabilityTest' --tests '*SourceAvailabilityTest' \
             --tests '*LibraryServerContentTest' \
             --no-configuration-cache --no-daemon --max-workers=1 \
             '-Dorg.gradle.jvmargs=-Xmx9g -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process
