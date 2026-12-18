@@ -13,7 +13,7 @@ struct SportsPill: View {
                 .foregroundStyle(selected ? Color.black : Color.white)
                 .background(Capsule().fill(selected ? Color.white : Color(white:0.12)))
                 .overlay(Capsule().stroke(focused ? Color.white : Color(white:0.3),lineWidth:2))
-        }.buttonStyle(.plain).focused($focused).padding(4)
+        }.buttonStyle(.plain).focusEffectDisabled().focused($focused).padding(4)
             .onAppear { if focusInitially { focused = true } }
     }
 }
@@ -29,7 +29,7 @@ struct SportsActionRow: View {
                 .foregroundStyle(.white)
                 .background(RoundedRectangle(cornerRadius:18).fill(Color(white:0.12)))
                 .overlay(RoundedRectangle(cornerRadius:18).stroke(focused ? Color.white : Color(white:0.27),lineWidth:2))
-        }.buttonStyle(.plain).focused($focused).padding(4)
+        }.buttonStyle(.plain).focusEffectDisabled().focused($focused).padding(4)
     }
 }
 
@@ -42,6 +42,6 @@ struct SportsIcon: View {
             Image(systemName:symbol).font(.system(size:24)).frame(width:62,height:62)
                 .foregroundStyle(.white).background(Circle().fill(Color(white:0.12)))
                 .overlay(Circle().stroke(focused ? Color.white : Color(white:0.3),lineWidth:2))
-        }.buttonStyle(.plain).focused($focused).padding(4).accessibilityLabel(title)
+        }.buttonStyle(.plain).focusEffectDisabled().focused($focused).padding(4).accessibilityLabel(title)
     }
 }

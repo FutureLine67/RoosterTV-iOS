@@ -348,6 +348,7 @@ struct Home: View {
                         }.padding(.horizontal, 14).frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
                     }
                     .buttonStyle(.plain)
+                    .focusEffectDisabled()
                     .foregroundStyle(railFocus == destination ? Color.black : Color.white)
                     .background(railFocus == destination ? Color.white : selection == destination ? Color.white.opacity(0.18) : .clear, in: Capsule())
                     .focused($railFocus, equals: destination)

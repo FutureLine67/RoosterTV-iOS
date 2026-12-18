@@ -221,7 +221,7 @@ private struct SportsEventRows: View {
                                     SportsMatchRow(event:event,hideScores:hideScores).foregroundStyle(.white).padding(16).frame(height:100)
                                         .background(RoundedRectangle(cornerRadius:24).fill(Color(white:0.15)))
                                         .overlay(RoundedRectangle(cornerRadius:24).stroke(focused == event.id ? .white : .gray,lineWidth:2))
-                                }.buttonStyle(.plain).focused($focused,equals:event.id)
+                                }.buttonStyle(.plain).focusEffectDisabled().focused($focused,equals:event.id)
                             }
                         }
                     }
