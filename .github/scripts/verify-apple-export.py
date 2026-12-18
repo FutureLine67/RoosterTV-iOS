@@ -22,7 +22,7 @@ def verify(bundle, expected_id):
     assert str(info["CFBundleVersion"]) == os.environ["BUILD"]
     assert info["CFBundleShortVersionString"] == os.environ["VERSION"]
     run("codesign", "--verify", "--strict", str(bundle))
-    signed = plistlib.loads(run("codesign", "-d", "--entitlements", "-", str(bundle)))
+    signed = plistlib.loads(run("codesign", "-d", "--entitlements", ":-", "--xml", str(bundle)))
     profile_path = contents / ("embedded.provisionprofile" if mac else "embedded.mobileprovision")
     profile = plistlib.loads(run("security", "cms", "-D", "-i", str(profile_path)))
     key = "com.apple.application-identifier" if mac else "application-identifier"
