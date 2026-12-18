@@ -65,7 +65,7 @@ jobs:
                   }
           '''))
           with open('Guest.app/Info.plist','wb') as f:
-              plistlib.dump(dict(CFBundleIdentifier='cc.nolanslab.roostertv.guesttest',CFBundleDevelopmentRegion='en',CFBundleExecutable='Guest',CFBundleName='Guest',CFBundlePackageType='APPL',CFBundleVersion='181',CFBundleShortVersionString='1.1.0',MinimumOSVersion='17.0',CFBundleSupportedPlatforms=['AppleTVSimulator'],UIDeviceFamily=[3],UILaunchScreen={}),f)
+              plistlib.dump(dict(CFBundleIdentifier='cc.nolanslab.roostertv.guesttest',CFBundleDevelopmentRegion='en',CFBundleExecutable='Guest',CFBundleName='Guest',CFBundlePackageType='APPL',RoosterRelease='v1.1.0-beta.7',CFBundleVersion='181',CFBundleShortVersionString='1.1.0',MinimumOSVersion='17.0',CFBundleSupportedPlatforms=['AppleTVSimulator'],UIDeviceFamily=[3],UILaunchScreen={}),f)
           PY
           bundle=cc.nolanslab.roostertv.guesttest
           for edition in FULL STORE; do
