@@ -374,7 +374,7 @@ struct Home: View {
                     TVGuide(channels:query.isEmpty ? account.channels : account.channels.filter{$0.name.localizedCaseInsensitiveContains(query)})
                 }
             }
-        case .calendar: NavigationStack { ProgrammeCalendar() }
+        case .calendar: NavigationStack { ReleaseCalendar().id(account.generation.uuidString+":"+String(account.profile)) }
         case .local:
             if account.guest { Text("Sign in to load your ZIP and local stations.") }
             else { NavigationStack { LocalTV().id(account.generation.uuidString+":"+String(account.profile)) } }

@@ -61,6 +61,18 @@ extension Account {
         return try airings + entries(data, "calendar_plans")
     }
 
+    func calendarInputs() async throws -> (saved: [Row], follows: [Row]) {
+        if guest { return (UserDefaults.standard.array(forKey:guestAirings) as? [Row] ?? [],[]) }
+        let session=generation,id=profile
+        let document=try await setupForCalendar()
+        try Task.checkCancellation()
+        guard generation == session,profile == id else { throw CancellationError() }
+        let data=document["data"] as? Row ?? [:]
+        let follows=try entries(data,"calendar_follows")
+        let saved=try follows.filter { $0.text("type") == "airing" } + entries(data,"calendar_plans")
+        return (saved,follows)
+    }
+
     func saveAiring(_ show: TVProgramme, channel: Channel) async throws {
         let start = Int64(show.start.timeIntervalSince1970 * 1000)
         let id = "air|" + channel.calendarKey + "|" + String(start)

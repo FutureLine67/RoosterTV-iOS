@@ -1,0 +1,314 @@
+import SwiftUI
+
+struct ReleaseCalendar: View {
+    @EnvironmentObject private var account: Account
+    @StateObject private var feed=CalendarFeedStore()
+    var dates: CalendarDatesSource? = nil
+    @State private var tab="upcoming",kind="all",mode="Agenda"
+    @State private var reload=0,page=0
+    @State private var month=Date(),day=Date(),week=CalendarReleaseDates.week(.now)
+    @State private var heroID: String?
+    @State private var detail: CalendarRelease?
+    @State private var followingDetail: CalendarSeed?
+    @State private var returnID: String?
+    @FocusState private var focus: String?
+    private let calendar=Calendar.current
+    private var scope: String { CalendarFeedStore.key(account) }
+    private var rows: [CalendarRelease] { CalendarRelease.filtered(tab == "airing" ? feed.today : feed.entries,tab:tab,kind:kind) }
+    private var pages: Int { max(1,(rows.count+29)/30) }
+    private var visible: [CalendarRelease] { Array(rows.dropFirst(min(page,pages-1)*30).prefix(30)) }
+    private var hero: CalendarRelease? { rows.first { $0.id == heroID } ?? rows.first }
+    private var following: [CalendarSeed] { feed.following.filter { kind == "all" || (kind == "shows" && $0.type == "series") || (kind == "movies" && $0.type == "movie") } }
+    private var followingPages: Int { max(1,(following.count+29)/30) }
+    private var grouped: [CalendarDay] {
+        var result: [CalendarDay] = []
+        for row in visible {
+            let date=row.date.map { calendar.startOfDay(for:$0) }
+            let key=date.map { CalendarReleaseDates.dayKey($0) } ?? "planned"
+            if result.last?.id == key { result[result.count-1].entries.append(row) }
+            else { result.append(CalendarDay(id:key,date:date,entries:[row])) }
+        }
+        return result
+    }
+    var body: some View {
+        ZStack(alignment:.topLeading) {
+            background
+            VStack(alignment:.leading,spacing:16) {
+                header.frame(height:360,alignment:.topLeading)
+                toolbar
+                kindbar
+                if !(tab == "airing" ? feed.dailyWarning : feed.warning).isEmpty {
+                    Text(tab == "airing" ? feed.dailyWarning : feed.warning).font(.system(size:22)).foregroundStyle(.orange)
+                }
+                content.frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.topLeading)
+                footer
+            }.padding(.horizontal,36).padding(.top,44).padding(.bottom,12)
+        }.frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.topLeading)
+            .ignoresSafeArea(.container,edges:.vertical)
+            .task(id:scope+"-"+String(reload)) { await feed.load(account:account,source:dates,force:reload>0) }
+            .task(id:scope+"-"+tab+"-"+String(reload)) { if tab == "airing" { await feed.loadToday(account:account,source:dates) } }
+            .onChange(of:focus) { _,value in if rows.contains(where:{$0.id == value}) { heroID=value } }
+            .sheet(item:$detail,onDismiss:{focus=returnID}) { entry in
+                CalendarReleaseDetail(entry:entry) { reload += 1 }.environmentObject(account)
+            }
+            .sheet(item:$followingDetail) { seed in
+                NavigationStack { Details(show:Show(id:seed.id,type:seed.type,name:seed.name,poster:seed.poster,background:seed.background,description:"")) }.environmentObject(account)
+            }
+    }
+    private var background: some View {
+        GeometryReader { geometry in
+            ZStack(alignment:.topTrailing) {
+                Color(red:52/255,green:52/255,blue:56/255)
+                if let hero,!hero.background.isEmpty {
+                    AsyncImage(url:URL(string:hero.background)) { image in image.resizable().scaledToFill() } placeholder: { Color.clear }
+                        .frame(width:geometry.size.width*0.85,height:geometry.size.height).clipped()
+                }
+                LinearGradient(colors:[Color(white:0.2),Color(white:0.2).opacity(0.75),.clear],startPoint:.leading,endPoint:.trailing)
+                LinearGradient(colors:[.clear,Color(white:0.2).opacity(0.96)],startPoint:.top,endPoint:.bottom)
+            }
+        }.allowsHitTesting(false)
+    }
+    private var header: some View {
+        VStack(alignment:.leading,spacing:12) {
+            HStack(spacing:12) {
+                if let hero {
+                    Text(hero.tags.first ?? "NEW").font(.system(size:20,weight:.bold)).padding(.horizontal,12).padding(.vertical,3).background(.red,in:Capsule())
+                    if let date=hero.date,calendar.isDateInToday(date) { Text("TODAY").font(.system(size:20,weight:.bold)).padding(.horizontal,12).padding(.vertical,3).background(.gray,in:Capsule()) }
+                }
+            }.frame(height:32)
+            Text(hero?.name.uppercased() ?? "CALENDAR").font(.system(size:52,weight:.heavy)).lineLimit(1)
+            Text(hero?.episodeLine ?? "Your shows, movies and teams").font(.system(size:30,weight:.bold)).lineLimit(1)
+            if let hero {
+                Text(metadata(hero)).font(.system(size:26)).foregroundStyle(CalendarLook.muted).lineLimit(1)
+                Text(hero.summary).font(.system(size:26)).foregroundStyle(CalendarLook.muted).lineLimit(2)
+            }
+        }.frame(maxWidth:.infinity,alignment:.leading)
+    }
+    private func metadata(_ row: CalendarRelease) -> String {
+        let date=row.date.map { calendar.isDateInToday($0) ? "Today" : $0.formatted(.dateTime.month(.abbreviated).day()) } ?? "Date pending"
+        return [date,row.channelKey.isEmpty ? row.streaming ? "streaming" : "" : "On TV",row.network,row.runtime>0 ? "\(row.runtime) min" : ""].filter{!$0.isEmpty}.joined(separator:" · ")
+    }
+    private var toolbar: some View {
+        HStack(spacing:20) {
+            ForEach([("upcoming","Upcoming"),("recent","Recently aired"),("airing","Airing today"),("following","Following")],id:\.0) { item in
+                control(item.1,id:"tab:"+item.0,selected:tab == item.0) { tab=item.0;page=0 }
+            }
+            Spacer(minLength:12)
+            ForEach(["Agenda","Week","Month"],id:\.self) { value in
+                control(value,id:"mode:"+value,selected:mode == value) { mode=value;page=0 }
+            }
+            control("↻",id:"refresh") { reload += 1 }
+        }.frame(height:60).focusSection()
+    }
+    private var kindbar: some View {
+        HStack(spacing:12) {
+            ForEach([("all","All"),("shows","Shows"),("movies","Movies"),("sports","Sports"),("on-tv","On my TV")],id:\.0) { item in
+                control(item.1,id:"kind:"+item.0,selected:kind == item.0) { kind=item.0;page=0 }
+            }
+            if tab == "airing" ? feed.dailyLoading : feed.loading { Text(feed.status.isEmpty ? "Updating..." : feed.status).font(.system(size:20)).foregroundStyle(CalendarLook.muted) }
+            Spacer()
+        }.frame(height:48).focusSection()
+    }
+    private func control(_ title: String,id: String,selected: Bool = false,action: @escaping () -> Void) -> some View {
+        Button(action:action) { Text(title).font(.system(size:24,weight:.bold)).padding(.horizontal,18).frame(height:48) }
+            .buttonStyle(CalendarControlStyle(selected:selected)).focused($focus,equals:id)
+    }
+    @ViewBuilder private var content: some View {
+        if tab == "following" { followingView }
+        else if mode == "Month" { monthView }
+        else if mode == "Week" { weekView }
+        else { agenda }
+    }
+    private var agenda: some View {
+        ScrollViewReader { scroll in
+            ScrollView {
+                LazyVStack(alignment:.leading,spacing:32) {
+                    if rows.isEmpty { empty }
+                    ForEach(grouped) { group in
+                        HStack(alignment:.top,spacing:24) {
+                            dateBadge(group.date).frame(width:88).padding(.top,24)
+                            ScrollView(.horizontal) {
+                                LazyHStack(alignment:.top,spacing:24) { ForEach(group.entries) { entry in card(entry) } }.padding(4)
+                            }
+                        }.id(group.id)
+                    }
+                }.padding(4)
+            }.onAppear { if let returnID,let row=rows.first(where:{$0.id == returnID}),let date=row.date { scroll.scrollTo(CalendarReleaseDates.dayKey(date),anchor:.top) } }
+        }
+    }
+    private func dateBadge(_ date: Date?) -> some View {
+        VStack(spacing:4) {
+            if let date {
+                Text(calendar.isDateInToday(date) ? "TODAY" : date.formatted(.dateTime.weekday(.abbreviated)).uppercased()).font(.system(size:22,weight:.bold))
+                Text(String(calendar.component(.day,from:date))).font(.system(size:52,weight:.heavy))
+                Text(date.formatted(.dateTime.month(.abbreviated)).uppercased()).font(.system(size:22)).foregroundStyle(CalendarLook.muted)
+            } else { Text("PLANNED").font(.system(size:18,weight:.bold)) }
+        }
+    }
+    private func card(_ entry: CalendarRelease,compact: Bool = false) -> some View {
+        Button { returnID=entry.id;detail=entry } label: {
+            VStack(alignment:.leading,spacing:10) {
+                ZStack(alignment:.bottomLeading) {
+                    RoundedRectangle(cornerRadius:24).fill(Color(white:0.04))
+                    AsyncImage(url:URL(string:entry.background.isEmpty ? entry.poster : entry.background)) { image in image.resizable().scaledToFill() } placeholder: { Color.clear }
+                    LinearGradient(colors:[.clear,.black],startPoint:.center,endPoint:.bottom)
+                    VStack(alignment:.leading) {
+                        HStack { Text(entry.channelKey.isEmpty ? entry.streaming ? "Streaming" : "TV" : "On TV");Spacer();Text(entry.tags.first ?? "New").padding(.horizontal,8).background(.red,in:Capsule()) }.font(.system(size:compact ? 15 : 20,weight:.bold))
+                        Spacer()
+                        Text(entry.name).font(.system(size:compact ? 18 : 26,weight:.bold)).lineLimit(1)
+                    }.padding(12)
+                }.frame(width:compact ? 200 : 414,height:compact ? 116 : 234).clipShape(RoundedRectangle(cornerRadius:24))
+                    .overlay(RoundedRectangle(cornerRadius:24).stroke(focus == entry.id ? .white : .clear,lineWidth:3))
+                Text(entry.episodeLine).font(.system(size:compact ? 16 : 24,weight:.semibold)).lineLimit(1).frame(width:compact ? 200 : 414,alignment:.leading)
+            }
+        }.buttonStyle(CalendarCardStyle(drawsRing:false)).focused($focus,equals:entry.id)
+    }
+    private var followingView: some View {
+        ScrollView {
+            LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:24),count:4),spacing:24) {
+                ForEach(Array(following.dropFirst(min(page,followingPages-1)*30).prefix(30))) { seed in
+                    Button { followingDetail=seed } label: {
+                        VStack(alignment:.leading,spacing:12) {
+                            AsyncImage(url:URL(string:seed.poster)) { image in image.resizable().scaledToFit() } placeholder: { Image(systemName:"tv") }.frame(height:180)
+                            Text(seed.name).font(.system(size:26,weight:.bold)).lineLimit(1)
+                            Text(seed.reason).font(.system(size:22)).foregroundStyle(CalendarLook.muted)
+                        }.padding(16).frame(maxWidth:.infinity,alignment:.leading).background(Color(white:0.12),in:RoundedRectangle(cornerRadius:20))
+                    }.buttonStyle(CalendarCardStyle())
+                }
+            }.padding(4)
+            if following.isEmpty { Text("Shows you follow or watch appear here.").foregroundStyle(CalendarLook.muted) }
+        }
+    }
+    private var weekView: some View {
+        VStack(alignment:.leading,spacing:16) {
+            HStack(spacing:20) {
+                Text(week.formatted(.dateTime.month(.abbreviated).day())).font(.system(size:24,weight:.bold))
+                control("Previous week",id:"previousWeek") { week=calendar.date(byAdding:.day,value:-7,to:week) ?? week }
+                control("This week",id:"thisWeek") { week=CalendarReleaseDates.week(.now) }
+                control("Next week",id:"nextWeek") { week=calendar.date(byAdding:.day,value:7,to:week) ?? week }
+            }
+            HStack(alignment:.top,spacing:12) {
+                ForEach(0..<7,id:\.self) { index in
+                    let date=calendar.date(byAdding:.day,value:index,to:week) ?? week
+                    VStack(alignment:.leading,spacing:12) {
+                        Text(date.formatted(.dateTime.weekday(.abbreviated).day())).font(.system(size:22,weight:.bold))
+                        ScrollView { LazyVStack(spacing:18) { ForEach(rows.filter { $0.date.map { calendar.isDate($0,inSameDayAs:date) } ?? false }) { entry in card(entry,compact:true) } }.padding(3) }
+                    }.frame(maxWidth:.infinity,alignment:.topLeading).focusSection()
+                }
+            }
+        }
+    }
+    private var monthView: some View {
+        HStack(alignment:.top,spacing:28) {
+            VStack(spacing:12) {
+                HStack {
+                    control("‹",id:"previousMonth") { moveMonth(-1) }
+                    Text(month.formatted(.dateTime.month(.wide).year())).font(.system(size:26,weight:.bold))
+                    control("Today",id:"today") { month = .now;day = .now }
+                    control("›",id:"nextMonth") { moveMonth(1) }
+                }
+                LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:8),count:7),spacing:8) {
+                    ForEach(0..<7,id:\.self) { index in Text(calendar.shortWeekdaySymbols[(calendar.firstWeekday-1+index)%7]).font(.system(size:20,weight:.bold)) }
+                    ForEach(ProgrammeDates.monthDays(month),id:\.self) { date in
+                        let count=rows.filter { $0.date.map { calendar.isDate($0,inSameDayAs:date) } ?? false }.count
+                        Button { day=date } label: {
+                            VStack { Text(String(calendar.component(.day,from:date)));Text(count>0 ? String(count) : " ").font(.system(size:16)) }.frame(maxWidth:.infinity,minHeight:54)
+                        }.buttonStyle(CalendarControlStyle(selected:calendar.isDate(date,inSameDayAs:day)))
+                    }
+                }
+            }.frame(maxWidth:.infinity)
+            ScrollView { LazyVStack(alignment:.leading,spacing:16) {
+                Text(day.formatted(date:.complete,time:.omitted)).font(.system(size:24,weight:.bold))
+                ForEach(rows.filter { $0.date.map { calendar.isDate($0,inSameDayAs:day) } ?? false }) { entry in
+                    Button { returnID=entry.id;detail=entry } label: { VStack(alignment:.leading) { Text(entry.name).font(.system(size:24,weight:.bold));Text(entry.episodeLine).font(.system(size:20)) }.frame(maxWidth:.infinity,alignment:.leading).padding(14) }.buttonStyle(CalendarCardStyle())
+                }
+            }.padding(4) }.frame(maxWidth:.infinity)
+        }
+    }
+    private func moveMonth(_ offset: Int) {
+        let start=calendar.dateInterval(of:.month,for:month)?.start ?? month
+        if let next=calendar.date(byAdding:.month,value:offset,to:start) { month=next;day=next }
+    }
+    private var empty: some View { Text(feed.loading || feed.dailyLoading ? "Loading Calendar..." : "No calendar entries for this filter.").font(.system(size:26)).foregroundStyle(CalendarLook.muted).padding(16) }
+    private var footer: some View {
+        VStack(alignment:.leading,spacing:8) {
+            if (tab == "following" || mode == "Agenda") && (tab == "following" ? followingPages : pages)>1 {
+                HStack(spacing:24) {
+                    control("Previous",id:"previousPage") { page=max(0,page-1) }.disabled(page == 0)
+                    Text("\(page+1) / \(tab == "following" ? followingPages : pages)").font(.system(size:22))
+                    control("More entries",id:"nextPage") { page += 1 }.disabled(page >= (tab == "following" ? followingPages : pages)-1)
+                }
+            }
+            Link("Episode dates: TVmaze · CC BY-SA",destination:URL(string:"https://www.tvmaze.com/api")!).font(.system(size:14)).foregroundStyle(CalendarLook.muted)
+        }
+    }
+}
+
+private struct CalendarDay: Identifiable { let id: String;let date: Date?;var entries: [CalendarRelease] }
+private enum CalendarLook { static let muted=Color(red:0.74,green:0.74,blue:0.77) }
+private struct CalendarControlStyle: ButtonStyle {
+    var selected=false
+    @Environment(\.isFocused) private var focused
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.foregroundStyle(selected ? Color.black : .white)
+            .background(selected ? Color.white : Color(white:0.08),in:Capsule())
+            .overlay(Capsule().stroke(focused ? Color.white : .clear,lineWidth:2))
+    }
+}
+private struct CalendarCardStyle: ButtonStyle {
+    var drawsRing=true
+    @Environment(\.isFocused) private var focused
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.foregroundStyle(.white).overlay(RoundedRectangle(cornerRadius:24).stroke(focused && drawsRing ? .white : .clear,lineWidth:3))
+    }
+}
+
+private struct CalendarReleaseDetail: View {
+    @EnvironmentObject private var account: Account
+    @Environment(\.dismiss) private var dismiss
+    let entry: CalendarRelease
+    let removed: () -> Void
+    @State private var sources: [Playing] = []
+    @State private var message=""
+    var body: some View {
+        VStack(alignment:.leading,spacing:24) {
+            Button("Back") { dismiss() }
+            Text(entry.name).font(.system(size:44,weight:.bold))
+            Text(entry.episodeLine).font(.system(size:30))
+            if let date=entry.date { Text(date.formatted()).font(.system(size:26)) }
+            Text(entry.network).font(.system(size:26))
+            Text(entry.summary).font(.system(size:26)).lineLimit(5)
+            if let channel=account.channels.first(where:{$0.calendarKey == entry.channelKey}) {
+                Button("Watch channel") { account.run { try await account.play(channel) } }
+            } else if entry.type == "episode" {
+                Button("Find playable sources") { account.run { sources=try await account.calendarSources(entry);message=sources.isEmpty ? "No matching episode in your enabled sources." : "Choose a source" } }
+            }
+            Text(message).font(.system(size:22)).foregroundStyle(CalendarLook.muted)
+            ForEach(sources.indices,id:\.self) { index in Button("Play source \(index+1)") { account.playing=sources[index] } }
+            if let row=entry.savedRow {
+                Button("Remove from Calendar") { account.run { try await account.removeCalendarEntry(row);removed();dismiss() } }
+            }
+        }.padding(60).frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.topLeading).background(Color(white:0.08))
+    }
+}
+
+extension Account {
+    func calendarSources(_ entry: CalendarRelease) async throws -> [Playing] {
+        guard entry.type == "episode",let season=entry.season,let episode=entry.episode else { return [] }
+        #if STORE
+        let scope=generation,id=profile
+        let candidates=try await storeCatalog("series",entry.name)
+        var result: [Playing] = []
+        for show in candidates.prefix(5) {
+            let episodes=try await storeEpisodes(show.id)
+            guard generation == scope,profile == id else { return [] }
+            if let row=episodes.first(where:{Int($0.text("season")) == season && Int($0.text("episode")) == episode}) {
+                result += try await storeOptions("series",row.text("id"))
+            }
+        }
+        return result
+        #else
+        return try await options("series","\(entry.contentID):\(season):\(episode)",name:entry.name)
+        #endif
+    }
+}

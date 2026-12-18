@@ -267,6 +267,41 @@ jobs:
                           precondition(tables[0].teams[0].stats[0].value == "9")
                           precondition(StandingGroup.parse([:], league:"NFL").isEmpty)
                           account.channels = []
+                          let calNow=Date()
+                          let stamp=ISO8601DateFormatter()
+                          let episodeTime=stamp.string(from:calNow.addingTimeInterval(3600))
+                          let calendarSeed=CalendarSeed(id:"tt12345",type:"series",name:"Show",poster:"",background:"",reason:"Following")
+                          var calendarPaths: [String] = []
+                          let dateSource=CalendarDatesSource(reader: { path in
+                              calendarPaths.append(path)
+                              let show: Row = ["id":42,"name":"Show","externals":["imdb":"tt12345"],"network":["name":"Fixture Network"]]
+                              let episode: Row = ["season":2,"number":1,"name":"New season","airstamp":episodeTime,"runtime":42]
+                              if path.contains("/lookup/") { return show }
+                              if path.contains("/shows/42/seasons") { return [["id":7,"premiereDate":CalendarReleaseDates.dayKey(calNow),"episodeOrder":1]] as [Row] }
+                              if path.contains("/schedule") { var row=episode;row["show"]=show;return [row] }
+                              return [episode]
+                          })
+                          let newDates=try await dateSource.schedule(calendarSeed,now:calNow)
+                          precondition(newDates?.episodes.count == 1 && newDates?.episodes[0].network == "Fixture Network")
+                          precondition(newDates?.episodes[0].tags == ["Season premiere","Season finale"])
+                          let cachedDates=try await dateSource.schedule(calendarSeed,now:calNow)
+                          precondition(cachedDates != nil && calendarPaths.count == 3)
+                          let todayDates=try await dateSource.airing(calNow)
+                          precondition(todayDates.count == 1 && calendarPaths.count == 6)
+                          let episodeEntry=newDates!.episodes[0].release(calendarSeed,show:newDates!)
+                          precondition(CalendarRelease.filtered([episodeEntry],tab:"upcoming",kind:"shows",now:calNow).count == 1)
+                          precondition(CalendarRelease.filtered([episodeEntry],tab:"recent",kind:"all",now:calNow).isEmpty)
+                          precondition(CalendarRelease.filtered([episodeEntry],tab:"upcoming",kind:"on-tv",now:calNow).isEmpty)
+                          let dayOnly=CalendarEpisodeDate.parse(["season":1,"number":2,"airstamp":NSNull(),"airdate":"2026-12-18"],show:[:],count:nil)
+                          precondition(dayOnly != nil)
+                          precondition(CalendarEpisodeDate.parse(["season":1,"number":NSNull(),"airdate":"2026-12-18"],show:[:],count:nil) == nil)
+                          let bellTargets=CalendarSeed.targets(follows:[["id":"tt12345","type":"series","name":"Bell"]],library:[Show(id:"tt12345",type:"series",name:"Duplicate",poster:"",background:"",description:"")])
+                          precondition(bellTargets.count == 1 && bellTargets[0].reason == "Following")
+                          let calendarAccount=Account();calendarAccount.guest=true;calendarAccount.profile=1;calendarAccount.libraryReady=true
+                          calendarAccount.library=[Show(id:"tt12345",type:"series",name:"Show",poster:"",background:"",description:"")]
+                          let calendarFeed=CalendarFeedStore()
+                          await calendarFeed.load(account:calendarAccount,source:dateSource)
+                          precondition(calendarFeed.following.count == 1 && calendarFeed.entries.contains { $0.type == "episode" })
                           var testCalendar = Calendar(identifier:.gregorian)
                           testCalendar.timeZone = TimeZone(identifier:"America/Chicago")!
                           testCalendar.firstWeekday = 1
