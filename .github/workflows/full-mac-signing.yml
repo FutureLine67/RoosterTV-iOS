@@ -8,9 +8,9 @@ permissions:
   contents: read
 jobs:
   mac:
-    uses: FutureLine67/RoosterTV-Desktop/.github/workflows/mac-full-signed.yml@c83cb3697b7875d21c82bd0c72392f9f7b07753e
+    uses: FutureLine67/RoosterTV-Desktop/.github/workflows/mac-full-signed.yml@b08c18d4741480a90ab5b2a09a5eb86e2a2566aa
     with:
-      desktop_ref: c83cb3697b7875d21c82bd0c72392f9f7b07753e
+      desktop_ref: b08c18d4741480a90ab5b2a09a5eb86e2a2566aa
     secrets:
       ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
