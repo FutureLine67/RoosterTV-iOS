@@ -11,7 +11,7 @@ jobs:
     uses: FutureLine67/RoosterTV-Desktop/.github/workflows/mac-testflight.yml@e478766955d75aee1e866cf56a6aabf3b6950a31
     with:
       desktop_ref: e478766955d75aee1e866cf56a6aabf3b6950a31
-      publish: ${{ github.ref == 'refs/heads/main' }}
+      publish: false
     secrets:
       ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
