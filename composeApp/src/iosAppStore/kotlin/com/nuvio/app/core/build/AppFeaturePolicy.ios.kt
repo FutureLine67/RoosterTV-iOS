@@ -1,6 +1,7 @@
 package com.nuvio.app.core.build
 
 actual object AppFeaturePolicy {
+    actual val sourceLibraryOnly: Boolean = true
     actual val pluginsEnabled: Boolean = false
     actual val supportersContributorsPageEnabled: Boolean = false
     actual val donationActionsEnabled: Boolean = false

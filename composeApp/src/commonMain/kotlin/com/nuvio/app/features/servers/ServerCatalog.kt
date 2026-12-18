@@ -1,5 +1,6 @@
 package com.nuvio.app.features.servers
 
+import com.nuvio.app.core.build.AppFeaturePolicy
 import com.nuvio.app.features.addons.AddonManifest
 import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.features.addons.enabledAddons
@@ -21,7 +22,7 @@ internal const val SERVER_CATALOG_PAGE_SIZE = 50
 private const val SERVER_SEARCH_LIMIT = 30
 
 internal fun ServerTitle.catalogPreview(manifests: List<AddonManifest>): MetaPreview {
-    if (preview.type == ServerMediaKind.COLLECTION.contentType) return preview
+    if (AppFeaturePolicy.sourceLibraryOnly || preview.type == ServerMediaKind.COLLECTION.contentType) return preview
     val ids = externalIds.catalogIds()
     val id = manifests.firstNotNullOfOrNull { manifest ->
         ids.firstOrNull { manifest.supportsResource("meta", preview.type, it) }
