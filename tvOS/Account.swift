@@ -39,6 +39,8 @@ struct Card: Identifiable {
 }
 struct Show: Identifiable {
     let id, type, name, poster: String
+    var playlist = ""
+    var items: [Row] = []
 }
 struct Playing: Identifiable {
     let id = UUID()
@@ -265,9 +267,66 @@ struct Playing: Identifiable {
         }
     }
     func loadCatalog(_ type:String,_ search:String) async throws {
+        #if FULL
         let suffix = search.isEmpty ? "" : "/search="+escape(search)
         let data = try await object(cinema+"/catalog/"+type+"/top"+suffix+".json")
         catalog = data.rows("metas").map { Show(id:$0.text("id"),type:type,name:$0.text("name"),poster:$0.text("poster")) }
+        #else
+        let session = generation
+        let sources = playlists
+        catalog = []
+        var matches: [Show] = []
+        let series = type == "series"
+        for list in sources where vodEnabled(list) {
+            let playlist = list.text("id")
+            let base = cloud+"/catalog?playlistId="+escape(playlist)
+            let action = series ? "&kind=series&action=get_series" : "&kind=vod&action=get_vod_streams"
+            let rows = try await request(base+action) as? [Row] ?? []
+            for row in rows {
+                let name = row.text("name")
+                let id = row.text(series ? "series_id" : "stream_id")
+                guard !name.isEmpty, !id.isEmpty, search.isEmpty || name.localizedCaseInsensitiveContains(search) else { continue }
+                var items = [row]
+                if series {
+                    guard session == generation, vodPlaylistExists(playlist) else { return }
+                    let info = try? await object(base+"&kind=series&action=get_series_info&series_id="+escape(id))
+                    let groups = info?["episodes"] as? Row ?? [:]
+                    items = groups.keys.sorted { (Int($0) ?? 0) < (Int($1) ?? 0) }.flatMap { season in
+                        groups.rows(season).filter { !$0.text("id").isEmpty }.map { episode in
+                            var item = episode
+                            item["season"] = season
+                            item["episode"] = episode.text("episode_num")
+                            return item
+                        }
+                    }
+                }
+                if !items.isEmpty {
+                    matches.append(Show(id:playlist+":"+type+":"+id,type:type,name:name,
+                        poster:row.text(series ? "cover" : "stream_icon"),playlist:playlist,items:items))
+                }
+            }
+        }
+        if session == generation { catalog = matches.filter { vodPlaylistExists($0.playlist) } }
+        #endif
+    }
+    func vodEnabled(_ list: Row) -> Bool {
+        list["enabled"] as? Bool != false && list["importVod"] as? Bool != false && list.text("type") == "xtream"
+    }
+    func vodPlaylistExists(_ id: String) -> Bool {
+        playlists.contains { $0.text("id") == id && vodEnabled($0) }
+    }
+    func libraryOptions(_ show: Show, video: String) async throws -> [Playing] {
+        let series = show.type == "series"
+        guard vodPlaylistExists(show.playlist),
+              let row = show.items.first(where: { series ? $0.text("id") == video : show.id == video }) else { return [] }
+        let id = row.text(series ? "id" : "stream_id")
+        let ext = row.text("container_extension")
+        let session = generation
+        let path = cloud+"/stream-ticket?playlistId="+escape(show.playlist)+"&kind="+(series ? "series" : "vod")
+        let ticket = try await object(path+"&id="+escape(id)+"&ext="+escape(ext.isEmpty ? "mp4" : ext)).text("ticket")
+        guard session == generation, vodPlaylistExists(show.playlist), !ticket.isEmpty,
+              let url = URL(string: cloud+"/stream?ticket="+escape(ticket)) else { return [] }
+        return [Playing(url:url,episode:video)]
     }
     #if FULL
     func install(_ value: String) async throws {

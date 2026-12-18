@@ -126,7 +126,10 @@ extension Account {
             _ = try await request(cloud + "/playlists?id=" + escape(id), method: "DELETE")
         }
         try await loadChannels()
-        if hasSources { needsSource = false }
+        needsSource = !hasSources
+        #if !FULL
+        catalog.removeAll { !vodPlaylistExists($0.playlist) }
+        #endif
     }
 
     #if FULL

@@ -50,7 +50,11 @@ struct Details: View {
     func search(_ id:String) {
         account.run {
             choices = []; message = "Searching your sources…"
+            #if FULL
             choices = try await account.options(show.type,id,name:show.name)
+            #else
+            choices = try await account.libraryOptions(show,video:id)
+            #endif
             message = choices.isEmpty ? "No matching playable source." : "Choose a source"
         }
     }
@@ -73,8 +77,12 @@ struct Details: View {
             }
         }.task {
             if show.type == "series" {
+                #if FULL
                 let data = try? await account.object(cinema+"/meta/series/"+show.id+".json")
                 episodes = (data?["meta"] as? Row)?.rows("videos") ?? []
+                #else
+                episodes = show.items
+                #endif
             }
         }
     }

@@ -2,17 +2,16 @@ name: Restricted Apple TestFlight
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, release/universal-testflight]
 permissions:
   contents: read
 concurrency:
   group: restricted-testflight
   cancel-in-progress: false
 env:
-  APP_ID: cc.nolanslab.roostertv.ios
+  APP_ID: com.roostertv
 jobs:
   check:
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - name: Check Apple credentials and app record
@@ -44,12 +43,22 @@ jobs:
             abort '::error::Replace ASC_PRIVATE_KEY with the entire original .p8 text, including BEGIN and END lines.'
           end
           sig = OpenSSL::ASN1.decode(key.sign('SHA256',token)).value.map { |v| v.value.to_s(2).rjust(32,"\x00".b) }.join
-          uri = URI('https://api.appstoreconnect.apple.com/v1/apps')
-          uri.query = URI.encode_www_form('filter[bundleId]' => ENV.fetch('APP_ID'))
-          res = Net::HTTP.get_response(uri, {'Authorization'=>"Bearer #{token}.#{encode(sig)}"})
-          abort "Apple API returned HTTP #{res.code}. Check key and permissions." unless res.code == '200'
-          abort "Create an App Store Connect record for #{ENV['APP_ID']} first" if JSON.parse(res.body).fetch('data').empty?
-          puts 'Apple app record found.'
+          headers = {'Authorization'=>"Bearer #{token}.#{encode(sig)}"}
+          def records(resource, filters, headers)
+            uri = URI("https://api.appstoreconnect.apple.com/v1/#{resource}")
+            uri.query = URI.encode_www_form(filters)
+            response = Net::HTTP.get_response(uri, headers)
+            abort "Apple #{resource} check returned HTTP #{response.code}" unless response.code == '200'
+            JSON.parse(response.body).fetch('data')
+          end
+          id = ENV.fetch('APP_ID')
+          apps = records('apps', {'filter[bundleId]' => id}, headers)
+          abort 'Universal app record or SKU mismatch' unless apps.any? { |app| app.dig('attributes','sku') == 'ROOSTERTV-001' }
+          [id, "#{id}.DownloadsWidgetExtension"].each do |identifier|
+            ids = records('bundleIds', {'filter[identifier]' => identifier}, headers)
+            abort "Register the explicit App ID #{identifier} on the release team" unless ids.any? { |row| row.dig('attributes','identifier') == identifier }
+          end
+          puts 'Universal app, SKU and explicit App IDs verified.'
   archive:
     needs: check
     if: github.ref == 'refs/heads/main'
@@ -118,7 +127,7 @@ jobs:
       - name: Use a separate identifier for the restricted edition
         if: matrix.platform == 'iOS'
         run: |
-          sed -i '' 's/com\.nuvio\.iptv\.app/cc.nolanslab.roostertv.ios/g' iosApp/iosApp.xcodeproj/project.pbxproj iosApp/Configuration/Config.xcconfig
+          sed -i '' 's/com\.nuvio\.iptv\.app/com.roostertv/g' iosApp/iosApp.xcodeproj/project.pbxproj iosApp/Configuration/Config.xcconfig
 
       - name: Build the restricted iOS app without signing
         if: matrix.platform == 'iOS'
