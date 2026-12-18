@@ -8,9 +8,9 @@ permissions:
   contents: read
 jobs:
   mac:
-    uses: FutureLine67/RoosterTV-Desktop/.github/workflows/mac-testflight.yml@5da05fc209ee99f8ad0bfe154a7a942e5af15d5b
+    uses: FutureLine67/RoosterTV-Desktop/.github/workflows/mac-testflight.yml@95f26b8f6f517f61338427e312e431278446e380
     with:
-      desktop_ref: 5da05fc209ee99f8ad0bfe154a7a942e5af15d5b
+      desktop_ref: 95f26b8f6f517f61338427e312e431278446e380
       publish: ${{ github.ref == 'refs/heads/main' }}
     secrets:
       ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
