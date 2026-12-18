@@ -42,7 +42,7 @@ extension Account {
         #if FULL
         return addons.contains { $0["enabled"] as? Bool != false && mediaManifest($0.text("url")) != nil }
         #else
-        return false
+        return !libraryServers.isEmpty
         #endif
     }
 
@@ -54,7 +54,7 @@ extension Account {
         enter(1)
     }
 
-    func readSources() async throws {
+    func readSources(profileId: Int? = nil) async throws {
         if guest {
             let local = try GuestSetup.read()
             playlists = local.rows("playlists")
@@ -68,7 +68,18 @@ extension Account {
         guard let installed = providers["addons"] as? [Row] else { throw Failure("Could not read add-ons.") }
         addons = installed
         #endif
+        #if !FULL
+        let session = generation
+        let target = profileId ?? profile
+        let response = try? await request(backend+"/rest/v1/rpc/sync_pull_media_servers",["p_profile_id":target])
+        guard generation == session else { return }
+        let savedServers = (response as? [Row])?.first?.rows("servers_json") ?? []
+        libraryServers = savedServers.compactMap(LibraryServer.init)
+        #endif
         playlists = saved
+        #if !FULL
+        catalog.removeAll { !vodPlaylistExists($0.playlist) }
+        #endif
     }
 
     func guestPlaylist(_ address: String) async throws -> String {

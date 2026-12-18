@@ -48,6 +48,7 @@ struct Playing: Identifiable {
     var episode = ""
 }
 @MainActor final class Account: ObservableObject {
+    var libraryServers: [LibraryServer] = []
     @Published var guest = false
     @Published var playlists: [Row] = []
     @Published var addons: [Row] = []
@@ -131,6 +132,7 @@ struct Playing: Identifiable {
     }
     func signOut() {
         generation = UUID()
+        libraryServers = []
         token = ""; profiles = []; importing = false; icons = []; profile = 0; channels = []; local = []; sports = []; zip = ""; catalog = []
         playing = nil; feedbackStatus = ""
         guest = false; needsSource = false; playlists = []; addons = []; addonProfile = 1
@@ -143,7 +145,7 @@ struct Playing: Identifiable {
             guard result?["unlocked"] as? Bool == true else { throw Failure("Incorrect profile PIN.") }
         }
         addonProfile = row["usesPrimaryAddons"] as? Bool == true ? 1 : id
-        try await readSources()
+        try await readSources(profileId:id)
         enter(id)
     }
 
@@ -313,6 +315,10 @@ struct Playing: Identifiable {
                 }
             }
         }
+        for server in libraryServers {
+            guard session == generation else { return }
+            matches += try await server.catalog(type,search)
+        }
         if session == generation { catalog = matches.filter { vodPlaylistExists($0.playlist) } }
         #endif
     }
@@ -320,7 +326,7 @@ struct Playing: Identifiable {
         list["enabled"] as? Bool != false && list["importVod"] as? Bool != false && ["xtream","m3u"].contains(list.text("type"))
     }
     func vodPlaylistExists(_ id: String) -> Bool {
-        playlists.contains { $0.text("id") == id && vodEnabled($0) }
+        libraryServers.contains { "server:"+$0.id == id } || playlists.contains { $0.text("id") == id && vodEnabled($0) }
     }
     func libraryOptions(_ show: Show, video: String) async throws -> [Playing] {
         let series = show.type == "series"
