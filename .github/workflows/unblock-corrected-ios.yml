@@ -1,0 +1,35 @@
+name: Start Corrected iOS Packaging Run
+on:
+  push:
+    branches: [release/ios-queue-fix]
+    paths: [.github/workflows/unblock-corrected-ios.yml]
+  workflow_dispatch:
+permissions:
+  actions: write
+  contents: read
+jobs:
+  unblock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Cancel only the superseded run with the confirmed packaging defect
+        shell: python
+        run: |
+          import json, os, subprocess
+          repo = os.environ['GITHUB_REPOSITORY']
+          def get(run):
+              return json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/runs/{run}']))
+          obsolete = get(50299331782)
+          corrected = get(50302011836)
+          assert obsolete['head_sha'] == '4f1be8383647bcadda32acf8958a09d99708452e'
+          assert corrected['head_sha'] == '08e0c17f88950a47403be3d9992adaf1213620f8'
+          assert obsolete['head_branch'] == corrected['head_branch'] == 'main'
+          assert obsolete['path'] == corrected['path'] == '.github/workflows/testflight.yml'
+          if obsolete['status'] != 'completed':
+              assert corrected['status'] in ('queued','pending','in_progress','waiting')
+              subprocess.run(['gh','api','--method','POST',f'repos/{repo}/actions/runs/50299331782/cancel'], check=True)
+              print('Canceled the superseded iOS run; corrected packaging run can acquire the queue.')
+          else:
+              print('Superseded run already finished; no cancellation needed.')
