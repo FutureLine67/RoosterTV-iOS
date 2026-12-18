@@ -59,6 +59,9 @@ struct Details: View {
             AsyncImage(url:URL(string:show.poster)) { image in image.resizable().scaledToFit() } placeholder: { ProgressView() }.frame(width:420)
             VStack {
                 Text(show.name).font(.title)
+                Button(account.containsInLibrary(show) ? "Remove from Library" : "Add to Library") {
+                    account.run { try await account.toggleSaved(show) }
+                }.disabled(!account.libraryReady || account.busy)
                 if show.type == "movie" { Button("Find sources") { search(show.id) } }
                 else {
                     List(episodes.indices,id:\.self) { index in
@@ -72,6 +75,10 @@ struct Details: View {
                 }
             }
         }.task {
+            if !account.libraryReady {
+                do { try await account.refreshLibrary() }
+                catch { if !Task.isCancelled { account.error = error.localizedDescription } }
+            }
             if show.type == "series" {
                 let data = try? await account.object(cinema+"/meta/series/"+show.id+".json")
                 episodes = (data?["meta"] as? Row)?.rows("videos") ?? []
@@ -227,6 +234,72 @@ struct Settings: View {
         }
     }
 }
+struct CatalogHome: View {
+    @EnvironmentObject var account: Account
+    @State private var movies: [Show] = []
+    @State private var series: [Show] = []
+    @State private var failure = ""
+    @State private var reload = 0
+    @FocusState private var focusedID: String?
+
+    private func shelf(_ title: String, _ entries: [Show]) -> some View {
+        VStack(alignment: .leading) {
+            Text(title).font(.headline)
+            ScrollView(.horizontal) {
+                LazyHStack(spacing: 32) {
+                    ForEach(entries) { entry in
+                        NavigationLink { Details(show: entry) } label: {
+                            AsyncImage(url: URL(string: entry.poster)) { image in
+                                image.resizable().scaledToFill()
+                            } placeholder: { Text(entry.name).lineLimit(2) }
+                            .frame(width: 180, height: 270).clipped()
+                        }
+                        .buttonStyle(.card)
+                        .focused($focusedID, equals: entry.type + entry.id)
+                        .accessibilityLabel(entry.name)
+                    }
+                }.padding(16)
+            }
+        }
+    }
+
+    var body: some View {
+        let hero = (movies + series).first { $0.type + $0.id == focusedID } ?? movies.first ?? series.first
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                if let hero {
+                    ZStack(alignment: .bottomLeading) {
+                        GeometryReader { frame in
+                            AsyncImage(url: URL(string: hero.background)) { image in
+                                image.resizable().scaledToFill()
+                            } placeholder: { Color.black }
+                            .frame(width: frame.size.width, height: frame.size.height).clipped()
+                        }
+                        LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+                        VStack(alignment: .leading) {
+                            Text(hero.name).font(.largeTitle).bold()
+                            Text(hero.description).lineLimit(3).frame(maxWidth: 880, alignment: .leading)
+                        }.padding(32)
+                    }.frame(height: 360)
+                }
+                if !movies.isEmpty { shelf("Popular - Movie", movies) }
+                if !series.isEmpty { shelf("Popular - Series", series) }
+                if !failure.isEmpty {
+                    Text(failure)
+                    Button("Retry") { reload += 1 }
+                } else if hero == nil { ProgressView() }
+            }
+        }.task(id: reload) {
+            failure = ""
+            do {
+                movies = try await account.catalogEntries("movie", "")
+                series = try await account.catalogEntries("series", "")
+                if movies.isEmpty && series.isEmpty { failure = "No titles available." }
+            } catch { if !Task.isCancelled { failure = error.localizedDescription } }
+        }
+    }
+}
+
 struct Home: View {
     @EnvironmentObject var account: Account
     @State private var zip = ""
@@ -236,6 +309,8 @@ struct Home: View {
     @State private var type = "movie"
     var body: some View {
         TabView {
+            NavigationStack { CatalogHome() }.tabItem { Label("Home",systemImage:"house") }
+            NavigationStack { SavedLibrary() }.tabItem { Label("Library",systemImage:"bookmark") }
             NavigationStack {
                 VStack {
                     HStack {
@@ -290,7 +365,12 @@ struct Home: View {
                         if account.catalog.isEmpty { Recovery(emotion:"sad",message:"Nothing here yet. Search for a movie or TV show.") }
                     }
                 }
-            }.tabItem { Label("Discover",systemImage:"film") }
+            }.task {
+                if account.catalog.isEmpty && search.isEmpty {
+                    do { try await account.loadCatalog("movie", "") }
+                    catch { if !Task.isCancelled { account.error = error.localizedDescription } }
+                }
+            }.tabItem { Label("Search",systemImage:"magnifyingglass") }
             NavigationStack { Settings() }.tabItem { Label("Settings",systemImage:"gearshape") }
         }.fullScreenCover(item:$account.playing) { item in Watch(item:item) }
     }
@@ -317,10 +397,11 @@ struct Start: View {
                 VStack(spacing:24) {
                     Image("Brand").resizable().scaledToFit().frame(height:135)
                     if account.profiles.isEmpty {
+                        Text("Watch your library, anywhere").font(.title2)
                         TextField("Email",text:$email).textContentType(.emailAddress)
                         SecureField("Password",text:$password)
                         Button("Sign in") { account.run { defer { password = "" }; try await account.signIn(email,password) } }
-                        Button("Continue as guest") { account.run { password = ""; try await account.openGuest() } }
+                        Button("Continue without account") { account.run { password = ""; try await account.openGuest() } }
                     } else if let index = selected {
                         SecureField("Profile PIN",text:$pin)
                         Button("Continue") { account.run { defer { pin = "" }; try await account.select(account.profiles[index],pin:pin); selected = nil } }

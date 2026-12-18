@@ -37,8 +37,9 @@ struct Card: Identifiable {
     let id, title, subtitle, logo: String
     var channels: [Channel] = []
 }
-struct Show: Identifiable {
+struct Show: Identifiable, Codable {
     let id, type, name, poster: String
+    let background, description: String
 }
 struct Playing: Identifiable {
     let id = UUID()
@@ -57,6 +58,9 @@ struct Playing: Identifiable {
     @Published var local: [Card] = []
     @Published var sports: [Card] = []
     @Published var catalog: [Show] = []
+    @Published var library: [Show] = []
+    @Published var libraryReady = false
+    var libraryRevision = UUID()
     @Published var zip = ""
     @Published var playing: Playing?
     @Published var error = ""
@@ -129,6 +133,7 @@ struct Playing: Identifiable {
     }
     func signOut() {
         generation = UUID()
+        library = []; libraryReady = false; libraryRevision = UUID()
         token = ""; profiles = []; importing = false; icons = []; profile = 0; channels = []; local = []; sports = []; zip = ""; catalog = []
         playing = nil; feedbackStatus = ""
         guest = false; needsSource = false; playlists = []; addons = []; addonProfile = 1
@@ -147,6 +152,7 @@ struct Playing: Identifiable {
 
     func enter(_ id: Int) {
         generation = UUID()
+        library = []; libraryReady = false; libraryRevision = UUID()
         needsSource = !hasSources
         profile = id
         let current = generation
@@ -154,7 +160,6 @@ struct Playing: Identifiable {
         Task {
             do { try await loadChannels(current) }
             catch { if current == generation { self.error = "Could not load TV channels. Check your account playlists and retry." } }
-            if current == generation { try? await loadCatalog("movie","") }
         }
     }
     func loadChannels(_ current: UUID? = nil) async throws {
@@ -231,7 +236,7 @@ struct Playing: Identifiable {
     func loadLocal(_ newZip: String?) async throws {
         let id = profile
         if let value = newZip, value.range(of:"^[0-9]{5}$",options:.regularExpression) == nil { throw Failure("Enter a five-digit ZIP.") }
-        let response = try await object(site+"/api/account/local-channels?profile=\(id)"+(newZip.map{"&zip="+$0} ?? ""))
+        let response = try await object(site+"/api/account/local-channels?profile=\(id)&starred=1"+(newZip.map{"&zip="+$0} ?? ""))
         guard profile == id else { return }
         if response["saved"] as? Bool == false { throw Failure("The ZIP could not be saved.") }
         zip = response.text("zip")
@@ -240,16 +245,13 @@ struct Playing: Identifiable {
         for row in response.rows("stations") {
             let call = row.text("callsign").uppercased().components(separatedBy:"-")[0]
             let city = row.text("location").components(separatedBy:",")[0].uppercased()
-            for feed in [row]+row.rows("subchannels") {
-                let network = feed.text("network"), number = feed.text("channel")
-                let candidates = indexed.filter { pair in
-                    let exact = !call.isEmpty && pair.1.contains(call)
-                    let affiliate = network.count >= 2 && pair.0.name.uppercased().contains(network.uppercased())
-                    if network != row.text("network") { return affiliate && (exact || (!city.isEmpty && pair.0.name.uppercased().contains(city))) }
-                    return exact || (affiliate && !city.isEmpty && pair.0.name.uppercased().contains(city))
-                }.map { $0.0 }
-                cards.append(Card(id:call+number+network,title:number+"  "+network,subtitle:call+" · "+row.text("location"),logo:candidates.first?.logo ?? "",channels:candidates))
-            }
+            let network = row.text("network"), number = row.text("channel")
+            let candidates = indexed.filter { pair in
+                let exact = !call.isEmpty && pair.1.contains(call)
+                let affiliate = network.count >= 2 && pair.0.name.uppercased().contains(network.uppercased())
+                return exact || (affiliate && !city.isEmpty && pair.0.name.uppercased().contains(city))
+            }.map { $0.0 }
+            cards.append(Card(id:call+number+network,title:number+"  "+network,subtitle:call+" · "+row.text("location"),logo:candidates.first?.logo ?? "",channels:candidates))
         }
         local = cards.sorted { $0.channels.count > $1.channels.count }
     }
@@ -264,10 +266,13 @@ struct Playing: Identifiable {
             return Card(id:row.text("id"),title:row.text("title"),subtitle:row.text("status")+" · "+row.text("broadcast"),logo:matches.first?.logo ?? "",channels:matches)
         }
     }
-    func loadCatalog(_ type:String,_ search:String) async throws {
+    func catalogEntries(_ type:String,_ search:String) async throws -> [Show] {
         let suffix = search.isEmpty ? "" : "/search="+escape(search)
         let data = try await object(cinema+"/catalog/"+type+"/top"+suffix+".json")
-        catalog = data.rows("metas").map { Show(id:$0.text("id"),type:type,name:$0.text("name"),poster:$0.text("poster")) }
+        return data.rows("metas").map { Show(id:$0.text("id"),type:type,name:$0.text("name"),poster:$0.text("poster"),background:$0.text("background"),description:$0.text("description")) }
+    }
+    func loadCatalog(_ type:String,_ search:String) async throws {
+        catalog = try await catalogEntries(type, search)
     }
     #if FULL
     func install(_ value: String) async throws {

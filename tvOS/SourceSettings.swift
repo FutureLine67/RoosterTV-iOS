@@ -89,9 +89,7 @@ struct SourceSettings: View {
             Section {
                 Text(account.guest ? "Guest sources stay on this Apple TV. Use an HTTPS M3U playlist." : "Changes sync with your RoosterTV account.")
                 if account.needsSource {
-                    if account.hasSources {
-                        Button("Continue") { account.needsSource = false }
-                    }
+                    Button(account.hasSources ? "Continue" : "Skip for now") { account.needsSource = false }
                     Button(account.guest ? "Leave guest mode" : "Sign out") { account.signOut() }
                 }
                 if account.needsSource { AccountLink() }
