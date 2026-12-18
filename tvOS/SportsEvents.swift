@@ -2,7 +2,11 @@ import SwiftUI
 
 extension Account {
     func sportsCards(_ feed: Row, league: String, followed: Set<String>? = nil) -> [Card] {
-        let indexed = channels.map { ($0, $0.terms) }
+        let excluded = Set(["REPLAY", "REPLAYS", "CLASSIC", "VAULT", "ENCORE", "HIGHLIGHTS"])
+        let indexed = channels.filter { channel in
+            let words = Set(channel.name.uppercased().components(separatedBy:.alphanumerics.inverted))
+            return words.isDisjoint(with:excluded)
+        }.map { ($0, $0.terms) }
         return feed.rows("events").compactMap { event in
             guard let match = event.rows("competitions").first else { return nil }
             let competitors = match.rows("competitors")
