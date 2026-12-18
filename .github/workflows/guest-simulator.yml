@@ -13,6 +13,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Check Android broadcaster matching rules
+        run: |
+          set -euo pipefail
+          swiftc tvOS/SportsNetworkRules.swift tvOS/SportsNetworkMatcher.swift tvOS/Tests/main.swift -o "$RUNNER_TEMP/sports-matching-tests"
+          "$RUNNER_TEMP/sports-matching-tests"
       - name: Launch a clean Apple TV simulator
         run: |
           set -euo pipefail
@@ -118,6 +123,16 @@ jobs:
                           precondition(events.count == 1 && events[0].channels.map { $0.id } == ["nfl"])
                           precondition(events[0].score == "7 – 10")
                           precondition(account.sportsChannels(["NFL Network"]).map { $0.id } == ["nfl"])
+                          let savedSportsChannels = account.channels
+                          account.channels = ["ESPN", "ESPN+", "FOX News", "KTVI FOX HD", "FOX Sports 1"].map { name in
+                              Channel(id:name,name:name,logo:"",guide:"",playlist:"fixture",stream:"",direct:nil)
+                          }
+                          precondition(account.sportsChannels(["ESPN+"]).map { $0.name } == ["ESPN+"])
+                          precondition(account.sportsChannels(["FOX"]).map { $0.name } == ["KTVI FOX HD"])
+                          precondition(account.sportsChannels(["FS1"]).map { $0.name } == ["FOX Sports 1"])
+                          let plusEvent: Row = ["id":"plus","name":"One at Two", "competitions":[["competitors":eventSides,"broadcasts":[["names":["ESPN+"]]]]]]
+                          precondition(account.sportsCards(["events":[plusEvent]],league:"fixture")[0].channels.map { $0.name } == ["ESPN+"])
+                          account.channels = savedSportsChannels
                           precondition(account.sportsCards(["events":[event]], league:"football/nfl", followed:["absent"]).isEmpty)
                           precondition(account.sportsCards(["events":[event]], league:"football/nfl", followed:["one"]).count == 1)
                           let leagueDefinitions = try SportsLeague.bundled()

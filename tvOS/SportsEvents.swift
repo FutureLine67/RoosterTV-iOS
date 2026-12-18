@@ -2,22 +2,17 @@ import SwiftUI
 
 extension Account {
     func sportsCards(_ feed: Row, league: String, followed: Set<String>? = nil, matchSources: Bool = true) -> [Card] {
-        let excluded = Set(["REPLAY", "REPLAYS", "CLASSIC", "VAULT", "ENCORE", "HIGHLIGHTS"])
-        let indexed = (matchSources ? channels : []).filter { channel in
-            let words = Set(channel.name.uppercased().components(separatedBy:.alphanumerics.inverted))
-            return words.isDisjoint(with:excluded)
-        }.map { ($0, $0.terms) }
+        let indexed = (matchSources ? channels : []).compactMap { channel -> (Channel,String)? in
+            guard let name = SportsNetworkMatcher.channelName(channel.name) else { return nil }
+            return (channel,name)
+        }
         return feed.rows("events").compactMap { event in
             guard let match = event.rows("competitions").first else { return nil }
             let competitors = match.rows("competitors")
             if let followed, !competitors.contains(where: { followed.contains(($0["team"] as? Row)?.text("id") ?? "") }) { return nil }
             let networks = match.rows("broadcasts").flatMap { $0["names"] as? [String] ?? [] }
-            let matches = indexed.filter { _, words in
-                networks.contains { name in
-                    let terms = Set(name.uppercased().components(separatedBy: .alphanumerics.inverted).filter { !$0.isEmpty })
-                    return !terms.isEmpty && terms.isSubset(of: words)
-                }
-            }.map { $0.0 }
+            let matcher = SportsNetworkMatcher(networks)
+            let matches = indexed.filter { matcher.matches($0.1) }.map { $0.0 }
             let status = (event["status"] as? Row)?["type"] as? Row ?? [:]
             let state = status.text("state")
             let phase = state == "in" ? "Live" : state == "post" ? "Final" : "Upcoming"
@@ -32,11 +27,10 @@ extension Account {
     }
 
     func sportsChannels(_ networks: [String]) -> [Channel] {
-        let names = networks.map { Set($0.uppercased().components(separatedBy:CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }) }.filter { !$0.isEmpty }
-        let excluded = Set(["REPLAY","REPLAYS","CLASSIC","VAULT","ENCORE","HIGHLIGHTS"])
+        let matcher = SportsNetworkMatcher(networks)
         return channels.filter { channel in
-            let words = Set(channel.name.uppercased().components(separatedBy:CharacterSet.alphanumerics.inverted))
-            return words.isDisjoint(with:excluded) && names.contains { $0.isSubset(of:channel.terms) }
+            guard let name = SportsNetworkMatcher.channelName(channel.name) else { return false }
+            return matcher.matches(name)
         }
     }
 }
