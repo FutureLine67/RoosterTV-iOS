@@ -1,0 +1,66 @@
+name: Inspect Apple Release Status
+on:
+  workflow_dispatch:
+  push:
+    branches: [release/apple-status]
+    paths: [.github/workflows/apple-status.yml]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read TestFlight processing and external beta requirements
+        env:
+          KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          KID: ${{ secrets.ASC_KEY_ID }}
+          ISS: ${{ secrets.ASC_ISSUER_ID }}
+        shell: ruby {0}
+        run: |
+          require 'openssl'
+          require 'base64'
+          require 'json'
+          require 'net/http'
+          raw = ENV.fetch('KEY').gsub('\\n', "\n").gsub(/[[:space:]\u200B\uFEFF]/,'')
+          payload = raw.sub(/\A-+BEGINPRIVATEKEY-+/,'').sub(/-+ENDPRIVATEKEY-+\z/,'')
+          key = OpenSSL::PKey.read(Base64.strict_decode64(payload))
+          now = Time.now.to_i
+          encode = ->(value) { Base64.urlsafe_encode64(value, padding: false) }
+          jwt = [{alg:'ES256',kid:ENV.fetch('KID').strip,typ:'JWT'},
+            {iss:ENV.fetch('ISS').strip,iat:now-10,exp:now+300,aud:'appstoreconnect-v1'}].map { |x| encode.call(x.to_json) }.join('.')
+          signature = OpenSSL::ASN1.decode(key.sign('SHA256',jwt)).value.map { |n| n.value.to_s(2).rjust(32,"\x00".b) }.join
+          headers = {'Authorization'=>"Bearer #{jwt}.#{encode.call(signature)}"}
+          def read_resource(path, query, headers, optional: false)
+            uri = URI("https://api.appstoreconnect.apple.com/v1/#{path}")
+            uri.query = URI.encode_www_form(query) unless query.empty?
+            response = Net::HTTP.get_response(uri, headers)
+            if optional && response.code == '404'
+              return nil
+            end
+            abort "Apple status #{path} returned HTTP #{response.code}" unless response.code == '200'
+            JSON.parse(response.body)
+          end
+          def present(value)
+            !value.to_s.strip.empty?
+          end
+          app = read_resource('apps', {'filter[bundleId]'=>'com.roostertv'}, headers).fetch('data').find { |row| row.dig('attributes','sku') == 'ROOSTERTV-001' }
+          abort 'RoosterTV universal app and SKU not found' unless app
+          app_id = app.fetch('id')
+          detail = read_resource("apps/#{app_id}/betaAppReviewDetail", {}, headers, optional: true)&.dig('data','attributes') || {}
+          fields = %w[contactFirstName contactLastName contactEmail contactPhone notes]
+          puts "Beta review fields present: #{fields.to_h { |field| [field,present(detail[field])] }.to_json}"
+          puts "Demo account required: #{detail['demoAccountRequired'].inspect}; credentials present: #{present(detail['demoAccountName']) && present(detail['demoAccountPassword'])}"
+          localizations = read_resource("apps/#{app_id}/betaAppLocalizations", {'limit'=>'200'}, headers).fetch('data')
+          puts "Beta localizations: #{localizations.map { |row| a=row.fetch('attributes'); {locale:a['locale'],description:present(a['description']),feedbackEmail:present(a['feedbackEmail']),privacyPolicyUrl:present(a['privacyPolicyUrl'])} }.to_json}"
+          groups = read_resource("apps/#{app_id}/betaGroups", {'limit'=>'200'}, headers).fetch('data')
+          puts "Beta groups: #{groups.map { |row| a=row.fetch('attributes'); {id:row['id'],internal:a['isInternalGroup'],publicLinkEnabled:a['publicLinkEnabled']} }.to_json}"
+          builds = read_resource('builds', {'filter[app]'=>app_id,'sort'=>'-uploadedDate','limit'=>'10','include'=>'preReleaseVersion,buildBetaDetail'}, headers)
+          puts "Recent build count: #{builds.fetch('data').size}"
+          builds.fetch('data').each do |row|
+            a = row.fetch('attributes')
+            related = ->(name) { id=row.dig('relationships',name,'data','id'); builds.fetch('included',[]).find { |x| x['id']==id && x['type']==(name=='preReleaseVersion' ? 'preReleaseVersions' : 'buildBetaDetails') }&.fetch('attributes',{}) || {} }
+            version = related.call('preReleaseVersion')
+            beta = related.call('buildBetaDetail')
+            puts "Build status: #{ {id:row['id'],build:a['version'],version:version['version'],platform:version['platform'],processing:a['processingState'],uploaded:a['uploadedDate'],internal:beta['internalBuildState'],external:beta['externalBuildState'],usesNonExemptEncryption:a['usesNonExemptEncryption']}.to_json}"
+          end
