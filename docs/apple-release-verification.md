@@ -1,6 +1,6 @@
 # Apple release verification
 
-Updated 2026-12-18, 16:41 UTC. This release remains incomplete.
+Updated 2026-12-18, 17:17 UTC. This release remains incomplete.
 
 ## Current distribution scope
 
@@ -30,7 +30,7 @@ The final [Mac regression run 50330269103](https://github.com/FutureLine67/Roost
 
 The report ZIPs were SHA-256 verified before their XML was inspected: restricted artifact `17242762387`, digest `f22395e38c70680f151e8998c3eb3a42a21d37fcdbaf998bca860349741b7fdb`; full artifact `17245040401`, digest `af9d22d28384a6ea33df2819ab84712b908d504602fc2ebac5a247805ec33e0e`. The Desktop `release/mac-app-store` branch was advanced to this verified source. Its replacement signed package is still pending.
 
-The earlier native iOS check compiled main sources but failed test compilation because an existing backtick test name contained a comma. The method was renamed without changing assertions. Corrected [iOS run 50332578924](https://github.com/FutureLine67/RoosterTV-iOS/actions/runs/50332578924), source `4e382ce8b2457ea4dab1fcb1ce2c84eb35188e65`, remains active at this update. Do not expose build 4301 as the final public beta before the corrected source passes and a replacement iOS build is signed, uploaded and processed.
+The earlier native iOS check compiled main sources but failed test compilation because an existing backtick test name contained a comma. The method was renamed without changing assertions. Corrected [iOS run 50332578924](https://github.com/FutureLine67/RoosterTV-iOS/actions/runs/50332578924), source `4e382ce8b2457ea4dab1fcb1ce2c84eb35188e65`, compiled and linked successfully, then executed 19 tests: 18 passed and `loadedDetailsAreHiddenAsSoonAsTheSourceIsDisabled` timed out. Artifact `17250095260` was SHA-256 verified (`e89a3fcfad6f803e60d799679c800bf3f446c276cc43d7619562432b7ef46828`) before inspecting the XML. The repository singleton captured the native main dispatcher before the test replaced Main. The restricted launch now selects the current main dispatcher at launch, and the test reports terminal load errors directly while retaining source-removal assertions. Native verification of that fix is pending. Do not expose build 4301 as the final public beta before the corrected source passes and a replacement iOS build is signed, uploaded and processed.
 
 The source check workflow is reusable. Production restricted archives depend on the iOS native availability test gate. Restricted Mac packaging also executes the availability suites. A signing-only workflow can restore the exact hash-verified full Mac archive and attempt Developer ID export and notarization without another build; it is manual and has not yet signed successfully.
 
