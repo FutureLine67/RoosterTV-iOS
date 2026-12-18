@@ -1,0 +1,45 @@
+name: Restricted Apple TestFlight
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: restricted-testflight
+  cancel-in-progress: false
+env:
+  APP_ID: cc.nolanslab.roostertv.ios
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Apple credentials and app record
+        env:
+          KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          KID: ${{ secrets.ASC_KEY_ID }}
+          ISS: ${{ secrets.ASC_ISSUER_ID }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        shell: ruby {0}
+        run: |
+          require 'openssl'
+          require 'json'
+          require 'base64'
+          require 'net/http'
+          %w[KEY KID ISS TEAM].each { |n| abort "Missing #{n}" if ENV[n].to_s.strip.empty? }
+          abort 'Check APPLE_TEAM_ID' unless ENV['TEAM'].strip.match?(/\A[A-Z0-9]{10}\z/)
+          def encode(s)
+            Base64.urlsafe_encode64(s, padding: false)
+          end
+          now = Time.now.to_i
+          token = [ {alg:'ES256',kid:ENV['KID'].strip,typ:'JWT'},
+            {iss:ENV['ISS'].strip,iat:now-10,exp:now+300,aud:'appstoreconnect-v1'} ].map { |x| encode(x.to_json) }.join('.')
+          key = OpenSSL::PKey.read(ENV.fetch('KEY').strip)
+          sig = OpenSSL::ASN1.decode(key.sign('SHA256',token)).value.map { |v| v.value.to_s(2).rjust(32,"\x00".b) }.join
+          uri = URI('https://api.appstoreconnect.apple.com/v1/apps')
+          uri.query = URI.encode_www_form('filter[bundleId]' => ENV.fetch('APP_ID'))
+          res = Net::HTTP.get_response(uri, {'Authorization'=>"Bearer #{token}.#{encode(sig)}"})
+          abort "Apple API returned HTTP #{res.code}. Check key and permissions." unless res.code == '200'
+          abort "Create an App Store Connect record for #{ENV['APP_ID']} first" if JSON.parse(res.body).fetch('data').empty?
+          puts 'Apple app record found.'
