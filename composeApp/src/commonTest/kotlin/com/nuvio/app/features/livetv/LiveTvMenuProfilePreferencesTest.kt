@@ -112,7 +112,7 @@ class LiveTvMenuProfilePreferencesTest {
     fun menuSeedingStartsFromTodaysSharedMenuOnce() {
         val store = TestStore()
         store.updateSettings { it.copy(showInSidebar = false, openOn = "LIVE_TV") }
-        store.edit { it[LiveTvKeys.sports] = """{"showInSidebar":false}""" }
+        store.edit { it[LiveTvKeys.sports] = PrefValue.Str("""{"showInSidebar":false}""") }
 
         store.onProfileChanged(2)
         assertEquals(true, store.bool("profile_menu_seeded_p2"))
@@ -221,7 +221,7 @@ class LiveTvMenuProfilePreferencesTest {
     @Test
     fun matchedProfilesShareOneMenu() {
         val store = TestStore()
-        store.edit { it[LiveTvKeys.profileMatch] = setOf("1,2") }
+        store.edit { it[LiveTvKeys.profileMatch] = PrefValue.StringSet(setOf("1,2")) }
         store.updateSettings { it.copy(showInSidebar = false, sideMenuOrder = "HOME,SPORTS") }
 
         store.onProfileChanged(2)
@@ -240,7 +240,7 @@ class LiveTvMenuProfilePreferencesTest {
     @Test
     fun matchedGroupWithoutFirstProfileSharesTheLowestProfilesMenu() {
         val store = TestStore()
-        store.edit { it[LiveTvKeys.profileMatch] = setOf("2,3") }
+        store.edit { it[LiveTvKeys.profileMatch] = PrefValue.StringSet(setOf("2,3")) }
         store.updateSettings { it.copy(showInSidebar = false) }
 
         store.onProfileChanged(2)

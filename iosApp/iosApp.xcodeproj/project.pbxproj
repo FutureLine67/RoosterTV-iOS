@@ -95,6 +95,9 @@
 			exceptions = (
 				77B823F8A18A09B45EA3C7D4 /* Exceptions for "iosApp" folder in "iosApp" target */,
 			);
+			explicitFolders = (
+				Resources/Fonts,
+			);
 			path = iosApp;
 			sourceTree = "<group>";
 		};

@@ -39,6 +39,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -139,6 +140,17 @@ internal object HomeLiveRowsData {
         if (started) return
         started = true
         HomeSavedRowsData.start()
+        // A configured Home channel row needs the saved list now instead of waiting for the
+        // background startup read after the first screen.
+        scope.launch {
+            channelRows.first { it.isNotEmpty() }
+            LiveTvRepository.ensureLoaded(updateCheckDelayMs = 8_000L)
+        }
+        // Home Sports rows include saved games from every league.
+        scope.launch {
+            sportsRows.first { it.isNotEmpty() }
+            SportsRepository.wantAllSavedScores()
+        }
         scope.launch {
             combine(
                 vodRows, OnDemandRepository.version, LiveTvPreferences.userState,
@@ -157,7 +169,7 @@ internal object HomeLiveRowsData {
                         .mapTo(HashSet()) { it.uid }
                     val hidden = user.vodHidden(cats) + locked
                     _vodItems.value = rows.associate { row ->
-                        row.id to runCatching {
+                        row.id to withoutRemovedFromHome(row, user.vodHiddenHome, runCatching {
                             when (row.source) {
                                 HomeLiveRow.VOD_CONTINUE -> continueWatching(hidden)
                                 HomeLiveRow.VOD_RECENT_MOVIES, HomeLiveRow.VOD_RECENT_SERIES -> {
@@ -171,7 +183,7 @@ internal object HomeLiveRowsData {
                                     else homeVodCategoryItems(cat, hidden, user, settings)
                                 }
                             }
-                        }.getOrDefault(emptyList())
+                        }.getOrDefault(emptyList()))
                     }
                 }
         }
@@ -250,17 +262,44 @@ internal object HomeLiveRowsData {
         val seen = HashSet<String>()
         for (e in started) {
             if (out.size >= VOD_TITLES) break
-            // "<prefix><kind>:<playlist>:<id>" for a movie, plus ":<season>:<episode>" for an episode.
-            val parts = e.videoId.removePrefix(prefix).split(':')
-            if (parts.size < 3) continue
-            val uid = if (parts.size >= 5 && parts[parts.size - 1].toIntOrNull() != null && parts[parts.size - 2].toIntOrNull() != null)
-                parts.dropLast(2).joinToString(":") else parts.joinToString(":")
+            val uid = continueUid(e) ?: continue
             if (!seen.add(uid)) continue
             val item = OnDemandRepository.itemByUid(uid) ?: continue
             if ("${item.kind.key}:${item.playlistId}:${item.categoryId}" in hidden) continue
             out += item
         }
         return out
+    }
+
+    /** The On Demand title (uid) a saved place belongs to, or null when it isn't one. */
+    private fun continueUid(e: WatchProgressEntry): String? {
+        val prefix = OnDemandPlayback.PROVIDER_ID + ":"
+        if (!isOnDemand(e) || !e.videoId.startsWith(prefix)) return null
+        // "<prefix><kind>:<playlist>:<id>" for a movie, plus ":<season>:<episode>" for an episode.
+        val parts = e.videoId.removePrefix(prefix).split(':')
+        if (parts.size < 3) return null
+        return if (parts.size >= 5 && parts[parts.size - 1].toIntOrNull() != null && parts[parts.size - 2].toIntOrNull() != null)
+            parts.dropLast(2).joinToString(":") else parts.joinToString(":")
+    }
+
+    /** Titles taken off Home stay off its On Demand rows; Continue Watching On Demand keeps its own list. */
+    internal fun withoutRemovedFromHome(row: HomeLiveRow, removed: Set<String>, items: List<VodItem>): List<VodItem> =
+        if (row.source == HomeLiveRow.VOD_CONTINUE || removed.isEmpty()) items else items.filterNot { it.uid in removed }
+
+    /**
+     * Hold on an On Demand card: on Continue Watching its saved places are cleared, so it leaves the
+     * row; on any other row the title stops showing on Home (it stays in On Demand).
+     */
+    fun removeFromHome(row: HomeLiveRow, item: VodItem) {
+        if (row.source == HomeLiveRow.VOD_CONTINUE) {
+            WatchProgressRepository.uiState.value.entries
+                .filter { continueUid(it) == item.uid }
+                .map { it.parentMetaId }
+                .distinct()
+                .forEach { WatchProgressRepository.removeProgress(it) }
+        } else {
+            LiveTvPreferences.hideVodOnHome(item.uid)
+        }
     }
 
     /** Titles in an On Demand row (See all opens the whole category). */

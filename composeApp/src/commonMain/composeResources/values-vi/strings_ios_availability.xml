@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="ios_availability_page_title">Tính khả dụng trên iOS</string>
+    <string name="ios_availability_intro">Một số tính năng hoạt động khác trên iOS, đặc biệt khi Nuvio chạy nền.</string>
+    <string name="ios_availability_background_section">Hoạt động nền</string>
+    <string name="ios_availability_recording_section">Khác biệt về ghi hình</string>
+    <string name="ios_availability_unavailable_section">Không khả dụng hoặc bị hạn chế trên iOS</string>
+    <string name="ios_availability_sports_updates_title">Cập nhật thể thao trực tiếp</string>
+    <string name="ios_availability_sports_updates_body">Tỉ số trực tiếp và cảnh báo bàn thắng được cập nhật khi Nuvio đang mở. Khi iOS tạm dừng ứng dụng, đây không phải thông báo đẩy nền. Nhắc lịch trận đấu dùng thông báo cục bộ và có thể hiện vào thời điểm đã đặt.</string>
+    <string name="ios_availability_downloads_title">Tải xuống nền</string>
+    <string name="ios_availability_downloads_body">iOS có thể tạm dừng tải xuống khi Nuvio chạy nền. Hãy để Nuvio mở trong lúc tải và tiếp tục các lượt tải bị gián đoạn khi quay lại.</string>
+    <string name="ios_availability_scheduled_recordings_title">Lịch ghi hình</string>
+    <string name="ios_availability_scheduled_recordings_body">Lịch ghi hình không thể bắt đầu sau khi iOS tạm dừng Nuvio. Bản ghi đang chạy có thể tiếp tục trong thời gian giới hạn khi iOS còn cho phép ứng dụng hoạt động.</string>
+    <string name="ios_availability_recording_storage_title">Lưu trữ bản ghi</string>
+    <string name="ios_availability_recording_storage_body">Bạn có thể duyệt và phát bản ghi SMB, nhưng không thể tải bản ghi mới lên SMB hoặc lưu bản ghi SMB để xem ngoại tuyến. Trên iOS, bản ghi được lưu trên thiết bị; thư mục Files và các nhà cung cấp tài liệu khác không được hỗ trợ.</string>
+    <string name="ios_availability_vpn_title">VPN trong ứng dụng</string>
+    <string name="ios_availability_vpn_body">Nuvio trên iOS không thể nhập cấu hình VPN hoặc định tuyến lưu lượng phát, danh sách phát hay hướng dẫn qua VPN trong ứng dụng. VPN được cấu hình trong iOS vẫn có thể định tuyến lưu lượng thiết bị.</string>
+    <string name="ios_availability_audio_delay_title">Độ trễ âm thanh theo kênh</string>
+    <string name="ios_availability_audio_delay_body">Trình phát iOS không có điều khiển độ trễ âm thanh theo từng kênh.</string>
+    <string name="ios_availability_sports_checks_title">Kiểm tra kênh thể thao</string>
+    <string name="ios_availability_sports_checks_body">iOS không tự động kiểm tra các kênh thể thao đã ghép có khả dụng hay không. Hãy mở một kênh để kiểm tra thủ công.</string>
+    <string name="ios_availability_recording_tools_title">Công cụ ghi hình</string>
+    <string name="ios_availability_recording_tools_body">iOS không hỗ trợ nhận diện quảng cáo hoặc chuyển đổi hay tối ưu bản ghi bằng HEVC.</string>
+    <string name="ios_availability_network_recovery_title">Khôi phục mạng</string>
+    <string name="ios_availability_network_recovery_body">Trình phát có thể kết nối lại khi luồng kết thúc hoặc bị treo, nhưng không tự thử lại khi mạng hoạt động trở lại nếu Nuvio vẫn đang mở.</string>
+</resources>

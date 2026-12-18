@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="ios_availability_page_title">Beschikbaarheid op iOS</string>
+    <string name="ios_availability_intro">Sommige functies werken anders op iOS, vooral wanneer Nuvio op de achtergrond staat.</string>
+    <string name="ios_availability_background_section">Gedrag op de achtergrond</string>
+    <string name="ios_availability_recording_section">Verschillen bij opnamen</string>
+    <string name="ios_availability_unavailable_section">Niet of beperkt beschikbaar op iOS</string>
+    <string name="ios_availability_sports_updates_title">Live sportupdates</string>
+    <string name="ios_availability_sports_updates_body">Live scores en doelpuntmeldingen worden bijgewerkt zolang Nuvio open is. Wanneer iOS de app pauzeert, zijn dit geen pushmeldingen op de achtergrond. Geplande wedstrijdherinneringen gebruiken lokale meldingen en kunnen op het ingestelde tijdstip verschijnen.</string>
+    <string name="ios_availability_downloads_title">Downloads op de achtergrond</string>
+    <string name="ios_availability_downloads_body">iOS kan downloads pauzeren wanneer Nuvio op de achtergrond staat. Houd Nuvio open tijdens het downloaden en hervat onderbroken downloads wanneer je terugkomt.</string>
+    <string name="ios_availability_scheduled_recordings_title">Geplande opnamen</string>
+    <string name="ios_availability_scheduled_recordings_body">Een geplande opname kan niet starten nadat iOS Nuvio heeft gepauzeerd. Een opname die al bezig is, kan beperkte tijd doorgaan zolang iOS de app laat werken.</string>
+    <string name="ios_availability_recording_storage_title">Opslag van opnamen</string>
+    <string name="ios_availability_recording_storage_body">Je kunt SMB-opnamen bekijken en afspelen, maar geen nieuwe opnamen naar SMB uploaden of opslaan voor offline afspelen. Op iOS blijven opnamen op het apparaat; mappen van Bestanden en andere documentaanbieders worden niet ondersteund.</string>
+    <string name="ios_availability_vpn_title">VPN in de app</string>
+    <string name="ios_availability_vpn_body">Nuvio op iOS kan geen VPN-profielen importeren en geen verkeer voor afspelen, afspeellijsten of de gids via een VPN in de app leiden. Een VPN die in iOS is ingesteld kan apparaatverkeer blijven leiden.</string>
+    <string name="ios_availability_audio_delay_title">Audiovertraging per kanaal</string>
+    <string name="ios_availability_audio_delay_body">Audiovertraging per kanaal is niet beschikbaar in de iOS-speler.</string>
+    <string name="ios_availability_sports_checks_title">Sportkanalen controleren</string>
+    <string name="ios_availability_sports_checks_body">iOS controleert niet automatisch of gekoppelde sportkanalen beschikbaar zijn. Open een kanaal om dit handmatig te controleren.</string>
+    <string name="ios_availability_recording_tools_title">Opnametools</string>
+    <string name="ios_availability_recording_tools_body">Reclamedetectie en HEVC-conversie of -optimalisatie van opnamen zijn niet beschikbaar op iOS.</string>
+    <string name="ios_availability_network_recovery_title">Netwerkherstel</string>
+    <string name="ios_availability_network_recovery_body">De speler kan opnieuw verbinden nadat een stream stopt of vastloopt, maar probeert niet automatisch opnieuw wanneer het netwerk terug is terwijl Nuvio open blijft.</string>
+</resources>

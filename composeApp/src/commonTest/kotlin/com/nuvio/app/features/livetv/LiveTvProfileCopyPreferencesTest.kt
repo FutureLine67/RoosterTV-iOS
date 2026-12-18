@@ -143,7 +143,7 @@ class LiveTvProfileCopyPreferencesTest {
     @Test
     fun copyToAMatchedTargetChangesTheWholeGroup() {
         val store = TestStore()
-        store.edit { it[LiveTvKeys.profileMatch] = setOf("2,3") }
+        store.edit { it[LiveTvKeys.profileMatch] = PrefValue.StringSet(setOf("2,3")) }
         store.toggleFavorite("chan-a")
 
         store.onProfileChanged(2)
@@ -163,7 +163,7 @@ class LiveTvProfileCopyPreferencesTest {
     @Test
     fun stopMatchingKeepsACopyAndTheRestStaysMatched() {
         val store = TestStore()
-        store.edit { it[LiveTvKeys.profileMatch] = setOf("1,2,3") }
+        store.edit { it[LiveTvKeys.profileMatch] = PrefValue.StringSet(setOf("1,2,3")) }
         store.toggleFavorite("chan-a")
         store.updateSettings { it.copy(showInSidebar = false) }
 
@@ -185,7 +185,7 @@ class LiveTvProfileCopyPreferencesTest {
     @Test
     fun stopMatchingTheOwnerHandsTheGroupCopyToTheNextProfile() {
         val store = TestStore()
-        store.edit { it[LiveTvKeys.profileMatch] = setOf("1,2,3") }
+        store.edit { it[LiveTvKeys.profileMatch] = PrefValue.StringSet(setOf("1,2,3")) }
         store.toggleFavorite("chan-a")
 
         // The first profile (the group's owner) stops matching: the rest keep the choices.
@@ -204,7 +204,7 @@ class LiveTvProfileCopyPreferencesTest {
     @Test
     fun stopMatchingWithoutACopyForgetsTheProfile() {
         val store = TestStore()
-        store.edit { it[LiveTvKeys.profileMatch] = setOf("1,2") }
+        store.edit { it[LiveTvKeys.profileMatch] = PrefValue.StringSet(setOf("1,2")) }
         store.toggleFavorite("chan-a")
 
         store.onProfileChanged(2)
@@ -245,7 +245,7 @@ class LiveTvProfileCopyPreferencesTest {
     fun copyingOntoItselfOrWithinAGroupDoesNothing() {
         val store = TestStore()
         store.toggleFavorite("chan-a")
-        store.edit { it[LiveTvKeys.profileMatch] = setOf("1,2") }
+        store.edit { it[LiveTvKeys.profileMatch] = PrefValue.StringSet(setOf("1,2")) }
 
         store.copyProfileChoices(sourceId = 1, targetId = 1)
         store.copyProfileChoices(sourceId = 2, targetId = 1)

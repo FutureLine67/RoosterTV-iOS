@@ -600,7 +600,17 @@ final class NativeTabIconStore: ObservableObject {
 @available(iOS 16.0, *)
 @MainActor
 final class AppNavigationCoordinator: ObservableObject {
-    @Published var selectedTab: NuvioAppTab = .home
+    @Published var selectedTab: NuvioAppTab = .home {
+        didSet {
+            if usesSingleTabletRoot {
+                appGateController.selectTabletTab(tabName: selectedTab.rawValue)
+            }
+        }
+    }
+
+    var usesSingleTabletRoot: Bool {
+        UIDevice.current.userInterfaceIdiom == .pad && appGateController.useSingleTabletRoot
+    }
     @Published private(set) var isMainContentMounted = false
     @Published private(set) var isMainContentVisible = false
     @Published private(set) var isAppReady = false
@@ -787,24 +797,32 @@ struct NativeNavComposeView: UIViewControllerRepresentable {
     let appCoordinator: AppNavigationCoordinator
     let sideInsets: EdgeInsets
 
+    // Compose keeps these callbacks for the lifetime of the controller.
+    // A shared root must route actions to the currently selected stack.
+    private var navigationTarget: TabNavigationCoordinator {
+        appCoordinator.usesSingleTabletRoot
+            ? appCoordinator.coordinator(for: appCoordinator.selectedTab)
+            : coordinator
+    }
+
     func makeUIViewController(context: Context) -> RootComposeViewController {
         let verticalBar = VerticalBar()
         let controller = MainViewControllerKt.MainViewController(
-            initialTabName: tab.rawValue,
+            initialTabName: appCoordinator.usesSingleTabletRoot ? NuvioAppTab.home.rawValue : tab.rawValue,
             useNativeTabBar: usesNativeTabBar,
             useTabletFloatingTabBar: usesTabletFloatingTabBar,
             onNavigate: { route, launchSingleTop in
                 appCoordinator.push(
                     route,
-                    from: coordinator,
+                    from: navigationTarget,
                     launchSingleTop: launchSingleTop.boolValue
                 )
             },
             onGoBack: {
-                coordinator.pop()
+                navigationTarget.pop()
             },
             onReplace: { route in
-                appCoordinator.replace(route, in: coordinator)
+                appCoordinator.replace(route, in: navigationTarget)
             },
             onActivate: { tabName in
                 appCoordinator.activateTab(named: tabName)
@@ -1524,6 +1542,16 @@ struct NativeNavContentView: View {
                 if appCoordinator.isMainContentMounted {
                     if usesNativeTabBar {
                         phoneTabView
+                    } else if appCoordinator.usesSingleTabletRoot {
+                        // Keep a single root identity. Compose owns tab state and
+                        // SwiftUI binds the selected tab's saved navigation path.
+                        TabContentView(
+                            tab: appCoordinator.selectedTab,
+                            usesNativeTabBar: false,
+                            usesTabletFloatingTabBar: true,
+                            coordinator: appCoordinator.coordinator(for: appCoordinator.selectedTab),
+                            appCoordinator: appCoordinator
+                        )
                     } else {
                         tabContentHost
                     }

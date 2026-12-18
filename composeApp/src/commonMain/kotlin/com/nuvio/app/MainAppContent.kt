@@ -28,6 +28,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -210,6 +211,7 @@ import com.nuvio.app.features.tracking.toggleTrackingLibraryMembership
 import com.nuvio.app.features.updater.AppUpdaterHost
 import com.nuvio.app.features.updater.AppUpdaterPlatform
 import com.nuvio.app.features.updater.rememberAppUpdaterController
+import com.nuvio.app.features.updater.rememberSideloadUpdateAction
 import com.nuvio.app.features.watched.WatchedRepository
 import com.nuvio.app.features.watching.application.WatchingActions
 import com.nuvio.app.features.watching.application.WatchingState
@@ -309,7 +311,12 @@ internal fun MainAppContent(
         val hapticFeedback = LocalHapticFeedback.current
         val focusManager = LocalFocusManager.current
         val uriHandler = LocalUriHandler.current
-        var selectedTab by rememberSaveable(initialTab) { mutableStateOf(initialTab) }
+        val sharedTabletTab = appGateController?.takeIf {
+            useNativeNavigation && useTabletFloatingTabBar && it.useSingleTabletRoot
+        }?.tabletTab
+        val selectedTabState: MutableState<AppScreenTab> = sharedTabletTab
+            ?: rememberSaveable(initialTab) { mutableStateOf(initialTab) }
+        var selectedTab by selectedTabState
         val latestSelectedTab by rememberUpdatedState(selectedTab)
         var searchFocusRequestCount by remember { mutableStateOf(0) }
         val homeScrollToTopRequests = remember { MutableSharedFlow<Unit>(extraBufferCapacity = 1) }
@@ -435,6 +442,7 @@ internal fun MainAppContent(
     val watchPartyTitle = stringResource(Res.string.party_title)
     val liveTvGuideTitle = stringResource(Res.string.livetv_guide)
     val liveTvSettingsTitle = stringResource(Res.string.compose_settings_page_livetv)
+    val iosAvailabilityTitle = stringResource(Res.string.ios_availability_page_title)
     val liveTvCatchupUnavailable = stringResource(Res.string.livetv_catchup_unavailable)
     val liveTvOnDemandTitle = stringResource(Res.string.livetv_on_demand)
     val liveTvRecordingsTitle = stringResource(Res.string.livetv_recordings)
@@ -461,7 +469,8 @@ internal fun MainAppContent(
         ServerRepository.uiState
     }.collectMappedAsState { it.revision }
 
-    LaunchedEffect(appContentGeneration, serversRevision) {
+    // Profile changes reset HomeCatalogSettingsRepository even when the effective add-on list is unchanged.
+    LaunchedEffect(appContentGeneration, serversRevision, activeProfileIndex) {
         if (!ownsAppRuntime) return@LaunchedEffect
         AddonRepository.uiState
             .map { state -> buildAddonCatalogRefreshSignature(state.addons) }
@@ -514,7 +523,11 @@ internal fun MainAppContent(
         onActivate,
         initialTab,
         currentRoute,
+        sharedTabletTab,
     ) {
+        // The shared tablet host follows Swift's selection directly. Treating the
+        // broadcast as a second tap would scroll a newly selected tab to the top.
+        if (sharedTabletTab != null) return@LaunchedEffect
         NativeTabBridge.requestedTabs.collectLatest { requestedTab ->
             val requestedAppTab = requestedTab.toAppScreenTab()
             if (useNativeNavigation) {
@@ -615,6 +628,10 @@ internal fun MainAppContent(
     ) {
         if (ownsAppRuntime) {
             onRootContentReady?.invoke(rootContentReady)
+            if (rootContentReady) {
+                withFrameNanos { }
+                com.nuvio.app.features.livetv.AppSettled.markDrawn()
+            }
         }
     }
 
@@ -843,11 +860,17 @@ internal fun MainAppContent(
         }
     }
 
-    LaunchedEffect(currentRoute) {
+    LaunchedEffect(currentRoute, ownsAppRuntime) {
         val inPlaybackFlow = currentRoute is StreamRoute || currentRoute is PlayerRoute || currentRoute is PartyRoute ||
             (isMultiviewSupported && currentRoute is LiveTvMultiviewRoute)
         if (inPlaybackFlow) {
             resumePromptItem = null
+        }
+        if (ownsAppRuntime) {
+            val movie = (isIos && currentRoute is StreamRoute) || (currentRoute as? PlayerRoute)?.let {
+                PlayerLaunchStore.contentTypeOf(it.launchId) != LiveTvPlayback.CONTENT_TYPE
+            } == true
+            com.nuvio.app.features.livetv.data.VideoPlaying.setMovieOpen(movie)
         }
     }
 
@@ -1723,6 +1746,11 @@ internal fun MainAppContent(
 
         LiveTvCloudSyncPrompts()
 
+        val onUpdateClick = rememberSideloadUpdateAction(autoCheck = ownsAppRuntime) ?: if (AppFeaturePolicy.inAppUpdaterEnabled) {
+            { appUpdaterController.checkForUpdates(force = true, showNoUpdateFeedback = true) }
+        } else {
+            null
+        }
         AppUpdaterHost(
             controller = appUpdaterController,
             modifier = Modifier.fillMaxSize(),
@@ -1909,16 +1937,7 @@ internal fun MainAppContent(
                                 onLicensesAttributionsSettingsClick = {
                                     navController.navigate(LicensesAttributionsSettingsRoute(licensesSettingsTitle))
                                 },
-                                onCheckForUpdatesClick = if (AppFeaturePolicy.inAppUpdaterEnabled) {
-                                    {
-                                        appUpdaterController.checkForUpdates(
-                                            force = true,
-                                            showNoUpdateFeedback = true,
-                                        )
-                                    }
-                                } else {
-                                    null
-                                },
+                                onCheckForUpdatesClick = onUpdateClick,
                                 onTestUpdateBannerClick = if (
                                     AppFeaturePolicy.inAppUpdaterEnabled && AppUpdaterPlatform.isDebugBuild
                                 ) {
@@ -2081,9 +2100,7 @@ internal fun MainAppContent(
                         navController = navController,
                         useNativeNavigation = useNativeNavigation,
                         collectionsTitle = collectionsTitle,
-                        onCheckForUpdates = if (AppFeaturePolicy.inAppUpdaterEnabled) {
-                            { appUpdaterController.checkForUpdates(force = true, showNoUpdateFeedback = true) }
-                        } else null,
+                        onCheckForUpdates = onUpdateClick,
                         onTestUpdateBanner = if (
                             AppFeaturePolicy.inAppUpdaterEnabled && AppUpdaterPlatform.isDebugBuild
                         ) appUpdaterController::showDebugTestUpdate else null,
@@ -2110,7 +2127,12 @@ internal fun MainAppContent(
                 }
                 entry<LiveTvRecordingSettingsRoute> { route ->
                     val onBack = rememberGuardedPopBackStack(navController, route)
-                    com.nuvio.app.features.livetv.ui.LiveTvRecordingSettingsScreen(onBack = onBack)
+                    com.nuvio.app.features.livetv.ui.LiveTvRecordingSettingsScreen(
+                        onBack = onBack,
+                        onIosAvailabilityClick = {
+                            navController.navigate(SettingsPageRoute("IosAvailability", iosAvailabilityTitle))
+                        },
+                    )
                 }
                 entry<LiveTvOnDemandRoute> { route ->
                     val onBack = rememberGuardedPopBackStack(navController, route)

@@ -10,6 +10,7 @@ import com.nuvio.app.features.livetv.model.LiveChannel
 import com.nuvio.app.features.livetv.model.LiveTvSettings
 import com.nuvio.app.features.livetv.model.LiveUserState
 import com.nuvio.app.features.livetv.model.placedChannel
+import com.nuvio.app.features.livetv.model.filterOrSame
 import com.nuvio.app.features.livetv.parental.ParentalControls
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -119,27 +120,43 @@ internal object LiveTvViewState {
 
     fun build(channels: List<LiveChannel>, user: LiveUserState, s: LiveTvSettings, hasSources: Boolean, unlocked: Set<String> = emptySet()): LiveTvListState {
         // A playlist this profile doesn't show ("Show on Profiles") supplies nothing, your own groups included.
-        val ownChannels = if (user.hiddenPlaylists.isEmpty()) channels else channels.filter { !user.hidesPlaylistOf(it) }
-        val shown = ownChannels.filter { it.key !in user.hiddenChannels && it.groupId !in user.hiddenGroups }
+        val ownChannels = if (user.hiddenPlaylists.isEmpty()) channels else channels.filterOrSame { !user.hidesPlaylistOf(it) }
+        val shown = ownChannels.filterOrSame { it.key !in user.hiddenChannels && it.groupId !in user.hiddenGroups }
         // Parental controls: channels in locked groups stay out of every list until unlocked.
         val parental = ParentalControls.enabled(s)
         fun locked(id: String, name: String): Boolean =
             parental && id !in unlocked && (id in user.lockedGroups || (s.lockAdultContent && ParentalControls.isAdult(name)))
         val lockedIds = HashSet<String>()
         val lockedTitles = LinkedHashMap<String, String>()
-        shown.distinctBy { it.groupId }.forEach { c -> if (locked(c.groupId, c.group)) { lockedIds += c.groupId; lockedTitles[c.groupId] = c.group } }
+        if (parental) {
+            val seenGroups = HashSet<String>()
+            shown.forEach { c ->
+                if (seenGroups.add(c.groupId) && locked(c.groupId, c.group)) {
+                    lockedIds += c.groupId
+                    lockedTitles[c.groupId] = c.group
+                }
+            }
+        }
         user.customGroups.forEach { g -> if (g.id !in user.hiddenGroups && locked(g.id, g.name)) { lockedIds += g.id; lockedTitles[g.id] = g.name } }
-        val visible = shown.filter { it.groupId !in lockedIds }
+        val visible = if (lockedIds.isEmpty()) shown else shown.filterOrSame { it.groupId !in lockedIds }
         val byKey = visible.associateBy { it.key }
         // Every channel from a playlist this profile shows, for building copy spots: a spot can
         // show even when the channel's own group (or its home spot) is hidden.
-        val pool = ownChannels.associateBy { it.key }
+        val pool by lazy(LazyThreadSafetyMode.NONE) {
+            if (ownChannels === visible) byKey else ownChannels.associateBy { it.key }
+        }
         // What your own groups can show: also channels whose playlist group is hidden (hiding a
         // group only hides that group). Channels in a locked group stay out.
         val hiddenLocked = run {
             val out = HashSet<String>()
-            ownChannels.filter { it.groupId in user.hiddenGroups }.distinctBy { it.groupId }
-                .forEach { c -> if (locked(c.groupId, c.group)) out += c.groupId }
+            if (parental && user.hiddenGroups.isNotEmpty()) {
+                val seenGroups = HashSet<String>()
+                ownChannels.forEach { c ->
+                    if (c.groupId in user.hiddenGroups && seenGroups.add(c.groupId) && locked(c.groupId, c.group)) {
+                        out += c.groupId
+                    }
+                }
+            }
             out
         }
         fun lockedGroup(id: String?) = id != null && (id in lockedIds || id in hiddenLocked)

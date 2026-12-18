@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="ios_availability_page_title">iOS-elérhetőség</string>
+    <string name="ios_availability_intro">Egyes funkciók másképp működnek iOS-en, különösen amikor a Nuvio a háttérben fut.</string>
+    <string name="ios_availability_background_section">Működés a háttérben</string>
+    <string name="ios_availability_recording_section">Eltérések a felvételeknél</string>
+    <string name="ios_availability_unavailable_section">iOS-en nem érhető el vagy korlátozott</string>
+    <string name="ios_availability_sports_updates_title">Élő sportfrissítések</string>
+    <string name="ios_availability_sports_updates_body">Az élő eredmények és gólértesítések a Nuvio megnyitásakor frissülnek. Amikor az iOS felfüggeszti az appot, ezek nem háttérben érkező push értesítések. Az ütemezett meccsemlékeztetők helyi értesítéseket használnak, és a beállított időben megjelenhetnek.</string>
+    <string name="ios_availability_downloads_title">Letöltések a háttérben</string>
+    <string name="ios_availability_downloads_body">Az iOS felfüggesztheti a letöltéseket, amikor a Nuvio a háttérben van. Letöltés közben hagyd nyitva a Nuviót, majd visszatéréskor folytasd a megszakadt letöltéseket.</string>
+    <string name="ios_availability_scheduled_recordings_title">Ütemezett felvételek</string>
+    <string name="ios_availability_scheduled_recordings_body">Az iOS felfüggesztése után az ütemezett felvétel nem indul el. A már folyamatban lévő felvétel korlátozott ideig folytatódhat, amíg az iOS futni hagyja az appot.</string>
+    <string name="ios_availability_recording_storage_title">Felvételek tárhelye</string>
+    <string name="ios_availability_recording_storage_body">Az SMB-n lévő felvételek böngészhetők és lejátszhatók, de új felvétel nem tölthető fel SMB-re, és offline lejátszáshoz sem menthető. iOS-en a felvételek az eszközön maradnak; a Fájlok és más dokumentumszolgáltatók mappái nem támogatottak.</string>
+    <string name="ios_availability_vpn_title">Alkalmazáson belüli VPN</string>
+    <string name="ios_availability_vpn_body">Az iOS-es Nuvio nem tud VPN-profilt importálni, és az alkalmazáson belüli VPN-en keresztül irányítani a lejátszás, a lejátszási listák vagy a műsorújság forgalmát. Az iOS-ben beállított VPN továbbra is irányíthatja az eszköz forgalmát.</string>
+    <string name="ios_availability_audio_delay_title">Csatornánkénti hangkésleltetés</string>
+    <string name="ios_availability_audio_delay_body">A csatornánkénti hangkésleltetés nem érhető el az iOS-lejátszóban.</string>
+    <string name="ios_availability_sports_checks_title">Sportcsatornák ellenőrzése</string>
+    <string name="ios_availability_sports_checks_body">Az iOS nem ellenőrzi automatikusan a párosított sportcsatornák elérhetőségét. A kézi ellenőrzéshez nyiss meg egy csatornát.</string>
+    <string name="ios_availability_recording_tools_title">Felvételi eszközök</string>
+    <string name="ios_availability_recording_tools_body">A reklámfelismerés, valamint a felvételek HEVC-konvertálása és optimalizálása nem érhető el iOS-en.</string>
+    <string name="ios_availability_network_recovery_title">Hálózati helyreállítás</string>
+    <string name="ios_availability_network_recovery_body">A lejátszó újracsatlakozhat, ha a stream véget ér vagy lefagy, de a hálózat visszatérésekor nem próbálkozik automatikusan újra, amíg a Nuvio nyitva van.</string>
+</resources>

@@ -26,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,12 +36,14 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.nuvio.app.isLowMemoryIosDevice
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.home_view_all
 import nuvio.composeapp.generated.resources.poster_logo_content_description
@@ -146,6 +149,14 @@ fun NuvioPosterCard(
         shape = shape,
     )
     val shouldShowTitleBelow = showTitleBelow && !posterCardStyle.hideLabelsEnabled
+    // Lazy rows may be composed before placement and retained for reuse. Keep
+    // the card's geometry, but only attach its painters while it is on screen.
+    val visible = if (isLowMemoryIosDevice) remember { mutableStateOf(false) } else null
+    val visibility = if (visible == null) Modifier else Modifier.onVisibilityChanged(
+        minDurationMs = 75,
+        minFractionVisible = 0f,
+    ) { visible.value = it }
+    val loadArtwork = visible == null || (LocalScreenActive.current && visible.value)
 
     Column(
         modifier = modifier.width(cardWidth),
@@ -155,6 +166,7 @@ fun NuvioPosterCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(shape.aspectRatio)
+                .then(visibility)
                 .clip(cardShape)
                 .background(tokens.colors.surface)
                 .nuvioCardDepth(
@@ -169,7 +181,7 @@ fun NuvioPosterCard(
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            if (imageUrl != null) {
+            if (imageUrl != null && loadArtwork) {
                 val platformContext = coil3.compose.LocalPlatformContext.current
                 val hasFallback = !fallbackImageUrl.isNullOrBlank() && fallbackImageUrl != imageUrl
                 val imageModel = remember(imageUrl, fallbackImageUrl, platformContext) {
@@ -190,7 +202,7 @@ fun NuvioPosterCard(
                     modifier = Modifier.matchParentSize(),
                     contentScale = ContentScale.Crop,
                 )
-            } else {
+            } else if (imageUrl == null) {
                 Text(
                     text = title,
                     modifier = Modifier.padding(horizontal = NuvioTokens.Space.s14),
@@ -202,7 +214,7 @@ fun NuvioPosterCard(
                 )
             }
 
-            if (!bottomLeftLogoUrl.isNullOrBlank() || !bottomLeftText.isNullOrBlank()) {
+            if (loadArtwork && (!bottomLeftLogoUrl.isNullOrBlank() || !bottomLeftText.isNullOrBlank())) {
                 // Gradient scrim for readability — matching NuvioTV Modern Home style
                 Box(
                     modifier = Modifier

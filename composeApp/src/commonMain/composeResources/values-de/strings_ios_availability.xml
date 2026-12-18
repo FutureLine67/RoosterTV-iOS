@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="ios_availability_page_title">iOS-Verfügbarkeit</string>
+    <string name="ios_availability_intro">Einige Funktionen verhalten sich unter iOS anders, besonders wenn Nuvio im Hintergrund ist.</string>
+    <string name="ios_availability_background_section">Verhalten im Hintergrund</string>
+    <string name="ios_availability_recording_section">Unterschiede bei Aufnahmen</string>
+    <string name="ios_availability_unavailable_section">Unter iOS nicht oder nur eingeschränkt verfügbar</string>
+    <string name="ios_availability_sports_updates_title">Live-Sport-Updates</string>
+    <string name="ios_availability_sports_updates_body">Live-Ergebnisse und Torhinweise werden aktualisiert, solange Nuvio geöffnet ist. Wenn iOS die App anhält, sind sie keine Push-Mitteilungen im Hintergrund. Geplante Spielerinnerungen nutzen lokale Mitteilungen und können zur festgelegten Zeit erscheinen.</string>
+    <string name="ios_availability_downloads_title">Downloads im Hintergrund</string>
+    <string name="ios_availability_downloads_body">iOS kann Downloads anhalten, wenn Nuvio im Hintergrund ist. Lass Nuvio während des Downloads geöffnet und setze unterbrochene Downloads fort, wenn du zurückkehrst.</string>
+    <string name="ios_availability_scheduled_recordings_title">Geplante Aufnahmen</string>
+    <string name="ios_availability_scheduled_recordings_body">Eine geplante Aufnahme kann nicht starten, nachdem iOS Nuvio angehalten hat. Eine laufende Aufnahme kann begrenzte Zeit fortgesetzt werden, solange iOS die App ausführt.</string>
+    <string name="ios_availability_recording_storage_title">Speicherort für Aufnahmen</string>
+    <string name="ios_availability_recording_storage_body">Du kannst SMB-Aufnahmen durchsuchen und abspielen, aber keine neuen Aufnahmen auf SMB hochladen oder für die Offline-Wiedergabe speichern. iOS speichert Aufnahmen auf dem Gerät; Files- und andere Dokumentanbieter-Ordner werden nicht unterstützt.</string>
+    <string name="ios_availability_vpn_title">VPN in der App</string>
+    <string name="ios_availability_vpn_body">Nuvio für iOS kann keine VPN-Profile importieren und den Datenverkehr für Wiedergabe, Playlists oder Programmführer nicht über ein VPN in der App leiten. Ein in iOS eingerichtetes VPN kann weiterhin den Geräteverkehr leiten.</string>
+    <string name="ios_availability_audio_delay_title">Audioverzögerung pro Sender</string>
+    <string name="ios_availability_audio_delay_body">Die Audioverzögerung pro Sender ist im iOS-Player nicht verfügbar.</string>
+    <string name="ios_availability_sports_checks_title">Sportkanäle prüfen</string>
+    <string name="ios_availability_sports_checks_body">iOS prüft nicht automatisch, ob zugeordnete Sportkanäle erreichbar sind. Öffne einen Kanal, um ihn manuell zu prüfen.</string>
+    <string name="ios_availability_recording_tools_title">Aufnahmefunktionen</string>
+    <string name="ios_availability_recording_tools_body">Werbungserkennung sowie HEVC-Konvertierung oder -Optimierung von Aufnahmen sind unter iOS nicht verfügbar.</string>
+    <string name="ios_availability_network_recovery_title">Netzwerk-Wiederherstellung</string>
+    <string name="ios_availability_network_recovery_body">Der Player kann nach dem Ende oder Einfrieren eines Streams die Verbindung wiederherstellen. Kehrt das Netzwerk zurück, versucht er bei geöffnetem Nuvio jedoch nicht automatisch erneut, die Wiedergabe zu starten.</string>
+</resources>

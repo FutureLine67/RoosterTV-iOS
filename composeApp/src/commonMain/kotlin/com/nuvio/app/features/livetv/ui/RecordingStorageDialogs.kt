@@ -40,6 +40,7 @@ import com.nuvio.app.features.livetv.data.LiveTvPreferences
 import com.nuvio.app.features.livetv.record.*
 import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.settings.SettingsNavigationRow
+import com.nuvio.app.isIos
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -101,13 +102,14 @@ internal fun RecordingStorageSettingsRow(isTablet: Boolean) {
     val settings by LiveTvPreferences.settings.collectAsStateWithLifecycle()
     val choices = recordingStorageChoices()
     val selected = RecordingStorageSelection.normalize(settings.recordingStorage)
+    val selectedChoice = if (isIos && selected == RecordingStorageSelection.NETWORK) "" else selected
     val active = LocalScreenActive.current
     var openFor by remember { mutableStateOf<Int?>(null) }
     val label = when {
-        selected == RecordingStorageSelection.NETWORK -> stringResource(Res.string.livetv_rec_storage_network)
-        selected.isEmpty() -> stringResource(Res.string.livetv_rec_storage_device)
-        else -> choices.firstOrNull { it.id == selected }?.let { storageLabel(it) }
-            ?: stringResource(if (selected.startsWith("document-tree:")) Res.string.livetv_rec_document_missing else Res.string.livetv_rec_storage_missing)
+        selectedChoice == RecordingStorageSelection.NETWORK -> stringResource(Res.string.livetv_rec_storage_network)
+        selectedChoice.isEmpty() -> stringResource(Res.string.livetv_rec_storage_device)
+        else -> choices.firstOrNull { it.id == selectedChoice }?.let { storageLabel(it) }
+            ?: stringResource(if (selectedChoice.startsWith("document-tree:")) Res.string.livetv_rec_document_missing else Res.string.livetv_rec_storage_missing)
     }
     SettingsNavigationRow(title = stringResource(Res.string.livetv_rec_storage_title), description = label,
         isTablet = isTablet, onClick = { if (active) openFor = LiveTvPreferences.activeProfile.value })
@@ -117,7 +119,7 @@ internal fun RecordingStorageSettingsRow(isTablet: Boolean) {
         if (owner.canShow()) DialogSurface(onDismissRequest = { owner.close(); openFor = null }, title = stringResource(Res.string.livetv_rec_storage_title)) {
             LazyColumn(Modifier.heightIn(max = 320.dp)) {
                 items(choices, key = { it.id }) { choice ->
-                    DialogOption(text = storageLabel(choice), description = formatBytes(choice.freeBytes), selected = selected == choice.id,
+                    DialogOption(text = storageLabel(choice), description = formatBytes(choice.freeBytes), selected = selectedChoice == choice.id,
                         onClick = choose@{
                             if (!owner.canAct()) return@choose
                             if (LiveTvPreferences.setRecordingStorageChoice(openedProfile, choice.id, owner::canAct)) {
@@ -125,7 +127,7 @@ internal fun RecordingStorageSettingsRow(isTablet: Boolean) {
                             }
                         })
                 }
-                if (NetworkFolderConfig.fromJson(LiveTvPreferences.currentNetworkFolderJson()) != null) item {
+                if (!isIos && NetworkFolderConfig.fromJson(LiveTvPreferences.currentNetworkFolderJson()) != null) item {
                     DialogOption(text = stringResource(Res.string.livetv_rec_storage_network), selected = selected == RecordingStorageSelection.NETWORK,
                         onClick = choose@{
                             if (!owner.canAct()) return@choose

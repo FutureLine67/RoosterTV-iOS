@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="ios_availability_page_title">توفر الميزات على iOS</string>
+    <string name="ios_availability_intro">تعمل بعض الميزات بشكل مختلف على iOS، خاصةً عندما يعمل Nuvio في الخلفية.</string>
+    <string name="ios_availability_background_section">السلوك في الخلفية</string>
+    <string name="ios_availability_recording_section">اختلافات التسجيل</string>
+    <string name="ios_availability_unavailable_section">غير متاح أو محدود على iOS</string>
+    <string name="ios_availability_sports_updates_title">تحديثات الرياضة المباشرة</string>
+    <string name="ios_availability_sports_updates_body">تُحدّث النتائج المباشرة وتنبيهات الأهداف أثناء فتح Nuvio. وهي ليست إشعارات دفع في الخلفية عندما يعلّق iOS التطبيق. تستخدم تذكيرات المباريات المجدولة إشعارات محلية ويمكن أن تظهر في موعدها.</string>
+    <string name="ios_availability_downloads_title">التنزيلات في الخلفية</string>
+    <string name="ios_availability_downloads_body">قد يعلّق iOS التنزيلات عندما يكون Nuvio في الخلفية. أبقِ Nuvio مفتوحًا أثناء التنزيل، واستأنف التنزيلات المتوقفة عند العودة.</string>
+    <string name="ios_availability_scheduled_recordings_title">التسجيلات المجدولة</string>
+    <string name="ios_availability_scheduled_recordings_body">لا يمكن بدء تسجيل مجدول بعد أن يعلّق iOS تطبيق Nuvio. قد يستمر التسجيل الجاري مدة محدودة ما دام iOS يسمح للتطبيق بالعمل.</string>
+    <string name="ios_availability_recording_storage_title">تخزين التسجيلات</string>
+    <string name="ios_availability_recording_storage_body">يمكنك تصفح تسجيلات SMB وتشغيلها، لكن لا يمكن رفع تسجيلات جديدة إلى SMB أو حفظها للمشاهدة دون اتصال. تُحفظ التسجيلات على الجهاز؛ ومجلدات تطبيق الملفات ومزوّدي المستندات غير مدعومة.</string>
+    <string name="ios_availability_vpn_title">VPN داخل التطبيق</string>
+    <string name="ios_availability_vpn_body">لا يمكن لـ Nuvio على iOS استيراد ملفات تعريف VPN أو توجيه حركة تشغيل الفيديو أو قوائم التشغيل أو دليل البرامج عبر VPN داخل التطبيق. يمكن لشبكة VPN المُعدّة في iOS توجيه حركة الجهاز.</string>
+    <string name="ios_availability_audio_delay_title">تأخير الصوت لكل قناة</string>
+    <string name="ios_availability_audio_delay_body">عناصر التحكم في تأخير الصوت لكل قناة غير متاحة في مشغل iOS.</string>
+    <string name="ios_availability_sports_checks_title">فحص القنوات الرياضية</string>
+    <string name="ios_availability_sports_checks_body">الفحص التلقائي لتوفر القنوات الرياضية المطابقة غير متاح على iOS. افتح القناة للتحقق منها يدويًا.</string>
+    <string name="ios_availability_recording_tools_title">أدوات التسجيل</string>
+    <string name="ios_availability_recording_tools_body">اكتشاف الإعلانات وتحويل تسجيلات HEVC أو تحسينها غير متاح على iOS.</string>
+    <string name="ios_availability_network_recovery_title">استعادة الشبكة</string>
+    <string name="ios_availability_network_recovery_body">قد يعيد المشغل الاتصال بعد انتهاء البث أو تجمده، لكنه لا يعيد المحاولة تلقائيًا عند عودة الشبكة بينما يظل Nuvio مفتوحًا.</string>
+</resources>

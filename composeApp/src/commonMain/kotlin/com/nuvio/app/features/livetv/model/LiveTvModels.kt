@@ -331,6 +331,7 @@ data class DrmInfo(
 )
 
 /** One show in the guide (an XMLTV <programme>). */
+@kotlinx.serialization.Serializable
 data class EpgProgram(
     val startMs: Long,
     val stopMs: Long,
@@ -748,6 +749,8 @@ data class LiveUserState(
     val vodSorts: Map<String, String> = emptyMap(),
     val vodTidy: Boolean = false,
     val vodTidyHidden: Set<String> = emptySet(),
+    /** On Demand titles taken off Home's On Demand rows (their uids); Continue Watching keeps its own list. */
+    val vodHiddenHome: Set<String> = emptySet(),
     /** Playlists this profile doesn't show (their ids): no channels, On Demand or Sports from them. */
     val hiddenPlaylists: Set<String> = emptySet(),
     /** Groups you starred ("Add to favorite groups"): listed first. */

@@ -236,6 +236,7 @@ internal object SharingCatalog {
         SharingField("live","vod_sorts","On Demand sorting",SharingCategory.ON_DEMAND,"Organization & sources",true,false,null,emptyList(),false,null,null,false),
         SharingField("live","vod_tidy","Tidy View",SharingCategory.ON_DEMAND,"Organization & sources",true,false,null,emptyList(),false,null,null,false),
         SharingField("live","vod_tidy_hidden","Hidden in Tidy View",SharingCategory.ON_DEMAND,"Organization & sources",true,false,null,emptyList(),false,null,null,false),
+        SharingField("live","vod_hidden_home","Removed from Home",SharingCategory.ON_DEMAND,"Organization & sources",true,false,null,emptyList(),false,null,null,false),
         SharingField("native:nuvio_player_settings","external_player_forward_subtitles","Send subtitles to external player",SharingCategory.PLAYBACK,"Audio & subtitles",true,false,null,emptyList(),false,"player_settings",null,false),
         SharingField("native:nuvio_player_settings","libass_render_mode","libass render mode",SharingCategory.PLAYBACK,"Audio & subtitles",true,true,null,emptyList(),false,"player_settings","str",false),
         SharingField("native:nuvio_player_settings","libass_render_scale","libass render scale",SharingCategory.PLAYBACK,"Audio & subtitles",true,true,null,emptyList(),false,"player_settings","str",false),

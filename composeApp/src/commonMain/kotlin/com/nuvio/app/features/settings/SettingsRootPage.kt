@@ -3,11 +3,13 @@ package com.nuvio.app.features.settings
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.NetworkCheck
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.runtime.Composable
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import com.nuvio.app.isIos
 
 internal fun LazyListScope.settingsRootContent(
     isTablet: Boolean,
@@ -111,7 +113,18 @@ internal fun LazyListScope.settingsRootContent(
                             isTablet = isTablet,
                             onPageClick = onPageClick,
                         )
-                        PlatformVpnProfilesRow(isTablet)
+                        if (isIos) {
+                            SettingsGroupDivider(isTablet = isTablet)
+                            SettingsNavigationRow(
+                                title = stringResource(IosAvailabilityCopy.vpn.title),
+                                description = stringResource(IosAvailabilityCopy.vpn.description),
+                                icon = Icons.Default.NetworkCheck,
+                                isTablet = isTablet,
+                                onClick = { onPageClick(SettingsPage.IosAvailability) },
+                            )
+                        } else {
+                            PlatformVpnProfilesRow(isTablet)
+                        }
                         SettingsGroupDivider(isTablet = isTablet)
                         val feedback = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
                         SettingsNavigationRow(

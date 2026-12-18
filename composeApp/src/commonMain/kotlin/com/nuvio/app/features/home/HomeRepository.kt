@@ -118,6 +118,7 @@ object HomeRepository {
             var batchIndex = 0
 
             prioritizedRequests.chunked(HOME_CATALOG_FETCH_BATCH_SIZE).forEach { batch ->
+                com.nuvio.app.core.concurrent.PlaybackMemory.awaitBackgroundSlot()
                 if (activeRequestKey != requestKey) return@launch
                 val results = batch.map { request ->
                     async {
@@ -423,6 +424,7 @@ object HomeRepository {
         addons: List<ManagedAddon>,
         forceRefresh: Boolean,
     ): List<MetaPreview> {
+        com.nuvio.app.core.concurrent.PlaybackMemory.awaitBackgroundSlot()
         val page = when {
             isTmdb -> TmdbCollectionSourceResolver.resolve(source = this, page = 1)
             isTrakt -> TraktPublicListSourceResolver.resolve(source = this, page = 1)

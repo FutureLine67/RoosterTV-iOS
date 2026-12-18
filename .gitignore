@@ -38,6 +38,7 @@ AGENTS.md
 PERFORMANCE_FINDINGS.md
 scripts/*
 !scripts/prepare-ios-dependencies.sh
+!scripts/ios-gradle-cache.sh
 !scripts/sign-ios-device-app.py
 iosApp/Configuration/DeviceSigning.local.json
 

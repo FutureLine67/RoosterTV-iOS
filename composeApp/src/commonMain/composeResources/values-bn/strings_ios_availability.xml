@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="ios_availability_page_title">iOS-এ ফিচারের প্রাপ্যতা</string>
+    <string name="ios_availability_intro">iOS-এ কিছু ফিচার ভিন্নভাবে কাজ করে, বিশেষ করে Nuvio ব্যাকগ্রাউন্ডে থাকলে।</string>
+    <string name="ios_availability_background_section">ব্যাকগ্রাউন্ডে কাজ</string>
+    <string name="ios_availability_recording_section">রেকর্ডিংয়ের পার্থক্য</string>
+    <string name="ios_availability_unavailable_section">iOS-এ অনুপলব্ধ বা সীমিত</string>
+    <string name="ios_availability_sports_updates_title">লাইভ খেলার আপডেট</string>
+    <string name="ios_availability_sports_updates_body">Nuvio খোলা থাকলে লাইভ স্কোর ও গোলের সতর্কতা আপডেট হয়। iOS অ্যাপটিকে স্থগিত করলে এগুলো ব্যাকগ্রাউন্ড পুশ নোটিফিকেশন হিসেবে আসে না। নির্ধারিত খেলার রিমাইন্ডার স্থানীয় নোটিফিকেশন ব্যবহার করে এবং নির্ধারিত সময়ে আসতে পারে।</string>
+    <string name="ios_availability_downloads_title">ব্যাকগ্রাউন্ডে ডাউনলোড</string>
+    <string name="ios_availability_downloads_body">Nuvio ব্যাকগ্রাউন্ডে গেলে iOS ডাউনলোড স্থগিত করতে পারে। ডাউনলোডের সময় Nuvio খোলা রাখুন এবং ফিরে এসে থেমে যাওয়া ডাউনলোড চালু করুন।</string>
+    <string name="ios_availability_scheduled_recordings_title">নির্ধারিত রেকর্ডিং</string>
+    <string name="ios_availability_scheduled_recordings_body">iOS Nuvio-কে স্থগিত করার পর নির্ধারিত রেকর্ডিং শুরু হতে পারে না। ইতিমধ্যে চলা রেকর্ডিং iOS অ্যাপটিকে যতক্ষণ চালাতে দেয়, ততক্ষণ সীমিতভাবে চলতে পারে।</string>
+    <string name="ios_availability_recording_storage_title">রেকর্ডিং সংরক্ষণ</string>
+    <string name="ios_availability_recording_storage_body">SMB-তে থাকা রেকর্ডিং দেখা ও চালানো যায়, কিন্তু নতুন রেকর্ডিং SMB-তে আপলোড বা অফলাইনে দেখার জন্য সংরক্ষণ করা যায় না। iOS-এ রেকর্ডিং ডিভাইসেই থাকে; Files বা অন্য ডকুমেন্ট-প্রোভাইডার ফোল্ডার সমর্থিত নয়।</string>
+    <string name="ios_availability_vpn_title">অ্যাপের VPN</string>
+    <string name="ios_availability_vpn_body">iOS-এ Nuvio VPN প্রোফাইল আমদানি করতে বা অ্যাপের VPN দিয়ে প্লেব্যাক, প্লেলিস্ট কিংবা গাইডের ট্র্যাফিক পাঠাতে পারে না। iOS-এ কনফিগার করা VPN ডিভাইসের ট্র্যাফিক পাঠাতে পারে।</string>
+    <string name="ios_availability_audio_delay_title">প্রতি চ্যানেলে অডিও বিলম্ব</string>
+    <string name="ios_availability_audio_delay_body">iOS প্লেয়ারে প্রতি চ্যানেলের অডিও বিলম্ব নিয়ন্ত্রণ নেই।</string>
+    <string name="ios_availability_sports_checks_title">খেলার চ্যানেল পরীক্ষা</string>
+    <string name="ios_availability_sports_checks_body">iOS-এ মেলানো খেলার চ্যানেল স্বয়ংক্রিয়ভাবে উপলভ্য কি না পরীক্ষা করা যায় না। নিজে পরীক্ষা করতে চ্যানেলটি খুলুন।</string>
+    <string name="ios_availability_recording_tools_title">রেকর্ডিং টুল</string>
+    <string name="ios_availability_recording_tools_body">iOS-এ বিজ্ঞাপন শনাক্তকরণ এবং রেকর্ডিংয়ের HEVC রূপান্তর বা অপ্টিমাইজেশন নেই।</string>
+    <string name="ios_availability_network_recovery_title">নেটওয়ার্ক পুনরুদ্ধার</string>
+    <string name="ios_availability_network_recovery_body">স্ট্রিম শেষ বা আটকে গেলে প্লেয়ার আবার সংযোগ করতে পারে, তবে Nuvio খোলা থাকা অবস্থায় নেটওয়ার্ক ফিরলে এটি স্বয়ংক্রিয়ভাবে আবার চেষ্টা করে না।</string>
+</resources>

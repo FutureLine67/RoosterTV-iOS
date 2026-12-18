@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="ios_availability_page_title">iOS kullanılabilirliği</string>
+    <string name="ios_availability_intro">Bazı özellikler iOS’te, özellikle Nuvio arka plandayken farklı çalışır.</string>
+    <string name="ios_availability_background_section">Arka plan davranışı</string>
+    <string name="ios_availability_recording_section">Kayıt özelliklerindeki farklar</string>
+    <string name="ios_availability_unavailable_section">iOS’te kullanılamıyor veya sınırlı</string>
+    <string name="ios_availability_sports_updates_title">Canlı spor güncellemeleri</string>
+    <string name="ios_availability_sports_updates_body">Canlı skorlar ve gol uyarıları Nuvio açıkken güncellenir. iOS uygulamayı askıya aldığında bunlar arka plan anlık bildirimleri olarak gelmez. Zamanlanan maç hatırlatıcıları yerel bildirimleri kullanır ve belirlenen saatte görünebilir.</string>
+    <string name="ios_availability_downloads_title">Arka plan indirmeleri</string>
+    <string name="ios_availability_downloads_body">Nuvio arka plandayken iOS indirmeleri askıya alabilir. İndirme sırasında Nuvio’yu açık tutun ve döndüğünüzde kesilen indirmeleri sürdürün.</string>
+    <string name="ios_availability_scheduled_recordings_title">Zamanlanmış kayıtlar</string>
+    <string name="ios_availability_scheduled_recordings_body">iOS Nuvio’yu askıya aldıktan sonra zamanlanmış bir kayıt başlayamaz. Başlamış bir kayıt, iOS uygulamanın çalışmasına izin verdiği sürece sınırlı bir süre devam edebilir.</string>
+    <string name="ios_availability_recording_storage_title">Kayıt depolama alanı</string>
+    <string name="ios_availability_recording_storage_body">SMB kayıtlarına göz atabilir ve onları oynatabilirsiniz; ancak yeni kayıtları SMB’ye yükleyemez veya çevrimdışı oynatmak için kaydedemezsiniz. iOS’te kayıtlar aygıtta tutulur; Dosyalar ve diğer belge sağlayıcılarının klasörleri desteklenmez.</string>
+    <string name="ios_availability_vpn_title">Uygulama içi VPN</string>
+    <string name="ios_availability_vpn_body">iOS’te Nuvio VPN profillerini içe aktaramaz veya oynatma, oynatma listesi ya da rehber trafiğini uygulama içi VPN üzerinden yönlendiremez. iOS’te yapılandırılan bir VPN aygıt trafiğini yönlendirebilir.</string>
+    <string name="ios_availability_audio_delay_title">Kanal başına ses gecikmesi</string>
+    <string name="ios_availability_audio_delay_body">Kanal başına ses gecikmesi denetimi iOS oynatıcısında kullanılamaz.</string>
+    <string name="ios_availability_sports_checks_title">Spor kanalı denetimleri</string>
+    <string name="ios_availability_sports_checks_body">iOS eşleştirilen spor kanallarının kullanılabilirliğini otomatik olarak denetlemez. Elle denetlemek için bir kanalı açın.</string>
+    <string name="ios_availability_recording_tools_title">Kayıt araçları</string>
+    <string name="ios_availability_recording_tools_body">Reklam algılama ve kayıtlar için HEVC dönüştürme veya iyileştirme iOS’te kullanılamaz.</string>
+    <string name="ios_availability_network_recovery_title">Ağ bağlantısının geri gelmesi</string>
+    <string name="ios_availability_network_recovery_body">Oynatıcı, yayın sona erdiğinde veya donduğunda yeniden bağlanabilir; ancak Nuvio açıkken ağ geri geldiğinde otomatik olarak yeniden denemez.</string>
+</resources>

@@ -20,6 +20,7 @@ import com.nuvio.app.features.watchprogress.resolvedProgressKey
 import com.nuvio.app.features.watchprogress.toContinueWatchingItem
 import com.nuvio.app.features.watched.WatchedItem
 import com.nuvio.app.features.watching.domain.WatchingContentRef
+import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -28,6 +29,57 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class HomeScreenTest {
+    @Test
+    fun `next up retries only unresolved series and keeps its retry limit`() = runTest {
+        val candidates = (1..35).map { completedSeriesCandidate(it) }
+        val processed = candidates.take(33).mapTo(mutableSetOf()) { it.content.id }
+        val batches = mutableListOf<List<String>>()
+        val retries = HomeNextUpRetries()
+        retries.retryUnresolved(candidates, processed) { pending ->
+            batches.add(pending.map { it.content.id })
+            processed.add("show-34")
+        }
+        assertEquals(listOf(listOf("show-34", "show-35"), listOf("show-35"), listOf("show-35")), batches)
+        retries.retryUnresolved(candidates, processed) { error("Retry budget exhausted") }
+    }
+
+    @Test
+    fun `next up stops retrying when all lookups are conclusive`() = runTest {
+        val processed = mutableSetOf<String>()
+        var calls = 0
+        HomeNextUpRetries().retryUnresolved(listOf(completedSeriesCandidate(1)), processed) {
+            calls++
+            processed.add("show-1")
+        }
+        assertEquals(1, calls)
+    }
+
+    @Test
+    fun `next up indexes each series once and preserves aliases and playback IDs`() {
+        val progress = progressEntry("playback", "Show", 1L, isCompleted = true)
+            .copy(parentMetaId = " tmdb:42 ", parentMetaType = "tv")
+        val second = progress.copy(videoId = "second", isCompleted = false)
+        val watched = watchedItem("tmdb:42", 1, 4, 2L)
+        val history = HomeNextUpHistory(
+            progress = listOf(progress, second, progress.copy(parentMetaId = "other")),
+            watched = listOf(watched, watched.copy(id = "other")),
+            providerOwnsCompletedHistory = false,
+        )
+        assertEquals(listOf(progress, second), history.progressFor("tmdb:42"))
+        assertEquals(listOf(watched), history.watchedFor("tmdb:42"))
+        assertTrue(history.watchedFor("missing").isEmpty())
+        assertTrue("series:tmdb:42:1:4" in history.watchedKeys)
+        assertEquals(setOf("playback"), history.completedVideoIds)
+    }
+
+    @Test
+    fun `provider owned history skips local reconciliation indexes`() {
+        val progress = progressEntry("show:1:4", "Show", 1L, isCompleted = true)
+        val history = HomeNextUpHistory(listOf(progress), emptyList(), providerOwnsCompletedHistory = true)
+        assertEquals(listOf(progress), history.progressFor("show"))
+        assertTrue(history.watchedKeys.isEmpty())
+        assertTrue(history.completedVideoIds.isEmpty())
+    }
 
     @Test
     fun `home remains loading while initial addon manifests are pending`() {

@@ -49,14 +49,17 @@ internal object SportsWatchSelection {
 }
 
 /** Screen-owned source adapter; its lifetime does not follow the app's retained navigation stack. */
-internal class SportsWatchController(private val profileId: Int?) {
+internal class SportsWatchController(
+    private val profileId: Int?,
+    private val homeRow: Boolean = false,
+) {
     private val repo = SportsRepository
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     @Volatile private var closed = false
     private var openedEventId: String? = null
     val settings = repo.settings
 
-    init { repo.start(); repo.setViewing(true) }
+    init { repo.start(); repo.setViewing(true, homeRow) }
 
     private fun rules(): SportsWatchRules = SportsWatchRules(
         LiveTvPreferences.currentUserState(), LiveTvPreferences.currentSettings(), settings.value,
@@ -217,7 +220,7 @@ internal class SportsWatchController(private val profileId: Int?) {
         closed = true
         openedEventId?.let(repo::closeGame)
         openedEventId = null
-        repo.setViewing(false)
+        repo.setViewing(false, homeRow)
         scope.cancel()
     }
 }

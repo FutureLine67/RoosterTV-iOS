@@ -72,6 +72,8 @@ import com.nuvio.app.core.ui.NuvioSectionLabel
 import com.nuvio.app.core.ui.NuvioTokens
 import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.isIos
+import com.nuvio.app.features.settings.IosAvailabilityCopy
+import com.nuvio.app.features.settings.IosAvailabilityNoticeRow
 import com.nuvio.app.features.livetv.data.LiveTvKeys
 import com.nuvio.app.features.livetv.data.LiveTvPreferences
 import com.nuvio.app.features.livetv.data.LiveTvRepository
@@ -692,15 +694,28 @@ private sealed interface LiveDialog {
 }
 
 /** The Live TV page in Settings: playlists, guides, watching options, Google Drive backup. */
-internal fun LazyListScope.liveTvSettingsContent(isTablet: Boolean, onlyRecordings: Boolean = false, onOpenSync: (() -> Unit)? = null) {
+internal fun LazyListScope.liveTvSettingsContent(
+    isTablet: Boolean,
+    onlyRecordings: Boolean = false,
+    onOpenSync: (() -> Unit)? = null,
+    onIosAvailabilityClick: (() -> Unit)? = null,
+) {
     item(key = "livetv_settings") {
-        LiveTvSettingsBody(isTablet, onlyRecordings, onOpenSync = onOpenSync)
+        LiveTvSettingsBody(
+            isTablet,
+            onlyRecordings,
+            onOpenSync = onOpenSync,
+            onIosAvailabilityClick = onIosAvailabilityClick,
+        )
     }
 }
 
 /** Recordings settings on their own, opened from the gear on the Recordings page. */
 @Composable
-internal fun LiveTvRecordingSettingsScreen(onBack: () -> Unit) {
+internal fun LiveTvRecordingSettingsScreen(
+    onBack: () -> Unit,
+    onIosAvailabilityClick: (() -> Unit)? = null,
+) {
     com.nuvio.app.core.ui.NuvioScreen {
         stickyHeader {
             com.nuvio.app.core.ui.NuvioScreenHeader(
@@ -708,7 +723,11 @@ internal fun LiveTvRecordingSettingsScreen(onBack: () -> Unit) {
                 onBack = onBack,
             )
         }
-        liveTvSettingsContent(isTablet = false, onlyRecordings = true)
+        liveTvSettingsContent(
+            isTablet = false,
+            onlyRecordings = true,
+            onIosAvailabilityClick = onIosAvailabilityClick,
+        )
     }
 }
 
@@ -725,6 +744,7 @@ internal fun LiveTvSettingsBody(
     onlySync: Boolean = false,
     onlyBackups: Boolean = false,
     onOpenSync: (() -> Unit)? = null,
+    onIosAvailabilityClick: (() -> Unit)? = null,
 ) {
     val full = !onlyRecordings && !onlySync && !onlyBackups
     val tokens = MaterialTheme.nuvio
@@ -1066,6 +1086,14 @@ internal fun LiveTvSettingsBody(
                     },
                     onClick = { if (audioSynced > 0) LiveTvPreferences.clearChannelAudioSync() },
                 )
+                if (isIos && onIosAvailabilityClick != null) {
+                    SettingsGroupDivider(isTablet = isTablet)
+                    IosAvailabilityNoticeRow(
+                        topic = IosAvailabilityCopy.audioDelay,
+                        isTablet = isTablet,
+                        onClick = onIosAvailabilityClick,
+                    )
+                }
                 SettingsGroupDivider(isTablet = isTablet)
                 val sizes = listOf("none", "small", "normal", "large", "xlarge")
                 val size = sizes.indexOf(settings.bufferSize).takeIf { it >= 0 } ?: 2
@@ -1145,6 +1173,14 @@ internal fun LiveTvSettingsBody(
                     isTablet = isTablet,
                     onCheckedChange = { on -> update { it.copy(autoReconnect = on) } },
                 )
+                if (isIos && onIosAvailabilityClick != null) {
+                    SettingsGroupDivider(isTablet = isTablet)
+                    IosAvailabilityNoticeRow(
+                        topic = IosAvailabilityCopy.networkRecovery,
+                        isTablet = isTablet,
+                        onClick = onIosAvailabilityClick,
+                    )
+                }
                 SettingsGroupDivider(isTablet = isTablet)
                 SettingsSwitchRow(
                     title = stringResource(Res.string.livetv_switch_backup),
@@ -1194,6 +1230,14 @@ internal fun LiveTvSettingsBody(
                     color = tokens.colors.textSecondary,
                     modifier = Modifier.padding(NuvioTokens.Space.s16),
                 )
+                if (isIos && onIosAvailabilityClick != null) {
+                    SettingsGroupDivider(isTablet = isTablet)
+                    IosAvailabilityNoticeRow(
+                        topic = IosAvailabilityCopy.downloads,
+                        isTablet = isTablet,
+                        onClick = onIosAvailabilityClick,
+                    )
+                }
             }
         }
 
@@ -1309,6 +1353,14 @@ internal fun LiveTvSettingsBody(
                 }
                 SettingsGroupDivider(isTablet = isTablet)
                 SportsPreferredGroupsRow(settings = sports, isTablet = isTablet)
+                if (isIos && !sportsProbeSupported && onIosAvailabilityClick != null) {
+                    SettingsGroupDivider(isTablet = isTablet)
+                    IosAvailabilityNoticeRow(
+                        topic = IosAvailabilityCopy.sportsChecks,
+                        isTablet = isTablet,
+                        onClick = onIosAvailabilityClick,
+                    )
+                }
                 if (sportsProbeSupported) {
                     SettingsGroupDivider(isTablet = isTablet)
                     val mode = sportsChannelCheckMode(sports.autoCheckChannels, sports.checkChannelsDuringPlayback)
@@ -1358,6 +1410,14 @@ internal fun LiveTvSettingsBody(
                 }
                 SettingsGroupDivider(isTablet = isTablet)
                 GameAlertsRow(isTablet = isTablet, onClick = { showGameAlerts = true })
+                if (isIos && onIosAvailabilityClick != null) {
+                    SettingsGroupDivider(isTablet = isTablet)
+                    IosAvailabilityNoticeRow(
+                        topic = IosAvailabilityCopy.sportsUpdates,
+                        isTablet = isTablet,
+                        onClick = onIosAvailabilityClick,
+                    )
+                }
                 SettingsGroupDivider(isTablet = isTablet)
                 SettingsSwitchRow(
                     title = stringResource(Res.string.livetv_sports_show_highlights),
@@ -1516,12 +1576,21 @@ internal fun LiveTvSettingsBody(
                 value = withContext(Dispatchers.Default) { RecordingOptimizationPlatform.unavailableReason() }
             }
             SettingsGroup(isTablet = isTablet) {
+                if (isIos && onIosAvailabilityClick != null) {
+                    IosAvailabilityNoticeRow(
+                        topic = IosAvailabilityCopy.scheduledRecordings,
+                        isTablet = isTablet,
+                        onClick = onIosAvailabilityClick,
+                    )
+                    SettingsGroupDivider(isTablet = isTablet)
+                }
                 SettingsNavigationRow(
                     title = stringResource(Res.string.livetv_rec_optimization),
                     description = conversionUnavailable ?: stringResource(Res.string.livetv_rec_optimization_description),
                     isTablet = isTablet,
-                    trailingContent = { ValueLabel(if (settings.recordingOptimization == "HEVC") "HEVC" else stringResource(Res.string.livetv_rec_optimization_off)) },
-                    onClick = { dialog = LiveDialog.RecordOptimization },
+                    trailingContent = { ValueLabel(if (!isIos && settings.recordingOptimization == "HEVC") "HEVC" else stringResource(Res.string.livetv_rec_optimization_off)) },
+                    enabled = !isIos && conversionUnavailable == null,
+                    onClick = { if (!isIos && conversionUnavailable == null) dialog = LiveDialog.RecordOptimization },
                 )
                 SettingsGroupDivider(isTablet = isTablet)
                 if (RecordingCommercialPlatform.available()) {
@@ -1580,6 +1649,20 @@ internal fun LiveTvSettingsBody(
                 )
                 SettingsGroupDivider(isTablet = isTablet)
                 RecordingStorageSettingsRow(isTablet = isTablet)
+                if (isIos && onIosAvailabilityClick != null) {
+                    SettingsGroupDivider(isTablet = isTablet)
+                    IosAvailabilityNoticeRow(
+                        topic = IosAvailabilityCopy.recordingStorage,
+                        isTablet = isTablet,
+                        onClick = onIosAvailabilityClick,
+                    )
+                    SettingsGroupDivider(isTablet = isTablet)
+                    IosAvailabilityNoticeRow(
+                        topic = IosAvailabilityCopy.recordingTools,
+                        isTablet = isTablet,
+                        onClick = onIosAvailabilityClick,
+                    )
+                }
                 // The network folder (its address kept on this phone only): set up or changed here.
                 if (NetworkLibraryPlatform.available) {
                     val networkConfig = NetworkFolderConfig.fromJson(networkFolderJson)
@@ -1860,12 +1943,16 @@ internal fun LiveTvSettingsBody(
             val folderSetUp = NetworkFolderConfig.fromJson(networkFolderJson) != null
             ChoiceDialog(
                 title = stringResource(Res.string.livetv_rec_storage),
-                options = listOf(
-                    "" to stringResource(Res.string.livetv_rec_this_device),
-                    NetworkUploads.STORAGE_ID to stringResource(Res.string.livetv_rec_network_folder) +
-                        (if (folderSetUp) "" else " (" + stringResource(Res.string.livetv_rec_network_not_set_up).lowercase() + ")"),
-                ),
-                selected = if (settings.recordingStorage == NetworkUploads.STORAGE_ID && folderSetUp) NetworkUploads.STORAGE_ID else "",
+                options = if (isIos) {
+                    listOf("" to stringResource(Res.string.livetv_rec_this_device))
+                } else {
+                    listOf(
+                        "" to stringResource(Res.string.livetv_rec_this_device),
+                        NetworkUploads.STORAGE_ID to stringResource(Res.string.livetv_rec_network_folder) +
+                            (if (folderSetUp) "" else " (" + stringResource(Res.string.livetv_rec_network_not_set_up).lowercase() + ")"),
+                    )
+                },
+                selected = if (!isIos && settings.recordingStorage == NetworkUploads.STORAGE_ID && folderSetUp) NetworkUploads.STORAGE_ID else "",
                 onDismiss = close,
                 message = stringResource(Res.string.livetv_rec_storage_choice_message),
             ) { v ->

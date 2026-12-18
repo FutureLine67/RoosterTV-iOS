@@ -141,6 +141,13 @@ object HomeCatalogSettingsRepository {
         _uiState.value = HomeCatalogSettingsUiState()
     }
 
+    /** Refresh preferences for the current profile while keeping its discovered rows. */
+    internal fun reloadStoredPreferences() {
+        loadStoredPreferences()
+        publish()
+        HomeRepository.applyCurrentSettings()
+    }
+
     fun clearLocalState() {
         hasLoaded = false
         definitions = emptyList()
@@ -382,31 +389,28 @@ object HomeCatalogSettingsRepository {
 
     private fun ensureLoaded() {
         if (hasLoaded) return
+        loadStoredPreferences()
+        publish()
+    }
+
+    private fun loadStoredPreferences() {
         hasLoaded = true
 
         val payload = HomeCatalogSettingsStorage.loadPayload().orEmpty().trim()
-        if (payload.isEmpty()) return
-
-        val parsedPayload = runCatching {
+        val parsedPayload = if (payload.isEmpty()) null else runCatching {
             json.decodeFromString<StoredHomeCatalogSettingsPayload>(payload)
         }.getOrNull()
 
-        if (parsedPayload != null) {
-            heroEnabled = parsedPayload.heroEnabled
-            showCatalogType = parsedPayload.showCatalogType
-            hideUnreleasedContent = parsedPayload.hideUnreleasedContent
-            followAddonsOrder = parsedPayload.followAddonsOrder
-            preferences = parsedPayload.items.associateBy { it.key }
-            publish()
-            return
-        }
-
-        val legacyItems = runCatching {
-            json.decodeFromString<List<StoredHomeCatalogPreference>>(payload)
-        }.getOrDefault(emptyList())
-
-        preferences = legacyItems.associateBy { it.key }
-        publish()
+        val stored = parsedPayload ?: StoredHomeCatalogSettingsPayload(
+            items = if (payload.isEmpty()) emptyList() else runCatching {
+                json.decodeFromString<List<StoredHomeCatalogPreference>>(payload)
+            }.getOrDefault(emptyList()),
+        )
+        heroEnabled = stored.heroEnabled
+        showCatalogType = stored.showCatalogType
+        hideUnreleasedContent = stored.hideUnreleasedContent
+        followAddonsOrder = stored.followAddonsOrder
+        preferences = stored.items.associateBy { it.key }
     }
 
     private fun normalizePreferences() {

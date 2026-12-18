@@ -103,6 +103,9 @@ object PlayerLaunchStore {
         return entry.launch
     }
 
+    /** The launch's content kind, without claiming or reactivating the player payload. */
+    fun contentTypeOf(launchId: Long): String? = launches[launchId]?.launch?.contentType
+
     fun update(launchId: Long, transform: (PlayerLaunch) -> PlayerLaunch) {
         val entry = launches[launchId] ?: return
         launches[launchId] = entry.copy(launch = transform(entry.launch))

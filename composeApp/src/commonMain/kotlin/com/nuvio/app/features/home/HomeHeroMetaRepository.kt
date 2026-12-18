@@ -60,6 +60,7 @@ internal object HomeHeroMetaRepository {
         ratingSettings: MdbListSettings?,
         permits: Semaphore,
     ) {
+        com.nuvio.app.core.concurrent.PlaybackMemory.awaitBackgroundSlot()
         val key = item.stableKey()
         coroutineScope {
             val details = async { permits.withPermit { fetchDetails(item) } }

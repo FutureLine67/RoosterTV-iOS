@@ -9,21 +9,34 @@ import com.nuvio.app.features.livetv.sports.SportsReminders
 import com.nuvio.app.features.livetv.sports.SportsRepository
 import com.nuvio.app.features.livetv.sync.LiveTvCloudSync
 import com.nuvio.app.features.livetv.sync.LiveTvDriveSync
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** Starts Live TV's background work once the preferences are installed: updates and Drive sync. */
 internal object LiveTvStartup {
     private var started = false
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     fun start() {
         if (started) return
         started = true
+        AppSettled.noteStarted()
         val playlists = LiveTvPreferences.currentPlaylists()
         com.nuvio.app.features.livetv.model.LiveTvLoadReport.add(
             "Live TV started: ${playlists.count { it.liveEnabled }} of ${playlists.size} playlists on, ${LiveTvPreferences.currentEpgSources().size} guides"
         )
         // Nothing to do until a playlist exists; the first one added starts the repository.
         if (LiveTvPreferences.currentPlaylists().isNotEmpty() || LiveTvPreferences.currentEpgSources().isNotEmpty()) {
-            LiveTvRepository.ensureLoaded(updateCheckDelayMs = 8_000L)
+            // A visible Live TV, Sports, Multiview, Home channel row, or channel deep link asks
+            // for data immediately. Otherwise leave the first screen time to render first.
+            scope.launch {
+                AppSettled.awaitDrawn(maxWaitMs = 30_000L)
+                delay(10_000L)
+                LiveTvRepository.ensureLoaded(updateCheckDelayMs = 8_000L)
+            }
         }
         LiveTvDriveSync.start()
         LiveTvCloudSync.start()

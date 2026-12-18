@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.nuvio.app.core.build.AppVersionConfig
+import com.nuvio.app.isIos
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.rooster_about_nuvio
 import nuvio.composeapp.generated.resources.rooster_about_thanks
@@ -33,16 +34,21 @@ import nuvio.composeapp.generated.resources.compose_settings_root_about_section
 import nuvio.composeapp.generated.resources.compose_settings_root_check_updates_description
 import nuvio.composeapp.generated.resources.compose_settings_root_check_updates_title
 import nuvio.composeapp.generated.resources.compose_settings_root_privacy_policy_description
+import nuvio.composeapp.generated.resources.sideload_update_description
+import nuvio.composeapp.generated.resources.sideload_update_title
 import nuvio.composeapp.generated.resources.updates_debug_test_description
 import nuvio.composeapp.generated.resources.updates_debug_test_title
 import org.jetbrains.compose.resources.stringResource
+import nuvio.composeapp.generated.resources.ios_availability_intro
+import nuvio.composeapp.generated.resources.ios_availability_page_title
 
-private const val PRIVACY_POLICY_URL = "https://roostertv.nolanslab.cc/privacy.html"
+private const val PRIVACY_POLICY_URL = "https://roostertv.nolanslab.cc/privacy"
 
 internal fun LazyListScope.aboutSettingsContent(
     isTablet: Boolean,
     onSupportersContributorsClick: () -> Unit,
     onLicensesAttributionsClick: () -> Unit,
+    onIosAvailabilityClick: () -> Unit,
     onCheckForUpdatesClick: (() -> Unit)?,
     onTestUpdateBannerClick: (() -> Unit)?,
     showSupportersContributorsPage: Boolean,
@@ -81,6 +87,16 @@ internal fun LazyListScope.aboutSettingsContent(
             isTablet = isTablet,
         ) {
             SettingsGroup(isTablet = isTablet) {
+                if (isIos) {
+                    SettingsNavigationRow(
+                        title = stringResource(Res.string.ios_availability_page_title),
+                        description = stringResource(Res.string.ios_availability_intro),
+                        icon = SettingsPage.IosAvailability.icon,
+                        isTablet = isTablet,
+                        onClick = onIosAvailabilityClick,
+                    )
+                    SettingsGroupDivider(isTablet = isTablet)
+                }
                 if (showSupportersContributorsPage) {
                     SettingsNavigationRow(
                         title = stringResource(Res.string.compose_settings_page_supporters_contributors),
@@ -107,12 +123,18 @@ internal fun LazyListScope.aboutSettingsContent(
                     onClick = onLicensesAttributionsClick,
                 )
                 if (onCheckForUpdatesClick != null) {
-                    SettingsGroupDivider(isTablet = isTablet)
-                    UpdateChannelSettingsRow(isTablet = isTablet)
+                    if (!isIos) {
+                        SettingsGroupDivider(isTablet = isTablet)
+                        UpdateChannelSettingsRow(isTablet = isTablet)
+                    }
                     SettingsGroupDivider(isTablet = isTablet)
                     SettingsNavigationRow(
-                        title = stringResource(Res.string.compose_settings_root_check_updates_title),
-                        description = stringResource(Res.string.compose_settings_root_check_updates_description),
+                        title = stringResource(
+                            if (isIos) Res.string.sideload_update_title else Res.string.compose_settings_root_check_updates_title,
+                        ),
+                        description = stringResource(
+                            if (isIos) Res.string.sideload_update_description else Res.string.compose_settings_root_check_updates_description,
+                        ),
                         icon = SettingsSearchTarget.CheckForUpdates.icon,
                         isTablet = isTablet,
                         onClick = onCheckForUpdatesClick,
@@ -193,13 +215,13 @@ private fun AppleReleaseCheck(isTablet: Boolean) {
                 scope.launch {
                     try {
                         val response = com.nuvio.app.features.addons.httpRequestRaw(
-                            "GET", "https://roostertv.nolanslab.cc/downloads/ios/info", mapOf("Accept" to "application/json"), "",
+                            "GET", com.nuvio.app.features.updater.APPLE_RELEASE_FEED, mapOf("Accept" to "application/json"), "",
                         )
                         check(response.status == 200)
                         val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
                         val current = AppVersionConfig.VERSION_NAME
                         val latest = json.decodeFromString(AppleRelease.serializer(), response.body).version.removePrefix("v")
-                        result = if (current == latest) "You're using the latest version ($current)."
+                        result = if (!com.nuvio.app.features.updater.VersionUtils.isRemoteNewer(latest, current)) "You're using the latest version ($current)."
                             else "Installed version $current. Latest RoosterTV release $latest. Update through your installation channel."
                     } catch (cancelled: kotlinx.coroutines.CancellationException) {
                         throw cancelled

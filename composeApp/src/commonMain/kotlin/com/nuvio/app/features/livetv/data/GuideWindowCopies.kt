@@ -10,9 +10,12 @@ internal class GuideWindowCopies(private val fromMs: Long, private val toMs: Lon
     // Every alias of the same selected source/channel has the same cleaned full schedule.
     // Copy once; neither the input buffers nor these published lists are modified hereafter.
     fun forGuide(sourceId: String, xmltvId: String, programs: List<EpgProgram>): List<EpgProgram> =
+        forGuide(sourceId, xmltvId) { programs }
+
+    fun forGuide(sourceId: String, xmltvId: String, load: () -> List<EpgProgram>): List<EpgProgram> =
         byGuide.getOrPut(EpgAssignment(sourceId, xmltvId)) {
-            programs.filter { it.stopMs > fromMs && it.startMs < toMs }.map {
+            load().asSequence().filter { it.stopMs > fromMs && it.startMs < toMs }.map {
                 EpgProgram(it.startMs, it.stopMs, it.title, episode = it.episode, icon = it.icon)
-            }
+            }.toList()
         }
 }

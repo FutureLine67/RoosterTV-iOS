@@ -76,7 +76,11 @@ object AddonRepository {
     private val pushJobsByProfile = mutableMapOf<Int, Job>()
 
     fun initialize() {
-        val effectiveProfileId = resolveEffectiveProfileId(ProfileRepository.activeProfileId)
+        initialize(ProfileRepository.activeProfileId)
+    }
+
+    private fun initialize(profileId: Int) {
+        val effectiveProfileId = resolveEffectiveProfileId(profileId)
         if (initialized) return
         initialized = true
         currentProfileId = effectiveProfileId
@@ -113,6 +117,9 @@ object AddonRepository {
         currentProfileId = effectiveProfileId
         initialized = false
         _uiState.value = AddonsUiState()
+        // Home syncs catalog rows from this state. Reload local add-ons now so the cleared state
+        // is not treated as an empty catalog while the selected profile is active.
+        initialize(effectiveProfileId)
     }
 
     fun clearLocalState() {

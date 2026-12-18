@@ -537,6 +537,7 @@ object SyncManager {
         periodicNuvioSyncPullJob = accountScopeSnapshot().launch {
             while (isActive) {
                 delay(PERIODIC_NUVIO_SYNC_PULL_INTERVAL_MS)
+                com.nuvio.app.core.concurrent.PlaybackMemory.awaitBackgroundSlot()
 
                 val currentAuthState = AuthRepository.state.value
                 if (currentAuthState !is AuthState.Authenticated || currentAuthState.isAnonymous) {

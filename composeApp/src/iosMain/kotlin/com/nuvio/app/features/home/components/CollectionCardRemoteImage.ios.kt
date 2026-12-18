@@ -20,6 +20,8 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.reinterpret
@@ -37,11 +39,28 @@ import kotlinx.cinterop.usePinned
 
 private val gifHttpClient = HttpClient(Darwin)
 private val gifDecodeScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+private val gifLoadSemaphore = Semaphore(permits = 2)
 private const val MaxCachedGifImages = 12
+private const val MaxCachedGifDecodedBytes = 64L * 1024 * 1024
+private const val MaxAnimatedGifDecodedBytes = 32L * 1024 * 1024
+private const val MaxAnimatedGifEncodedBytes = 8 * 1024 * 1024
+private const val MaxAnimatedGifFrames = 180
+private const val MaxExpandedGifFrameReferences = 600
 private const val DefaultGifFrameDelayCentiseconds = 10
-private val gifImageCache = mutableMapOf<String, UIImage>()
+private val gifImageCache = mutableMapOf<String, CachedGifImage>()
 private val gifImageCacheOrder = mutableListOf<String>()
-private val gifImageInFlight = mutableMapOf<String, Deferred<UIImage?>>()
+private val gifImageInFlight = mutableMapOf<String, Deferred<DecodedGifImage?>>()
+private var gifImageCacheDecodedBytes = 0L
+
+private data class CachedGifImage(
+    val image: UIImage,
+    val decodedBytes: Long,
+)
+
+private data class DecodedGifImage(
+    val image: UIImage,
+    val decodedBytes: Long,
+)
 
 private data class GifFrame(
     val image: UIImage,
@@ -67,6 +86,7 @@ private class GifImageViewHolder {
 @Composable
 internal actual fun CollectionCardRemoteImage(
     imageUrl: String,
+    fallbackImageUrl: String?,
     contentDescription: String,
     modifier: Modifier,
     contentScale: ContentScale,
@@ -83,9 +103,18 @@ internal actual fun CollectionCardRemoteImage(
     }
 
     var gifImage by remember(imageUrl) { mutableStateOf(cachedGifImage(imageUrl)) }
-
     LaunchedEffect(imageUrl) {
         gifImage = loadGifImage(imageUrl)
+    }
+
+    if (gifImage == null && !fallbackImageUrl.isNullOrBlank()) {
+        AsyncImage(
+            model = fallbackImageUrl,
+            contentDescription = contentDescription,
+            modifier = modifier,
+            contentScale = contentScale,
+        )
+        return
     }
 
     val imageViewHolder = remember(imageUrl) { GifImageViewHolder() }
@@ -127,21 +156,33 @@ private fun UIImageView.updateGifImage(image: UIImage?) {
     }
 }
 
-private fun cachedGifImage(imageUrl: String): UIImage? {
-    val image = gifImageCache[imageUrl] ?: return null
-    gifImageCacheOrder.remove(imageUrl)
-    gifImageCacheOrder.add(imageUrl)
-    return image
+internal fun trimGifCache() {
+    gifImageCache.clear()
+    gifImageCacheOrder.clear()
+    gifImageCacheDecodedBytes = 0L
 }
 
-private fun storeGifImage(imageUrl: String, image: UIImage) {
-    gifImageCache[imageUrl] = image
+private fun cachedGifImage(imageUrl: String): UIImage? {
+    val cached = gifImageCache[imageUrl] ?: return null
+    gifImageCacheOrder.remove(imageUrl)
+    gifImageCacheOrder.add(imageUrl)
+    return cached.image
+}
+
+private fun storeGifImage(imageUrl: String, decoded: DecodedGifImage) {
+    val previous = gifImageCache.put(
+        imageUrl,
+        CachedGifImage(decoded.image, decoded.decodedBytes),
+    )
+    if (previous != null) gifImageCacheDecodedBytes -= previous.decodedBytes
+    gifImageCacheDecodedBytes += decoded.decodedBytes
     gifImageCacheOrder.remove(imageUrl)
     gifImageCacheOrder.add(imageUrl)
 
-    while (gifImageCacheOrder.size > MaxCachedGifImages) {
+    while (gifImageCacheOrder.size > MaxCachedGifImages || gifImageCacheDecodedBytes > MaxCachedGifDecodedBytes) {
         val eldestKey = gifImageCacheOrder.removeFirstOrNull() ?: break
-        gifImageCache.remove(eldestKey)
+        val eldest = gifImageCache.remove(eldestKey) ?: continue
+        gifImageCacheDecodedBytes -= eldest.decodedBytes
     }
 }
 
@@ -149,21 +190,24 @@ private fun storeGifImage(imageUrl: String, image: UIImage) {
 private suspend fun loadGifImage(imageUrl: String): UIImage? {
     cachedGifImage(imageUrl)?.let { return it }
 
+    com.nuvio.app.core.concurrent.PlaybackMemory.awaitBackgroundSlot()
     val request = gifImageInFlight[imageUrl] ?: gifDecodeScope.async {
-        runCatching {
-            val bytes = gifHttpClient.get(imageUrl).body<ByteArray>()
-            bytes
-                .takeIf { it.isNotEmpty() }
-                ?.let { gifBytes ->
-                    UIImage.gifImageWithBytes(
-                        bytes = gifBytes,
-                        frameDurations = parseGifFrameDurations(gifBytes),
-                    )
-                }
-        }.getOrNull()
+        gifLoadSemaphore.withPermit {
+            runCatching {
+                val bytes = gifHttpClient.get(imageUrl).body<ByteArray>()
+                bytes
+                    .takeIf { it.isNotEmpty() && it.size <= MaxAnimatedGifEncodedBytes }
+                    ?.let { gifBytes ->
+                        UIImage.gifImageWithBytes(
+                            bytes = gifBytes,
+                            frameDurations = parseGifFrameDurations(gifBytes),
+                        )
+                    }
+            }.getOrNull()
+        }
     }.also { gifImageInFlight[imageUrl] = it }
 
-    val image = try {
+    val decoded = try {
         request.await()
     } finally {
         if (gifImageInFlight[imageUrl] === request) {
@@ -171,11 +215,11 @@ private suspend fun loadGifImage(imageUrl: String): UIImage? {
         }
     }
 
-    if (image != null) {
-        storeGifImage(imageUrl, image)
+    if (decoded != null && !com.nuvio.app.core.concurrent.PlaybackMemory.compact) {
+        storeGifImage(imageUrl, decoded)
     }
 
-    return image
+    return decoded?.image
 }
 
 @OptIn(ExperimentalForeignApi::class)
@@ -192,13 +236,23 @@ private fun ByteArray.toCFData() =
 private fun UIImage.Companion.gifImageWithBytes(
     bytes: ByteArray,
     frameDurations: List<Int>,
-): UIImage? {
+): DecodedGifImage? {
     return runCatching {
         val data = bytes.toCFData() ?: return null
         try {
             val source = CGImageSourceCreateWithData(data, null) ?: return null
             try {
                 val count = CGImageSourceGetCount(source).toInt()
+                if (count !in 1..MaxAnimatedGifFrames) return null
+                val decodedBytes = bytes.estimatedDecodedGifBytes(count) ?: return null
+                if (decodedBytes > MaxAnimatedGifDecodedBytes) return null
+                val delays = List(count) { index ->
+                    frameDurations.getOrNull(index)
+                        ?.coerceAtLeast(1)
+                        ?: DefaultGifFrameDelayCentiseconds
+                }
+                if (expandedGifFrameReferenceCount(delays) > MaxExpandedGifFrameReferences) return null
+
                 val frames = mutableListOf<GifFrame>()
 
                 for (index in 0 until count) {
@@ -207,9 +261,7 @@ private fun UIImage.Companion.gifImageWithBytes(
                         frames.add(
                             GifFrame(
                                 image = UIImage.imageWithCGImage(imageRef),
-                                delayCentiseconds = frameDurations.getOrNull(index)
-                                    ?.coerceAtLeast(1)
-                                    ?: DefaultGifFrameDelayCentiseconds,
+                                delayCentiseconds = delays[index],
                             )
                         )
                     } finally {
@@ -221,7 +273,9 @@ private fun UIImage.Companion.gifImageWithBytes(
 
                 val expanded = expandedGifFrames(frames)
                 val durationSeconds = (expanded.images.size * expanded.tickCentiseconds) / 100.0
-                UIImage.animatedImageWithImages(expanded.images, durationSeconds)
+                UIImage.animatedImageWithImages(expanded.images, durationSeconds)?.let { image ->
+                    DecodedGifImage(image, decodedBytes)
+                }
             } finally {
                 CFRelease(source)
             }
@@ -248,6 +302,29 @@ private fun expandedGifFrames(frames: List<GifFrame>): ExpandedGifFrames {
         images = expandedFrames,
         tickCentiseconds = tickCentiseconds,
     )
+}
+
+private fun expandedGifFrameReferenceCount(delays: List<Int>): Long {
+    val normalized = delays.map { it.coerceAtLeast(1) }
+    val tickCentiseconds = normalized.reduceOrNull(::greatestCommonDivisor) ?: return 0L
+    return normalized.sumOf { (it / tickCentiseconds).toLong() }
+}
+
+private fun ByteArray.estimatedDecodedGifBytes(frameCount: Int): Long? {
+    if (size < 13 || !hasGifHeader() || frameCount <= 0) return null
+
+    val width = readUnsignedShort(6).toLong()
+    val height = readUnsignedShort(8).toLong()
+    if (width <= 0L || height <= 0L) return null
+
+    val bytesPerFrame = width * height * 4L
+    if (bytesPerFrame > MaxAnimatedGifDecodedBytes ||
+        frameCount.toLong() > MaxAnimatedGifDecodedBytes / bytesPerFrame
+    ) {
+        return MaxAnimatedGifDecodedBytes + 1L
+    }
+
+    return bytesPerFrame * frameCount
 }
 
 private fun greatestCommonDivisor(a: Int, b: Int): Int {

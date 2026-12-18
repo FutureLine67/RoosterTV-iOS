@@ -8,6 +8,8 @@ expect fun getPlatform(): Platform
 
 internal expect val isIos: Boolean
 
+internal expect val isLowMemoryIosDevice: Boolean
+
 internal expect val appDeepLinkScheme: String
 
 internal expect val supportsPosterNavigationMotion: Boolean

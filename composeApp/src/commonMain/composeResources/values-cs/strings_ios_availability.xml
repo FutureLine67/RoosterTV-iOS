@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="ios_availability_page_title">Dostupnost funkcí v iOS</string>
+    <string name="ios_availability_intro">Některé funkce fungují v iOS jinak, zejména když Nuvio běží na pozadí.</string>
+    <string name="ios_availability_background_section">Chování na pozadí</string>
+    <string name="ios_availability_recording_section">Rozdíly v nahrávání</string>
+    <string name="ios_availability_unavailable_section">V iOS není dostupné nebo je omezené</string>
+    <string name="ios_availability_sports_updates_title">Aktualizace živých sportů</string>
+    <string name="ios_availability_sports_updates_body">Živé výsledky a upozornění na góly se aktualizují, když je Nuvio otevřené. Nejde o push oznámení na pozadí, když iOS aplikaci uspí. Naplánované připomínky zápasů používají místní oznámení a mohou se zobrazit v určený čas.</string>
+    <string name="ios_availability_downloads_title">Stahování na pozadí</string>
+    <string name="ios_availability_downloads_body">iOS může pozastavit stahování, když je Nuvio na pozadí. Během stahování nechte Nuvio otevřené a po návratu pokračujte v přerušeném stahování.</string>
+    <string name="ios_availability_scheduled_recordings_title">Naplánovaná nahrávání</string>
+    <string name="ios_availability_scheduled_recordings_body">Naplánované nahrávání se nespustí poté, co iOS uspí Nuvio. Již probíhající nahrávání může pokračovat omezenou dobu, dokud iOS dovolí aplikaci běžet.</string>
+    <string name="ios_availability_recording_storage_title">Úložiště nahrávek</string>
+    <string name="ios_availability_recording_storage_body">Nahrávky na SMB můžete procházet a přehrávat, ale nové nahrávky nelze na SMB nahrávat ani ukládat pro offline přehrávání. Nahrávky v iOS se ukládají do zařízení; složky Files ani jiných poskytovatelů dokumentů nejsou podporovány.</string>
+    <string name="ios_availability_vpn_title">VPN v aplikaci</string>
+    <string name="ios_availability_vpn_body">Nuvio pro iOS nemůže importovat profily VPN ani směrovat přehrávání, playlisty nebo program přes VPN v aplikaci. VPN nastavená v iOS může dál směrovat provoz zařízení.</string>
+    <string name="ios_availability_audio_delay_title">Zpoždění zvuku pro kanál</string>
+    <string name="ios_availability_audio_delay_body">Ovládání zpoždění zvuku pro jednotlivé kanály není v přehrávači iOS dostupné.</string>
+    <string name="ios_availability_sports_checks_title">Kontrola sportovních kanálů</string>
+    <string name="ios_availability_sports_checks_body">Automatická kontrola dostupnosti spárovaných sportovních kanálů není v iOS dostupná. Dostupnost ověříte ručním otevřením kanálu.</string>
+    <string name="ios_availability_recording_tools_title">Nástroje nahrávání</string>
+    <string name="ios_availability_recording_tools_body">Detekce reklam a převod či optimalizace nahrávek do HEVC nejsou v iOS dostupné.</string>
+    <string name="ios_availability_network_recovery_title">Obnovení připojení</string>
+    <string name="ios_availability_network_recovery_body">Přehrávač se může znovu připojit po skončení nebo zamrznutí streamu, ale při návratu připojení automaticky neopakuje pokus, pokud Nuvio zůstává otevřené.</string>
+</resources>

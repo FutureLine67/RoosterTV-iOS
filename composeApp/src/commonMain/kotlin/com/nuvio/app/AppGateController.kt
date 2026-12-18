@@ -1,5 +1,6 @@
 package com.nuvio.app
 
+import androidx.compose.runtime.mutableStateOf
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -7,6 +8,14 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 
 class AppGateController {
+    // A low-memory iPad shares one Compose root across the native navigation stacks.
+    val useSingleTabletRoot = isLowMemoryIosDevice
+    internal val tabletTab = mutableStateOf(AppScreenTab.Home)
+
+    fun selectTabletTab(tabName: String) {
+        tabletTab.value = AppScreenTab.fromName(tabName)
+    }
+
     private val profileSelectionChannel = Channel<Unit>(Channel.BUFFERED)
     private val _mainContentReady = MutableStateFlow(false)
     private val _appReady = MutableStateFlow(false)

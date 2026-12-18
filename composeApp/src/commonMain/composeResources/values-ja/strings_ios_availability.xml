@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="ios_availability_page_title">iOSでの機能提供状況</string>
+    <string name="ios_availability_intro">一部の機能はiOSで異なる動作をします。特にNuvioがバックグラウンドにある場合に違いがあります。</string>
+    <string name="ios_availability_background_section">バックグラウンドでの動作</string>
+    <string name="ios_availability_recording_section">録画機能の違い</string>
+    <string name="ios_availability_unavailable_section">iOSで利用できない機能・制限</string>
+    <string name="ios_availability_sports_updates_title">スポーツのライブ更新</string>
+    <string name="ios_availability_sports_updates_body">Nuvioを開いている間はライブスコアとゴール通知が更新されます。iOSがアプリを停止すると、バックグラウンドのプッシュ通知としては届きません。試合の予定リマインダーはローカル通知を使い、設定時刻に通知できます。</string>
+    <string name="ios_availability_downloads_title">バックグラウンドでのダウンロード</string>
+    <string name="ios_availability_downloads_body">Nuvioがバックグラウンドにあると、iOSがダウンロードを一時停止する場合があります。ダウンロード中はNuvioを開いたままにし、戻ったら中断されたダウンロードを再開してください。</string>
+    <string name="ios_availability_scheduled_recordings_title">予約録画</string>
+    <string name="ios_availability_scheduled_recordings_body">iOSがNuvioを停止した後は、予約録画を開始できません。録画中の番組は、iOSがアプリの実行を許可する間だけ続く場合があります。</string>
+    <string name="ios_availability_recording_storage_title">録画の保存先</string>
+    <string name="ios_availability_recording_storage_body">SMB上の録画は一覧表示して再生できますが、新しい録画のSMBへのアップロードや、オフライン再生用の保存はできません。iOSの録画先は端末内です。「ファイル」などの書類プロバイダーフォルダには対応していません。</string>
+    <string name="ios_availability_vpn_title">アプリ内VPN</string>
+    <string name="ios_availability_vpn_body">iOS版NuvioではVPNプロファイルを読み込めません。また、アプリ内VPNを使って再生、プレイリスト、番組表の通信を経由させることもできません。iOSで設定したVPNは端末の通信を経由できます。</string>
+    <string name="ios_availability_audio_delay_title">チャンネルごとの音声遅延</string>
+    <string name="ios_availability_audio_delay_body">iOSプレーヤーではチャンネルごとの音声遅延を調整できません。</string>
+    <string name="ios_availability_sports_checks_title">スポーツチャンネルの確認</string>
+    <string name="ios_availability_sports_checks_body">iOSでは、紐付けたスポーツチャンネルの利用可否を自動確認できません。チャンネルを開いて手動で確認してください。</string>
+    <string name="ios_availability_recording_tools_title">録画ツール</string>
+    <string name="ios_availability_recording_tools_body">CM検出と、録画のHEVC変換または最適化はiOSでは利用できません。</string>
+    <string name="ios_availability_network_recovery_title">ネットワーク復帰時の再生</string>
+    <string name="ios_availability_network_recovery_body">ストリームの終了や停止後にプレーヤーが再接続することはありますが、Nuvioを開いたままネットワークが復帰しても自動では再試行しません。</string>
+</resources>
