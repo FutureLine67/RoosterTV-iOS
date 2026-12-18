@@ -234,7 +234,7 @@ private struct GuideProgrammeCell: View {
                 NavigationLink {
                     VStack(spacing:24) {
                         Text(show.title).font(.title)
-                        Text(show.start.formatted() + " – " + show.stop.formatted(date:.omitted,time:.shortened))
+                        Text(show.start.formatted() + " â€“ " + show.stop.formatted(date:.omitted,time:.shortened))
                         Button("Watch channel") { account.run { try await account.play(channel) } }
                         Button("Add to Calendar") { account.run { try await account.saveAiring(show,channel:channel) } }
                     }
@@ -249,7 +249,7 @@ private struct GuideProgrammeCell: View {
     private func content(_ title: String, show: TVProgramme?) -> some View {
         VStack(alignment:.leading,spacing:5) {
             Text(title).font(.system(size:19,weight:.semibold)).lineLimit(1)
-            if let show { Text(show.start.formatted(date:.omitted,time:.shortened)+" – "+show.stop.formatted(date:.omitted,time:.shortened)).font(.system(size:14)).lineLimit(1) }
+            if let show { Text(show.start.formatted(date:.omitted,time:.shortened)+" â€“ "+show.stop.formatted(date:.omitted,time:.shortened)).font(.system(size:14)).lineLimit(1) }
         }.padding(.horizontal,12).frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.leading)
             .foregroundStyle(focused ? Color.black : Color.white)
             .background(RoundedRectangle(cornerRadius:8).fill(focused ? Color.white : Color(white:0.12)))
