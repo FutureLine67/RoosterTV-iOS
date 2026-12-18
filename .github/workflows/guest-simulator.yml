@@ -30,6 +30,20 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p Guest.app
+          mkdir -p "$RUNNER_TEMP/guide-fixture"
+          python3 - <<'PY'
+          import os
+          from datetime import datetime, timedelta, timezone
+          from pathlib import Path
+          now = datetime.now(timezone.utc)
+          start = (now - timedelta(minutes=20)).strftime('%Y%m%d%H%M%S +0000')
+          stop = (now + timedelta(minutes=40)).strftime('%Y%m%d%H%M%S +0000')
+          Path(os.environ['RUNNER_TEMP'], 'guide-fixture', 'guide.xml').write_text(
+              f'<tv><programme channel="station" start="{start}" stop="{stop}"><title>Evening News</title></programme></tv>')
+          PY
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory "$RUNNER_TEMP/guide-fixture" >/dev/null 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
           cp tvOS/Brand.png tvOS/Reactions/*.png iosApp/iosApp/rooster-tv-opening.mp4 Guest.app/
           # Only this simulator build drives the same action as Continue as guest.
           python3 - <<'PY'
@@ -68,6 +82,17 @@ jobs:
                           account.playlists = [["id":"fixture", "enabled":true]]
                           precondition(account.hasSources)
                           account.playlists = []
+                          let station = Channel(id:"fixture:station", name:"Station", logo:"", guide:"station", playlist:"fixture", stream:"", direct:URL(string:"https://example.test/live.m3u8"))
+                          account.guideURLs["fixture"] = URL(string:"http://127.0.0.1:8765/guide.xml")!
+                          let schedule = try await account.programmes(station)
+                          precondition(schedule.count == 1 && schedule[0].title == "Evening News")
+                          try await account.saveAiring(schedule[0], channel:station)
+                          try await account.saveAiring(schedule[0], channel:station)
+                          let agenda = try await account.calendarRows()
+                          precondition(agenda.count == 1 && agenda[0].text("ch") == station.calendarKey)
+                          try await account.play(station)
+                          precondition(account.playing?.url == station.direct)
+                          account.playing = nil
                           intro = false
                           let path = FileManager.default.temporaryDirectory
                           try FileManager.default.createDirectory(at: path, withIntermediateDirectories: true)
