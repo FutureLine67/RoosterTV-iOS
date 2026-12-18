@@ -71,7 +71,10 @@ jobs:
           platforms = %w[tvOS iOS]
           [id, "#{id}.DownloadsWidgetExtension"].each do |identifier|
             ids = records('bundleIds', {'filter[identifier]' => identifier}, headers)
-            next if ids.any? { |row| row.dig('attributes','identifier') == identifier }
+            if ids.any? { |row| row.dig('attributes','identifier') == identifier }
+              puts "Verified App ID #{identifier}."
+              next
+            end
             abort "Universal App ID is missing" if identifier == id
             uri = URI('https://api.appstoreconnect.apple.com/v1/bundleIds')
             body = {data:{type:'bundleIds',attributes:{identifier:identifier,platform:'IOS',name:'RoosterTV Downloads Widget'}}}
@@ -103,7 +106,6 @@ jobs:
       cancel-in-progress: false
     strategy:
       fail-fast: false
-      max-parallel: 1
       matrix:
         platform: ${{ fromJSON(needs.check.outputs.platforms) }}
     runs-on: xcode-27
