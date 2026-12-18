@@ -1236,7 +1236,7 @@ private fun cloudLibrarySubtitle(item: CloudLibraryItem): String {
         1 -> item.playableFiles.first().name
         else -> stringResource(Res.string.cloud_library_playable_file_count, playableCount)
     }
-    return listOf(item.providerName, cloudLibraryTypeLabel(item.type), fileLine).joinToString(" â€¢ ")
+    return listOf(item.providerName, cloudLibraryTypeLabel(item.type), fileLine).joinToString(" • ")
 }
 
 @Composable
@@ -1250,7 +1250,7 @@ private fun cloudLibraryStatusLine(item: CloudLibraryItem): String {
         item.status?.toDisplayStatus(),
         item.sizeBytes?.let(::formatCloudBytes),
         item.progressFraction?.let { "${(it * 100f).toInt()}%" },
-    ).joinToString(" â€¢ ").ifBlank { fallback }
+    ).joinToString(" • ").ifBlank { fallback }
 }
 
 @Composable

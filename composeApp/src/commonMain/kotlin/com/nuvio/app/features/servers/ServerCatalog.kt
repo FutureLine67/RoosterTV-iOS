@@ -80,7 +80,7 @@ internal data class ServerLibraryRef(
     val library: ServerLibrary,
 ) {
     val title: String
-        get() = "${connection.name} Â· ${library.name}"
+        get() = "${connection.name} · ${library.name}"
 
     val target: CatalogTarget.Server
         get() = CatalogTarget.Server(connection.id, library.id, library.kind.contentType)
@@ -139,7 +139,7 @@ internal object ServerCatalog {
         if (connections.isEmpty()) return emptyList()
         val rowName = runBlocking { getString(Res.string.servers_resume_row) }
         return connections.map { connection ->
-            val title = "${connection.name} Â· $rowName"
+            val title = "${connection.name} · $rowName"
             HomeCatalogDefinition(
                 key = homeKey(connection.id, RESUME_ID),
                 defaultTitle = title,
@@ -234,7 +234,7 @@ internal object ServerCatalog {
         val label = ServerRepository.sourceLabel(ref.connection)
         return HomeCatalogSection(
             key = "${homeKey(ref.connection.id, SEARCH_PREFIX + ref.kind.contentType)}:${query.lowercase()}",
-            title = "${ref.connection.name} Â· ${getString(ref.kind.searchLabel())}",
+            title = "${ref.connection.name} · ${getString(ref.kind.searchLabel())}",
             subtitle = label,
             addonName = label,
             target = CatalogTarget.Server(ref.connection.id, null, ref.kind.contentType),
