@@ -34,6 +34,7 @@ internal class FakeServerProvider(
     val userStates = mutableMapOf<String, List<ServerUserState>>()
     val failingPlayed = mutableSetOf<String>()
     val failingLibraries = mutableSetOf<String>()
+    val unavailableItems = mutableSetOf<String>()
     private val lock = SynchronizedObject()
 
     override suspend fun libraries(session: ServerSession): List<ServerLibrary> = listOf(movies, shows)
@@ -85,7 +86,8 @@ internal class FakeServerProvider(
         userStates = userStates[itemId].orEmpty(),
     )
 
-    override suspend fun candidates(session: ServerSession, itemId: String): List<ServerCandidate> = listOf(
+    override suspend fun candidates(session: ServerSession, itemId: String): List<ServerCandidate> =
+        if (itemId in unavailableItems) emptyList() else listOf(
         ServerCandidate(
             target = ServerPlaybackTarget(ServerItemRef(session.connection.id, itemId), mediaSourceId = "src-$itemId"),
             title = "Original",

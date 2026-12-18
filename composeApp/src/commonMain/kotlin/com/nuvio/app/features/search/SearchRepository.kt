@@ -60,6 +60,7 @@ private data class DiscoverRequestKey(
     val sources: List<DiscoverCatalogOption>,
     val hideUnreleasedContent: Boolean,
     val hasPendingAddonManifests: Boolean,
+    val sourceRevision: Int,
 )
 
 object SearchRepository {
@@ -75,12 +76,24 @@ object SearchRepository {
     private var lastRequestKey: String? = null
     private var discoverSources: List<DiscoverCatalogOption> = emptyList()
     private var lastDiscoverRequestKey: DiscoverRequestKey? = null
+    private var sourceRevision: Int? = null
+
+    private fun refreshSourceRevision(): Int {
+        ServerRepository.ensureLoaded()
+        val current = ServerRepository.uiState.value.revision
+        if (sourceRevision != current) {
+            reset()
+            sourceRevision = current
+        }
+        return current
+    }
 
     fun search(
         query: String,
         addons: List<ManagedAddon>,
         forceRefresh: Boolean = false,
     ) {
+        val requestedSourceRevision = refreshSourceRevision()
         val normalizedQuery = query.trim()
         if (normalizedQuery.isBlank()) {
             clear()
@@ -122,6 +135,8 @@ object SearchRepository {
         }
 
         val requestKey = buildString {
+            append(requestedSourceRevision)
+            append('|')
             append(normalizedQuery.lowercase())
             append('|')
             append(HomeCatalogSettingsRepository.snapshot().hideUnreleasedContent)
@@ -189,6 +204,7 @@ object SearchRepository {
 
             try {
                 for (result in resultChannel) {
+                    if (requestedSourceRevision != ServerRepository.uiState.value.revision) return@launch
                     results[result.index] = result
                     val sections = results.orderedSections()
                     if (sections.isNotEmpty()) {
@@ -203,6 +219,7 @@ object SearchRepository {
                 resultChannel.close()
             }
 
+            if (requestedSourceRevision != ServerRepository.uiState.value.revision) return@launch
             val completedResults = results.filterNotNull()
             val sections = results.orderedSections()
             val firstFailure = completedResults.firstNotNullOfOrNull { result -> result.error?.let { it.serverMessage() ?: it.message } }
@@ -242,6 +259,7 @@ object SearchRepository {
         addons: List<ManagedAddon>,
         forceRefresh: Boolean = false,
     ) {
+        val requestedSourceRevision = refreshSourceRevision()
         val enabledAddons = if (AppFeaturePolicy.sourceLibraryOnly) emptyList() else addons.enabledAddons()
         val hasPendingAddonManifests = enabledAddons.hasPendingEnabledManifests()
         val addonManifestErrorMessage = enabledAddons.firstEnabledManifestError()
@@ -279,6 +297,7 @@ object SearchRepository {
         val current = _discoverUiState.value
         val hideUnreleasedContent = HomeCatalogSettingsRepository.snapshot().hideUnreleasedContent
         val requestKey = DiscoverRequestKey(
+            sourceRevision = requestedSourceRevision,
             sources = sources,
             hideUnreleasedContent = hideUnreleasedContent,
             hasPendingAddonManifests = hasPendingAddonManifests,
@@ -515,6 +534,7 @@ object SearchRepository {
         forceRefresh: Boolean,
     ) {
         activeDiscoverJob?.cancel()
+        val requestedSourceRevision = ServerRepository.uiState.value.revision
         val current = _discoverUiState.value
         val selectedCatalog = current.selectedCatalog ?: return
         val requestedSkip = if (reset) 0 else current.nextSkip ?: return
@@ -563,6 +583,7 @@ object SearchRepository {
                 }.withUnreleasedFilter()
             }.fold(
                 onSuccess = { page ->
+                    if (requestedSourceRevision != ServerRepository.uiState.value.revision) return@fold
                     val latest = _discoverUiState.value
                     if (latest.selectedCatalogKey != selectedCatalog.key || latest.selectedGenre != current.selectedGenre) {
                         return@fold
@@ -602,6 +623,7 @@ object SearchRepository {
                     )
                 },
                 onFailure = { error ->
+                    if (requestedSourceRevision != ServerRepository.uiState.value.revision) return@fold
                     if (error is CancellationException) {
                         log.d {
                             "Discover request cancelled catalogKey=${selectedCatalog.key} addon=${selectedCatalog.addonName} " +

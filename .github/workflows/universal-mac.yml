@@ -1,4 +1,4 @@
-name: Universal Mac TestFlight
+name: Restricted Mac Signing
 on:
   workflow_dispatch:
   push:
@@ -8,9 +8,9 @@ permissions:
   contents: read
 jobs:
   mac:
-    uses: FutureLine67/RoosterTV-Desktop/.github/workflows/mac-testflight.yml@bcabe0a0e70d904d34c73256eb51bda93e5a8e5d
+    uses: FutureLine67/RoosterTV-Desktop/.github/workflows/mac-testflight.yml@b06c5823ba26b2ab9da1bb4feca005db4189b924
     with:
-      desktop_ref: bcabe0a0e70d904d34c73256eb51bda93e5a8e5d
+      desktop_ref: b06c5823ba26b2ab9da1bb4feca005db4189b924
       publish: false
     secrets:
       ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
