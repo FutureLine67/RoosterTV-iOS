@@ -355,7 +355,8 @@ struct Home: View {
                 }
             }.frame(width: railFocus == nil ? 72 : 250).focusSection()
             content.frame(maxWidth: .infinity, maxHeight: .infinity).focusSection()
-        }.fullScreenCover(item:$account.playing) { item in Watch(item:item) }
+        }.background(Color(white:0.04).ignoresSafeArea())
+            .fullScreenCover(item:$account.playing) { item in Watch(item:item) }
     }
 
     @ViewBuilder private var content: some View {

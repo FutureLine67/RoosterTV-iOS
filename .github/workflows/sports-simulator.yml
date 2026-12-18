@@ -47,7 +47,11 @@ jobs:
           app = pathlib.Path('tvOS/App.swift')
           code = app.read_text()
           assert code.count('WindowGroup { Start() }') == 1
-          app.write_text(code.replace('WindowGroup { Start() }', 'WindowGroup { SportsSmoke() }'))
+          code = code.replace('WindowGroup { Start() }', 'WindowGroup { SportsSmoke() }')
+          assert code.count('@State private var selection = TVDestination.home') == 1
+          code = code.replace('@State private var selection = TVDestination.home', '@State private var selection = TVDestination.sports')
+          assert code.count('NavigationStack { SportsHub() }') == 1
+          app.write_text(code.replace('NavigationStack { SportsHub() }', 'NavigationStack { SportsHub(initialTab:"all") }'))
           sports = pathlib.Path('tvOS/SportsEvents.swift')
           with sports.open('a') as f:
               f.write('''
@@ -77,16 +81,20 @@ jobs:
               }
               private var mode: String { ProcessInfo.processInfo.environment["SPORTS_SCREEN"] ?? "all" }
               var body: some View {
-                  NavigationStack {
-                      if mode == "editor" {
-                          SportsLeagueEditor(leagues:(try? SportsLeague.bundled()) ?? [],settings:$settings,followed:[])
-                      } else if mode == "detail" {
-                          let league = try! SportsLeague.bundled().first { $0.id == "football/nfl" }!
-                          let feed = Self.feed("football/nfl/scoreboard?")
-                          let event = SportsEvent.parse(feed,league:league,cards:account.sportsCards(feed,league:league.id))[0]
-                          SportsEventDetail(event:event,hideScores:false)
+                  Group {
+                      if mode == "all" {
+                          Home()
                       } else {
-                          SportsHub(initialTab:"all")
+                          NavigationStack {
+                              if mode == "editor" {
+                                  SportsLeagueEditor(leagues:(try? SportsLeague.bundled()) ?? [],settings:$settings,followed:[])
+                              } else {
+                                  let league = try! SportsLeague.bundled().first { $0.id == "football/nfl" }!
+                                  let feed = Self.feed("football/nfl/scoreboard?")
+                                  let event = SportsEvent.parse(feed,league:league,cards:account.sportsCards(feed,league:league.id))[0]
+                                  SportsEventDetail(event:event,hideScores:false)
+                              }
+                          }
                       }
                   }.environmentObject(account).preferredColorScheme(.dark).tint(.orange)
                       .onAppear {
