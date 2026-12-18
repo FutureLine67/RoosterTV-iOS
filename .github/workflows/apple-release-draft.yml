@@ -1,4 +1,4 @@
-name: Preserve Verified Apple Packages in Draft Release
+name: Publish Verified Restricted Mac and TV Packages
 on:
   workflow_dispatch:
   push:
@@ -55,7 +55,11 @@ jobs:
               item['asset'] = name
               item['asset_sha256'] = hashlib.sha256(payload).hexdigest()
               print(f"Verified {item['platform']} signed package provenance and artifact digest.")
-          (root / 'provenance.json').write_text(json.dumps(dict(source_sha=source, packages=records), indent=2)+'\n')
+          ios_run = json.loads(api('actions/runs/50302011836'))
+          assert ios_run['conclusion'] == 'success'
+          assert ios_run['head_sha'] == '08e0c17f88950a47403be3d9992adaf1213620f8'
+          (root / 'provenance.json').write_text(json.dumps(dict(source_sha=source, packages=records,
+              ios_upload_processing_evidence_run=50302011836), indent=2)+'\n')
           (root / 'SHA256SUMS').write_text(''.join(
               f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n"
               for path in sorted(root.iterdir()) if path.is_file()
@@ -65,7 +69,7 @@ jobs:
 
           These packages passed their platform signing, identifier, numeric-version, and provisioning checks. They are App Store distribution artifacts. The full Mac edition uses a separate Developer ID signing and notarization workflow.
 
-          This release remains a draft. iOS upload validation and TestFlight processing are unfinished; external beta review and the public invitation link are unfinished. macOS and tvOS were exported without TestFlight upload.
+          iOS 1.1.0 (4301) was signed, uploaded, and processed VALID by App Store Connect. Tester access is pending export compliance and external beta review setup; there is no public TestFlight invitation link yet. macOS and tvOS were exported without TestFlight upload. The full Mac Developer ID signing path is pending its separate cloud-signing permission.
 
           The packages use `api.roostertv.app`. Restricted browsing is limited to configured media sources; content addons and plugins are disabled, with OpenSubtitles subtitles and IntroDB intro skipping retained.
 
@@ -73,6 +77,7 @@ jobs:
           Mac source: https://github.com/FutureLine67/RoosterTV-Desktop/commit/b06c5823ba26b2ab9da1bb4feca005db4189b924
           Mac verification: https://github.com/FutureLine67/RoosterTV-iOS/actions/runs/50299332639
           tvOS verification: https://github.com/FutureLine67/RoosterTV-iOS/actions/runs/50299331782 (tvOS matrix job only).
+          iOS upload/processing verification: https://github.com/FutureLine67/RoosterTV-iOS/actions/runs/50302011836
 
           See `provenance.json` and `SHA256SUMS` for exact artifact identities and asset checksums. Device playback and account sync validation remain incomplete.
           ''')
@@ -91,6 +96,13 @@ jobs:
           result = json.loads(subprocess.check_output(['gh','release','view',tag,'--repo',repo,
               '--json','url,isDraft,assets']))
           assert result['isDraft'] and len(result['assets']) == 4
-          print('Verified draft release and four retained assets: ' + result['url'])
+          subprocess.run(['gh','release','edit',tag,'--repo',repo,'--draft=false','--prerelease',
+              '--latest=false','--title','RoosterTV 1.1.0 restricted Mac and tvOS distribution packages',
+              '--notes-file',str(notes)], check=True)
+          result = json.loads(subprocess.check_output(['gh','release','view',tag,'--repo',repo,
+              '--json','url,isDraft,isPrerelease,assets,targetCommitish']))
+          assert not result['isDraft'] and result['isPrerelease'] and len(result['assets']) == 4
+          assert result['targetCommitish'] == source
+          print('Verified published prerelease and four retained assets: ' + result['url'])
           with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as out:
-              out.write('Preserved the verified Mac/tvOS packages in a draft release: '+result['url']+'\n')
+              out.write('Published verified Mac/tvOS App Store distribution packages as a prerelease: '+result['url']+'\n')
