@@ -280,7 +280,7 @@ object PlayerStreamsRepository {
         val serverSources = ServerStreams.sources(type, videoId, season, episode, forceRefresh) +
             if (isNativeServerRequest) emptyList() else com.nuvio.app.features.livetv.ondemand.OnDemandStreams.sources(type, videoId, null, season, episode)
         val preferredGroupIds = serverSources.filter { it.preferred }.mapTo(mutableSetOf()) { it.addonId }
-        val installedAddons = if (isNativeServerRequest) emptyList() else AddonRepository.uiState.value.addons.enabledAddons()
+        val installedAddons = if (isNativeServerRequest || AppFeaturePolicy.sourceLibraryOnly) emptyList() else AddonRepository.uiState.value.addons.enabledAddons()
         PlayerSettingsRepository.ensureLoaded()
         val playerSettings = PlayerSettingsRepository.uiState.value
         val debridSettings = DebridSettingsRepository.snapshot()
