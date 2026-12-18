@@ -1,4 +1,4 @@
-name: Clear superseded availability test runs
+name: Clear superseded availability test run
 on:
   push:
     branches: [release/ios-queue-fix]
@@ -14,28 +14,22 @@ jobs:
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      - name: Cancel only checks with confirmed superseded defects
+      - name: Cancel the queued check with the verified native test-name error
         shell: python
         run: |
           import json, os, subprocess
           repo = os.environ['GITHUB_REPOSITORY']
           def get(run):
               return json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/runs/{run}']))
-          corrected = get(50325512789)
-          assert corrected['head_sha'] == '316331bd91f226955a4980748e318a2c9d32b270'
-          assert corrected['head_branch'] == 'fix/restricted-detail-availability'
-          assert corrected['path'] == '.github/workflows/restricted-details-check.yml'
+          corrected = get(50332578924)
+          obsolete = get(50330288010)
+          assert corrected['head_sha'] == '4e382ce8b2457ea4dab1fcb1ce2c84eb35188e65'
+          assert obsolete['head_sha'] == '640d1a800d4ced1492c0f8f9ebe3ae48ca9632ae'
+          assert corrected['head_branch'] == obsolete['head_branch'] == 'fix/restricted-detail-availability'
+          assert corrected['path'] == obsolete['path'] == '.github/workflows/restricted-details-check.yml'
           assert corrected['status'] in ('queued','pending','in_progress','waiting') or corrected['conclusion'] == 'success'
-          obsolete = [
-              (50321895901, 'ca53d8d731288cb7932a797d9c3c717ebcc61a18', 'missing local.properties in the test setup'),
-              (50323523793, '7b690153e0c4d07868c5e2357ba6945f23c32052', 'confirmed UTF-8 shelf-label corruption'),
-          ]
-          for run_id, sha, reason in obsolete:
-              run = get(run_id)
-              assert run['head_sha'] == sha and run['head_branch'] == corrected['head_branch']
-              assert run['path'] == corrected['path']
-              if run['status'] != 'completed':
-                  subprocess.run(['gh','api','--method','POST',f'repos/{repo}/actions/runs/{run_id}/cancel'], check=True)
-                  print(f'Canceled superseded check {run_id}: {reason}.')
-              else:
-                  print(f'Check {run_id} already completed; no cancellation.')
+          if obsolete['status'] != 'completed':
+              subprocess.run(['gh','api','--method','POST',f'repos/{repo}/actions/runs/50330288010/cancel'], check=True)
+              print('Canceled the superseded check containing the confirmed illegal comma in a native test method name.')
+          else:
+              print('Superseded check already completed; no cancellation needed.')
