@@ -1,6 +1,6 @@
 # Apple release verification
 
-Updated 2026-12-18, 15:20 UTC. This release remains incomplete.
+Updated 2026-12-18, 17:17 UTC. This release remains incomplete.
 
 ## Current distribution scope
 
@@ -14,7 +14,8 @@ Only the restricted iOS/iPadOS edition is authorized for TestFlight upload. The 
 ## Verified delivery evidence
 
 - [iOS upload run 50302011836](https://github.com/FutureLine67/RoosterTV-iOS/actions/runs/50302011836) signed and uploaded 1.1.0 (4301). App Store Connect build `bc5afc22-ccad-4fb8-96c6-749a33fe1a93` processed to `VALID`.
-- [Independent Apple status audit](https://github.com/FutureLine67/RoosterTV-iOS/actions/runs/50300010657), attempt inspected at 15:03 UTC, found exactly one uploaded build, IOS 4301. Both beta states were `MISSING_EXPORT_COMPLIANCE`; encryption declaration was unset. Beta review contact fields and beta localizations were empty.
+- [Independent Apple status audit](https://github.com/FutureLine67/RoosterTV-iOS/actions/runs/50300010657), attempt inspected at 15:53 UTC, found exactly one uploaded build, IOS 4301. Both beta states were `MISSING_EXPORT_COMPLIANCE`; encryption declaration was unset. Beta review contact fields were empty. English beta description, marketing URL and privacy URL were subsequently verified present by the metadata run below; feedback email remains absent.
+- [Beta metadata run 50329552611](https://github.com/FutureLine67/RoosterTV-iOS/actions/runs/50329552611) saved and read back the personal-media-player description, `https://roostertv.app/` marketing URL and `https://roostertv.app/privacy` privacy URL. It did not submit for review or enable a public link.
 - External group `597818e8-c9f1-416e-ab13-952a3771b27e`, RoosterTV iOS Public Beta, exists. Its public link is disabled and build assignment returned HTTP 422 while compliance is missing. This is not yet a public beta.
 - [Restricted Mac signing run 50299332639](https://github.com/FutureLine67/RoosterTV-iOS/actions/runs/50299332639) exported and verified a Mac App Store package from Desktop source `b06c5823ba26b2ab9da1bb4feca005db4189b924`. [tvOS run 50299331782](https://github.com/FutureLine67/RoosterTV-iOS/actions/runs/50299331782) exported and verified its signed IPA. Neither uploaded to App Store Connect.
 - The [restricted Mac/tvOS prerelease](https://github.com/FutureLine67/RoosterTV-iOS/releases/tag/apple-restricted-1.1.0-mac-tvos) contains the verified earlier packages, checksums and provenance. These are App Store distribution packages, not sideload installers.
@@ -25,7 +26,11 @@ Only the restricted iOS/iPadOS edition is authorized for TestFlight upload. The 
 
 The additional `fix/restricted-detail-availability` branches revalidate externally opened and cached details against current source inventory. Saved previews, recommendations, collections and continue watching share the current-source rules; completed downloads remain available only while their files exist. Series details contain only source-confirmed episodes. IPTV matching retains provider titles and existing category, parental and source authorization checks.
 
-The first extended Mac regression run executed 17 tests: 16 passed, and an existing shelf-label test found a UTF-8 transfer error. The UI text was restored from the original source; a final run is required. Native iOS simulator checks and both Desktop edition checks are running. Do not expose build 4301 as the final public beta before the corrected source passes and a replacement iOS build is signed, uploaded and processed.
+The final [Mac regression run 50330269103](https://github.com/FutureLine67/RoosterTV-Desktop/actions/runs/50330269103), source `06adafbc86ff95e88aa79cf49b6bda3fd44bbbba`, passed both editions. Restricted XML reports contain 20 tests with no failures, errors or skips, including two executed source-change/completed-cache regressions. Full XML reports contain 23 tests with no failures, errors or skips, including three executed plugin runtime cases and the full-edition completed-search reuse regression. Edition-specific tests return early in the opposite mode; the totals do not imply every conditional assertion executes in both modes. The earlier shelf-label encoding issue is fixed.
+
+The report ZIPs were SHA-256 verified before their XML was inspected: restricted artifact `17242762387`, digest `f22395e38c70680f151e8998c3eb3a42a21d37fcdbaf998bca860349741b7fdb`; full artifact `17245040401`, digest `af9d22d28384a6ea33df2819ab84712b908d504602fc2ebac5a247805ec33e0e`. The Desktop `release/mac-app-store` branch was advanced to this verified source. Its replacement signed package is still pending.
+
+The earlier native iOS check compiled main sources but failed test compilation because an existing backtick test name contained a comma. The method was renamed without changing assertions. Corrected [iOS run 50332578924](https://github.com/FutureLine67/RoosterTV-iOS/actions/runs/50332578924), source `4e382ce8b2457ea4dab1fcb1ce2c84eb35188e65`, compiled and linked successfully, then executed 19 tests: 18 passed and `loadedDetailsAreHiddenAsSoonAsTheSourceIsDisabled` timed out. Artifact `17250095260` was SHA-256 verified (`e89a3fcfad6f803e60d799679c800bf3f446c276cc43d7619562432b7ef46828`) before inspecting the XML. The repository singleton captured the native main dispatcher before the test replaced Main. The restricted launch now selects the current main dispatcher at launch, and the test reports terminal load errors directly while retaining source-removal assertions. Native verification of that fix is pending. Do not expose build 4301 as the final public beta before the corrected source passes and a replacement iOS build is signed, uploaded and processed.
 
 The source check workflow is reusable. Production restricted archives depend on the iOS native availability test gate. Restricted Mac packaging also executes the availability suites. A signing-only workflow can restore the exact hash-verified full Mac archive and attempt Developer ID export and notarization without another build; it is manual and has not yet signed successfully.
 
@@ -37,4 +42,4 @@ The source check workflow is reusable. Production restricted archives depend on 
 4. Finish the new source checks, sign/export current Mac and tvOS packages, upload only corrected iOS, and recheck processing and beta eligibility.
 5. Real-device playback, configured Plex/Jellyfin/Emby/NAS/IPTV account flows, account synchronization, profiles, notifications and widget behavior need device/account validation beyond inventory fixtures. File inventory tests do not assert arbitrary codec support. Preserve all unrelated features and unsigned/full distribution paths.
 
-The local isolated checkout encountered a full disk. Current follow-up source edits are preserved on the remote feature branches; the original dirty repositories were not modified.
+The local isolated checkout encountered a full disk; limited space was recovered from one verified generated JAR. Current source fixes are preserved on the remote feature branches. A locally committed workflow correction also aligns the App Store runtime version with numeric Apple bundle metadata while retaining full/unsigned versioning. The original dirty repositories were not modified.
