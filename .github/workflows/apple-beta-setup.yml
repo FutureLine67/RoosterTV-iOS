@@ -1,0 +1,73 @@
+name: Prepare iOS External Beta Group
+on:
+  workflow_dispatch:
+  push:
+    branches: [release/apple-beta-setup]
+    paths: [.github/workflows/apple-beta-setup.yml]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Create and verify the dedicated external iOS beta group
+        env:
+          KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          KID: ${{ secrets.ASC_KEY_ID }}
+          ISS: ${{ secrets.ASC_ISSUER_ID }}
+        shell: ruby {0}
+        run: |
+          require 'openssl'
+          require 'base64'
+          require 'json'
+          require 'net/http'
+          raw = ENV.fetch('KEY').gsub('\\n', "\n").gsub(/[[:space:]\u200B\uFEFF]/,'')
+          payload = raw.sub(/\A-+BEGINPRIVATEKEY-+/,'').sub(/-+ENDPRIVATEKEY-+\z/,'')
+          key = OpenSSL::PKey.read(Base64.strict_decode64(payload))
+          now = Time.now.to_i
+          encode = ->(value) { Base64.urlsafe_encode64(value, padding: false) }
+          jwt = [{alg:'ES256',kid:ENV.fetch('KID').strip,typ:'JWT'},
+            {iss:ENV.fetch('ISS').strip,iat:now-10,exp:now+300,aud:'appstoreconnect-v1'}].map { |x| encode.call(x.to_json) }.join('.')
+          signature = OpenSSL::ASN1.decode(key.sign('SHA256',jwt)).value.map { |n| n.value.to_s(2).rjust(32,"\x00".b) }.join
+          headers = {'Authorization'=>"Bearer #{jwt}.#{encode.call(signature)}"}
+          def read_resource(path, query, headers, optional: false)
+            uri = URI("https://api.appstoreconnect.apple.com/v1/#{path}")
+            uri.query = URI.encode_www_form(query) unless query.empty?
+            response = Net::HTTP.get_response(uri, headers)
+            if optional && response.code == '404'
+              return nil
+            end
+            abort "Apple status #{path} returned HTTP #{response.code}" unless response.code == '200'
+            JSON.parse(response.body)
+          end
+          def present(value)
+            !value.to_s.strip.empty?
+          end
+          app = read_resource('apps', {'filter[bundleId]'=>'com.roostertv'}, headers).fetch('data').find { |row| row.dig('attributes','sku') == 'ROOSTERTV-001' }
+          abort 'RoosterTV universal app and SKU not found' unless app
+          app_id = app.fetch('id')
+          name = 'RoosterTV iOS Public Beta'
+          list_groups = -> { read_resource("apps/#{app_id}/betaGroups", {'limit'=>'200'}, headers).fetch('data') }
+          group = list_groups.call.find { |row| row.dig('attributes','name') == name }
+          unless group
+            uri = URI('https://api.appstoreconnect.apple.com/v1/betaGroups')
+            body = {data:{type:'betaGroups',attributes:{name:name,isInternalGroup:false,
+              publicLinkEnabled:false,feedbackEnabled:true,hasAccessToAllBuilds:false},
+              relationships:{app:{data:{type:'apps',id:app_id}}}}}
+            response = Net::HTTP.post(uri, body.to_json, headers.merge('Content-Type'=>'application/json'))
+            unless response.code == '201'
+              errors = JSON.parse(response.body).fetch('errors',[]).map { |error| error.slice('code','title','detail') }
+              abort "Apple external group creation returned HTTP #{response.code}: #{errors.to_json}"
+            end
+            group = JSON.parse(response.body).fetch('data')
+          end
+          verified = read_resource("betaGroups/#{group.fetch('id')}", {}, headers).fetch('data')
+          attributes = verified.fetch('attributes')
+          abort 'The named beta group is internal' if attributes['isInternalGroup']
+          abort 'The beta group must use explicitly assigned builds' if attributes['hasAccessToAllBuilds']
+          puts "Verified external iOS beta group: #{verified.fetch('id')}"
+          puts "Public invitation enabled: #{attributes['publicLinkEnabled']}"
+          File.open(ENV.fetch('GITHUB_STEP_SUMMARY'),'a') do |out|
+            out.puts "Prepared external group **#{name}** with explicit build assignment. No builds were added and no invitations were sent. Public access still requires an accepted iOS build and beta review setup."
+          end
