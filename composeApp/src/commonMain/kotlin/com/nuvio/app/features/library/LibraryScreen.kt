@@ -71,6 +71,7 @@ import com.nuvio.app.core.ui.NuvioScreenHeader
 import com.nuvio.app.core.ui.NuvioShelfSection
 import com.nuvio.app.core.ui.NuvioViewAllPillSize
 import com.nuvio.app.core.ui.ScopedDisintegrationTracker
+import com.nuvio.app.core.ui.RoosterReaction
 import com.nuvio.app.core.ui.SkeletonBlock
 import com.nuvio.app.core.ui.nuvioConsumePointerEvents
 import com.nuvio.app.core.ui.shimmer
@@ -86,6 +87,7 @@ import com.nuvio.app.features.debrid.DebridSettingsRepository
 import com.nuvio.app.features.home.HomeCatalogSection
 import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.components.HomeEmptyStateCard
+import com.nuvio.app.features.home.components.emptyCloudLibraryReaction
 import com.nuvio.app.features.servers.ServerRepository
 import com.nuvio.app.features.home.components.HomePosterCard
 import com.nuvio.app.features.home.components.HomeSkeletonRow
@@ -615,6 +617,7 @@ private fun LazyListScope.cloudLibraryContent(
                     message = stringResource(Res.string.cloud_library_disabled_message),
                     actionLabel = stringResource(Res.string.cloud_library_disabled_action),
                     onActionClick = onConnectCloudClick,
+                    reactionOverride = RoosterReaction.Missing,
                 )
             }
         }
@@ -627,6 +630,7 @@ private fun LazyListScope.cloudLibraryContent(
                     message = stringResource(Res.string.cloud_library_connect_message),
                     actionLabel = stringResource(Res.string.cloud_library_connect_action),
                     onActionClick = onConnectCloudClick,
+                    reactionOverride = RoosterReaction.Missing,
                 )
             }
         }
@@ -699,6 +703,7 @@ private fun LazyListScope.cloudLibraryContent(
                             ),
                             actionLabel = if (projection.hasActiveFilter) null else stringResource(Res.string.action_retry),
                             onActionClick = if (projection.hasActiveFilter) null else onRefresh,
+                            reactionOverride = emptyCloudLibraryReaction(projection.hasActiveFilter),
                         )
                     }
                 } else {
