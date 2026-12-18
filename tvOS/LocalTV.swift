@@ -143,7 +143,11 @@ private struct LocalStationRow: View {
                 .background(RoundedRectangle(cornerRadius:24).fill(focused ? Color(red:57/255,green:42/255,blue:36/255) : Color(red:32/255,green:33/255,blue:39/255)))
                 .overlay(RoundedRectangle(cornerRadius:24).stroke(focused ? Self.accent : .clear,lineWidth:3))
                 .foregroundStyle(.white)
-        }.buttonStyle(.plain).focusEffectDisabled().focused($focused)
+        }.buttonStyle(LocalStationButtonStyle()).focusEffectDisabled().focused($focused)
             .onAppear { if focusInitially { focused=true } }
     }
+}
+
+private struct LocalStationButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { configuration.label }
 }
