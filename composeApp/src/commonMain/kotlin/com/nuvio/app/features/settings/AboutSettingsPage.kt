@@ -24,9 +24,6 @@ import nuvio.composeapp.generated.resources.rooster_about_thanks
 import nuvio.composeapp.generated.resources.rooster_about_projects
 import nuvio.composeapp.generated.resources.rooster_about_maintainer
 import nuvio.composeapp.generated.resources.about_licenses_attributions_subtitle
-import nuvio.composeapp.generated.resources.about_ios_fork_maintainer
-import nuvio.composeapp.generated.resources.about_ios_source_description
-import nuvio.composeapp.generated.resources.about_ios_source_title
 import nuvio.composeapp.generated.resources.about_supporters_contributors_subtitle
 import nuvio.composeapp.generated.resources.compose_about_made_with
 import nuvio.composeapp.generated.resources.compose_about_version_format
@@ -45,7 +42,7 @@ import org.jetbrains.compose.resources.stringResource
 import nuvio.composeapp.generated.resources.ios_availability_intro
 import nuvio.composeapp.generated.resources.ios_availability_page_title
 
-private const val PRIVACY_POLICY_URL = "https://roostertv.nolanslab.cc/privacy.html"
+private const val PRIVACY_POLICY_URL = "https://roostertv.nolanslab.cc/privacy"
 
 internal fun LazyListScope.aboutSettingsContent(
     isTablet: Boolean,
@@ -116,20 +113,6 @@ internal fun LazyListScope.aboutSettingsContent(
                     icon = Icons.Rounded.Policy,
                     isTablet = isTablet,
                     onClick = { uriHandler.openUri(PRIVACY_POLICY_URL) },
-                )
-                SettingsGroupDivider(isTablet = isTablet)
-                SettingsNavigationRow(
-                    title = stringResource(Res.string.about_ios_source_title),
-                    description = stringResource(Res.string.about_ios_source_description),
-                    isTablet = isTablet,
-                    onClick = { uriHandler.openUri(IOS_SOURCE_URL) },
-                )
-                SettingsGroupDivider(isTablet = isTablet)
-                SettingsNavigationRow(
-                    title = stringResource(Res.string.about_ios_fork_maintainer),
-                    description = null,
-                    isTablet = isTablet,
-                    onClick = { uriHandler.openUri(IOS_MAINTAINER_URL) },
                 )
                 SettingsGroupDivider(isTablet = isTablet)
                 SettingsNavigationRow(
@@ -232,13 +215,13 @@ private fun AppleReleaseCheck(isTablet: Boolean) {
                 scope.launch {
                     try {
                         val response = com.nuvio.app.features.addons.httpRequestRaw(
-                            "GET", "https://roostertv.nolanslab.cc/downloads/ios/info", mapOf("Accept" to "application/json"), "",
+                            "GET", com.nuvio.app.features.updater.APPLE_RELEASE_FEED, mapOf("Accept" to "application/json"), "",
                         )
                         check(response.status == 200)
                         val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
                         val current = AppVersionConfig.VERSION_NAME
                         val latest = json.decodeFromString(AppleRelease.serializer(), response.body).version.removePrefix("v")
-                        result = if (current == latest) "You're using the latest version ($current)."
+                        result = if (!com.nuvio.app.features.updater.VersionUtils.isRemoteNewer(latest, current)) "You're using the latest version ($current)."
                             else "Installed version $current. Latest RoosterTV release $latest. Update through your installation channel."
                     } catch (cancelled: kotlinx.coroutines.CancellationException) {
                         throw cancelled

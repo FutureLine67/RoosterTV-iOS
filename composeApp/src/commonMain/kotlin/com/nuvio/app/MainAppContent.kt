@@ -1746,7 +1746,7 @@ internal fun MainAppContent(
 
         LiveTvCloudSyncPrompts()
 
-        val onUpdateClick = rememberSideloadUpdateAction() ?: if (AppFeaturePolicy.inAppUpdaterEnabled) {
+        val onUpdateClick = rememberSideloadUpdateAction(autoCheck = ownsAppRuntime) ?: if (AppFeaturePolicy.inAppUpdaterEnabled) {
             { appUpdaterController.checkForUpdates(force = true, showNoUpdateFeedback = true) }
         } else {
             null
@@ -1754,7 +1754,6 @@ internal fun MainAppContent(
         AppUpdaterHost(
             controller = appUpdaterController,
             modifier = Modifier.fillMaxSize(),
-            sideloadUpdateAction = onUpdateClick,
         ) {
             Box(
                 modifier = Modifier

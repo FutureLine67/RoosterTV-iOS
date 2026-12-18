@@ -546,12 +546,12 @@
     <string name="compose_settings_root_appearance_description">Home, streams, collections, and detail pages</string>
     <string name="compose_settings_root_check_updates_description">Download latest release</string>
     <string name="compose_settings_root_check_updates_title">Check for updates</string>
-    <string name="sideload_update_title">Update</string>
-    <string name="sideload_update_description">Open the latest release in a sideloading app</string>
+    <string name="sideload_update_title">Check for updates</string>
+    <string name="sideload_update_description">Check for a newer RoosterTV release</string>
     <string name="sideload_update_available_title">Update available</string>
     <string name="sideload_update_available_message">Version %1$s is ready. Choose a sideloading app to sign and install it.</string>
-    <string name="sideload_update_chooser_title">Update Nuvio</string>
-    <string name="sideload_update_chooser_message">Choose the app you use to sideload Nuvio. Follow its prompts to sign and install the update.</string>
+    <string name="sideload_update_chooser_title">Update RoosterTV</string>
+    <string name="sideload_update_chooser_message">Choose the app you use to sideload RoosterTV. Follow its prompts to sign and install the update.</string>
     <string name="sideload_update_install_with">Open IPA in %1$s</string>
     <string name="sideload_update_sidestore_description">Open the latest IPA in SideStore to sign and install it</string>
     <string name="sideload_update_feather_description">Open the latest IPA in Feather to sign and install it</string>
