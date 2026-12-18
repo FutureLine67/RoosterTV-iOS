@@ -1,6 +1,8 @@
 name: Apple TV empty guest simulator check
 on:
   workflow_dispatch:
+  push:
+    branches: ['checks/tvos-profile-181']
 permissions:
   contents: read
 jobs:
@@ -39,7 +41,7 @@ jobs:
               plistlib.dump({'application-identifier':appid, 'keychain-access-groups':[appid], 'com.apple.developer.team-identifier':'SIMULATOR1'},f)
           path = pathlib.Path('tvOS/App.swift')
           view = path.read_text()
-          marker = '.environmentObject(account)\n        .alert("RoosterTV"'
+          marker = '.environmentObject(account)'
           assert view.count(marker) == 1
           path.write_text(view.replace(marker, '''.environmentObject(account)
                   .task {
@@ -61,7 +63,7 @@ jobs:
                           try Data("passed".utf8).write(to: path.appendingPathComponent("guest.txt"))
                       } catch { fatalError("Guest test failed: " + error.localizedDescription) }
                   }
-                  .alert("RoosterTV"'''))
+'''))
           with open('Guest.app/Info.plist','wb') as f:
               plistlib.dump(dict(CFBundleIdentifier='cc.nolanslab.roostertv.guesttest',CFBundleDevelopmentRegion='en',CFBundleExecutable='Guest',CFBundleName='Guest',CFBundlePackageType='APPL',CFBundleVersion='181',CFBundleShortVersionString='1.1.0',MinimumOSVersion='17.0',CFBundleSupportedPlatforms=['AppleTVSimulator'],UIDeviceFamily=[3],UILaunchScreen={}),f)
           PY
