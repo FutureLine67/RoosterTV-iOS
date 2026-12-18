@@ -217,6 +217,43 @@ jobs:
                           cancelledLoad.cancel()
                           await cancelledLoad.value
                           precondition(cancelledCalls <= 2 && cancelStore.events.isEmpty && !cancelStore.loading)
+                          let pollStore = SportsSchedule()
+                          let pollNow = Date()
+                          var pollCalls: [String] = []
+                          var pollScore = "7", pollFails = false, pollEmpty = false
+                          let pollFetch: @MainActor (String) async throws -> Row = { path in
+                              pollCalls.append(path)
+                              let live = path.contains("/football/nfl/")
+                              if live && pollFails { throw Failure("Fixture score service failure") }
+                              if live && pollEmpty { return ["events":[]] }
+                              let row: Row = ["id":"poll", "date":ISO8601DateFormatter().string(from:pollNow.addingTimeInterval(3600)),
+                                  "status":["type":["state":live ? "in" : "pre"]], "competitions":[["competitors":[
+                                      ["homeAway":"away", "team":["id":"one","shortDisplayName":"One"],"score":pollScore],
+                                      ["homeAway":"home", "team":["id":"two","shortDisplayName":"Two"],"score":"10"]]]]]
+                              return ["events":[row]]
+                          }
+                          await pollStore.load(account:account,leagues:feedLeagues,date:pollNow,now:pollNow,fetch:pollFetch)
+                          precondition(pollCalls.count == 3 && pollStore.events.count == 3)
+                          await pollStore.refresh(account:account,leagues:feedLeagues,date:pollNow,now:pollNow.addingTimeInterval(29),fetch:pollFetch)
+                          precondition(pollCalls.count == 3)
+                          pollScore = "9"
+                          await pollStore.refresh(account:account,leagues:feedLeagues,date:pollNow,now:pollNow.addingTimeInterval(31),fetch:pollFetch)
+                          precondition(pollCalls.count == 4 && pollCalls.last!.contains("/football/nfl/"))
+                          precondition(pollStore.events.count == 3 && pollStore.events.first { $0.leagueID == "football/nfl" }?.away?.score == "9")
+                          pollFails = true
+                          await pollStore.refresh(account:account,leagues:feedLeagues,date:pollNow,now:pollNow.addingTimeInterval(62),fetch:pollFetch)
+                          precondition(pollCalls.count == 5 && pollStore.events.count == 3 && pollStore.progress.contains("Retrying automatically"))
+                          precondition(pollStore.events.first { $0.leagueID == "football/nfl" }?.away?.score == "9")
+                          await pollStore.refresh(account:account,leagues:feedLeagues,date:pollNow,now:pollNow.addingTimeInterval(63),fetch:pollFetch)
+                          precondition(pollCalls.count == 5)
+                          pollFails = false; pollEmpty = true
+                          await pollStore.refresh(account:account,leagues:feedLeagues,date:pollNow,now:pollNow.addingTimeInterval(93),fetch:pollFetch)
+                          precondition(pollCalls.count == 6 && pollStore.events.count == 2)
+                          await pollStore.refresh(account:account,leagues:feedLeagues,date:pollNow,now:pollNow.addingTimeInterval(301),fetch:pollFetch)
+                          precondition(pollCalls.count == 8 && !pollCalls.suffix(2).contains { $0.contains("/football/nfl/") })
+                          let tomorrowPoll = Calendar.current.date(byAdding:.day,value:1,to:pollNow)!
+                          await pollStore.refresh(account:account,leagues:feedLeagues,date:tomorrowPoll,now:pollNow.addingTimeInterval(302),fetch:pollFetch)
+                          precondition(pollCalls.count == 11 && pollCalls.suffix(3).allSatisfy { $0.contains("dates="+SportsSchedule.dayKey(tomorrowPoll)) })
                           let standingsEntries: [Row] = (0..<65).map { index in
                               ["team":["id":String(index),"displayName":"Club " + String(index)],
                                "stats":[["name":"wins","abbreviation":"W","displayValue":"9"],

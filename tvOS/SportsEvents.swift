@@ -43,6 +43,7 @@ extension Account {
 
 struct SportsEvents: View {
     @EnvironmentObject private var account: Account
+    @Environment(\.scenePhase) private var scenePhase
     @Binding var hideScores: Bool
     @StateObject private var schedule = SportsSchedule()
     @State private var leagues: [SportsLeague] = []
@@ -57,6 +58,8 @@ struct SportsEvents: View {
     @State private var appliedRevision = 0
     @State private var editing = false
     @State private var failure = ""
+    @State private var visible = false
+    @State private var focusedEvent: String?
     private var scope: String { account.generation.uuidString + ":" + String(account.profile) }
     private var preferencesKey: String { "sportsEventSettings-" + String(account.profile) }
     private var active: [SportsLeague] { settings.active(leagues,followed:followed) }
@@ -66,7 +69,7 @@ struct SportsEvents: View {
         guard readyScope == scope else { return [] }
         return SportsEvent.filtered(schedule.events,sport:sport,league:league)
     }
-    private var requestKey: String { scope + ":" + readyScope + ":" + String(day) + ":" + String(revision) + ":" + String(editing) + ":" + active.map(\.id).joined(separator:",") }
+    private var requestKey: String { scope + ":" + readyScope + ":" + String(day) + ":" + String(revision) + ":" + String(editing) + ":" + String(visible) + ":" + String(scenePhase == .active) + ":" + active.map(\.id).joined(separator:",") }
 
     var body: some View {
         VStack(alignment:.leading,spacing:18) {
@@ -91,7 +94,7 @@ struct SportsEvents: View {
             if !schedule.progress.isEmpty { Text(schedule.progress).font(.caption) }
             if schedule.loading && schedule.events.isEmpty { ProgressView() }
             if !schedule.loading && filtered.isEmpty { Text("No events scheduled for this selection.") }
-            SportsEventRows(events:SportsEvent.page(filtered,index:page), all:filtered, hideScores:hideScores)
+            SportsEventRows(events:SportsEvent.page(filtered,index:page), all:filtered, hideScores:hideScores,onFocusChange:{ focusedEvent = $0 })
             HStack {
                 if page > 0 { SportsPill(title:"Previous games") { page -= 1 } }
                 if !filtered.isEmpty { Text("\(min(page*30+1,filtered.count))–\(min((page+1)*30,filtered.count)) of \(filtered.count) games").font(.system(size:20)) }
@@ -106,6 +109,11 @@ struct SportsEvents: View {
         .onChange(of:day) { _, _ in page = 0 }
         .onChange(of:revision) { _, _ in page = 0 }
         .onChange(of:schedule.events.count) { _, count in page = min(page,max(0,(count-1)/30)) }
+        .onChange(of:schedule.updateIndex) { _, _ in
+            if let focusedEvent, let index = filtered.firstIndex(where:{ $0.id == focusedEvent }) { page = index/30 }
+        }
+        .onAppear { visible = true }
+        .onDisappear { visible = false }
         .task(id:scope) {
             let current = scope
             schedule.clear(); readyScope = ""; followed = []; failure = ""; page = 0
@@ -121,10 +129,15 @@ struct SportsEvents: View {
             }
         }
         .task(id:requestKey) {
-            guard readyScope == scope, !editing else { return }
+            guard readyScope == scope, !editing, visible, scenePhase == .active else { return }
             let force = revision != appliedRevision
             appliedRevision = revision
             await schedule.load(account:account,leagues:active,date:date,force:force)
+            while !Task.isCancelled {
+                do { try await Task.sleep(nanoseconds:10_000_000_000) } catch { return }
+                guard visible, scenePhase == .active, !editing, readyScope == scope else { return }
+                await schedule.refresh(account:account,leagues:active,date:date)
+            }
         }
     }
 
@@ -206,6 +219,7 @@ private struct SportsLeagueEditor: View {
 private struct SportsEventRows: View {
     let events, all: [SportsEvent]
     let hideScores: Bool
+    var onFocusChange: (String?) -> Void = { _ in }
     @FocusState private var focused: String?
     private func phase(_ event: SportsEvent) -> Int { event.state == "in" ? 0 : event.state == "post" ? 2 : 1 }
     var body: some View {
@@ -227,7 +241,7 @@ private struct SportsEventRows: View {
                     }
                 }
             }.padding(8)
-        }
+        }.onChange(of:focused) { _, value in onFocusChange(value) }
     }
 }
 

@@ -88,55 +88,90 @@ struct SportsEvent: Identifiable {
     @Published var events: [SportsEvent] = []
     @Published var loading = false
     @Published var progress = ""
+    @Published var updateIndex = 0
     private struct Cached { let until: Date; let events: [SportsEvent] }
     private var cache: [String:Cached] = [:]
     private var order: [String] = []
     private var scope = ""
     private var request = UUID()
+    private var checked: [String:Date] = [:]
+    private var selectedDay = ""
 
     func clear() {
         request = UUID()
         events = []
         loading = false
         progress = ""
+        checked = [:]; selectedDay = ""
     }
 
-    func load(account: Account, leagues: [SportsLeague], date: Date, force: Bool = false,
-              fetch: (@MainActor (String) async throws -> Row)? = nil) async {
-        let token = UUID(), generation = account.generation, profile = account.profile
-        request = token
-        let currentScope = generation.uuidString + ":" + String(profile)
-        if scope != currentScope { cache = [:]; order = []; scope = currentScope }
+    static func dayKey(_ date: Date) -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier:"en_US_POSIX")
         formatter.calendar = Calendar(identifier:.gregorian)
         formatter.dateFormat = "yyyyMMdd"
-        let day = formatter.string(from:date)
+        return formatter.string(from:date)
+    }
+
+    static func due(_ leagues: [SportsLeague], events: [SportsEvent], checked: [String:Date], now: Date) -> [SportsLeague] {
+        let fast = Set(events.filter { event in
+            event.state == "in" || (event.state == "pre" && event.start.map { $0 >= now.addingTimeInterval(-900) && $0 <= now.addingTimeInterval(600) } == true)
+        }.map(\.leagueID))
+        return leagues.filter { $0.espnPath != nil && now.timeIntervalSince(checked[$0.id] ?? .distantPast) >= (fast.contains($0.id) ? 30 : 300) }
+    }
+
+    func refresh(account: Account, leagues: [SportsLeague], date: Date, now: Date = Date(),
+                 fetch: (@MainActor (String) async throws -> Row)? = nil) async {
+        guard !loading, scope == account.generation.uuidString + ":" + String(account.profile) else { return }
+        guard selectedDay == Self.dayKey(date) else { await load(account:account,leagues:leagues,date:date,now:now,fetch:fetch); return }
+        let due = Self.due(leagues,events:events,checked:checked,now:now)
+        guard !due.isEmpty else { return }
+        await load(account:account,leagues:due,date:date,force:true,preserve:true,now:now,fetch:fetch)
+    }
+
+    func load(account: Account, leagues: [SportsLeague], date: Date, force: Bool = false, preserve: Bool = false, now: Date = Date(),
+              fetch: (@MainActor (String) async throws -> Row)? = nil) async {
+        let token = UUID(), generation = account.generation, profile = account.profile
+        request = token
+        let currentScope = generation.uuidString + ":" + String(profile)
+        let keeping = preserve && scope == currentScope && selectedDay == Self.dayKey(date)
+        if scope != currentScope { cache = [:]; order = []; scope = currentScope }
+        let day = Self.dayKey(date)
+        selectedDay = day
         let feeds = leagues.filter { $0.espnPath != nil }
         var completed = 0, failures = 0, collected: [String:SportsEvent] = [:]
-        events = []; loading = true; progress = "Loading events…"
+        if keeping { collected = Dictionary(events.map { ($0.id,$0) }, uniquingKeysWith:{ first,_ in first }) }
+        else { events = []; checked = [:] }
+        loading = true
+        if !keeping { progress = "Loading events…" }
         defer { if request == token { loading = false } }
         func current() -> Bool { !Task.isCancelled && request == token && account.generation == generation && account.profile == profile }
         for offset in stride(from:0,to:feeds.count,by:2) {
             guard current() else { return }
-            async let left = feed(feeds[offset], day:day, account:account, force:force, fetch:fetch)
-            async let right: Result<[SportsEvent],Error>? = offset+1 < feeds.count ? feed(feeds[offset+1],day:day,account:account,force:force,fetch:fetch) : nil
+            async let left = feed(feeds[offset], day:day, account:account, force:force, token:token, fetch:fetch)
+            async let right: Result<[SportsEvent],Error>? = offset+1 < feeds.count ? feed(feeds[offset+1],day:day,account:account,force:force,token:token,fetch:fetch) : nil
             let first = await left, second = await right
             guard current() else { return }
-            for result in [first,second].compactMap({ $0 }) {
+            for (index,result) in [first,second].compactMap({ $0 }).enumerated() {
                 completed += 1
+                let league = feeds[offset+index]
+                checked[league.id] = now
                 switch result {
-                case .success(let rows): for row in rows { collected[row.id] = row }
+                case .success(let rows):
+                    if !force { checked[league.id] = cache[day+":"+league.id]?.until.addingTimeInterval(-120) ?? now }
+                    collected = collected.filter { $0.value.leagueID != league.id }
+                    for row in rows { collected[row.id] = row }
                 case .failure: failures += 1
                 }
             }
             events = Array(collected.values)
-            progress = completed < feeds.count ? "Loading events… \(completed) of \(feeds.count) leagues" : failures > 0 ? "\(failures) league schedules could not load. Select Refresh to retry." : ""
+            updateIndex += 1
+            progress = keeping ? (failures > 0 ? "Some scores could not update. Retrying automatically." : "") : completed < feeds.count ? "Loading events… \(completed) of \(feeds.count) leagues" : failures > 0 ? "\(failures) league schedules could not load. Select Refresh to retry." : ""
         }
         if feeds.isEmpty { progress = "" }
     }
 
-    private func feed(_ league: SportsLeague, day: String, account: Account, force: Bool,
+    private func feed(_ league: SportsLeague, day: String, account: Account, force: Bool, token: UUID,
                       fetch: (@MainActor (String) async throws -> Row)?) async -> Result<[SportsEvent],Error> {
         let key = day + ":" + league.id
         if !force, let entry = cache[key], entry.until > Date() { return .success(entry.events) }
@@ -148,7 +183,7 @@ struct SportsEvent: Identifiable {
             if let fetch { data = try await fetch(path) } else { data = try await account.object(path) }
             try Task.checkCancellation()
             let rows = SportsEvent.parse(data,league:league,cards:account.sportsCards(data,league:league.id,matchSources:false))
-            if scope == scopeAtStart {
+            if scope == scopeAtStart && request == token {
                 cache[key] = Cached(until:Date().addingTimeInterval(120),events:rows)
                 order.removeAll { $0 == key }; order.append(key)
                 var count = cache.values.reduce(0) { $0 + $1.events.count }
