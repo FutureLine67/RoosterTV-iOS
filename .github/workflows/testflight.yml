@@ -48,26 +48,313 @@ jobs:
           uri.query = URI.encode_www_form('filter[bundleId]' => ENV.fetch('APP_ID'))
           res = Net::HTTP.get_response(uri, {'Authorization'=>"Bearer #{token}.#{encode(sig)}"})
           abort "Apple API returned HTTP #{res.code}. Check key and permissions." unless res.code == '200'
-          if JSON.parse(res.body).fetch('data').empty?
-            api = lambda do |request|
-              request['Authorization'] = "Bearer #{token}.#{encode(sig)}"
-              Net::HTTP.start(uri.host,443,use_ssl:true) { |http| http.request(request) }
-            end
-            apps = api.call(Net::HTTP::Get.new('/v1/apps?limit=200'))
-            if apps.code == '200' && JSON.parse(apps.body)['data'].any? { |a| a['attributes']['name'].downcase.gsub(' ','').include?('roostertv') }
-              abort 'Rooster TV already exists with another bundle ID. Check account before registering.'
-            end
-            [ENV['APP_ID'], ENV['APP_ID']+'.DownloadsWidgetExtension'].each_with_index do |id,i|
-              lookup = api.call(Net::HTTP::Get.new('/v1/bundleIds?'+URI.encode_www_form('filter[identifier]'=>id)))
-              abort "Bundle ID lookup HTTP #{lookup.code}. Register identifiers in Apple Developer." unless lookup.code == '200'
-              next unless JSON.parse(lookup.body)['data'].empty?
-              request = Net::HTTP::Post.new('/v1/bundleIds')
-              request['Content-Type'] = 'application/json'
-              request.body = {data:{type:'bundleIds',attributes:{identifier:id,platform:'IOS',name:['Rooster TV','Rooster TV Downloads Widget'][i]}}}.to_json
-              registered = api.call(request)
-              abort "Register #{id} in Apple Developer (HTTP #{registered.code})" unless registered.code == '201'
-              puts "Registered #{id}"
-            end
-          end
           abort "Create an App Store Connect record for #{ENV['APP_ID']} first" if JSON.parse(res.body).fetch('data').empty?
           puts 'Apple app record found.'
+  archive:
+    if: github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [iOS, tvOS]
+    runs-on: xcode-27
+    timeout-minutes: 150
+    env:
+      IOS_CONFIGURATION: Release
+      NUVIO_IOS_DISTRIBUTION: appstore
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set numeric Apple versions
+        run: |
+          set -euo pipefail
+          version=$(awk -F= '/^MARKETING_VERSION=/{print $2}' iosApp/Configuration/Version.xcconfig)
+          version=${version%%-*}
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "BUILD=$((1000 + GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        if: matrix.platform == 'iOS'
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Make the build scripts executable
+        if: matrix.platform == 'iOS'
+        # The files are stored without the executable bit.
+        run: chmod +x gradlew scripts/prepare-ios-dependencies.sh
+
+      - name: Select Xcode 27.1
+        if: matrix.platform == 'iOS'
+        run: |
+          set -euo pipefail
+          export DEVELOPER_DIR=/Applications/Xcode_27.1.app/Contents/Developer
+          "$DEVELOPER_DIR/usr/bin/xcodebuild" -version
+          xcrun --sdk iphoneos --show-sdk-version
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+
+      - name: Check the Android SDK for Gradle configuration
+        if: matrix.platform == 'iOS'
+        run: |
+          set -euo pipefail
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$sdk_root" ] || [ ! -d "$sdk_root" ]; then
+            echo "::error::The macOS runner needs its preinstalled Android SDK."
+            exit 1
+          fi
+          echo "ANDROID_HOME=$sdk_root" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk_root" >> "$GITHUB_ENV"
+
+      - name: Prepare the pinned Nuvio Engine framework
+        if: matrix.platform == 'iOS'
+        run: ./scripts/prepare-ios-dependencies.sh
+
+      - name: Resolve pinned Xcode packages
+        if: matrix.platform == 'iOS'
+        run: xcodebuild -resolvePackageDependencies -project iosApp/iosApp.xcodeproj -scheme iosApp
+
+      - name: Use a separate identifier for the restricted edition
+        if: matrix.platform == 'iOS'
+        run: |
+          sed -i '' 's/com\.nuvio\.iptv\.app/cc.nolanslab.roostertv.ios/g' iosApp/iosApp.xcodeproj/project.pbxproj iosApp/Configuration/Config.xcconfig
+
+      - name: Build the restricted iOS app without signing
+        if: matrix.platform == 'iOS'
+        env:
+          GRADLE_OPTS: -Dfile.encoding=UTF-8
+          NUVIO_SUPABASE_URL: ${{ vars.NUVIO_BACKEND_URL }}
+          NUVIO_SUPABASE_ANON_KEY: ${{ vars.NUVIO_BACKEND_KEY }}
+          LIVETV_APP_KEY: ${{ vars.LIVETV_APP_KEY }}
+          TRAKT_CLIENT_ID: ${{ vars.TRAKT_CLIENT_ID }}
+          SIMKL_CLIENT_ID: ${{ vars.SIMKL_CLIENT_ID }}
+          MDBLIST_CLIENT_ID: ${{ vars.MDBLIST_CLIENT_ID }}
+        run: |
+          set -euo pipefail
+          for name in NUVIO_SUPABASE_URL NUVIO_SUPABASE_ANON_KEY; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Required app setting $name is empty. Add the matching repository secret."
+              exit 1
+            fi
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          import re
+
+          path = Path("gradle.properties")
+          text = path.read_text()
+          is_release = os.environ["IOS_CONFIGURATION"] == "Release"
+          gradle_heap = "12g" if is_release else "9g"
+          values = {
+              "org.gradle.jvmargs": f"-Xmx{gradle_heap} -Dfile.encoding=UTF-8 -XX:MaxMetaspaceSize=1024m",
+              "kotlin.daemon.jvmargs": "-Xmx5120M",
+              "org.gradle.workers.max": "1",
+          }
+          if is_release:
+              # Kotlin/Native links in the Gradle daemon; the newer patch release carries the
+              # release binary cache the upstream workflow uses.
+              catalog = Path("gradle/libs.versions.toml")
+              updated, count = re.subn(r'(?m)^kotlin = "[^"]+"$', 'kotlin = "2.4.21"', catalog.read_text())
+              if count != 1:
+                  raise SystemExit("Expected one Kotlin version in the version catalog.")
+              catalog.write_text(updated)
+              values.update({
+                  "kotlin.native.binary.enableReleaseBinaryCache": "true",
+                  "kotlin.internal.native.enableReleaseBinaryCache": "true",
+              })
+          for key, value in values.items():
+              pattern = rf"(?m)^{re.escape(key)}=.*$"
+              line = f"{key}={value}"
+              text = re.sub(pattern, lambda _: line, text, count=1) if re.search(pattern, text) else text + f"\n{line}"
+          path.write_text(text)
+          PY
+          if [[ "$IOS_CONFIGURATION" == "Release" ]]; then
+            ./gradlew --console=plain :composeApp:linkReleaseFrameworkIosArm64
+          fi
+          xcodebuild -quiet \
+            -jobs 2 \
+            -project iosApp/iosApp.xcodeproj \
+            -scheme iosApp \
+            -configuration "$IOS_CONFIGURATION" \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/ios-derived-data" \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD" CODE_SIGNING_ALLOWED=NO archive
+
+      - name: Check the generated backend config
+        if: matrix.platform == 'iOS'
+        env:
+          NUVIO_SUPABASE_URL: ${{ vars.NUVIO_BACKEND_URL }}
+          NUVIO_SUPABASE_ANON_KEY: ${{ vars.NUVIO_BACKEND_KEY }}
+          LIVETV_APP_KEY: ${{ vars.LIVETV_APP_KEY }}
+          TRAKT_CLIENT_ID: ${{ vars.TRAKT_CLIENT_ID }}
+          SIMKL_CLIENT_ID: ${{ vars.SIMKL_CLIENT_ID }}
+          MDBLIST_CLIENT_ID: ${{ vars.MDBLIST_CLIENT_ID }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          import re
+          import sys
+
+          root = Path("composeApp/build/generated/runtime-config/kotlin")
+          expected = [
+              ("SupabaseConfig.kt", "URL", "NUVIO_SUPABASE_URL"),
+              ("SupabaseConfig.kt", "ANON_KEY", "NUVIO_SUPABASE_ANON_KEY"),
+              ("UpdateConfig.kt", "APP_KEY", "LIVETV_APP_KEY"),
+              ("TraktConfig.kt", "CLIENT_ID", "TRAKT_CLIENT_ID"),
+              ("SimklConfig.kt", "CLIENT_ID", "SIMKL_CLIENT_ID"),
+              ("MdbListConfig.kt", "CLIENT_ID", "MDBLIST_CLIENT_ID"),
+          ]
+          for filename, constant, env_name in expected:
+              matches = list(root.rglob(filename))
+              if len(matches) != 1:
+                  sys.exit(f"Expected one generated {filename} for {env_name}.")
+              match = re.search(rf'const val {constant} = "(.*?)"', matches[0].read_text())
+              if not match or match.group(1) != os.environ[env_name]:
+                  sys.exit(f"Generated {filename}.{constant} does not match {env_name}.")
+          print("Configured app settings reached the generated runtime config.")
+          PY
+
+      - name: Prepare restricted Apple TV target and layered icons
+        if: matrix.platform == 'tvOS'
+        env:
+          BACKEND_KEY: ${{ vars.NUVIO_BACKEND_KEY }}
+          EDITION: appstore
+        run: |
+          set -euo pipefail
+          # Reuse the app's existing Info.plist generation without compiling an unsigned IPA.
+          test -n "$BACKEND_KEY"
+          sed -n "/^python3 - <<'PY'/,/^PY$/p" tvOS/build.sh > "$RUNNER_TEMP/tv-info.sh"
+          mkdir -p Payload/RoosterTV.app
+          bash -e "$RUNNER_TEMP/tv-info.sh"
+          cp Payload/RoosterTV.app/Info.plist TVInfo.plist
+          plutil -replace CFBundleIdentifier -string "$APP_ID" TVInfo.plist
+          plutil -replace CFBundleVersion -string "$BUILD" TVInfo.plist
+          plutil -replace CFBundleShortVersionString -string "$VERSION" TVInfo.plist
+          cat > "$RUNNER_TEMP/icons.swift" <<'SWIFT'
+          import AppKit
+          let logo = NSImage(contentsOfFile: "tvOS/Brand.png")!
+          for line in String(data: FileHandle.standardInput.readDataToEndOfFile(), encoding: .utf8)!.split(separator: "\n") {
+              let args = line.split(separator: " ").map(String.init)
+              let w = Int(args[0])!, h = Int(args[1])!
+              let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: w, pixelsHigh: h,
+                bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+              NSGraphicsContext.saveGraphicsState()
+              NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)!
+              let bounds = NSRect(x: 0, y: 0, width: CGFloat(w), height: CGFloat(h))
+              if args[2] != "Front" {
+                  NSColor.black.setFill()
+                  bounds.fill()
+              }
+              if args[2] != "Back" {
+                  let k = min(bounds.width/logo.size.width, bounds.height/logo.size.height) * 0.8
+                  let width = logo.size.width*k, height = logo.size.height*k
+                  logo.draw(in: NSRect(x: (bounds.width-width)/2, y: (bounds.height-height)/2, width: width, height: height))
+              }
+              NSGraphicsContext.restoreGraphicsState()
+              try bitmap.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: args[3]))
+          }
+          SWIFT
+          python3 - <<'PY' > "$RUNNER_TEMP/images"
+          from pathlib import Path
+          import json
+          def catalog(p, **entries):
+              p.mkdir(parents=True,exist_ok=True)
+              (p/'Contents.json').write_text(json.dumps(dict(info=dict(version=1,author='xcode'),**entries)))
+          root=Path('TVAssets.xcassets')
+          catalog(root)
+          brand=root/'TVIcon.brandassets'
+          assets=[]
+          for w,h,role in [(400,240,'primary-app-icon'),(1280,768,'primary-app-icon'),(1920,720,'top-shelf-image'),(2320,720,'top-shelf-image-wide')]:
+              icon=w<1900
+              target=brand/(str(w)+('.imagestack' if icon else '.imageset'))
+              assets.append(dict(filename=target.name,idiom='tv',size=f'{w}x{h}',role=role))
+              layers=[]
+              for name in (['Front','Back'] if icon else ['Shelf']):
+                  img=target
+                  if icon:
+                      layer=target/(name+'.imagestacklayer')
+                      layers.append(dict(filename=layer.name))
+                      catalog(layer)
+                      img=layer/'Content.imageset'
+                  images=[]
+                  for scale in ([1] if w==1280 else [1,2]):
+                      filename=f'{scale}.png'
+                      images.append(dict(filename=filename,idiom='tv',scale=f'{scale}x'))
+                      print(w*scale,h*scale,name,img/filename)
+                  catalog(img,images=images)
+              if icon: catalog(target,layers=layers)
+          catalog(brand,assets=assets)
+          PY
+          xcrun swift "$RUNNER_TEMP/icons.swift" < "$RUNNER_TEMP/images"
+          gem install --user-install --no-document xcodeproj -v 1.27.0
+          ruby -rxcodeproj <<'RUBY'
+          project = Xcodeproj::Project.new('TV.xcodeproj')
+          target = project.new_target(:application, 'RoosterTV', :tvos, '17.0')
+          Dir['tvOS/*.swift','iosApp/iosApp/RoosterOpening.swift'].each { |f| target.source_build_phase.add_file_reference(project.new_file(f)) }
+          Dir['tvOS/Brand.png','tvOS/Reactions/*.png','iosApp/iosApp/rooster-tv-opening.mp4','TVAssets.xcassets'].each { |f| target.resources_build_phase.add_file_reference(project.new_file(f)) }
+          target.build_configurations.each do |c|
+            c.build_settings.merge!('SWIFT_VERSION'=>'5.0','SWIFT_ACTIVE_COMPILATION_CONDITIONS'=>'STORE',
+              'INFOPLIST_FILE'=>'TVInfo.plist','PRODUCT_BUNDLE_IDENTIFIER'=>ENV.fetch('APP_ID'),
+              'ASSETCATALOG_COMPILER_APPICON_NAME'=>'TVIcon','TARGETED_DEVICE_FAMILY'=>'3',
+              'SKIP_INSTALL'=>'NO','CODE_SIGN_STYLE'=>'Automatic')
+          end
+          project.save
+          project.recreate_user_schemes(true)
+          RUBY
+          xcodebuild -project TV.xcodeproj -scheme RoosterTV -configuration Release \
+            -destination 'generic/platform=tvOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO archive
+      - name: Verify restricted archive
+        run: |
+          set -euo pipefail
+          apps=("$RUNNER_TEMP/App.xcarchive/Products/Applications/"*.app)
+          test "${#apps[@]}" = 1
+          verify() {
+            test "$(plutil -extract CFBundleIdentifier raw "$1/Info.plist")" = "$2"
+            test "$(plutil -extract CFBundleVersion raw "$1/Info.plist")" = "$BUILD"
+            test "$(plutil -extract CFBundleShortVersionString raw "$1/Info.plist")" = "$VERSION"
+          }
+          verify "${apps[0]}" "$APP_ID"
+          if [[ "${{ matrix.platform }}" == iOS ]]; then
+            verify "${apps[0]}/PlugIns/DownloadsWidgetExtension.appex" "$APP_ID.DownloadsWidgetExtension"
+          fi
+      - name: Cloud sign and upload restricted build to TestFlight
+        env:
+          KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          KID: ${{ secrets.ASC_KEY_ID }}
+          ISS: ${{ secrets.ASC_ISSUER_ID }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          umask 077
+          dir=$(mktemp -d "$RUNNER_TEMP/sign.XXXXXXXX")
+          trap 'rm -rf "$dir"' EXIT
+          ruby -ropenssl -rbase64 - "$dir/AuthKey.p8" <<'RUBY'
+          raw = ENV.fetch('KEY').gsub('\\n', "\n").gsub(/[[:space:]\u200B\uFEFF]/,'')
+          payload = raw.sub(/\A-+BEGINPRIVATEKEY-+/,'').sub(/-+ENDPRIVATEKEY-+\z/,'')
+          begin
+            key = OpenSSL::PKey.read(Base64.strict_decode64(payload))
+            raise ArgumentError unless key.is_a?(OpenSSL::PKey::EC) && key.private?
+          rescue OpenSSL::OpenSSLError, ArgumentError
+            abort '::error::Replace ASC_PRIVATE_KEY with the entire original .p8 text, including BEGIN and END lines.'
+          end
+          File.binwrite(ARGV.first, "-----BEGIN PRIVATE KEY-----\n"+Base64.strict_encode64(Base64.strict_decode64(payload)).scan(/.{1,64}/).join("\n")+"\n"+"-----END PRIVATE KEY-----\n")
+          RUBY
+          unset KEY
+          python3 - "$dir/export.plist" <<'PY'
+          import os, plistlib, sys
+          with open(sys.argv[1], 'wb') as f:
+              plistlib.dump(dict(method='app-store-connect',destination='upload',
+                  teamID=os.environ['TEAM'].strip(),signingStyle='automatic',
+                  manageAppVersionAndBuildNumber=False,uploadSymbols=True),f)
+          PY
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportPath "$dir/out" -exportOptionsPlist "$dir/export.plist" \
+            -allowProvisioningUpdates -authenticationKeyPath "$dir/AuthKey.p8" \
+            -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS"
+          echo "Uploaded restricted ${{ matrix.platform }} $VERSION ($BUILD) for TestFlight processing." >> "$GITHUB_STEP_SUMMARY"
