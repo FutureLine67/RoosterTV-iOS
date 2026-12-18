@@ -1,9 +1,9 @@
 import SwiftUI
 
 extension Account {
-    func sportsCards(_ feed: Row, league: String, followed: Set<String>? = nil) -> [Card] {
+    func sportsCards(_ feed: Row, league: String, followed: Set<String>? = nil, matchSources: Bool = true) -> [Card] {
         let excluded = Set(["REPLAY", "REPLAYS", "CLASSIC", "VAULT", "ENCORE", "HIGHLIGHTS"])
-        let indexed = channels.filter { channel in
+        let indexed = (matchSources ? channels : []).filter { channel in
             let words = Set(channel.name.uppercased().components(separatedBy:.alphanumerics.inverted))
             return words.isDisjoint(with:excluded)
         }.map { ($0, $0.terms) }
@@ -30,6 +30,15 @@ extension Account {
                         logo:matches.first?.logo ?? "", channels:matches, score:shownScore)
         }
     }
+
+    func sportsChannels(_ networks: [String]) -> [Channel] {
+        let names = networks.map { Set($0.uppercased().components(separatedBy:CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }) }.filter { !$0.isEmpty }
+        let excluded = Set(["REPLAY","REPLAYS","CLASSIC","VAULT","ENCORE","HIGHLIGHTS"])
+        return channels.filter { channel in
+            let words = Set(channel.name.uppercased().components(separatedBy:CharacterSet.alphanumerics.inverted))
+            return words.isDisjoint(with:excluded) && names.contains { $0.isSubset(of:channel.terms) }
+        }
+    }
 }
 
 struct SportsEvents: View {
@@ -45,6 +54,7 @@ struct SportsEvents: View {
     @State private var league = "all"
     @State private var page = 0
     @State private var revision = 0
+    @State private var appliedRevision = 0
     @State private var editing = false
     @State private var failure = ""
     private var scope: String { account.generation.uuidString + ":" + String(account.profile) }
@@ -52,25 +62,28 @@ struct SportsEvents: View {
     private var active: [SportsLeague] { settings.active(leagues,followed:followed) }
     private var sports: [String] { active.map(\.sport).reduce(into:[]) { if !$0.contains($1) { $0.append($1) } } }
     private var date: Date { Calendar.current.date(byAdding:.day,value:day,to:Date()) ?? Date() }
-    private var filtered: [SportsEvent] { SportsEvent.filtered(schedule.events,sport:sport,league:league) }
+    private var filtered: [SportsEvent] {
+        guard readyScope == scope else { return [] }
+        return SportsEvent.filtered(schedule.events,sport:sport,league:league)
+    }
     private var requestKey: String { scope + ":" + readyScope + ":" + String(day) + ":" + String(revision) + ":" + String(editing) + ":" + active.map(\.id).joined(separator:",") }
 
     var body: some View {
         VStack(alignment:.leading,spacing:18) {
-            dayBar
+            dayBar.frame(height:90)
             ScrollView(.horizontal) {
                 HStack(spacing:16) {
                     filterButton("All", value:"all", selection:$sport)
                     ForEach(sports,id:\.self) { filterButton($0,value:$0,selection:$sport) }
                 }.padding(.vertical,8)
-            }
+            }.frame(height:90)
             if sport != "all" {
                 ScrollView(.horizontal) {
                     HStack(spacing:16) {
                         filterButton("All leagues",value:"all",selection:$league)
                         ForEach(active.filter { $0.sport == sport }) { filterButton($0.name,value:$0.id,selection:$league) }
                     }.padding(.vertical,8)
-                }
+                }.frame(height:90)
             }
             HStack {
                 Text("Showing \(active.count) leagues")
@@ -97,6 +110,8 @@ struct SportsEvents: View {
         .onChange(of:sport) { _, _ in league = "all"; page = 0 }
         .onChange(of:league) { _, _ in page = 0 }
         .onChange(of:day) { _, _ in page = 0 }
+        .onChange(of:revision) { _, _ in page = 0 }
+        .onChange(of:schedule.events.count) { _, count in page = min(page,max(0,(count-1)/30)) }
         .task(id:scope) {
             let current = scope
             schedule.clear(); readyScope = ""; followed = []; failure = ""; page = 0
@@ -113,7 +128,9 @@ struct SportsEvents: View {
         }
         .task(id:requestKey) {
             guard readyScope == scope, !editing else { return }
-            await schedule.load(account:account,leagues:active,date:date,force:revision > 0)
+            let force = revision != appliedRevision
+            appliedRevision = revision
+            await schedule.load(account:account,leagues:active,date:date,force:force)
         }
     }
 
@@ -238,15 +255,22 @@ private struct SportsEventDetail: View {
     @EnvironmentObject private var account: Account
     let event: SportsEvent
     let hideScores: Bool
+    @State private var channels: [Channel] = []
+    @State private var matchedScope = ""
+    private var scope: String { account.generation.uuidString + ":" + event.id + ":" + String(account.channels.map(\.id).hashValue) }
+    private var matches: [Channel] { matchedScope == scope ? channels : [] }
     var body: some View {
         VStack(alignment:.leading,spacing:24) {
             Text(event.card.title).font(.title)
             Text(event.card.subtitle)
             if !hideScores && !event.card.score.isEmpty { Text(event.card.score).font(.title2).bold() }
-            if event.card.channels.isEmpty { Text("No matching channel in your sources.") }
-            List(event.card.channels) { channel in
+            if matches.isEmpty { Text("No matching channel in your sources.") }
+            List(matches) { channel in
                 Button(channel.name) { account.run { try await account.play(channel) } }
             }
-        }.padding(40)
+        }.padding(40).task(id:scope) {
+            channels = account.sportsChannels(event.networks)
+            matchedScope = scope
+        }
     }
 }

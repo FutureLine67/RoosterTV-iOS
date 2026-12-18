@@ -47,6 +47,7 @@ struct SportsEvent: Identifiable {
     let leagueID, leagueName, sport, state: String
     let start: Date?
     let network: String
+    let networks: [String]
     let home, away: SportsSide?
     var id: String { card.id }
 
@@ -60,9 +61,9 @@ struct SportsEvent: Identifiable {
             let home = pair ? sides.first { $0.text("homeAway") == "home" } ?? sides.last : nil
             let away = pair ? sides.first { $0.text("homeAway") == "away" } ?? sides.first : nil
             let state = ((row["status"] as? Row)?["type"] as? Row)?.text("state") ?? "pre"
-            let network = competition.rows("broadcasts").flatMap { $0["names"] as? [String] ?? [] }.joined(separator:", ")
+            let networks = competition.rows("broadcasts").flatMap { $0["names"] as? [String] ?? [] }
             return Self(card:card,leagueID:league.id,leagueName:league.short,sport:league.sport,state:state,
-                        start:formatter.date(from:row.text("date")),network:network,
+                        start:formatter.date(from:row.text("date")),network:networks.joined(separator:", "),networks:networks,
                         home:home.map(SportsSide.init),away:away.map(SportsSide.init))
         }
     }
@@ -101,7 +102,7 @@ struct SportsEvent: Identifiable {
               fetch: (@MainActor (String) async throws -> Row)? = nil) async {
         let token = UUID(), generation = account.generation, profile = account.profile
         request = token
-        let currentScope = generation.uuidString + ":" + String(profile) + ":" + String(account.channels.map(\.id).hashValue)
+        let currentScope = generation.uuidString + ":" + String(profile)
         if scope != currentScope { cache = [:]; order = []; scope = currentScope }
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier:"en_US_POSIX")
@@ -143,7 +144,7 @@ struct SportsEvent: Identifiable {
             let data: Row
             if let fetch { data = try await fetch(path) } else { data = try await account.object(path) }
             try Task.checkCancellation()
-            let rows = SportsEvent.parse(data,league:league,cards:account.sportsCards(data,league:league.id))
+            let rows = SportsEvent.parse(data,league:league,cards:account.sportsCards(data,league:league.id,matchSources:false))
             if scope == scopeAtStart {
                 cache[key] = Cached(until:Date().addingTimeInterval(120),events:rows)
                 order.removeAll { $0 == key }; order.append(key)
