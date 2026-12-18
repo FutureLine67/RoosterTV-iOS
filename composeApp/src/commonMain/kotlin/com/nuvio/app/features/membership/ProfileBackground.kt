@@ -1,5 +1,6 @@
 package com.nuvio.app.features.membership
 
+import com.nuvio.app.core.network.canonicalStorageUrl
 import com.nuvio.app.features.profiles.NuvioProfile
 
 sealed interface ProfileBackgroundSelection {
@@ -13,7 +14,7 @@ fun resolveProfileBackground(
 ): ProfileBackgroundSelection? {
     if (!entitlements.includes(CosmeticEntitlement.PROFILE_BACKGROUNDS)) return null
     profile.profileBackgroundUrl?.trim()?.takeIf { it.isNotBlank() }?.let {
-        return ProfileBackgroundSelection.Custom(it)
+        return ProfileBackgroundSelection.Custom(canonicalStorageUrl(it))
     }
     profile.profileBackgroundId?.trim()?.takeIf { it.isNotBlank() }?.let {
         return ProfileBackgroundSelection.Catalog(it)

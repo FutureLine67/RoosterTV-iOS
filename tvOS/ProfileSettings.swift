@@ -17,19 +17,19 @@ extension Account {
     var activeRow: Row { profiles.first { $0.text("profileIndex") == String(profile) } ?? [:] }
     func refreshProfiles() async throws {
         let current = generation
-        let result = try await object(site + "/api/account/profiles").rows("profiles")
+        let result = try await object(backend + "/api/account/profiles").rows("profiles")
         guard current == generation, !guest else { return }
         profiles = result
     }
     func loadIcons() async throws {
         let current = generation
-        let rows = try await object(site + "/api/account/avatars").rows("avatars")
+        let rows = try await object(backend + "/api/account/avatars").rows("avatars")
         if current == generation && !guest { icons = rows }
     }
     func changeProfile(_ changes: Row, pin: Bool = false, clear: Bool = false) async throws {
         let current = profile
         guard current > 0, !guest else { return }
-        let url = site + "/api/account/profiles/\(current)" + (pin ? "/pin" : "")
+        let url = backend + "/api/account/profiles/\(current)" + (pin ? "/pin" : "")
         let response = try await request(url, changes, method: pin ? (clear ? "DELETE" : "PUT") : "PATCH")
         guard current == profile, let rows = (response as? Row)?["profiles"] as? [Row] else { return }
         profiles = rows
@@ -39,7 +39,18 @@ extension Account {
         let icon = icons.first { $0.text("id") == id }?.text("url") ?? ""
         let path = row.text("avatarUrl").isEmpty ? icon : row.text("avatarUrl")
         guard !path.isEmpty else { return nil }
-        return URL(string:path.hasPrefix("/") ? site + path : path)
+        let origin = path.hasPrefix("/storage/v1/") || path.hasPrefix("/api/") ? backend : site
+        guard let url = URL(string:path.hasPrefix("/") ? origin + path : path) else { return nil }
+        // Only migrate stored Supabase objects from the previous RoosterTV hosts.
+        if var parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
+           parts.scheme == "https", parts.port == nil, parts.user == nil, parts.password == nil,
+           ["roostertv-api.nolanslab.cc", "roostertv.nolanslab.cc"].contains(parts.host?.lowercased() ?? ""),
+           parts.percentEncodedPath.hasPrefix("/storage/v1/object/"),
+           !parts.path.split(separator: "/").contains("..") {
+            parts.host = "api.roostertv.app"
+            return parts.url
+        }
+        return url
     }
 }
 

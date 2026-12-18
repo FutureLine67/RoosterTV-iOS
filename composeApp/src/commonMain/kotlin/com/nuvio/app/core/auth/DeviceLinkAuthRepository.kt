@@ -1,5 +1,7 @@
 package com.nuvio.app.core.auth
 
+import com.nuvio.app.core.network.APPROVAL_PAGE
+import com.nuvio.app.core.network.approvalUrl
 import co.touchlab.kermit.Logger
 import com.nuvio.app.core.network.ServerConfiguration
 import com.nuvio.app.core.network.ServerConfigurationRepository
@@ -52,7 +54,6 @@ enum class DeviceLinkAuthFailure {
 object DeviceLinkAuthRepository {
     private const val maxConsecutivePollFailures = 3
     private const val maxPollAttempts = 120
-    private const val officialLinkUrl = "https://roostertv-app.nolanslab.cc/tv-login.html"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val log = Logger.withTag("DeviceLinkAuthRepository")
     private val json = Json { ignoreUnknownKeys = true }
@@ -118,6 +119,7 @@ object DeviceLinkAuthRepository {
                     it.userCode.isNotBlank() &&
                     it.verificationUriComplete.isNotBlank()
             }
+            ?.let { if (configuration.isCustom) it else it.copy(verificationUriComplete = approvalUrl(it.userCode)) }
             ?: throw DeviceLinkAuthException(DeviceLinkAuthFailure.Start)
     }
 
@@ -193,7 +195,7 @@ object DeviceLinkAuthRepository {
     }
 
     private fun ServerConfiguration.deviceLinkUrl(): String =
-        if (isCustom) "${backendUrl.trimEnd('/')}/link" else officialLinkUrl
+        if (isCustom) "${backendUrl.trimEnd('/')}/link" else APPROVAL_PAGE
 }
 
 internal fun formatDeviceLinkCode(value: String): String {

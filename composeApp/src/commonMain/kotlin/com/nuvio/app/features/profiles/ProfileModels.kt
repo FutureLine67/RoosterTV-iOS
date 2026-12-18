@@ -1,5 +1,6 @@
 package com.nuvio.app.features.profiles
 
+import com.nuvio.app.core.network.canonicalStorageUrl
 import androidx.compose.ui.graphics.Color
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -87,17 +88,17 @@ val PROFILE_COLORS = listOf(
 
 fun avatarStorageUrl(storagePath: String): String =
     if (storagePath.startsWith("https://") || storagePath.startsWith("http://")) {
-        storagePath
+        canonicalStorageUrl(storagePath)
     } else {
         "${com.nuvio.app.core.network.ServerConfigurationRepository.active.value.backendUrl}/storage/v1/object/public/avatars/$storagePath"
     }
 
 fun avatarImageUrl(avatar: AvatarCatalogItem): String? =
-    avatar.localImageUrl
+    avatar.localImageUrl?.let(::canonicalStorageUrl)
         ?: avatar.storagePath.takeIf { it.isNotBlank() && !avatar.memberOnly }?.let(::avatarStorageUrl)
 
 fun normalizedAvatarUrl(url: String?): String? =
-    url?.trim()?.takeIf { it.isValidAvatarUrl() }
+    url?.trim()?.takeIf { it.isValidAvatarUrl() }?.let(::canonicalStorageUrl)
 
 fun String.isValidAvatarUrl(): Boolean {
     val value = trim()

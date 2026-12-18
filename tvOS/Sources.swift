@@ -64,7 +64,7 @@ extension Account {
         let listing = try await object(cloud + "/playlists")
         guard let saved = listing["playlists"] as? [Row] else { throw Failure("Could not read IPTV sources.") }
         #if FULL
-        let providers = try await object(site + "/api/account/addons?profile=\(addonProfile)")
+        let providers = try await object(backend + "/api/account/addons?profile=\(addonProfile)")
         guard let installed = providers["addons"] as? [Row] else { throw Failure("Could not read add-ons.") }
         addons = installed
         #endif
@@ -149,7 +149,7 @@ extension Account {
             if hasSources { needsSource = false }
             return
         }
-        let endpoint = site + "/api/account/addons?profile=\(addonProfile)"
+        let endpoint = backend + "/api/account/addons?profile=\(addonProfile)"
         if method == "DELETE" {
             _ = try await request(endpoint + "&url=" + escape(url), method: method)
         } else {

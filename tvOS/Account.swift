@@ -6,8 +6,28 @@ extension Dictionary where Key == String, Value == Any {
     func text(_ field: String) -> String { self[field] as? String ?? (self[field] as? NSNumber)?.stringValue ?? "" }
     func rows(_ field: String) -> [Row] { self[field] as? [Row] ?? [] }
 }
-let backend = "https://roostertv-api.nolanslab.cc"
-let site = "https://roostertv.nolanslab.cc"
+let backend = "https://api.roostertv.app"
+let site = "https://roostertv.app"
+
+// Keep API credentials and website sessions scoped to their own routes.
+enum RoosterRoute {
+    case supabase, account, feedback, other
+
+    init(_ url: URL) {
+        guard url.scheme == "https", url.host?.lowercased() == "api.roostertv.app",
+              url.port == nil, url.user == nil, url.password == nil else {
+            self = .other
+            return
+        }
+        let path = url.standardized.path
+        if path.hasPrefix("/api/account/") { self = .account }
+        else if path == "/api/feedback" { self = .feedback }
+        else if ["/auth/v1/", "/rest/v1/", "/functions/v1/", "/storage/v1/"].contains(where: { path.hasPrefix($0) }) {
+            self = .supabase
+        } else { self = .other }
+    }
+}
+
 let cloud = backend + "/functions/v1/livetv-cloud/v1"
 let cinema = "https://v3-cinemeta.strem.io"
 let subs = "https://opensubtitles-v3.strem.io"
@@ -91,18 +111,18 @@ struct Playing: Identifiable {
             request.setValue("application/json",forHTTPHeaderField:"Content-Type")
         }
         if let method { request.httpMethod = method }
-        let trusted = path.hasPrefix(backend+"/") || path.hasPrefix(site+"/")
-        if path.hasPrefix(backend+"/") {
+        let route = RoosterRoute(url)
+        if route == .supabase {
             request.setValue(Bundle.main.object(forInfoDictionaryKey:"RoosterKey") as? String,forHTTPHeaderField:"apikey")
         }
-        if trusted && !token.isEmpty {
-            if path.hasPrefix(site+"/api/account/") {
+        if route != .other && !token.isEmpty {
+            if route == .account {
                 let cookie = try JSONSerialization.data(withJSONObject:["access_token":token]).base64EncodedString()
                     .replacingOccurrences(of:"+",with:"-").replacingOccurrences(of:"/",with:"_").replacingOccurrences(of:"=",with:"")
                 request.setValue("rooster_site_session="+cookie,forHTTPHeaderField:"Cookie")
             } else { request.setValue("Bearer "+token,forHTTPHeaderField:"Authorization") }
         }
-        let (data, response) = try await (trusted ? privateSession : URLSession.shared).data(for:request)
+        let (data, response) = try await (route == .other ? URLSession.shared : privateSession).data(for:request)
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
         if code == 404 && emptyOnNotFound { return Row() }
         guard (200..<300).contains(code) else {
@@ -130,7 +150,7 @@ struct Playing: Identifiable {
         let session = try await object(backend+"/auth/v1/token?grant_type=password",["email":email,"password":password])
         token = session.text("access_token")
         guard !token.isEmpty else { throw Failure("Sign-in failed.") }
-        profiles = try await object(site+"/api/account/profiles").rows("profiles")
+        profiles = try await object(backend+"/api/account/profiles").rows("profiles")
         try? await loadIcons()
         if profiles.isEmpty { throw Failure("No profiles found. Create a profile in your RoosterTV account.") }
     }
@@ -252,7 +272,7 @@ struct Playing: Identifiable {
     func loadLocal(_ newZip: String?) async throws {
         let id = profile
         if let value = newZip, value.range(of:"^[0-9]{5}$",options:.regularExpression) == nil { throw Failure("Enter a five-digit ZIP.") }
-        let response = try await object(site+"/api/account/local-channels?profile=\(id)&starred=1"+(newZip.map{"&zip="+$0} ?? ""))
+        let response = try await object(backend+"/api/account/local-channels?profile=\(id)&starred=1"+(newZip.map{"&zip="+$0} ?? ""))
         guard profile == id else { return }
         if response["saved"] as? Bool == false { throw Failure("The ZIP could not be saved.") }
         zip = response.text("zip")
@@ -273,13 +293,19 @@ struct Playing: Identifiable {
     }
     func loadSports() async throws {
         let session = generation
-        let rows = try await object(site+"/api/account/sports").rows("events")
+        let feed = try await object(backend + "/api/account/sports")
         guard generation == session else { return }
-        let indexed = channels.map { ($0,$0.terms) }
-        sports = rows.prefix(120).map { row in
-            let names = Set(row.text("broadcast").uppercased().components(separatedBy:CharacterSet.alphanumerics.inverted).filter{$0.count >= 3})
-            let matches = indexed.filter { !$0.1.isDisjoint(with:names) }.map{$0.0}
-            return Card(id:row.text("id"),title:row.text("title"),subtitle:row.text("status")+" · "+row.text("broadcast"),logo:matches.first?.logo ?? "",channels:matches)
+        guard let leagues = feed["leagues"] as? [Row] else { throw Failure("Could not read the sports schedule.") }
+        let indexed = channels.map { ($0, $0.terms) }
+        sports = leagues.flatMap { league in
+            league.rows("events").map { row in
+                let broadcast = row.text("broadcast")
+                let names = Set(broadcast.uppercased().components(separatedBy: CharacterSet.alphanumerics.inverted).filter { $0.count >= 2 && $0 != "TV" })
+                let matches = indexed.filter { !$0.1.isDisjoint(with: names) }.map { $0.0 }
+                let subtitle = [league.text("name"), row.text("status"), broadcast].filter { !$0.isEmpty }.joined(separator: " · ")
+                return Card(id: league.text("id") + ":" + row.text("id"), title: row.text("title"), subtitle: subtitle,
+                            logo: matches.first?.logo ?? "", channels: matches)
+            }
         }
     }
     func catalogEntries(_ type:String,_ search:String) async throws -> [Show] {

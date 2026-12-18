@@ -42,7 +42,7 @@ object ServerConfigurationRepository {
 }
 
 internal fun officialConfiguration() = ServerConfiguration(
-    backendUrl = "https://roostertv-api.nolanslab.cc",
+    backendUrl = ROOSTER_ORIGIN,
     publishableKey = SupabaseConfig.ANON_KEY.trim(),
     capabilities = ServerCapabilities(
         emailPasswordAuth = true,

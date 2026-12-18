@@ -773,7 +773,7 @@ private fun AuthForm(
             Spacer(modifier = Modifier.height(14.dp * scale))
             AuthTermsAcknowledgement(
                 scale = scale,
-                onTermsClick = { uriHandler.openUri("https://roostertv.nolanslab.cc/licenses") },
+                onTermsClick = { uriHandler.openUri("https://roostertv.app/licenses") },
             )
         }
 

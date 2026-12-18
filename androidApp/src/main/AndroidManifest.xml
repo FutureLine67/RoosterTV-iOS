@@ -113,7 +113,7 @@
 
                 <data
                     android:scheme="https"
-                    android:host="nuvio.tv"
+                    android:host="webapp.roostertv.app"
                     android:pathPrefix="/party/" />
             </intent-filter>
         </activity>

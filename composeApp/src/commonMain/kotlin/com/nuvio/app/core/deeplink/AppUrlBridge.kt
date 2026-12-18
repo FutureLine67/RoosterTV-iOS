@@ -1,5 +1,6 @@
 package com.nuvio.app.core.deeplink
 
+import com.nuvio.app.core.network.partyInviteCode
 import com.nuvio.app.appDeepLinkScheme
 import com.nuvio.app.isSupportedAppDeepLinkScheme
 import com.nuvio.app.core.tracking.ensureTrackingProvidersRegistered
@@ -83,7 +84,7 @@ internal fun parseAppDeepLink(url: String): AppDeepLink? {
     val host = parsedUrl.host.lowercase()
     val pathSegments = parsedUrl.pathSegments.map(String::trim).filter(String::isNotBlank)
     if (scheme == "https") {
-        return if (host in setOf("roostertv-app.nolanslab.cc", "nuvio.tv") && pathSegments.firstOrNull() == "party") partyDeepLink(pathSegments.getOrNull(1)) else null
+        return partyDeepLink(partyInviteCode(host, pathSegments))
     }
     if (!isSupportedAppDeepLinkScheme(scheme)) return null
 

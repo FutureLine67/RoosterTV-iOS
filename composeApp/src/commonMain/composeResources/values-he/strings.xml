@@ -360,7 +360,7 @@ Therefore, duplicate the values-he directory as values-iw. Keep both directories
     <string name="compose_auth_link_code_expired">תוקף הקוד פג.</string>
     <string name="compose_auth_link_creating_code">יצירת קוד…</string>
     <string name="compose_auth_link_failed">ההתחברות באמצעות קישור נכשלה.</string>
-    <string name="compose_auth_link_open">פתיחת roostertv.nolanslab.cc/tv</string>
+    <string name="compose_auth_link_open">פתיחת roostertv.app/link</string>
     <string name="compose_auth_link_open_failed">לא ניתן לפתוח את הקישור.</string>
     <string name="compose_auth_link_sign_in">התחברות באמצעות קישור</string>
     <string name="compose_auth_link_signing_in">מתחבר…</string>
@@ -403,8 +403,8 @@ Therefore, duplicate the values-he directory as values-iw. Keep both directories
     <string name="server_official_action">שימוש בשרת הרשמי</string>
     <string name="server_switching">מעבר…</string>
     <string name="server_error_invalid_url">יש להזין כתובת Backend חוקית מסוג HTTP או HTTPS.</string>
-    <string name="server_error_official_active">roostertv-api.nolanslab.cc הוא השרת הרשמי והוא כבר נבחר.</string>
-    <string name="server_error_official_available">roostertv-api.nolanslab.cc הוא השרת הרשמי. יש לסגור את החלון ולבחור באפשרות "שימוש בשרת הרשמי" כדי לחזור אליו.</string>
+    <string name="server_error_official_active">api.roostertv.app הוא השרת הרשמי והוא כבר נבחר.</string>
+    <string name="server_error_official_available">api.roostertv.app הוא השרת הרשמי. יש לסגור את החלון ולבחור באפשרות "שימוש בשרת הרשמי" כדי לחזור אליו.</string>
     <string name="server_error_connection">לא ניתן להגיע לנקודת הקצה של ה-Discovery. יש לבדוק את הכתובת ואת זמינות השרת.</string>
     <string name="server_error_http">נקודת הקצה של ה-Discovery החזירה HTTP %1$d.</string>
     <string name="server_error_response_too_large">מסמך ה-Discovery גדול מהמותר.</string>

@@ -124,7 +124,7 @@ jobs:
         if: matrix.platform == 'iOS'
         env:
           GRADLE_OPTS: -Dfile.encoding=UTF-8
-          NUVIO_SUPABASE_URL: ${{ vars.NUVIO_BACKEND_URL }}
+          NUVIO_SUPABASE_URL: https://api.roostertv.app
           NUVIO_SUPABASE_ANON_KEY: ${{ vars.NUVIO_BACKEND_KEY }}
           LIVETV_APP_KEY: ${{ vars.LIVETV_APP_KEY }}
           TRAKT_CLIENT_ID: ${{ vars.TRAKT_CLIENT_ID }}
@@ -187,7 +187,7 @@ jobs:
       - name: Check the generated backend config
         if: matrix.platform == 'iOS'
         env:
-          NUVIO_SUPABASE_URL: ${{ vars.NUVIO_BACKEND_URL }}
+          NUVIO_SUPABASE_URL: https://api.roostertv.app
           NUVIO_SUPABASE_ANON_KEY: ${{ vars.NUVIO_BACKEND_KEY }}
           LIVETV_APP_KEY: ${{ vars.LIVETV_APP_KEY }}
           TRAKT_CLIENT_ID: ${{ vars.TRAKT_CLIENT_ID }}
