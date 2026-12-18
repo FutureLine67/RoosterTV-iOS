@@ -1,5 +1,6 @@
 package com.nuvio.app.features.details
 
+import com.nuvio.app.features.home.MetaPreview
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -31,7 +32,7 @@ internal fun observeRestrictedIptvScope(): List<Any?> {
     return listOf(vod, preferences, device, profile)
 }
 
-internal suspend fun restrictedIptvDetails(type: String, id: String): List<MetaDetails> {
+internal suspend fun restrictedIptvDetails(type: String, id: String, hint: MetaPreview? = null): List<MetaDetails> {
     if (!OnDemandRepository.hasContent.value) return emptyList()
     val kind = if (ServerMediaKind.fromContentType(type) == ServerMediaKind.MOVIE) VodKind.MOVIE else VodKind.SERIES
     val nativeUid = id.takeIf { it.startsWith("${OnDemandPlayback.PROVIDER_ID}:") }
@@ -41,7 +42,7 @@ internal suspend fun restrictedIptvDetails(type: String, id: String): List<MetaD
     var items = OnDemandRepository.detailsItems(kind, tmdbId, nativeUid)
     if (items.isEmpty() && nativeUid == null && tmdbId != null) {
         // Use metadata only for matching the requested title to a configured provider.
-        val identity = withTimeoutOrNull(8_000) {
+        val identity = hint?.let { MetaDetails(id, type, it.name, releaseInfo = it.releaseInfo) } ?: withTimeoutOrNull(8_000) {
             TmdbMetadataService.fetchStandaloneMeta(type, "tmdb:$tmdbId", TmdbSettingsRepository.snapshot())
         }
         if (identity != null) items = OnDemandRepository.detailsItems(kind, tmdbId, null,

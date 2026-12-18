@@ -99,8 +99,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: echo '::error::Missing Downloads widget App ID for iOS provisioning.' && exit 1
-  archive:
+  availability:
     needs: check
+    uses: ./.github/workflows/restricted-details-check.yml
+  archive:
+    needs: [check, availability]
     concurrency:
       group: apple-restricted-archive-${{ github.ref }}-${{ matrix.platform }}
       cancel-in-progress: false

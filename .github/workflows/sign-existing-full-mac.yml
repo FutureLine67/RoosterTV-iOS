@@ -1,0 +1,120 @@
+name: Sign verified full Mac archive
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: mac-full-developer-id
+  cancel-in-progress: false
+env:
+  APP_ID: cc.nolanslab.roostertv.desktop
+jobs:
+  sign:
+    runs-on: xcode-27
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: FutureLine67/RoosterTV-Desktop
+          ref: 4b0724528289af0202e96ec6699d5d4a5405a2f5
+          persist-credentials: false
+      - name: Restore the exact tested archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, io, json, os, pathlib, plistlib, re, subprocess, zipfile
+          repo = 'FutureLine67/RoosterTV-iOS'
+          run_id = 50308424161
+          artifact_id = 17233867482
+          def api(path):
+              return subprocess.check_output(['gh', 'api', f'repos/{repo}/{path}'])
+          run = json.loads(api(f'actions/runs/{run_id}'))
+          assert run['conclusion'] == 'success'
+          assert run['head_sha'] == 'a517f4f08343a4fef86021b96df2c2dfb1ac1a90'
+          artifact = json.loads(api(f'actions/artifacts/{artifact_id}'))
+          assert not artifact['expired'] and artifact['workflow_run']['id'] == run_id
+          expected = '0d7a5dece2c4c57d541d1406d4f2c7dbaf1207184d019530dac6e1143a7c546b'
+          assert artifact['digest'] == 'sha256:' + expected
+          payload = api(f'actions/artifacts/{artifact_id}/zip')
+          assert hashlib.sha256(payload).hexdigest() == expected
+          root = pathlib.Path(os.environ['RUNNER_TEMP'])
+          with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+              assert archive.namelist() == ['full-mac-archive.zip']
+              saved = root / 'full-mac-archive.zip'
+              saved.write_bytes(archive.read('full-mac-archive.zip'))
+          subprocess.run(['ditto', '-x', '-k', str(saved), str(root)], check=True)
+          app = root / 'App.xcarchive/Products/Applications/RoosterTV.app'
+          info = plistlib.loads((app / 'Contents/Info.plist').read_bytes())
+          archive_info = plistlib.loads((root / 'App.xcarchive/Info.plist').read_bytes())['ApplicationProperties']
+          assert info['CFBundleIdentifier'] == archive_info['CFBundleIdentifier'] == os.environ['APP_ID']
+          assert info['CFBundleShortVersionString'] == archive_info['CFBundleShortVersionString'] == '1.1.0'
+          build = str(info['CFBundleVersion'])
+          assert build == str(archive_info['CFBundleVersion']) and re.fullmatch(r'[0-9]+', build)
+          with open(os.environ['GITHUB_ENV'], 'a') as environment:
+              environment.write(f'VERSION=1.1.0\nBUILD={build}\n')
+          print('Restored archive from the successful seven-test Mac verification run; checksum and bundle metadata verified.')
+          PY
+      - name: Sign and notarize the full edition with Developer ID
+        env:
+          KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          KID: ${{ secrets.ASC_KEY_ID }}
+          ISS: ${{ secrets.ASC_ISSUER_ID }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          umask 077
+          dir=$(mktemp -d "$RUNNER_TEMP/sign.XXXXXXXX")
+          trap 'rm -rf "$dir"' EXIT
+          ruby -ropenssl -rbase64 - "$dir/AuthKey.p8" <<'RUBY'
+          raw = ENV.fetch('KEY').gsub('\\n', "\n").gsub(/[[:space:]\u200B\uFEFF]/,'')
+          payload = raw.sub(/\A-+BEGINPRIVATEKEY-+/,'').sub(/-+ENDPRIVATEKEY-+\z/,'')
+          begin
+            key = OpenSSL::PKey.read(Base64.strict_decode64(payload))
+            raise ArgumentError unless key.is_a?(OpenSSL::PKey::EC) && key.private?
+          rescue OpenSSL::OpenSSLError, ArgumentError
+            abort '::error::Replace ASC_PRIVATE_KEY with the entire original .p8 text, including BEGIN and END lines.'
+          end
+          File.binwrite(ARGV.first, "-----BEGIN PRIVATE KEY-----\n"+Base64.strict_encode64(Base64.strict_decode64(payload)).scan(/.{1,64}/).join("\n")+"\n"+"-----END PRIVATE KEY-----\n")
+          RUBY
+          unset KEY
+          python3 - "$dir/export.plist" <<'PY'
+          import os, plistlib, sys
+          with open(sys.argv[1], 'wb') as f:
+              plistlib.dump(dict(method='developer-id',destination='export',
+                  teamID=os.environ['TEAM'].strip(),signingStyle='automatic',
+                  manageAppVersionAndBuildNumber=False,uploadSymbols=False),f)
+          PY
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportPath "$dir/out" -exportOptionsPlist "$dir/export.plist" \
+            -allowProvisioningUpdates -authenticationKeyPath "$dir/AuthKey.p8" \
+            -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS"
+          apps=("$dir/out/"*.app)
+          test "${#apps[@]}" = 1 && test -d "${apps[0]}"
+          bundle="${apps[0]}"
+          python3 .github/scripts/verify-developer-id.py "$bundle"
+          ditto -c -k --keepParent "$bundle" "$dir/notarize.zip"
+          xcrun notarytool submit "$dir/notarize.zip" --key "$dir/AuthKey.p8" \
+            --key-id "$KID" --issuer "$ISS" --wait --timeout 45m --output-format json > "$dir/notary.json"
+          python3 - "$dir/notary.json" <<'PY'
+          import json, sys
+          result = json.load(open(sys.argv[1]))
+          print("Apple notarization status: " + result.get("status", "unknown"))
+          assert result.get("status") == "Accepted", "Apple notarization did not accept the full edition"
+          PY
+          xcrun stapler staple "$bundle"
+          xcrun stapler validate "$bundle"
+          spctl --assess --type execute "$bundle"
+          mkdir -p "$RUNNER_TEMP/verified-full-export"
+          ditto -c -k --keepParent "$bundle" "$RUNNER_TEMP/verified-full-export/RoosterTV-macOS-full-$VERSION-$BUILD.zip"
+          (cd "$RUNNER_TEMP/verified-full-export" && shasum -a 256 *.zip > SHA256SUMS)
+          echo "Full Mac edition $VERSION ($BUILD) signed with Developer ID, notarized, and verified by Gatekeeper. No TestFlight upload." >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain verified full signed edition
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoosterTV-macOS-full-signed
+          path: ${{ runner.temp }}/verified-full-export/*
+          if-no-files-found: error
+          retention-days: 7

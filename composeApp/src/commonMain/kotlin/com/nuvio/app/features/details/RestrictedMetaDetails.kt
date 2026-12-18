@@ -36,11 +36,11 @@ internal fun observeRestrictedMediaScope(): List<Any?>? {
 
 internal data class RestrictedMetaResult(val meta: MetaDetails, val serverDetails: List<ServerItemDetails>)
 
-internal suspend fun resolveRestrictedMeta(type: String, id: String, includeRelated: Boolean = true): RestrictedMetaResult? {
+internal suspend fun resolveRestrictedMeta(type: String, id: String, includeRelated: Boolean = true, hint: MetaPreview? = null): RestrictedMetaResult? {
     val kind = ServerMediaKind.fromContentType(type) ?: return null
-    val servers = restrictedServerDetails(kind, id).filter { ServerMediaKind.fromContentType(it.meta.type) == kind }
+    val servers = restrictedServerDetails(kind, id, hint).filter { ServerMediaKind.fromContentType(it.meta.type) == kind }
     val downloads = downloadedDetails(type, id)
-    val iptv = sourceOrEmpty { restrictedIptvDetails(type, id) }
+    val iptv = sourceOrEmpty { restrictedIptvDetails(type, id, hint) }
     val meta = mergeRestrictedDetails(type, id, servers.map { it.meta } + iptv + listOfNotNull(downloads)) ?: return null
     if (!includeRelated) return RestrictedMetaResult(meta, servers)
     return RestrictedMetaResult(meta.copy(
@@ -54,7 +54,7 @@ internal suspend fun restrictedPlayablePreviews(previews: List<MetaPreview>): Li
     val sourceScope = restrictedMediaScope()
     val result = previews.mapNotNull { preview ->
         try {
-            val available = resolveRestrictedMeta(preview.type, preview.id, includeRelated = false) ?: return@mapNotNull null
+            val available = resolveRestrictedMeta(preview.type, preview.id, includeRelated = false, hint = preview) ?: return@mapNotNull null
             preview.copy(id = available.serverDetails.firstOrNull()?.meta?.id ?: preview.id)
         } catch (error: Exception) {
             if (error is CancellationException) throw error
@@ -85,7 +85,7 @@ private suspend fun <T> sourceOrEmpty(load: suspend () -> List<T>): List<T> = tr
     emptyList()
 }
 
-private suspend fun restrictedServerDetails(kind: ServerMediaKind, id: String): List<ServerItemDetails> {
+private suspend fun restrictedServerDetails(kind: ServerMediaKind, id: String, hint: MetaPreview?): List<ServerItemDetails> {
     val native = ServerItemRef.parse(id)
     val ids = parseTrackingExternalIds(id)
     return ServerRepository.enabledConnections().flatMap { connection ->
@@ -93,8 +93,8 @@ private suspend fun restrictedServerDetails(kind: ServerMediaKind, id: String): 
         sourceOrEmpty {
             val refs = if (native != null) listOfNotNull(native.takeIf { it.connectionId == connection.id })
                 else if (ids.catalogIds().isNotEmpty() && ServerMatcher.shared.supports(connection, kind)) {
-                    // An explicit empty name prevents a metadata-only fallback through this repository.
-                    val request = MatchRequest(kind, id, ids, name = "")
+                    // A supplied name, or an explicit empty one, prevents recursive metadata-only loading.
+                    val request = MatchRequest(kind, id, ids, name = hint?.name.orEmpty(), year = hint?.releaseInfo?.take(4)?.toIntOrNull())
                     ServerMatcher.shared.titleItemIds(connection, request, false).map { ServerItemRef(connection.id, it) }
                 } else emptyList()
             refs.flatMap { ref -> sourceOrEmpty { listOf(ServerCatalog.details(ref)) } }
