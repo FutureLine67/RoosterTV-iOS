@@ -4,9 +4,14 @@ struct ReleaseCalendar: View {
     @EnvironmentObject private var account: Account
     @StateObject private var feed=CalendarFeedStore()
     var dates: CalendarDatesSource? = nil
-    @State private var tab="upcoming",kind="all",mode="Agenda"
-    @State private var reload=0,page=0
-    @State private var month=Date(),day=Date(),week=CalendarReleaseDates.week(.now)
+    @State private var tab="upcoming"
+    @State private var kind="all"
+    @State private var mode="Agenda"
+    @State private var reload=0
+    @State private var page=0
+    @State private var month=Date()
+    @State private var day=Date()
+    @State private var week=CalendarReleaseDates.week(.now)
     @State private var heroID: String?
     @State private var detail: CalendarRelease?
     @State private var followingDetail: CalendarSeed?
@@ -268,7 +273,7 @@ private struct CalendarReleaseDetail: View {
     @Environment(\.dismiss) private var dismiss
     let entry: CalendarRelease
     let removed: () -> Void
-    @State private var sources: [Playing] = []
+    @State private var sources: [CalendarPlaybackChoice] = []
     @State private var message=""
     var body: some View {
         VStack(alignment:.leading,spacing:24) {
@@ -284,7 +289,7 @@ private struct CalendarReleaseDetail: View {
                 Button("Find playable sources") { account.run { sources=try await account.calendarSources(entry);message=sources.isEmpty ? "No matching episode in your enabled sources." : "Choose a source" } }
             }
             Text(message).font(.system(size:22)).foregroundStyle(CalendarLook.muted)
-            ForEach(sources.indices,id:\.self) { index in Button("Play source \(index+1)") { account.playing=sources[index] } }
+            ForEach(sources) { source in Button(source.label) { account.playing=source.item } }
             if let row=entry.savedRow {
                 Button("Remove from Calendar") { account.run { try await account.removeCalendarEntry(row);removed();dismiss() } }
             }
@@ -292,23 +297,31 @@ private struct CalendarReleaseDetail: View {
     }
 }
 
+struct CalendarPlaybackChoice: Identifiable {
+    let id=UUID()
+    let label: String
+    let item: Playing
+}
+
 extension Account {
-    func calendarSources(_ entry: CalendarRelease) async throws -> [Playing] {
-        guard entry.type == "episode",let season=entry.season,let episode=entry.episode else { return [] }
+    func calendarSources(_ entry: CalendarRelease) async throws -> [CalendarPlaybackChoice] {
+        guard entry.type == "episode",let season=entry.season,let episode=entry.episode,season>0,episode>0,!entry.name.isEmpty else { return [] }
         #if STORE
         let scope=generation,id=profile
         let candidates=try await storeCatalog("series",entry.name)
-        var result: [Playing] = []
+        var result: [CalendarPlaybackChoice] = []
         for show in candidates.prefix(5) {
             let episodes=try await storeEpisodes(show.id)
             guard generation == scope,profile == id else { return [] }
             if let row=episodes.first(where:{Int($0.text("season")) == season && Int($0.text("episode")) == episode}) {
-                result += try await storeOptions("series",row.text("id"))
+                let sources=try await storeOptions("series",row.text("id"))
+                result += sources.map { CalendarPlaybackChoice(label:show.name+" · S\(season) E\(episode)",item:$0) }
             }
         }
         return result
         #else
-        return try await options("series","\(entry.contentID):\(season):\(episode)",name:entry.name)
+        let sources=try await options("series","\(entry.contentID):\(season):\(episode)",name:entry.name)
+        return sources.enumerated().map { CalendarPlaybackChoice(label:"Play source \($0.offset+1)",item:$0.element) }
         #endif
     }
 }
