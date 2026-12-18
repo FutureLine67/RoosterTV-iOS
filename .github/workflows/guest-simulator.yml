@@ -280,6 +280,16 @@ jobs:
                           account.guideURLs["fixture"] = URL(string:"http://127.0.0.1:8765/guide.xml")!
                           let schedule = try await account.programmes(station)
                           precondition(schedule.count == 1 && schedule[0].title == "Evening News")
+                          let gridStart = GuideTimeline.origin(Date(timeIntervalSince1970:1797613201))
+                          precondition(Int(gridStart.timeIntervalSince1970) % 1800 == 0)
+                          let gridShows = [
+                              TVProgramme(title:"Clipped",start:gridStart.addingTimeInterval(-900),stop:gridStart.addingTimeInterval(900)),
+                              TVProgramme(title:"Next",start:gridStart.addingTimeInterval(1800),stop:gridStart.addingTimeInterval(8100))]
+                          let grid = GuideTimeline.cells(gridShows,start:gridStart)
+                          precondition(grid.count == 3 && grid[1].programme == nil)
+                          precondition(grid[0].start == gridStart && grid[2].stop == gridStart.addingTimeInterval(7200))
+                          precondition(grid.reduce(0) { $0 + $1.stop.timeIntervalSince($1.start) } == 7200)
+                          precondition(GuideTimeline.cells([],start:gridStart).count == 1)
                           try await account.saveAiring(schedule[0], channel:station)
                           try await account.saveAiring(schedule[0], channel:station)
                           let agenda = try await account.calendarRows()
