@@ -1,0 +1,18 @@
+name: Full Mac Developer ID Signing
+on:
+  workflow_dispatch:
+  push:
+    branches: [release/mac-full-signing]
+    paths: [.github/workflows/full-mac-signing.yml]
+permissions:
+  contents: read
+jobs:
+  mac:
+    uses: FutureLine67/RoosterTV-Desktop/.github/workflows/mac-full-signed.yml@c83cb3697b7875d21c82bd0c72392f9f7b07753e
+    with:
+      desktop_ref: c83cb3697b7875d21c82bd0c72392f9f7b07753e
+    secrets:
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
