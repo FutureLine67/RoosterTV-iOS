@@ -32,13 +32,14 @@ struct SportsEventSettings: Codable, Equatable {
 }
 
 struct SportsSide {
-    let name, record, logo, score: String
+    let name, record, logo, score, color: String
     init(_ row: Row) {
         let team = row["team"] as? Row ?? row["athlete"] as? Row ?? [:]
         name = [team.text("shortDisplayName"),team.text("displayName"),team.text("fullName")].first { !$0.isEmpty } ?? "Team"
         record = row.rows("records").first?.text("summary") ?? ""
         logo = team.text("logo").isEmpty ? team.rows("logos").first?.text("href") ?? "" : team.text("logo")
         score = (row["score"] as? Row)?.text("displayValue") ?? row.text("score")
+        color = team.text("color")
     }
 }
 

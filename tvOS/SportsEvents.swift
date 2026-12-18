@@ -267,7 +267,7 @@ private struct SportsMatchRow: View {
     }
 }
 
-private struct SportsEventDetail: View {
+struct SportsEventDetail: View {
     @EnvironmentObject private var account: Account
     let event: SportsEvent
     let hideScores: Bool

@@ -3,7 +3,10 @@ import SwiftUI
 struct ReleaseCalendar: View {
     @EnvironmentObject private var account: Account
     @StateObject private var feed=CalendarFeedStore()
+    @StateObject private var sports=CalendarSportsStore()
     var dates: CalendarDatesSource? = nil
+    var sportsDates: CalendarSportsDates? = nil
+    @State private var hideScores=false
     @State private var tab="upcoming"
     @State private var kind="all"
     @State private var mode="Agenda"
@@ -21,11 +24,11 @@ struct ReleaseCalendar: View {
     private var scope: String { CalendarFeedStore.key(account) }
     private var loadID: String { "\(scope)-\(reload)" }
     private var dailyID: String { "\(loadID)-\(tab)" }
-    private var rows: [CalendarRelease] { CalendarRelease.filtered(tab == "airing" ? feed.today : feed.entries,tab:tab,kind:kind) }
+    private var rows: [CalendarRelease] { CalendarRelease.filtered(tab == "airing" ? feed.today : feed.entries+sports.entries,tab:tab,kind:kind) }
     private var pages: Int { max(1,(rows.count+29)/30) }
     private var visible: [CalendarRelease] { Array(rows.dropFirst(min(page,pages-1)*30).prefix(30)) }
     private var hero: CalendarRelease? { rows.first { $0.id == heroID } ?? rows.first }
-    private var following: [CalendarSeed] { feed.following.filter { kind == "all" || (kind == "shows" && $0.type == "series") || (kind == "movies" && $0.type == "movie") } }
+    private var following: [CalendarSeed] { (feed.following+sports.following).filter { kind == "all" || (kind == "shows" && $0.type == "series") || (kind == "movies" && $0.type == "movie") || (kind == "sports" && $0.type == "game") } }
     private var followingPages: Int { max(1,(following.count+29)/30) }
     private var grouped: [CalendarDay] {
         var result: [CalendarDay] = []
@@ -40,22 +43,27 @@ struct ReleaseCalendar: View {
     var body: some View {
         loadedPanel
             .sheet(item:$detail,onDismiss:{focus=returnID}) { entry in
-                CalendarReleaseDetail(entry:entry) { reload += 1 }.environmentObject(account)
+                releaseSheet(entry)
             }
-            .sheet(item:$followingDetail) { seed in followingSheet(seed) }
+            .sheet(item:$followingDetail,onDismiss:{hideScores=UserDefaults.standard.bool(forKey:"sportsHideScores-"+String(account.profile))}) { seed in followingSheet(seed) }
     }
     private var loadedPanel: some View {
         calendarPanel.ignoresSafeArea(.container,edges:.vertical)
             .task(id:loadID) { await feed.load(account:account,source:dates,force:reload>0) }
             .task(id:dailyID) { if tab == "airing" { await feed.loadToday(account:account,source:dates) } }
+            .task(id:loadID) { hideScores=UserDefaults.standard.bool(forKey:"sportsHideScores-"+String(account.profile));await sports.load(account:account,source:sportsDates,force:reload>0) }
             .onChange(of:focus) { _,value in updateHero(value) }
     }
     private func updateHero(_ value: String?) {
         if let value,rows.contains(where:{$0.id == value}) { heroID=value }
     }
-    private func followingSheet(_ seed: CalendarSeed) -> some View {
-        let show=Show(id:seed.id,type:seed.type,name:seed.name,poster:seed.poster,background:seed.background,description:"")
-        return NavigationStack { Details(show:show) }.environmentObject(account)
+    @ViewBuilder private func followingSheet(_ seed: CalendarSeed) -> some View {
+        if seed.type == "game" { NavigationStack { SportsHub() }.environmentObject(account) }
+        else { NavigationStack { Details(show:Show(id:seed.id,type:seed.type,name:seed.name,poster:seed.poster,background:seed.background,description:"")) }.environmentObject(account) }
+    }
+    @ViewBuilder private func releaseSheet(_ entry: CalendarRelease) -> some View {
+        if let game=entry.game { NavigationStack { SportsEventDetail(event:game,hideScores:hideScores) }.environmentObject(account) }
+        else { CalendarReleaseDetail(entry:entry) { reload += 1 }.environmentObject(account) }
     }
     private var calendarPanel: some View {
         ZStack(alignment:.topLeading) {
@@ -75,6 +83,7 @@ struct ReleaseCalendar: View {
         if !message.isEmpty {
             Text(message).font(.system(size:22)).foregroundStyle(.orange)
         }
+        if tab != "airing",!sports.warning.isEmpty { Text(sports.warning).font(.system(size:22)).foregroundStyle(.orange) }
     }
     private var background: some View {
         GeometryReader { geometry in
@@ -170,6 +179,8 @@ struct ReleaseCalendar: View {
         Button { returnID=entry.id;detail=entry } label: {
             VStack(alignment:.leading,spacing:10) {
                 ZStack(alignment:.bottomLeading) {
+                    if let game=entry.game { gamePicture(game,compact:compact) }
+                    else {
                     RoundedRectangle(cornerRadius:24).fill(Color(white:0.04))
                     AsyncImage(url:URL(string:entry.background.isEmpty ? entry.poster : entry.background)) { image in image.resizable().scaledToFill() } placeholder: { Color.clear }
                     LinearGradient(colors:[.clear,.black],startPoint:.center,endPoint:.bottom)
@@ -178,11 +189,30 @@ struct ReleaseCalendar: View {
                         Spacer()
                         Text(entry.name).font(.system(size:compact ? 18 : 26,weight:.bold)).lineLimit(1)
                     }.padding(12)
+                    }
                 }.frame(width:compact ? 200 : 414,height:compact ? 116 : 234).clipShape(RoundedRectangle(cornerRadius:24))
                     .overlay(RoundedRectangle(cornerRadius:24).stroke(focus == entry.id ? .white : .clear,lineWidth:3))
                 Text(entry.episodeLine).font(.system(size:compact ? 16 : 24,weight:.semibold)).lineLimit(1).frame(width:compact ? 200 : 414,alignment:.leading)
             }
         }.buttonStyle(CalendarCardStyle(drawsRing:false)).focused($focus,equals:entry.id)
+    }
+    private func gamePicture(_ game: SportsEvent,compact: Bool) -> some View {
+        VStack(spacing:0) {
+            Text(game.leagueName).font(.system(size:compact ? 14 : 20,weight:.bold)).frame(maxWidth:.infinity,alignment:.leading).padding(.horizontal,12).frame(height:compact ? 24 : 42).background(Color(white:0.12))
+            ForEach(Array(game.orderedSides.enumerated()),id:\.offset) { _,team in
+                HStack(spacing:12) {
+                    AsyncImage(url:URL(string:team.logo)) { image in image.resizable().scaledToFit() } placeholder: { Color.clear }.frame(width:compact ? 28 : 52,height:compact ? 28 : 52)
+                    Text(team.name).font(.system(size:compact ? 17 : 26,weight:.bold)).lineLimit(1)
+                    Spacer(minLength:2)
+                    if !hideScores,game.state != "pre" { Text(team.score).font(.system(size:compact ? 17 : 26,weight:.bold)) }
+                }.padding(.horizontal,12).frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.leading).background(teamColor(team.color))
+            }
+        }
+    }
+    private func teamColor(_ text: String) -> Color {
+        let raw=text.replacingOccurrences(of:"#",with:"")
+        guard raw.count == 6,let value=UInt(raw,radix:16) else { return Color(white:0.15) }
+        return Color(red:Double((value>>16)&255)/255,green:Double((value>>8)&255)/255,blue:Double(value&255)/255)
     }
     private var followingView: some View {
         ScrollView {
@@ -331,6 +361,7 @@ extension Account {
             guard generation == scope,profile == id else { return [] }
             if let row=episodes.first(where:{Int($0.text("season")) == season && Int($0.text("episode")) == episode}) {
                 let sources=try await storeOptions("series",row.text("id"))
+                guard generation == scope,profile == id else { return [] }
                 result += sources.map { CalendarPlaybackChoice(label:show.name+" · S\(season) E\(episode)",item:$0) }
             }
         }

@@ -36,6 +36,7 @@ struct CalendarRelease: Identifiable {
     var tags: [String] = []
     var streaming = false
     var savedRow: Row? = nil
+    var game: SportsEvent? = nil
     var category: String { type == "game" ? "sports" : ["movie","airing"].contains(type) ? "movies" : "shows" }
     var episodeLine: String {
         if let season, let episode { return "S\(season) · E\(episode)"+(title.isEmpty ? "" : " · "+title) }

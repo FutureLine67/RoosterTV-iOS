@@ -302,6 +302,31 @@ jobs:
                           let calendarFeed=CalendarFeedStore()
                           await calendarFeed.load(account:calendarAccount,source:dateSource)
                           precondition(calendarFeed.following.count == 1 && calendarFeed.entries.contains { $0.type == "episode" })
+                          let calendarLeague=try SportsLeague.bundled().first { $0.id == "hockey/nhl" }!
+                          let calendarTeamRows: [Row] = [["id":"19","l":"hockey/nhl","n":"Blues"],["id":"19","l":"hockey/nhl","n":"Duplicate"]]
+                          let calendarTeams=CalendarTeam.targets(calendarTeamRows)
+                          precondition(calendarTeams.count == 1 && calendarTeams[0].seed.type == "game")
+                          var sportPaths: [String] = []
+                          let sportDates=CalendarSportsDates(reader: { path in
+                              sportPaths.append(path)
+                              let away: Row = ["homeAway":"away","team":["id":"19","shortDisplayName":"Blues","color":"002f87"],"score":"2"]
+                              let home: Row = ["homeAway":"home","team":["id":"23","shortDisplayName":"Capitals","color":"c8102e"],"score":"3"]
+                              let game: Row = ["id":"calendar-game","date":episodeTime,"status":["type":["state":"in"]],"competitions":[["competitors":[away,home],"broadcasts":[["names":["FOX"]]]]]]
+                              return ["events":[game,game]]
+                          })
+                          let sportDatesResult=try await sportDates.events(calendarTeams[0],account:calendarAccount,now:calNow)
+                          precondition(!sportDatesResult.failed && sportDatesResult.events.count == 1)
+                          precondition(sportDatesResult.events[0].card.title == "Blues at Capitals" && sportDatesResult.events[0].away?.color == "002f87")
+                          _ = try await sportDates.events(calendarTeams[0],account:calendarAccount,now:calNow)
+                          precondition(sportPaths.count == 2 && sportPaths[1].hasSuffix("?fixture=true"))
+                          let priorGuestTeams=UserDefaults.standard.object(forKey:"guestSportsTeams")
+                          UserDefaults.standard.set(calendarTeamRows,forKey:"guestSportsTeams")
+                          let calendarSports=CalendarSportsStore()
+                          await calendarSports.load(account:calendarAccount,source:sportDates)
+                          precondition(calendarSports.entries.count == 1 && calendarSports.entries[0].type == "game" && calendarSports.following.count == 1)
+                          precondition(CalendarRelease.filtered(calendarSports.entries,tab:"upcoming",kind:"sports",now:calNow).count == 1)
+                          if let priorGuestTeams { UserDefaults.standard.set(priorGuestTeams,forKey:"guestSportsTeams") }
+                          else { UserDefaults.standard.removeObject(forKey:"guestSportsTeams") }
                           var testCalendar = Calendar(identifier:.gregorian)
                           testCalendar.timeZone = TimeZone(identifier:"America/Chicago")!
                           testCalendar.firstWeekday = 1

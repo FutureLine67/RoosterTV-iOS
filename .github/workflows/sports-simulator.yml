@@ -67,6 +67,9 @@ jobs:
                   value.channels = [Channel(id:"fox",name:"KTVI FOX",logo:"",guide:"",playlist:"fixture",stream:"",direct:URL(string:"https://example.test/live.m3u8"))]
                   if (ProcessInfo.processInfo.environment["SPORTS_SCREEN"] ?? "").hasPrefix("local") { value.channels=Self.localChannels }
                   if (ProcessInfo.processInfo.environment["SPORTS_SCREEN"] ?? "").hasPrefix("calendar") {
+                      let isGame=ProcessInfo.processInfo.environment["SPORTS_SCREEN"] == "calendar-game"
+                      UserDefaults.standard.set(isGame ? [["id":"away","n":"Away Fixture","l":"hockey/nhl"]] : [],forKey:"guestSportsTeams")
+                      UserDefaults.standard.set(true,forKey:"sportsHideScores-1")
                       value.libraryReady=true
                       value.library=[Show(id:"tt12345",type:"series",name:"Calendar Fixture",poster:"",background:"",description:"")]
                       var airings: [Row] = []
@@ -95,6 +98,7 @@ jobs:
                   }
                   return episodes
               })
+              static let calendarSportsSource = CalendarSportsDates(reader: { _ in Self.feed("hockey/nhl/teams/away/schedule") })
               static var localChannels: [Channel] {
                   var channels: [Channel] = []
                   let names = ["KMOV HD","KMOV SD","KSDK HD","KTVI FOX HD"]
@@ -163,7 +167,7 @@ jobs:
                       } else {
                           NavigationStack {
                               if mode.hasPrefix("calendar") {
-                                  ReleaseCalendar(dates:Self.calendarSource)
+                                  ReleaseCalendar(dates:Self.calendarSource,sportsDates:Self.calendarSportsSource)
                               } else if mode.hasPrefix("local") {
                                   LocalTV()
                               } else if mode == "guide" {
@@ -210,8 +214,21 @@ jobs:
                   if mode == "calendar-week" { self.mode="Week" }
                   if mode == "calendar-month" { self.mode="Month" }
                   await feed.load(account:account,source:dates,force:reload>0)
-                  if mode.hasPrefix("calendar") {
+                  if mode.hasPrefix("calendar") && mode != "calendar-game" {
                       precondition(feed.entries.count == 67)
+                      try? Data("ready".utf8).write(to:FileManager.default.temporaryDirectory.appendingPathComponent("sports-ready.txt"))
+                  }
+              }''')
+          calendar.write_text(code)
+          code=calendar.read_text()
+          marker='.task(id:loadID) { hideScores=UserDefaults.standard.bool(forKey:"sportsHideScores-"+String(account.profile));await sports.load(account:account,source:sportsDates,force:reload>0) }'
+          assert code.count(marker)==1
+          code=code.replace(marker,''' .task(id:loadID) {
+                  hideScores=UserDefaults.standard.bool(forKey:"sportsHideScores-"+String(account.profile))
+                  await sports.load(account:account,source:sportsDates,force:reload>0)
+                  if ProcessInfo.processInfo.environment["SPORTS_SCREEN"] == "calendar-game" {
+                      kind="sports"
+                      precondition(sports.entries.count == 1 && hideScores)
                       try? Data("ready".utf8).write(to:FileManager.default.temporaryDirectory.appendingPathComponent("sports-ready.txt"))
                   }
               }''')
@@ -228,7 +245,7 @@ jobs:
             codesign --force --sign - Sports.app
             xcrun simctl install "$DEVICE" Sports.app
             data=$(xcrun simctl get_app_container "$DEVICE" "$bundle" data)
-            for mode in all editor detail guide local local-picker calendar calendar-week calendar-month; do
+            for mode in all editor detail guide local local-picker calendar calendar-week calendar-month calendar-game; do
               xcrun simctl terminate "$DEVICE" "$bundle" || true
               rm -f "$data/tmp/sports-ready.txt"
               SIMCTL_CHILD_SPORTS_SCREEN="$mode" xcrun simctl launch "$DEVICE" "$bundle"
