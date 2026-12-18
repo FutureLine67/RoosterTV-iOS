@@ -317,9 +317,10 @@ struct Home: View {
                         TextField("Search your channels",text:$query)
                         Button("Refresh") { account.run { try await account.loadChannels() } }
                     }
-                    ChannelList(channels:query.isEmpty ? account.channels : account.channels.filter{$0.name.localizedCaseInsensitiveContains(query)})
+                    TVGuide(channels:query.isEmpty ? account.channels : account.channels.filter{$0.name.localizedCaseInsensitiveContains(query)})
                 }
             }.tabItem { Label("Live TV",systemImage:"tv") }
+            NavigationStack { ProgrammeCalendar() }.tabItem { Label("Calendar",systemImage:"calendar") }
             if !account.guest {
                 NavigationStack {
                     VStack {

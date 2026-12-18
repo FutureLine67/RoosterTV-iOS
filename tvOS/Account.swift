@@ -55,6 +55,8 @@ struct Playing: Identifiable {
     @Published var profiles: [Row] = []
     @Published var profile = 0
     @Published var channels: [Channel] = []
+    var guideURLs: [String: URL] = [:]
+    var cachedGuide: (url: URL, expires: Date, channels: [String: [TVProgramme]])?
     @Published var local: [Card] = []
     @Published var sports: [Card] = []
     @Published var catalog: [Show] = []
@@ -79,7 +81,7 @@ struct Playing: Identifiable {
         if newer { updateNotice = "RoosterTV " + version + " is available at " + site + "/#downloads. Sign the Apple TV package before installation." }
         else if !automatic { updateNotice = "You are using the latest version." }
     }
-    func request(_ path: String, _ body: Row? = nil, method: String? = nil) async throws -> Any {
+    func request(_ path: String, _ body: Row? = nil, method: String? = nil, emptyOnNotFound: Bool = false) async throws -> Any {
         guard let url = URL(string:path), url.scheme == "https", url.user == nil, url.password == nil else { throw Failure("Invalid address.") }
         var request = URLRequest(url:url, timeoutInterval:35)
         request.httpShouldHandleCookies = false
@@ -102,6 +104,7 @@ struct Playing: Identifiable {
         }
         let (data, response) = try await (trusted ? privateSession : URLSession.shared).data(for:request)
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if code == 404 && emptyOnNotFound { return Row() }
         guard (200..<300).contains(code) else {
             if code == 503 { throw Failure("Service under maintenance. Please try again later.") }
             if code == 401 { throw Failure("Your session expired or the sign-in details are incorrect.") }
@@ -152,6 +155,7 @@ struct Playing: Identifiable {
 
     func enter(_ id: Int) {
         generation = UUID()
+        guideURLs = [:]; cachedGuide = nil
         library = []; libraryReady = false; libraryRevision = UUID()
         needsSource = !hasSources
         profile = id
@@ -171,6 +175,7 @@ struct Playing: Identifiable {
         guard generation == session else { return }
         let sources = playlists
         var result: [Channel] = []
+        var guides: [String: URL] = [:]
         for source in sources where source["enabled"] as? Bool != false && source["importLive"] as? Bool != false {
             guard generation == session else { return }
             let id = source.text("id")
@@ -185,6 +190,15 @@ struct Playing: Identifiable {
                     text = (list as? Row)?.text("text") ?? (list as? String ?? "")
                 }
                 var info = ""
+                let header = text.prefix { !$0.isNewline }
+                for attribute in ["url-tvg", "x-tvg-url"] {
+                    if let start = header.range(of: attribute + "=\"", options: .caseInsensitive),
+                       let url = URL(string: String(header[start.upperBound...].prefix { $0 != "\"" && $0 != "," })),
+                       ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
+                        guides[id] = url
+                        break
+                    }
+                }
                 var cursor = text.startIndex
                 var processed = 0
                 while cursor < text.endIndex {
@@ -219,6 +233,8 @@ struct Playing: Identifiable {
         }
         guard generation == session else { return }
         channels = result
+        guideURLs = guides
+        cachedGuide = nil
         importing = false
         needsSource = !hasSources
         if guest { return }
