@@ -157,8 +157,9 @@ fun LibraryScreen(
         ServerRepository.ensureLoaded()
         ServerRepository.uiState
     }.collectAsStateWithLifecycle()
+    val availabilityScope = com.nuvio.app.features.details.observeRestrictedMediaScope()
     val playableIds = if (AppFeaturePolicy.sourceLibraryOnly) {
-        key(savedLibrary, serversUiState.revision, serversUiState.connections) {
+        key(savedLibrary, availabilityScope) {
             produceState<Map<Pair<String,String>,String>>(emptyMap()) {
                 val items = (savedLibrary.items + savedLibrary.sections.flatMap { it.items }).distinctBy { it.type to it.id }
                 val matches = mutableMapOf<Pair<String,String>,String>()

@@ -210,8 +210,12 @@ fun MetaDetailsScreen(
         shuffleWasInactive = !active
     }
     val uiState by MetaDetailsRepository.uiState.collectAsStateWithLifecycle()
-    val displayedMeta = uiState.meta?.takeIf { it.type == type && it.id == id }
-        ?: MetaDetailsRepository.peek(type, id)
+    val restrictedSourceScope = observeRestrictedMediaScope()
+    val displayedMeta = if (AppFeaturePolicy.sourceLibraryOnly) MetaDetailsRepository.peek(type, id)
+        else uiState.meta?.takeIf { it.type == type && it.id == id } ?: MetaDetailsRepository.peek(type, id)
+    ScreenActivityEffect(type, id, restrictedSourceScope) { active ->
+        if (active && AppFeaturePolicy.sourceLibraryOnly) MetaDetailsRepository.load(type, id, force = true)
+    }
     val metaScreenSettingsUiState by remember {
         MetaScreenSettingsRepository.ensureLoaded()
         MetaScreenSettingsRepository.uiState
@@ -427,7 +431,7 @@ fun MetaDetailsScreen(
         tmdbSettingsUiState.language,
         mdbListSettings,
     ) {
-        if (displayedMeta != null && !uiState.isLoading) {
+        if (!AppFeaturePolicy.sourceLibraryOnly && displayedMeta != null && !uiState.isLoading) {
             MetaDetailsRepository.load(type, id)
         }
     }

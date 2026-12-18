@@ -58,6 +58,8 @@ object MetaDetailsRepository {
     private val _uiState = MutableStateFlow(MetaDetailsUiState())
     val uiState: StateFlow<MetaDetailsUiState> = _uiState.asStateFlow()
     private var activeRequestKey: String? = null
+    private var restrictedScope: List<Any?>? = null
+    private var restrictedGeneration = 0L
     // Background lookups can complete off the main thread while iOS is trimming caches.
     private object MetadataCache {
         private val lock = SynchronizedObject()
@@ -80,7 +82,11 @@ object MetaDetailsRepository {
     // Keep the currently displayed detail and its request alive.
     internal fun trimInactiveMetadata() = MetadataCache.clear()
 
-    fun load(type: String, id: String) {
+    fun load(type: String, id: String, force: Boolean = false) {
+        if (AppFeaturePolicy.sourceLibraryOnly) {
+            loadRestrictedMeta(type, id, force)
+            return
+        }
         log.d { "load() called — type=$type id=$id" }
         val requestKey = "$type:$id"
         ServerItemRef.parse(id)?.let { ref ->
@@ -213,6 +219,10 @@ object MetaDetailsRepository {
     }
 
     fun peek(type: String, id: String): MetaDetails? {
+        if (AppFeaturePolicy.sourceLibraryOnly) {
+            if (restrictedScope != restrictedMediaScope()) return null
+            return _uiState.value.meta?.takeIf { it.type == type && it.id == id }
+        }
         val requestKey = "$type:$id"
         val currentMeta = _uiState.value.meta?.takeIf { it.type == type && it.id == id }
         if (currentMeta != null) return currentMeta
@@ -226,12 +236,19 @@ object MetaDetailsRepository {
     }
 
     fun clear() {
+        restrictedGeneration++
+        restrictedScope = null
         activeRequestKey = null
         MetadataCache.clear()
         _uiState.value = MetaDetailsUiState()
     }
 
     suspend fun fetch(type: String, id: String, cacheResult: Boolean = true): MetaDetails? {
+        if (AppFeaturePolicy.sourceLibraryOnly) {
+            val sourceScope = restrictedMediaScope()
+            val result = resolveRestrictedMeta(type, id)?.meta
+            return result.takeIf { sourceScope == restrictedMediaScope() }
+        }
         val requestKey = "$type:$id"
         MetadataCache[requestKey]?.let { return it.baseMeta }
         // Bulk callers (Next Up, badges and calendar) can wait. Interactive requests
@@ -260,6 +277,27 @@ object MetaDetailsRepository {
             if (cacheResult) {
                 MetadataCache[requestKey] = CachedMetaEntry(baseMeta = result)
             }
+        }
+    }
+
+    private fun loadRestrictedMeta(type: String, id: String, force: Boolean) {
+        val requestKey = "$type:$id"
+        val sourceScope = restrictedMediaScope()
+        if (!force && activeRequestKey == requestKey && restrictedScope == sourceScope &&
+            (_uiState.value.isLoading || _uiState.value.meta != null)) return
+        val generation = ++restrictedGeneration
+        activeRequestKey = requestKey
+        restrictedScope = sourceScope
+        _uiState.value = MetaDetailsUiState(isLoading = true)
+        // Resolve Main when launching: a native test may replace it after this singleton is initialized.
+        scope.launch(Dispatchers.Main) {
+            val result = runCatching { resolveRestrictedMeta(type, id) }
+            result.exceptionOrNull()?.let { if (it is CancellationException) throw it }
+            if (generation != restrictedGeneration || activeRequestKey != requestKey) return@launch
+            val resolved = result.getOrNull()?.takeIf { sourceScope == restrictedMediaScope() }
+            resolved?.serverDetails?.forEach(ServerUserStateProjection::apply)
+            _uiState.value = if (resolved != null) MetaDetailsUiState(meta = resolved.meta)
+                else MetaDetailsUiState(errorMessage = getString(Res.string.restricted_source_setup))
         }
     }
 
@@ -660,6 +698,7 @@ object MetaDetailsRepository {
 
    
     fun findEmbeddedStreams(videoId: String): List<com.nuvio.app.features.streams.StreamItem> {
+        if (AppFeaturePolicy.sourceLibraryOnly && restrictedScope != restrictedMediaScope()) return emptyList()
         val meta = _uiState.value.meta ?: return emptyList()
         val videosWithStreams = meta.videos.filter { it.streams.isNotEmpty() }
         if (videosWithStreams.isEmpty()) return emptyList()

@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, release/universal-testflight]
+    paths-ignore: [.github/workflows/universal-mac.yml]
 permissions:
   contents: read
 concurrency:
@@ -99,8 +100,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: echo '::error::Missing Downloads widget App ID for iOS provisioning.' && exit 1
-  archive:
+  availability:
     needs: check
+    uses: ./.github/workflows/restricted-details-check.yml
+  archive:
+    needs: [check, availability]
     concurrency:
       group: apple-restricted-archive-${{ github.ref }}-${{ matrix.platform }}
       cancel-in-progress: false
@@ -125,6 +129,19 @@ jobs:
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           echo "VERSION=$version" >> "$GITHUB_ENV"
           echo "BUILD=$((1000 + GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))" >> "$GITHUB_ENV"
+          if [[ "${{ matrix.platform }}" == iOS ]]; then
+            python3 - "$version" <<'PY'
+          from pathlib import Path
+          import re, sys
+          path = Path('gradle.properties')
+          text = path.read_text()
+          for key, value in {'nuvio.app.versionName':sys.argv[1], 'nuvio.ios.bundleBuildNumber':'true'}.items():
+              pattern = rf'(?m)^{re.escape(key)}=.*$'
+              line = f'{key}={value}'
+              text = re.sub(pattern, lambda _:line, text, count=1) if re.search(pattern, text) else text + '\n' + line + '\n'
+          path.write_text(text)
+          PY
+          fi
       - uses: actions/setup-java@v4
         if: matrix.platform == 'iOS'
         with:
@@ -390,7 +407,7 @@ jobs:
           curl --fail --silent --show-error --max-time 30 https://api.roostertv.app/auth/v1/health | python3 -c 'import json,sys; assert json.load(sys.stdin).get("version")'
       - name: Sign the restricted archive for App Store Connect
         env:
-          DESTINATION: ${{ (github.ref == 'refs/heads/main' && matrix.platform == 'iOS') && 'upload' || 'export' }}
+          DESTINATION: export
           KEY: ${{ secrets.ASC_PRIVATE_KEY }}
           KID: ${{ secrets.ASC_KEY_ID }}
           ISS: ${{ secrets.ASC_ISSUER_ID }}
@@ -437,7 +454,7 @@ jobs:
         with:
           name: RoosterTV-${{ matrix.platform }}-restricted-signed
           path: ${{ runner.temp }}/verified-export/*.ipa
-          if-no-files-found: ignore
+          if-no-files-found: error
           retention-days: 7
       - name: Preserve the iOS archive for distribution troubleshooting
         if: failure() && matrix.platform == 'iOS'
