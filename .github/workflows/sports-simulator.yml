@@ -40,6 +40,7 @@ jobs:
           assert code.count(signature) == 1
           code = code.replace(signature, signature + '''
                   if path.contains("/scoreboard?") { return SportsSmoke.feed(path) }
+                  if path.contains("get_short_epg") { return SportsSmoke.guideFeed() }
                   if path.contains("/sports/follows") { return ["teams":[]] as Row }
                   throw Failure("Unexpected Sports fixture request: " + path)
           ''')
@@ -66,6 +67,18 @@ jobs:
                   SportsEventSettings(region:"US").save(key:"sportsEventSettings-1")
                   _account = StateObject(wrappedValue:value)
               }
+              static var guideChannels: [Channel] {
+                  (0..<65).map { Channel(id:"station"+String($0),name:"Station "+String($0+1),logo:"",guide:"",playlist:"fixture",stream:String($0+1),direct:nil) }
+              }
+              static func guideFeed() -> Row {
+                  let start = GuideTimeline.origin(Date()).addingTimeInterval(-900)
+                  let rows: [Row] = (0..<8).map { index in
+                      ["title":Data(("Programme "+String(index+1)).utf8).base64EncodedString(),
+                       "start_timestamp":String(Int(start.addingTimeInterval(Double(index)*1800).timeIntervalSince1970)),
+                       "stop_timestamp":String(Int(start.addingTimeInterval(Double(index+1)*1800).timeIntervalSince1970))]
+                  }
+                  return ["epg_listings":rows]
+              }
               static func feed(_ path: String) -> Row {
                   let count = path.contains("football/nfl/") ? 65 : 1
                   let formatter = ISO8601DateFormatter()
@@ -86,7 +99,9 @@ jobs:
                           Home()
                       } else {
                           NavigationStack {
-                              if mode == "editor" {
+                              if mode == "guide" {
+                                  TVGuide(channels:Self.guideChannels).padding(40)
+                              } else if mode == "editor" {
                                   SportsLeagueEditor(leagues:(try? SportsLeague.bundled()) ?? [],settings:$settings,followed:[])
                               } else {
                                   let league = try! SportsLeague.bundled().first { $0.id == "football/nfl" }!
@@ -98,7 +113,7 @@ jobs:
                       }
                   }.environmentObject(account).preferredColorScheme(.dark).tint(.orange)
                       .onAppear {
-                          if mode != "all" { try? Data("ready".utf8).write(to:FileManager.default.temporaryDirectory.appendingPathComponent("sports-ready.txt")) }
+                          if mode != "all" && mode != "guide" { try? Data("ready".utf8).write(to:FileManager.default.temporaryDirectory.appendingPathComponent("sports-ready.txt")) }
                       }
               }
           }
@@ -108,6 +123,11 @@ jobs:
           marker = '        if feeds.isEmpty { progress = "" }'
           assert marker in code
           schedule.write_text(code.replace(marker, marker + '\n        try? Data(String(events.count).utf8).write(to:FileManager.default.temporaryDirectory.appendingPathComponent("sports-ready.txt"))'))
+          guide = pathlib.Path('tvOS/TVGuide.swift')
+          code = guide.read_text()
+          marker = '                    self.rows[item.id] = shows; self.errors[item.id] = nil'
+          assert code.count(marker) == 1
+          guide.write_text(code.replace(marker, marker + '\n                    if self.rows.count >= 6 { try? Data(String(self.rows.count).utf8).write(to:FileManager.default.temporaryDirectory.appendingPathComponent("sports-ready.txt")) }'))
           leagues = json.loads(pathlib.Path('tvOS/sportsLeagues.json').read_text())
           count = sum('US' in row['regions'] and row['espnPath'] is not None for row in leagues) + 64
           pathlib.Path('expected-count.txt').write_text(str(count))
@@ -120,7 +140,7 @@ jobs:
             codesign --force --sign - Sports.app
             xcrun simctl install "$DEVICE" Sports.app
             data=$(xcrun simctl get_app_container "$DEVICE" "$bundle" data)
-            for mode in all editor detail; do
+            for mode in all editor detail guide; do
               xcrun simctl terminate "$DEVICE" "$bundle" || true
               rm -f "$data/tmp/sports-ready.txt"
               SIMCTL_CHILD_SPORTS_SCREEN="$mode" xcrun simctl launch "$DEVICE" "$bundle"
