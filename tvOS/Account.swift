@@ -322,7 +322,7 @@ struct Playing: Identifiable {
         let id = row.text(series ? "id" : "stream_id")
         let ext = row.text("container_extension")
         let session = generation
-        let path = cloud+"/stream-ticket?playlistId="+escape(show.playlist)+"&kind="+(series ? "series" : "vod")
+        let path = cloud+"/stream-ticket?playlistId="+escape(show.playlist)+"&kind="+(series ? "series" : "movie")
         let ticket = try await object(path+"&id="+escape(id)+"&ext="+escape(ext.isEmpty ? "mp4" : ext)).text("ticket")
         guard session == generation, vodPlaylistExists(show.playlist), !ticket.isEmpty,
               let url = URL(string: cloud+"/stream?ticket="+escape(ticket)) else { return [] }

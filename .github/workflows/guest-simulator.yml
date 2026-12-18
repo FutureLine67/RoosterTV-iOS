@@ -2,7 +2,8 @@ name: Apple TV empty guest simulator check
 on:
   workflow_dispatch:
   push:
-    branches: ['checks/tvos-profile-206']
+    branches: ['checks/tvos-profile-206', 'release/universal-testflight']
+    paths: ['tvOS/**', 'testFixtures/tvos/**', '.github/workflows/guest-simulator.yml']
 permissions:
   contents: read
 jobs:
@@ -39,6 +40,11 @@ jobs:
           appid = 'SIMULATOR1.cc.nolanslab.roostertv.guesttest'
           with open('Guest.entitlements', 'wb') as f:
               plistlib.dump({'application-identifier':appid, 'keychain-access-groups':[appid], 'com.apple.developer.team-identifier':'SIMULATOR1'},f)
+          api = pathlib.Path('tvOS/Account.swift')
+          implementation = api.read_text()
+          start = '        guard let url = URL(string:path)'
+          assert implementation.count(start) == 1
+          api.write_text(implementation.replace(start, '        if let response = try AvailabilityFixture.response(path) { return response }\n' + start))
           path = pathlib.Path('tvOS/App.swift')
           view = path.read_text()
           marker = '.environmentObject(account)'
@@ -57,6 +63,9 @@ jobs:
                           account.playlists = [["id":"fixture", "enabled":true]]
                           precondition(account.hasSources)
                           account.playlists = []
+                          #if STORE
+                          try await AvailabilityFixture.verify(account)
+                          #endif
                           intro = false
                           let path = FileManager.default.temporaryDirectory
                           try FileManager.default.createDirectory(at: path, withIntermediateDirectories: true)
@@ -69,7 +78,7 @@ jobs:
           PY
           bundle=cc.nolanslab.roostertv.guesttest
           for edition in FULL STORE; do
-            xcrun --sdk appletvsimulator swiftc -parse-as-library -swift-version 5 -target "$(uname -m)-apple-tvos17.0-simulator" -D "$edition" tvOS/*.swift iosApp/iosApp/RoosterOpening.swift -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __entitlements -Xlinker Guest.entitlements -o Guest.app/Guest
+            xcrun --sdk appletvsimulator swiftc -parse-as-library -swift-version 5 -target "$(uname -m)-apple-tvos17.0-simulator" -D "$edition" tvOS/*.swift testFixtures/tvos/*.swift iosApp/iosApp/RoosterOpening.swift -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __entitlements -Xlinker Guest.entitlements -o Guest.app/Guest
             codesign --force --sign - Guest.app
             xcrun simctl install "$DEVICE" Guest.app
             xcrun simctl launch "$DEVICE" "$bundle" || (sleep 8; xcrun simctl launch "$DEVICE" "$bundle")
