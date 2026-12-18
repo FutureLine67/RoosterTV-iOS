@@ -60,6 +60,7 @@ struct Channel: Identifiable {
 struct Card: Identifiable {
     let id, title, subtitle, logo: String
     var channels: [Channel] = []
+    var score = ""
 }
 struct Show: Identifiable, Codable {
     let id, type, name, poster: String

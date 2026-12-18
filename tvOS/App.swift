@@ -19,6 +19,7 @@ struct ChannelList: View {
 struct Listings: View {
     @EnvironmentObject var account: Account
     let cards: [Card]
+    var hideScores = false
     var body: some View {
         ScrollView {
             LazyVGrid(columns:[GridItem(.adaptive(minimum:470),spacing:40)],spacing:36) {
@@ -30,6 +31,7 @@ struct Listings: View {
                             VStack(alignment:.leading) {
                                 Text(item.title).bold().lineLimit(2)
                                 Text(item.subtitle).font(.caption).lineLimit(1)
+                                if !hideScores && !item.score.isEmpty { Text(item.score).bold() }
                                 Text(item.channels.isEmpty ? "No match" : "\(item.channels.count) feeds").font(.caption).foregroundStyle(.orange)
                             }
                             Spacer()

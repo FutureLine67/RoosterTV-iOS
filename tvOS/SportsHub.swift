@@ -57,27 +57,12 @@ extension Account {
     func followedGames(_ teams: [Row]) async throws -> [Card] {
         var games: [Card] = []
         let byLeague = Dictionary(grouping: teams) { $0.text("l") }
-        let indexed = channels.map { ($0, $0.terms) }
         for league in byLeague.keys.sorted() {
             try Task.checkCancellation()
             guard league.range(of: "^[a-zA-Z0-9.-]+/[a-zA-Z0-9.-]+$", options: .regularExpression) != nil else { continue }
             let feed = try await object("https://site.api.espn.com/apis/site/v2/sports/" + league + "/scoreboard")
             let ids = Set((byLeague[league] ?? []).map { $0.text("id") })
-            for event in feed.rows("events") {
-                guard let match = event.rows("competitions").first,
-                      match.rows("competitors").contains(where: { ids.contains(($0["team"] as? Row)?.text("id") ?? "") }) else { continue }
-                let networks = match.rows("broadcasts").flatMap { $0["names"] as? [String] ?? [] }
-                let matches = indexed.filter { _, words in
-                    networks.contains { name in
-                        let terms = name.uppercased().components(separatedBy: .alphanumerics.inverted).filter { !$0.isEmpty }
-                        return !terms.isEmpty && Set(terms).isSubset(of: words)
-                    }
-                }.map { $0.0 }
-                let status = ((event["status"] as? Row)?["type"] as? Row)?.text("shortDetail") ?? ""
-                games.append(Card(id: league + ":" + event.text("id"), title: event.text("name"),
-                                  subtitle: ([status] + networks).filter { !$0.isEmpty }.joined(separator: " · "),
-                                  logo: matches.first?.logo ?? "", channels: matches))
-            }
+            games.append(contentsOf:sportsCards(feed, league:league, followed:ids))
         }
         return games
     }
@@ -88,7 +73,7 @@ struct SportsHub: View {
     @State private var teams: [Row] = []
     @State private var games: [Card] = []
     @State private var reload = 0
-    @State private var allGames = false
+    @State private var hideScores = false
     @State private var loading = true
     @State private var error = ""
     var body: some View {
@@ -96,26 +81,31 @@ struct SportsHub: View {
             HStack {
                 NavigationLink("League Networks") { SportsNetworks() }
                 NavigationLink("Tables") { SportsTables() }
+                NavigationLink("All Events") { SportsEvents(hideScores:$hideScores) }
+            }
+            HStack {
                 NavigationLink("Follow Teams & Leagues") { SportsTeams(reload: $reload) }
-                if !account.guest { Toggle("All games", isOn: $allGames) }
+                Toggle("Hide Scores", isOn:$hideScores)
                 Button("Refresh") { reload += 1 }
             }
             if !error.isEmpty { Text(error) }
             if loading { ProgressView() }
-            else if !allGames && games.isEmpty {
+            else if games.isEmpty {
                 Text(teams.isEmpty ? "Choose a team to see its games." : "No games for your followed teams.")
             }
-            Listings(cards: allGames ? account.sports : games)
-        }.navigationTitle("Sports").task(id: "\(reload)-\(allGames)") {
+            Listings(cards:games, hideScores:hideScores)
+        }.navigationTitle("Sports")
+        .onChange(of:hideScores) { _, value in
+            UserDefaults.standard.set(value, forKey:"sportsHideScores-" + String(account.profile))
+        }
+        .task(id:"\(reload)-\(account.generation)-\(account.profile)") {
+            hideScores = UserDefaults.standard.bool(forKey:"sportsHideScores-" + String(account.profile))
             loading = true; error = ""
             do {
-                if allGames { try await account.loadSports() }
-                else {
-                    let follows = try await account.followedTeams()
-                    let rows = try await account.followedGames(follows)
-                    try Task.checkCancellation()
-                    teams = follows; games = rows
-                }
+                let follows = try await account.followedTeams()
+                let rows = try await account.followedGames(follows)
+                try Task.checkCancellation()
+                teams = follows; games = rows
             } catch { if !Task.isCancelled { self.error = error.localizedDescription } }
             if !Task.isCancelled { loading = false }
         }

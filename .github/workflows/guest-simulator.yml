@@ -92,6 +92,18 @@ jobs:
                           precondition(networks.first { $0.id == "nfl" }?.channels.map { $0.id } == ["nfl"])
                           precondition(networks.first { $0.id == "nbatv" }?.channels.isEmpty == true)
                           precondition(networks.first { $0.id == "nbatvca" }?.channels.map { $0.id } == ["canada"])
+                          let eventSides: [Row] = [
+                              ["team":["id":"one"],"score":"7"],
+                              ["team":["id":"two"],"score":"10"]
+                          ]
+                          let event: Row = ["id":"test","name":"One at Two",
+                              "status":["type":["state":"in"]],
+                              "competitions":[["competitors":eventSides,"broadcasts":[["names":["NFL Network"]]]]]]
+                          let events = account.sportsCards(["events":[event]], league:"football/nfl")
+                          precondition(events.count == 1 && events[0].channels.map { $0.id } == ["nfl"])
+                          precondition(events[0].score == "7 – 10")
+                          precondition(account.sportsCards(["events":[event]], league:"football/nfl", followed:["absent"]).isEmpty)
+                          precondition(account.sportsCards(["events":[event]], league:"football/nfl", followed:["one"]).count == 1)
                           let standingsEntries: [Row] = (0..<65).map { index in
                               ["team":["id":String(index),"displayName":"Club " + String(index)],
                                "stats":[["name":"wins","abbreviation":"W","displayValue":"9"],
