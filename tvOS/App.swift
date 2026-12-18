@@ -225,7 +225,7 @@ struct Settings: View {
                 TextField("Describe what happened or what could improve",text:$message)
                 Button("Send") {
                     account.run {
-                        _ = try await account.request(site+"/api/feedback",["kind":kind,"platform":"tvOS","message":message])
+                        _ = try await account.request(accountAPI+"/api/feedback",["kind":kind,"platform":"tvOS","message":message])
                         message = ""; account.feedbackStatus = "Queued for hourly delivery."
                     }
                 }.disabled(!(8...2000).contains(message.count))

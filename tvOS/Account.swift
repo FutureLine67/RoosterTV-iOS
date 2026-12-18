@@ -8,6 +8,11 @@ extension Dictionary where Key == String, Value == Any {
 }
 let backend = "https://roostertv-api.nolanslab.cc"
 let site = "https://roostertv.nolanslab.cc"
+#if FULL
+let accountAPI = site
+#else
+let accountAPI = backend
+#endif
 let cloud = backend + "/functions/v1/livetv-cloud/v1"
 let cinema = "https://v3-cinemeta.strem.io"
 let subs = "https://opensubtitles-v3.strem.io"
@@ -67,6 +72,7 @@ struct Playing: Identifiable {
     @Published var feedbackStatus = ""
     private var token = ""
     private(set) var generation = UUID()
+    private var catalogRequest = UUID()
     @Published var icons: [Row] = []
     @Published var importing = false
     @Published var updateNotice = ""
@@ -93,7 +99,7 @@ struct Playing: Identifiable {
             request.setValue(Bundle.main.object(forInfoDictionaryKey:"RoosterKey") as? String,forHTTPHeaderField:"apikey")
         }
         if trusted && !token.isEmpty {
-            if path.hasPrefix(site+"/api/account/") {
+            if path.hasPrefix(accountAPI+"/api/account/") {
                 let cookie = try JSONSerialization.data(withJSONObject:["access_token":token]).base64EncodedString()
                     .replacingOccurrences(of:"+",with:"-").replacingOccurrences(of:"/",with:"_").replacingOccurrences(of:"=",with:"")
                 request.setValue("rooster_site_session="+cookie,forHTTPHeaderField:"Cookie")
@@ -126,7 +132,7 @@ struct Playing: Identifiable {
         let session = try await object(backend+"/auth/v1/token?grant_type=password",["email":email,"password":password])
         token = session.text("access_token")
         guard !token.isEmpty else { throw Failure("Sign-in failed.") }
-        profiles = try await object(site+"/api/account/profiles").rows("profiles")
+        profiles = try await object(accountAPI+"/api/account/profiles").rows("profiles")
         try? await loadIcons()
         if profiles.isEmpty { throw Failure("No profiles found. Create a profile in your RoosterTV account.") }
     }
@@ -235,7 +241,7 @@ struct Playing: Identifiable {
     func loadLocal(_ newZip: String?) async throws {
         let id = profile
         if let value = newZip, value.range(of:"^[0-9]{5}$",options:.regularExpression) == nil { throw Failure("Enter a five-digit ZIP.") }
-        let response = try await object(site+"/api/account/local-channels?profile=\(id)"+(newZip.map{"&zip="+$0} ?? ""))
+        let response = try await object(accountAPI+"/api/account/local-channels?profile=\(id)"+(newZip.map{"&zip="+$0} ?? ""))
         guard profile == id else { return }
         if response["saved"] as? Bool == false { throw Failure("The ZIP could not be saved.") }
         zip = response.text("zip")
@@ -259,7 +265,7 @@ struct Playing: Identifiable {
     }
     func loadSports() async throws {
         let session = generation
-        let rows = try await object(site+"/api/account/sports").rows("events")
+        let rows = try await object(accountAPI+"/api/account/sports").rows("events")
         guard generation == session else { return }
         let indexed = channels.map { ($0,$0.terms) }
         sports = rows.prefix(120).map { row in
@@ -275,29 +281,35 @@ struct Playing: Identifiable {
         catalog = data.rows("metas").map { Show(id:$0.text("id"),type:type,name:$0.text("name"),poster:$0.text("poster")) }
         #else
         let session = generation
+        let requestID = UUID()
+        catalogRequest = requestID
         let sources = playlists
         catalog = []
         var matches: [Show] = []
         let series = type == "series"
         for list in sources where vodEnabled(list) {
+            guard generation == session, requestID == catalogRequest else { return }
             let playlist = list.text("id")
             let base = cloud+"/catalog?playlistId="+escape(playlist)
             if list.text("type") == "m3u" {
-                let text: String
-                if guest { text = try await guestPlaylist(list.text("url")) }
-                else { text = try await object(base+"&kind=m3u").text("text") }
+                let text: String?
+                if guest { text = try? await guestPlaylist(list.text("url")) }
+                else { text = try? await object(base+"&kind=m3u").text("text") }
+                try Task.checkCancellation()
+                guard let text else { continue }
                 matches += PlaylistMedia.catalog(text, playlist:playlist, type:type, search:search)
                 continue
             }
             let action = series ? "&kind=series&action=get_series" : "&kind=vod&action=get_vod_streams"
-            let rows = try await request(base+action) as? [Row] ?? []
+            let rows = (try? await request(base+action)) as? [Row] ?? []
+            try Task.checkCancellation()
             for row in rows {
                 let name = row.text("name")
                 let id = row.text(series ? "series_id" : "stream_id")
                 guard !name.isEmpty, !id.isEmpty, search.isEmpty || name.localizedCaseInsensitiveContains(search) else { continue }
                 var items = [row]
                 if series {
-                    guard session == generation, vodPlaylistExists(playlist) else { return }
+                    guard session == generation, requestID == catalogRequest, vodPlaylistExists(playlist) else { return }
                     let info = try? await object(base+"&kind=series&action=get_series_info&series_id="+escape(id))
                     let groups = info?["episodes"] as? Row ?? [:]
                     items = groups.keys.sorted { (Int($0) ?? 0) < (Int($1) ?? 0) }.flatMap { season in
@@ -316,10 +328,11 @@ struct Playing: Identifiable {
             }
         }
         for server in libraryServers {
-            guard session == generation else { return }
-            matches += try await server.catalog(type,search)
+            guard session == generation, requestID == catalogRequest else { return }
+            matches += (try? await server.catalog(type,search)) ?? []
+            try Task.checkCancellation()
         }
-        if session == generation { catalog = matches.filter { vodPlaylistExists($0.playlist) } }
+        if session == generation && requestID == catalogRequest { catalog = matches.filter { vodPlaylistExists($0.playlist) } }
         #endif
     }
     func vodEnabled(_ list: Row) -> Bool {

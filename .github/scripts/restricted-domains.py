@@ -2,6 +2,7 @@ from pathlib import Path
 
 # Run in the ephemeral checkout used for the restricted Apple edition.
 hosts = {
+    b"roostertv.nolanslab.cc/api/": b"api.roostertv.app/api/",
     b"roostertv-api.nolanslab.cc": b"api.roostertv.app",
     b"roostertv-app.nolanslab.cc": b"roostertv.app",
     b"roostertv.nolanslab.cc": b"roostertv.app",

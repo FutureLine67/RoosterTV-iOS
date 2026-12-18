@@ -17,19 +17,19 @@ extension Account {
     var activeRow: Row { profiles.first { $0.text("profileIndex") == String(profile) } ?? [:] }
     func refreshProfiles() async throws {
         let current = generation
-        let result = try await object(site + "/api/account/profiles").rows("profiles")
+        let result = try await object(accountAPI + "/api/account/profiles").rows("profiles")
         guard current == generation, !guest else { return }
         profiles = result
     }
     func loadIcons() async throws {
         let current = generation
-        let rows = try await object(site + "/api/account/avatars").rows("avatars")
+        let rows = try await object(accountAPI + "/api/account/avatars").rows("avatars")
         if current == generation && !guest { icons = rows }
     }
     func changeProfile(_ changes: Row, pin: Bool = false, clear: Bool = false) async throws {
         let current = profile
         guard current > 0, !guest else { return }
-        let url = site + "/api/account/profiles/\(current)" + (pin ? "/pin" : "")
+        let url = accountAPI + "/api/account/profiles/\(current)" + (pin ? "/pin" : "")
         let response = try await request(url, changes, method: pin ? (clear ? "DELETE" : "PUT") : "PATCH")
         guard current == profile, let rows = (response as? Row)?["profiles"] as? [Row] else { return }
         profiles = rows
