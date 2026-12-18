@@ -12,9 +12,12 @@ env:
   APP_ID: com.roostertv
 jobs:
   check:
+    outputs:
+      platforms: ${{ steps.apple.outputs.platforms }}
     runs-on: ubuntu-latest
     steps:
       - name: Check Apple credentials and app record
+        id: apple
         env:
           KEY: ${{ secrets.ASC_PRIVATE_KEY }}
           KID: ${{ secrets.ASC_KEY_ID }}
@@ -54,6 +57,7 @@ jobs:
           id = ENV.fetch('APP_ID')
           apps = records('apps', {'filter[bundleId]' => id}, headers)
           abort 'Universal app record or SKU mismatch' unless apps.any? { |app| app.dig('attributes','sku') == 'ROOSTERTV-001' }
+          platforms = %w[tvOS iOS]
           [id, "#{id}.DownloadsWidgetExtension"].each do |identifier|
             ids = records('bundleIds', {'filter[identifier]' => identifier}, headers)
             next if ids.any? { |row| row.dig('attributes','identifier') == identifier }
@@ -61,17 +65,26 @@ jobs:
             uri = URI('https://api.appstoreconnect.apple.com/v1/bundleIds')
             body = {data:{type:'bundleIds',attributes:{identifier:identifier,platform:'IOS',name:'RoosterTV Downloads Widget'}}}
             result = Net::HTTP.post(uri, body.to_json, headers.merge('Content-Type'=>'application/json'))
-            abort "Register #{identifier} in Apple Developer (HTTP #{result.code})" unless result.code == '201'
+            unless result.code == '201'
+              puts "::warning::Register #{identifier} in Apple Developer (HTTP #{result.code})"
+              platforms.delete('iOS')
+            end
           end
-          puts 'Universal app, SKU and explicit App IDs verified.'
+          File.open(ENV.fetch('GITHUB_OUTPUT'),'a') { |f| f.puts "platforms=#{platforms.to_json}" }
+          puts 'Universal app and SKU verified.'
+  widget:
+    needs: check
+    if: ${{ !contains(fromJSON(needs.check.outputs.platforms), 'iOS') }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo '::error::Missing Downloads widget App ID for iOS provisioning.' && exit 1
   archive:
     needs: check
-    if: github.ref == 'refs/heads/main'
     strategy:
       fail-fast: false
       max-parallel: 1
       matrix:
-        platform: [iOS, tvOS]
+        platform: ${{ fromJSON(needs.check.outputs.platforms) }}
     runs-on: xcode-27
     timeout-minutes: 150
     env:
@@ -340,6 +353,7 @@ jobs:
             verify "${apps[0]}/PlugIns/DownloadsWidgetExtension.appex" "$APP_ID.DownloadsWidgetExtension"
           fi
       - name: Cloud sign and upload restricted build to TestFlight
+        if: github.ref == 'refs/heads/main'
         env:
           KEY: ${{ secrets.ASC_PRIVATE_KEY }}
           KID: ${{ secrets.ASC_KEY_ID }}
