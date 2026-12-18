@@ -4,12 +4,12 @@ Updated 2026-12-18, 18:06 UTC. This release remains incomplete.
 
 ## Current distribution scope
 
-Only the restricted iOS/iPadOS edition is authorized for TestFlight upload. The restricted macOS and tvOS workflows must export signed packages without uploading. The full Mac edition uses Developer ID and notarization for distribution outside TestFlight. Existing full and unsigned sideload workflows remain separate.
+The owner now requests signed release packages and will upload iOS/iPadOS to TestFlight personally. All restricted workflows must export signed packages without automatically uploading. The iOS App Store distribution IPA must be published in GitHub Releases with provenance and checksums; device installation occurs through TestFlight after the owner's upload. The restricted macOS and tvOS workflows also export without uploading. The full Mac edition uses Developer ID and notarization for distribution outside TestFlight. Existing full and unsigned sideload workflows remain separate. Apple public-beta metadata and export-compliance completion are the owner's manual follow-up, rather than a gate on delivering the signed IPA.
 
 - App: RoosterTV; universal identifier: `com.roostertv`; SKU: `ROOSTERTV-001`.
 - Downloads widget: `com.roostertv.DownloadsWidgetExtension`.
 - Website: `https://roostertv.app`; account and playback backend: `https://api.roostertv.app`.
-- The production iOS destination guard requires both the main branch and the iOS platform. The Mac caller explicitly passes `publish: false`; tvOS exports.
+- The restricted iOS/tvOS workflow sets `DESTINATION: export` and requires the verified signed IPA artifact. The Mac caller explicitly passes `publish: false`. No platform automatically uploads.
 
 ## Verified delivery evidence
 

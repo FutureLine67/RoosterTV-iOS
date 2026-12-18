@@ -407,7 +407,7 @@ jobs:
           curl --fail --silent --show-error --max-time 30 https://api.roostertv.app/auth/v1/health | python3 -c 'import json,sys; assert json.load(sys.stdin).get("version")'
       - name: Sign the restricted archive for App Store Connect
         env:
-          DESTINATION: ${{ (github.ref == 'refs/heads/main' && matrix.platform == 'iOS') && 'upload' || 'export' }}
+          DESTINATION: export
           KEY: ${{ secrets.ASC_PRIVATE_KEY }}
           KID: ${{ secrets.ASC_KEY_ID }}
           ISS: ${{ secrets.ASC_ISSUER_ID }}
@@ -454,7 +454,7 @@ jobs:
         with:
           name: RoosterTV-${{ matrix.platform }}-restricted-signed
           path: ${{ runner.temp }}/verified-export/*.ipa
-          if-no-files-found: ignore
+          if-no-files-found: error
           retention-days: 7
       - name: Preserve the iOS archive for distribution troubleshooting
         if: failure() && matrix.platform == 'iOS'
