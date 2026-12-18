@@ -47,6 +47,9 @@ jobs:
           app = read_resource('apps', {'filter[bundleId]'=>'com.roostertv'}, headers).fetch('data').find { |row| row.dig('attributes','sku') == 'ROOSTERTV-001' }
           abort 'RoosterTV universal app and SKU not found' unless app
           app_id = app.fetch('id')
+          certificates = read_resource('certificates', {'fields[certificates]'=>'certificateType,expirationDate','limit'=>'200'}, headers).fetch('data')
+          active_certificates = certificates.select { |row| row.dig('attributes','expirationDate').to_s > Time.now.utc.strftime('%Y-%m-%dT%H:%M:%SZ') }
+          puts "Active signing certificate types: #{active_certificates.group_by { |row| row.dig('attributes','certificateType') }.transform_values(&:size).to_json}"
           detail = read_resource("apps/#{app_id}/betaAppReviewDetail", {}, headers, optional: true)&.dig('data','attributes') || {}
           fields = %w[contactFirstName contactLastName contactEmail contactPhone notes]
           puts "Beta review fields present: #{fields.to_h { |field| [field,present(detail[field])] }.to_json}"
