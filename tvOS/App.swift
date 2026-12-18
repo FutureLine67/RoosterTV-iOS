@@ -300,17 +300,60 @@ struct CatalogHome: View {
     }
 }
 
+private enum TVDestination: String, CaseIterable {
+    case home = "Home", search = "Search", library = "Library", live = "Live TV"
+    case local = "Local", sports = "Sports", calendar = "Calendar", settings = "Settings"
+    var symbol: String {
+        switch self {
+        case .home: return "house"
+        case .search: return "magnifyingglass"
+        case .library: return "bookmark"
+        case .live: return "tv"
+        case .local: return "location"
+        case .sports: return "sportscourt"
+        case .calendar: return "calendar"
+        case .settings: return "gearshape"
+        }
+    }
+}
+
 struct Home: View {
     @EnvironmentObject var account: Account
     @State private var zip = ""
     @State private var editingZip = false
     @State private var query = ""
     @State private var search = ""
-    @State private var type = "movie"
+    @State private var selection = TVDestination.home
+    @FocusState private var railFocus: TVDestination?
+
     var body: some View {
-        TabView {
-            NavigationStack { CatalogHome() }.tabItem { Label("Home",systemImage:"house") }
-            NavigationStack { SavedLibrary() }.tabItem { Label("Library",systemImage:"bookmark") }
+        HStack(spacing: 32) {
+            VStack(alignment: .leading, spacing: 9) {
+                ForEach(TVDestination.allCases, id: \.self) { destination in
+                    Button {
+                        selection = destination
+                    } label: {
+                        HStack(spacing: 14) {
+                            Image(systemName: destination.symbol).frame(width: 38)
+                            if railFocus != nil { Text(destination.rawValue).font(.headline) }
+                        }.padding(.horizontal, 14).frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(railFocus == destination ? Color.black : Color.white)
+                    .background(railFocus == destination ? Color.white : selection == destination ? Color.white.opacity(0.18) : .clear, in: Capsule())
+                    .focused($railFocus, equals: destination)
+                    .accessibilityLabel(destination.rawValue)
+                }
+            }.frame(width: railFocus == nil ? 72 : 250).focusSection()
+            content.frame(maxWidth: .infinity, maxHeight: .infinity).focusSection()
+        }.fullScreenCover(item:$account.playing) { item in Watch(item:item) }
+    }
+
+    @ViewBuilder private var content: some View {
+        switch selection {
+        case .home: NavigationStack { CatalogHome() }
+        case .library: NavigationStack { SavedLibrary() }
+        case .live:
             NavigationStack {
                 VStack {
                     HStack {
@@ -319,9 +362,10 @@ struct Home: View {
                     }
                     TVGuide(channels:query.isEmpty ? account.channels : account.channels.filter{$0.name.localizedCaseInsensitiveContains(query)})
                 }
-            }.tabItem { Label("Live TV",systemImage:"tv") }
-            NavigationStack { ProgrammeCalendar() }.tabItem { Label("Calendar",systemImage:"calendar") }
-            if !account.guest {
+            }
+        case .calendar: NavigationStack { ProgrammeCalendar() }
+        case .local:
+            if account.guest { Text("Sign in to load your ZIP and local stations.") } else {
                 NavigationStack {
                     VStack {
                         HStack {
@@ -336,14 +380,11 @@ struct Home: View {
                         }.padding(.horizontal,48)
                         Listings(cards:account.local)
                     }.onChange(of:account.zip,initial:true) { _,value in zip = value; editingZip = false }.onDisappear { editingZip = false; zip = account.zip }
-                }.tabItem { Label("Local",systemImage:"location") }
-                NavigationStack {
-                    VStack {
-                        Button("Refresh sports") { account.run { try await account.loadSports() } }
-                        Listings(cards:account.sports)
-                    }
-                }.tabItem { Label("Sports",systemImage:"sportscourt") }
+                }
             }
+        case .sports:
+            NavigationStack { SportsHub() }
+        case .search:
             NavigationStack {
                 VStack {
                     HStack {
@@ -371,9 +412,9 @@ struct Home: View {
                     do { try await account.loadCatalog("movie", "") }
                     catch { if !Task.isCancelled { account.error = error.localizedDescription } }
                 }
-            }.tabItem { Label("Search",systemImage:"magnifyingglass") }
-            NavigationStack { Settings() }.tabItem { Label("Settings",systemImage:"gearshape") }
-        }.fullScreenCover(item:$account.playing) { item in Watch(item:item) }
+            }
+        case .settings: NavigationStack { Settings() }
+        }
     }
 }
 

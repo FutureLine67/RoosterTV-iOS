@@ -7,7 +7,7 @@ app=Payload/RoosterTV.app
 mkdir -p "$app"
 xcrun --sdk appletvos swiftc -parse-as-library -swift-version 5 -target arm64-apple-tvos17.0 -O "${flags[@]}" tvOS/*.swift iosApp/iosApp/RoosterOpening.swift -o "$app/RoosterTV"
 cp iosApp/iosApp/rooster-tv-opening.mp4 "$app"
-cp tvOS/Brand.png tvOS/Reactions/*.png "$app"
+cp tvOS/Brand.png tvOS/sportsLeagues.json tvOS/Reactions/*.png "$app"
 python3 - <<'PY'
 import os,plistlib
 from pathlib import Path

@@ -44,7 +44,7 @@ jobs:
           python3 -m http.server 8765 --bind 127.0.0.1 --directory "$RUNNER_TEMP/guide-fixture" >/dev/null 2>&1 &
           server=$!
           trap 'kill "$server" || true' EXIT
-          cp tvOS/Brand.png tvOS/Reactions/*.png iosApp/iosApp/rooster-tv-opening.mp4 Guest.app/
+          cp tvOS/Brand.png tvOS/sportsLeagues.json tvOS/Reactions/*.png iosApp/iosApp/rooster-tv-opening.mp4 Guest.app/
           # Only this simulator build drives the same action as Continue as guest.
           python3 - <<'PY'
           import plistlib, pathlib
