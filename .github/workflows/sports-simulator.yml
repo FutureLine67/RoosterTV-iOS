@@ -203,9 +203,9 @@ jobs:
           local.write_text(code)
           calendar = pathlib.Path('tvOS/ReleaseCalendar.swift')
           code=calendar.read_text()
-          marker='.task(id:scope+"-"+String(reload)) { await feed.load(account:account,source:dates,force:reload>0) }'
+          marker='.task(id:loadID) { await feed.load(account:account,source:dates,force:reload>0) }'
           assert code.count(marker)==1
-          code=code.replace(marker,'''.task(id:scope+"-"+String(reload)) {
+          code=code.replace(marker,'''.task(id:loadID) {
                   let mode=ProcessInfo.processInfo.environment["SPORTS_SCREEN"] ?? ""
                   if mode == "calendar-week" { self.mode="Week" }
                   if mode == "calendar-month" { self.mode="Month" }

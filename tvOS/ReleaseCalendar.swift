@@ -19,6 +19,8 @@ struct ReleaseCalendar: View {
     @FocusState private var focus: String?
     private let calendar=Calendar.current
     private var scope: String { CalendarFeedStore.key(account) }
+    private var loadID: String { "\(scope)-\(reload)" }
+    private var dailyID: String { "\(loadID)-\(tab)" }
     private var rows: [CalendarRelease] { CalendarRelease.filtered(tab == "airing" ? feed.today : feed.entries,tab:tab,kind:kind) }
     private var pages: Int { max(1,(rows.count+29)/30) }
     private var visible: [CalendarRelease] { Array(rows.dropFirst(min(page,pages-1)*30).prefix(30)) }
@@ -36,15 +38,17 @@ struct ReleaseCalendar: View {
         return result
     }
     var body: some View {
-        calendarPanel
-            .ignoresSafeArea(.container,edges:.vertical)
-            .task(id:scope+"-"+String(reload)) { await feed.load(account:account,source:dates,force:reload>0) }
-            .task(id:scope+"-"+tab+"-"+String(reload)) { if tab == "airing" { await feed.loadToday(account:account,source:dates) } }
-            .onChange(of:focus) { _,value in updateHero(value) }
+        loadedPanel
             .sheet(item:$detail,onDismiss:{focus=returnID}) { entry in
                 CalendarReleaseDetail(entry:entry) { reload += 1 }.environmentObject(account)
             }
             .sheet(item:$followingDetail) { seed in followingSheet(seed) }
+    }
+    private var loadedPanel: some View {
+        calendarPanel.ignoresSafeArea(.container,edges:.vertical)
+            .task(id:loadID) { await feed.load(account:account,source:dates,force:reload>0) }
+            .task(id:dailyID) { if tab == "airing" { await feed.loadToday(account:account,source:dates) } }
+            .onChange(of:focus) { _,value in updateHero(value) }
     }
     private func updateHero(_ value: String?) {
         if let value,rows.contains(where:{$0.id == value}) { heroID=value }
