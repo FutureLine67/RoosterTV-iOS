@@ -35,7 +35,14 @@ jobs:
           now = Time.now.to_i
           token = [ {alg:'ES256',kid:ENV['KID'].strip,typ:'JWT'},
             {iss:ENV['ISS'].strip,iat:now-10,exp:now+300,aud:'appstoreconnect-v1'} ].map { |x| encode(x.to_json) }.join('.')
-          key = OpenSSL::PKey.read(ENV.fetch('KEY').strip)
+          raw = ENV.fetch('KEY').gsub('\\n', "\n").gsub(/[[:space:]\u200B\uFEFF]/,'')
+          payload = raw.sub(/\A-+BEGINPRIVATEKEY-+/,'').sub(/-+ENDPRIVATEKEY-+\z/,'')
+          begin
+            key = OpenSSL::PKey.read(Base64.strict_decode64(payload))
+            raise ArgumentError unless key.is_a?(OpenSSL::PKey::EC) && key.private?
+          rescue OpenSSL::OpenSSLError, ArgumentError
+            abort '::error::Replace ASC_PRIVATE_KEY with the entire original .p8 text, including BEGIN and END lines.'
+          end
           sig = OpenSSL::ASN1.decode(key.sign('SHA256',token)).value.map { |v| v.value.to_s(2).rjust(32,"\x00".b) }.join
           uri = URI('https://api.appstoreconnect.apple.com/v1/apps')
           uri.query = URI.encode_www_form('filter[bundleId]' => ENV.fetch('APP_ID'))
