@@ -361,6 +361,14 @@ jobs:
           xcodebuild -project TV.xcodeproj -scheme RoosterTV -configuration Release \
             -destination 'generic/platform=tvOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
             CODE_SIGNING_ALLOWED=NO archive
+      - name: Remove linked static iOS framework wrappers
+        if: matrix.platform == 'iOS'
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/test-ios-framework-packaging.py
+          apps=("$RUNNER_TEMP/App.xcarchive/Products/Applications/"*.app)
+          test "${#apps[@]}" = 1
+          python3 .github/scripts/prepare-ios-embedded-frameworks.py "${apps[0]}" "$RUNNER_TEMP/ios-derived-data/SourcePackages/artifacts"
       - name: Verify restricted archive
         run: |
           set -euo pipefail
@@ -431,3 +439,18 @@ jobs:
           path: ${{ runner.temp }}/verified-export/*.ipa
           if-no-files-found: ignore
           retention-days: 7
+      - name: Preserve the iOS archive for distribution troubleshooting
+        if: failure() && matrix.platform == 'iOS'
+        run: |
+          set -euo pipefail
+          if [[ -d "$RUNNER_TEMP/App.xcarchive" ]]; then
+            ditto -c -k --keepParent "$RUNNER_TEMP/App.xcarchive" "$RUNNER_TEMP/restricted-ios-archive.zip"
+          fi
+      - name: Retain the failed distribution archive
+        if: failure() && matrix.platform == 'iOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoosterTV-iOS-restricted-distribution-archive
+          path: ${{ runner.temp }}/restricted-ios-archive.zip
+          if-no-files-found: ignore
+          retention-days: 2
