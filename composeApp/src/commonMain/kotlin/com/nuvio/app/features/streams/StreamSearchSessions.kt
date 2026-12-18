@@ -38,8 +38,8 @@ internal data class StreamSearchKey(
     val season: Int?,
     val episode: Int?,
     val sourceConfiguration: String,
-    val restrictedSourceScope: List<Any?>? = if (com.nuvio.app.core.build.AppFeaturePolicy.sourceLibraryOnly)
-        com.nuvio.app.features.details.restrictedMediaScope() else null,
+    val restrictedSourceRevision: Long? = if (com.nuvio.app.core.build.AppFeaturePolicy.sourceLibraryOnly)
+        com.nuvio.app.features.details.restrictedMediaRevision() else null,
 )
 
 /** The addons, servers and plugin scrapers one search queries. */
@@ -254,7 +254,7 @@ internal object StreamSearchSessions {
                 existing.season == requested.season &&
                 existing.episode == requested.episode
             if (otherProfile || (sameEpisode && (existing.sourceConfiguration != requested.sourceConfiguration ||
-                    existing.restrictedSourceScope != requested.restrictedSourceScope))) {
+                    existing.restrictedSourceRevision != requested.restrictedSourceRevision))) {
                 iterator.remove()
                 session.cancel()
             }

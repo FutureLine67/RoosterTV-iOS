@@ -16,6 +16,8 @@ import com.nuvio.app.features.servers.ServerMatcher
 import com.nuvio.app.features.servers.ServerMediaKind
 import com.nuvio.app.features.servers.ServerRepository
 import com.nuvio.app.features.tracking.parseTrackingExternalIds
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CancellationException
 
 internal fun restrictedMediaScope(): List<Any?> {
@@ -25,13 +27,27 @@ internal fun restrictedMediaScope(): List<Any?> {
         DownloadsRepository.uiState.value.completedItems, restrictedIptvScope())
 }
 
+private val restrictedScopeLock = SynchronizedObject()
+private var lastRestrictedScope: List<Any?>? = null
+private var restrictedScopeRevision = 0L
+
+/** Keep search keys compact even when an IPTV inventory contains hundreds of thousands of titles. */
+internal fun restrictedMediaRevision(current: List<Any?> = restrictedMediaScope()): Long =
+    synchronized(restrictedScopeLock) {
+        if (lastRestrictedScope != current) {
+            lastRestrictedScope = current
+            restrictedScopeRevision++
+        }
+        restrictedScopeRevision
+    }
+
 @Composable
-internal fun observeRestrictedMediaScope(): List<Any?>? {
+internal fun observeRestrictedMediaScope(): Long? {
     if (!AppFeaturePolicy.sourceLibraryOnly) return null
     val servers by ServerRepository.uiState.collectAsStateWithLifecycle()
     val downloads by DownloadsRepository.uiState.collectAsStateWithLifecycle()
     val iptv = observeRestrictedIptvScope()
-    return listOf(ProfileRepository.activeProfileId, servers.revision, downloads.completedItems, iptv)
+    return restrictedMediaRevision(listOf(ProfileRepository.activeProfileId, servers.revision, downloads.completedItems, iptv))
 }
 
 internal data class RestrictedMetaResult(val meta: MetaDetails, val serverDetails: List<ServerItemDetails>)
