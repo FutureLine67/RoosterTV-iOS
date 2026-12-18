@@ -1,5 +1,6 @@
 package com.nuvio.app.features.trakt
 
+import com.nuvio.app.features.servers.ServerCatalog
 import co.touchlab.kermit.Logger
 import com.nuvio.app.features.addons.RawHttpResponse
 import com.nuvio.app.features.addons.httpRequestRaw
@@ -85,7 +86,7 @@ object TraktPublicListSourceResolver {
             .distinctBy { "${it.type}:${it.id}" }
         val pageCount = response.headerInt("x-pagination-page-count") ?: page
         CatalogPage(
-            items = items,
+            items = ServerCatalog.playablePreviews(items),
             rawItemCount = items.size,
             nextSkip = if (page < pageCount && items.isNotEmpty()) page + 1 else null,
         )

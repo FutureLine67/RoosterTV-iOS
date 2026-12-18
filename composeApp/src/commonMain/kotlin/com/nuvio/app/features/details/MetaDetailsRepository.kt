@@ -503,7 +503,7 @@ object MetaDetailsRepository {
             }.getOrDefault(emptyList())
 
             return meta.copy(
-                moreLikeThis = items,
+                moreLikeThis = ServerCatalog.playablePreviews(items),
                 moreLikeThisSource = MoreLikeThisSource.SIMKL.takeIf { items.isNotEmpty() },
             )
         }
@@ -526,7 +526,7 @@ object MetaDetailsRepository {
             }.getOrDefault(emptyList())
 
             return meta.copy(
-                moreLikeThis = items,
+                moreLikeThis = ServerCatalog.playablePreviews(items),
                 moreLikeThisSource = MoreLikeThisSource.TRAKT.takeIf { items.isNotEmpty() },
             )
         }
@@ -537,6 +537,7 @@ object MetaDetailsRepository {
         }
 
         return meta.copy(
+            moreLikeThis = ServerCatalog.playablePreviews(meta.moreLikeThis),
             moreLikeThisSource = MoreLikeThisSource.TMDB.takeIf { meta.moreLikeThis.isNotEmpty() },
         )
     }

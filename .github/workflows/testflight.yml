@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: restricted-testflight
+  group: restricted-testflight-${{ github.ref == 'refs/heads/main' && 'production' || github.sha }}
   cancel-in-progress: false
 env:
   APP_ID: com.roostertv
@@ -87,6 +87,9 @@ jobs:
       - run: echo '::error::Missing Downloads widget App ID for iOS provisioning.' && exit 1
   archive:
     needs: check
+    concurrency:
+      group: apple-restricted-archive-${{ github.ref }}-${{ matrix.platform }}
+      cancel-in-progress: false
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -403,7 +406,7 @@ jobs:
             -allowProvisioningUpdates -authenticationKeyPath "$dir/AuthKey.p8" \
             -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS"
           if [[ "$DESTINATION" == export ]]; then
-            find "$dir/out" -maxdepth 1 -type f \( -name '*.ipa' -o -name '*.pkg' \) | grep -q .
+            python3 .github/scripts/verify-apple-export.py "$dir/out" "${{ matrix.platform }}"
             echo "Exported signed $VERSION ($BUILD)." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "Uploaded $VERSION ($BUILD) to App Store Connect." >> "$GITHUB_STEP_SUMMARY"

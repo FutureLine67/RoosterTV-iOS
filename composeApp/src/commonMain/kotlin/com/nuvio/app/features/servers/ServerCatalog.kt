@@ -1,6 +1,7 @@
 package com.nuvio.app.features.servers
 
 import com.nuvio.app.core.build.AppFeaturePolicy
+import com.nuvio.app.features.tracking.parseTrackingExternalIds
 import com.nuvio.app.features.addons.AddonManifest
 import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.features.addons.enabledAddons
@@ -261,6 +262,42 @@ internal object ServerCatalog {
                 details
             }
         }
+
+    suspend fun playablePreviews(previews: List<MetaPreview>): List<MetaPreview> {
+        if (!AppFeaturePolicy.sourceLibraryOnly) return previews
+        val connections = ServerRepository.enabledConnections()
+        if (connections.isEmpty()) return emptyList()
+        val revision = ServerRepository.uiState.value.revision
+        val result = previews.mapNotNull { preview ->
+            val kind = ServerMediaKind.fromContentType(preview.type) ?: return@mapNotNull null
+            val native = ServerItemRef.parse(preview.id)
+            val ids = parseTrackingExternalIds(preview.id)
+            val request = MatchRequest(kind, preview.id, ids, name = preview.name, year = preview.releaseInfo?.take(4)?.toIntOrNull())
+            connections.firstNotNullOfOrNull { connection ->
+                if (connection.selectedLibraries(kind).isEmpty()) return@firstNotNullOfOrNull null
+                try {
+                    val refs = when {
+                        native != null -> listOfNotNull(native.takeIf { it.connectionId == connection.id })
+                        ids.catalogIds().isNotEmpty() && ServerMatcher.shared.supports(connection, kind) ->
+                            ServerMatcher.shared.titleItemIds(connection, request, forceRefresh = false).map { ServerItemRef(connection.id, it) }
+                        else -> emptyList()
+                    }
+                    refs.firstNotNullOfOrNull { ref ->
+                        val playable = try {
+                            details(ref)
+                        } catch (error: ServerException) {
+                            if (error.failure != ServerFailure.NOT_FOUND) throw error
+                            null
+                        }
+                        playable?.let { preview.copy(id = ref.encode()) }
+                    }
+                } catch (error: ServerException) {
+                    null
+                }
+            }
+        }
+        return if (revision == ServerRepository.uiState.value.revision) result else emptyList()
+    }
 
     private fun homeKey(connectionId: String, libraryId: String) = "$HOME_KEY_PREFIX$connectionId:$libraryId"
 
