@@ -48,5 +48,26 @@ jobs:
           uri.query = URI.encode_www_form('filter[bundleId]' => ENV.fetch('APP_ID'))
           res = Net::HTTP.get_response(uri, {'Authorization'=>"Bearer #{token}.#{encode(sig)}"})
           abort "Apple API returned HTTP #{res.code}. Check key and permissions." unless res.code == '200'
+          if JSON.parse(res.body).fetch('data').empty?
+            api = lambda do |request|
+              request['Authorization'] = "Bearer #{token}.#{encode(sig)}"
+              Net::HTTP.start(uri.host,443,use_ssl:true) { |http| http.request(request) }
+            end
+            apps = api.call(Net::HTTP::Get.new('/v1/apps?limit=200'))
+            if apps.code == '200' && JSON.parse(apps.body)['data'].any? { |a| a['attributes']['name'].downcase.gsub(' ','').include?('roostertv') }
+              abort 'Rooster TV already exists with another bundle ID. Check account before registering.'
+            end
+            [ENV['APP_ID'], ENV['APP_ID']+'.DownloadsWidgetExtension'].each_with_index do |id,i|
+              lookup = api.call(Net::HTTP::Get.new('/v1/bundleIds?'+URI.encode_www_form('filter[identifier]'=>id)))
+              abort "Bundle ID lookup HTTP #{lookup.code}. Register identifiers in Apple Developer." unless lookup.code == '200'
+              next unless JSON.parse(lookup.body)['data'].empty?
+              request = Net::HTTP::Post.new('/v1/bundleIds')
+              request['Content-Type'] = 'application/json'
+              request.body = {data:{type:'bundleIds',attributes:{identifier:id,platform:'IOS',name:['Rooster TV','Rooster TV Downloads Widget'][i]}}}.to_json
+              registered = api.call(request)
+              abort "Register #{id} in Apple Developer (HTTP #{registered.code})" unless registered.code == '201'
+              puts "Registered #{id}"
+            end
+          end
           abort "Create an App Store Connect record for #{ENV['APP_ID']} first" if JSON.parse(res.body).fetch('data').empty?
           puts 'Apple app record found.'
