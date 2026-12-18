@@ -68,6 +68,31 @@ jobs:
           abort 'The beta group must use explicitly assigned builds' if attributes['hasAccessToAllBuilds']
           puts "Verified external iOS beta group: #{verified.fetch('id')}"
           puts "Public invitation enabled: #{attributes['publicLinkEnabled']}"
+          build_id = 'bc5afc22-ccad-4fb8-96c6-749a33fe1a93'
+          build_response = read_resource("builds/#{build_id}", {'include'=>'app,preReleaseVersion'}, headers)
+          build = build_response.fetch('data')
+          abort 'Build belongs to another app' unless build.dig('relationships','app','data','id') == app_id
+          version_id = build.dig('relationships','preReleaseVersion','data','id')
+          version = build_response.fetch('included',[]).find { |row| row['id'] == version_id && row['type'] == 'preReleaseVersions' }
+          abort 'Only the accepted restricted iOS build may be assigned' unless
+            build.dig('attributes','version') == '4301' && build.dig('attributes','processingState') == 'VALID' &&
+            version&.dig('attributes','platform') == 'IOS' && version.dig('attributes','version') == '1.1.0'
+          beta = read_resource("builds/#{build_id}/buildBetaDetail", {}, headers, optional: true)&.dig('data','attributes') || {}
+          puts "iOS TestFlight state: #{beta.slice('internalBuildState','externalBuildState','autoNotifyEnabled').to_json}"
+          puts "iOS encryption declaration: #{build.dig('attributes','usesNonExemptEncryption').inspect}"
+          group_id = verified.fetch('id')
+          assigned = read_resource("betaGroups/#{group_id}/builds", {'limit'=>'200'}, headers).fetch('data')
+          unless assigned.any? { |row| row['id'] == build_id }
+            uri = URI("https://api.appstoreconnect.apple.com/v1/betaGroups/#{group_id}/relationships/builds")
+            response = Net::HTTP.post(uri, {data:[{type:'builds',id:build_id}]}.to_json, headers.merge('Content-Type'=>'application/json'))
+            unless response.code == '204'
+              errors = JSON.parse(response.body).fetch('errors',[]).map { |error| error.slice('code','title','detail') }
+              abort "Apple iOS build assignment returned HTTP #{response.code}: #{errors.to_json}"
+            end
+          end
+          assigned = read_resource("betaGroups/#{group_id}/builds", {'limit'=>'200'}, headers).fetch('data')
+          abort 'iOS group assignment did not persist' unless assigned.any? { |row| row['id'] == build_id }
+          puts 'Verified iOS 1.1.0 (4301) assigned to the external beta group.'
           File.open(ENV.fetch('GITHUB_STEP_SUMMARY'),'a') do |out|
-            out.puts "Prepared external group **#{name}** with explicit build assignment. No builds were added and no invitations were sent. Public access still requires an accepted iOS build and beta review setup."
+            out.puts "Verified iOS 1.1.0 (4301) assigned to **#{name}**. Public invitations remain disabled; beta review setup is unfinished."
           end
