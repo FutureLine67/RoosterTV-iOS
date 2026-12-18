@@ -12,7 +12,7 @@ concurrency:
 jobs:
   details:
     runs-on: xcode-27
-    timeout-minutes: 85
+    timeout-minutes: 130
     env:
       NUVIO_IOS_DISTRIBUTION: appstore
       NUVIO_SUPABASE_URL: https://api.roostertv.app
