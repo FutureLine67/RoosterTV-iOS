@@ -64,12 +64,19 @@ struct SportsEvent: Identifiable {
             let pair = sides.count == 2
             let home = pair ? sides.first { $0.text("homeAway") == "home" } ?? sides.last : nil
             let away = pair ? sides.first { $0.text("homeAway") == "away" } ?? sides.first : nil
-            let state = ((row["status"] as? Row)?["type"] as? Row)?.text("state") ?? "pre"
+            let state = Self.state(row,competition:competition)
             let networks = competition.rows("broadcasts").flatMap { $0["names"] as? [String] ?? [] }
             return Self(card:card,leagueID:league.id,leagueName:league.short,sport:league.sport,state:state,
                         start:SportsEventDate.parse(row.text("date"),formatter:formatter),network:networks.joined(separator:", "),networks:networks,
                         home:home.map(SportsSide.init),away:away.map(SportsSide.init))
         }
+    }
+    static func state(_ event: Row, competition: Row) -> String {
+        // Team schedules put status on the competition; scoreboards put it on the event.
+        let status = (event["status"] as? Row)?["type"] as? Row
+            ?? (competition["status"] as? Row)?["type"] as? Row ?? [:]
+        let value = status.text("state")
+        return value.isEmpty ? "pre" : value
     }
     static func filtered(_ events: [Self], sport: String, league: String) -> [Self] {
         let rank = ["in":0,"pre":1,"post":2]

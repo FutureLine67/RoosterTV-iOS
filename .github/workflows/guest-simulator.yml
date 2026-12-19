@@ -170,6 +170,21 @@ jobs:
                           let manyCards = account.sportsCards(["events":manyEvents],league:nflLeague.id)
                           let parsedGames = SportsEvent.parse(["events":manyEvents],league:nflLeague,cards:manyCards)
                           precondition(parsedGames.count == 65 && parsedGames[0].home != nil)
+                          let seasonEvent: Row = ["id":"season","date":"2026-03-26T20:15Z",
+                              "competitions":[["status":["type":["state":"post"]],"competitors":[
+                                  ["homeAway":"home","team":["id":"24","shortDisplayName":"Cardinals","logos":[["href":"https://example.com/stl.png"]]],"score":["displayValue":"9","value":9]],
+                                  ["homeAway":"away","team":["id":"30","shortDisplayName":"Rays","logos":[["href":"https://example.com/tb.png"]]],"score":["displayValue":"7","value":7]]]]]]
+                          let mlbLeague = leagueDefinitions.first { $0.id == "baseball/mlb" }!
+                          let seasonFeed: Row = ["events":[seasonEvent]]
+                          let seasonCards = account.sportsCards(seasonFeed,league:mlbLeague.id,matchSources:false)
+                          let seasonGames = SportsEvent.parse(seasonFeed,league:mlbLeague,cards:seasonCards)
+                          precondition(seasonCards[0].subtitle.hasPrefix("Final") && seasonCards[0].score == "7 – 9")
+                          precondition(seasonGames[0].state == "post" && seasonGames[0].start != nil)
+                          precondition(seasonGames[0].home?.score == "9" && seasonGames[0].away?.score == "7")
+                          precondition(seasonGames[0].home?.logo == "https://example.com/stl.png")
+                          var priorityEvent = seasonEvent
+                          priorityEvent["status"] = ["type":["state":"in"]]
+                          precondition(SportsEvent.state(priorityEvent,competition:seasonEvent.rows("competitions")[0]) == "in")
                           var minutePrecisionEvent=event
                           minutePrecisionEvent["date"]="2026-12-18T18:00Z"
                           let minuteFeed: Row=["events":[minutePrecisionEvent]]

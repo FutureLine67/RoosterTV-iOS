@@ -13,8 +13,7 @@ extension Account {
             let networks = match.rows("broadcasts").flatMap { $0["names"] as? [String] ?? [] }
             let matcher = SportsNetworkMatcher(networks)
             let matches = indexed.filter { matcher.matches($0.1) }.map { $0.0 }
-            let status = (event["status"] as? Row)?["type"] as? Row ?? [:]
-            let state = status.text("state")
+            let state = SportsEvent.state(event,competition:match)
             let phase = state == "in" ? "Live" : state == "post" ? "Final" : "Upcoming"
             let start = SportsEventDate.parse(event.text("date"))
             let when = start?.formatted(date: .abbreviated, time: .shortened) ?? ""
