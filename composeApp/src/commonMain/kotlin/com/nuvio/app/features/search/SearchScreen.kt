@@ -163,13 +163,15 @@ fun SearchScreen(
         buildAddonCatalogRefreshSignature(addonsUiState.addons)
     }
     val addonManifestsLoading = addonsUiState.addons.hasPendingEnabledManifests()
+    val onDemandVersion by com.nuvio.app.features.livetv.ondemand.OnDemandRepository.version.collectAsStateWithLifecycle()
+    val onDemandPreferences by com.nuvio.app.features.livetv.data.LiveTvPreferences.rawData.collectAsStateWithLifecycle()
 
-    ScreenActivityEffect(serversUiState.revision, addonRefreshKey, homeCatalogSettingsUiState.hideUnreleasedContent) { screenActive ->
+    ScreenActivityEffect(serversUiState.revision, addonRefreshKey, homeCatalogSettingsUiState.hideUnreleasedContent, onDemandVersion, onDemandPreferences) { screenActive ->
         if (!screenActive) return@ScreenActivityEffect
         SearchRepository.refreshDiscover(addonsUiState.addons)
     }
 
-    ScreenActivityEffect(query, serversUiState.revision, addonRefreshKey, homeCatalogSettingsUiState.hideUnreleasedContent) { screenActive ->
+    ScreenActivityEffect(query, serversUiState.revision, addonRefreshKey, homeCatalogSettingsUiState.hideUnreleasedContent, onDemandVersion, onDemandPreferences) { screenActive ->
         if (!screenActive) return@ScreenActivityEffect
         val normalizedQuery = query.trim()
         if (normalizedQuery.isBlank()) {

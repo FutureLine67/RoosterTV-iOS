@@ -34,12 +34,6 @@ internal fun playableProgress(items: List<ContinueWatchingItem>, profileId: Int)
 }
 
 private suspend fun ContinueWatchingItem.hasPlaybackSource(profileId: Int): Boolean {
-    if ((parentMetaType == "series" || parentMetaType == "tv") && seasonNumber != null && episodeNumber != null) {
-        val current = com.nuvio.app.features.details.MetaDetailsRepository.fetch(parentMetaType, parentMetaId) ?: return false
-        if (current.videos.none { it.available && it.season == seasonNumber && it.episode == episodeNumber }) return false
-    }
-    if (DownloadsRepository.findPlayableDownload(parentMetaId, seasonNumber, episodeNumber, videoId) != null) return true
-    if (ServerStreams.sources(parentMetaType, videoId, seasonNumber, episodeNumber).any { it.load().streams.isNotEmpty() }) return true
     val prefix = "${OnDemandPlayback.PROVIDER_ID}:"
     if (videoId.startsWith(prefix)) {
         val uid = videoId.removePrefix(prefix).let { id ->
@@ -54,6 +48,12 @@ private suspend fun ContinueWatchingItem.hasPlaybackSource(profileId: Int): Bool
         return OnDemandPlayback.streamSelection(item, episode, null, profileId) != null &&
             (episode != null || !OnDemandRepository.movieUrl(item).isNullOrBlank())
     }
+    if ((parentMetaType == "series" || parentMetaType == "tv") && seasonNumber != null && episodeNumber != null) {
+        val current = com.nuvio.app.features.details.MetaDetailsRepository.fetch(parentMetaType, parentMetaId) ?: return false
+        if (current.videos.none { it.available && it.season == seasonNumber && it.episode == episodeNumber }) return false
+    }
+    if (DownloadsRepository.findPlayableDownload(parentMetaId, seasonNumber, episodeNumber, videoId) != null) return true
+    if (ServerStreams.sources(parentMetaType, videoId, seasonNumber, episodeNumber).any { it.load().streams.isNotEmpty() }) return true
     return OnDemandRepository.sourcesFor(parentMetaType, parentMetaId.removePrefix("tmdb:").takeIf {
         parentMetaId.startsWith("tmdb:")
     }, title, null, seasonNumber, episodeNumber).any { it.url.isNotBlank() }

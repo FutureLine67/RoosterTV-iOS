@@ -56,8 +56,13 @@ internal suspend fun resolveRestrictedMeta(type: String, id: String, includeRela
     val kind = ServerMediaKind.fromContentType(type) ?: return null
     val servers = restrictedServerDetails(kind, id, hint).filter { ServerMediaKind.fromContentType(it.meta.type) == kind }
     val downloads = downloadedDetails(type, id)
-    val iptv = sourceOrEmpty { restrictedIptvDetails(type, id, hint) }
-    val meta = mergeRestrictedDetails(type, id, servers.map { it.meta } + iptv + listOfNotNull(downloads)) ?: return null
+    val cinemeta = sourceOrEmpty { listOfNotNull(restrictedCinemetaMeta(type, id)) }.firstOrNull()
+    val identity = hint ?: cinemeta?.let { MetaPreview(id, type, it.name, releaseInfo = it.releaseInfo) }
+    val iptv = sourceOrEmpty { restrictedIptvDetails(type, id, identity) }
+    val playable = mergeRestrictedDetails(type, id, servers.map { it.meta } + iptv + listOfNotNull(downloads)) ?: return null
+    val meta = cinemeta?.copy(id = id, type = type, videos = playable.videos,
+        defaultVideoId = playable.defaultVideoId, seasonPosters = playable.seasonPosters)
+        ?: playable
     if (!includeRelated) return RestrictedMetaResult(meta, servers)
     return RestrictedMetaResult(meta.copy(
         moreLikeThis = ServerCatalog.playablePreviews(meta.moreLikeThis),

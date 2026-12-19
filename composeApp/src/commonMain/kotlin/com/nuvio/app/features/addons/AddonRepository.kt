@@ -67,7 +67,7 @@ object AddonRepository {
     val uiState: StateFlow<AddonsUiState> = _uiState.asStateFlow()
 
     private val builtInManifests = buildList {
-        if (!AppFeaturePolicy.sourceLibraryOnly) add("https://v3-cinemeta.strem.io/manifest.json")
+        add("https://v3-cinemeta.strem.io/manifest.json")
         add("https://opensubtitles-v3.strem.io/manifest.json")
     }
     private val customAddons get() = com.nuvio.app.core.build.AppFeaturePolicy.pluginsEnabled

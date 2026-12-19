@@ -4,6 +4,8 @@ import com.nuvio.app.features.addons.ManagedAddon
 import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.features.addons.enabledAddons
 import com.nuvio.app.features.catalog.CatalogTarget
+import com.nuvio.app.core.build.AppFeaturePolicy
+import com.nuvio.app.features.details.restrictedCinemetaPreviews
 import com.nuvio.app.features.catalog.fetchCatalogPage
 import com.nuvio.app.core.poster.CustomPosterUrlRepository
 import com.nuvio.app.core.poster.reapplyCustomPosterUrls
@@ -288,13 +290,15 @@ object HomeRepository {
             manifestUrl = manifestUrl,
             type = type,
             catalogId = catalogId,
-            maxItems = HOME_CATALOG_PREVIEW_FETCH_LIMIT,
+            maxItems = if (AppFeaturePolicy.sourceLibraryOnly) 100 else HOME_CATALOG_PREVIEW_FETCH_LIMIT,
             forceRefresh = forceRefresh,
         )
+        val available = (if (AppFeaturePolicy.sourceLibraryOnly) restrictedCinemetaPreviews(page.items) else page.items)
+            .take(HOME_CATALOG_PREVIEW_FETCH_LIMIT)
         val items = if (pattern.isNotBlank()) {
-            page.items.withCustomPosterUrls(pattern)
+            available.withCustomPosterUrls(pattern)
         } else {
-            page.items
+            available
         }
         if (items.isEmpty()) {
             return HomeCatalogSection(

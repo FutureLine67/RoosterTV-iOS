@@ -16,6 +16,7 @@ import com.nuvio.app.features.servers.ServerRepository
 import com.nuvio.app.features.catalog.CATALOG_PAGE_SIZE
 import com.nuvio.app.features.catalog.CatalogPage
 import com.nuvio.app.features.catalog.CatalogTarget
+import com.nuvio.app.features.details.restrictedCinemetaPreviews
 import com.nuvio.app.features.catalog.buildCatalogUrl
 import com.nuvio.app.features.catalog.fetchCatalogPage
 import com.nuvio.app.features.catalog.mergeCatalogItems
@@ -61,6 +62,8 @@ private data class DiscoverRequestKey(
     val hideUnreleasedContent: Boolean,
     val hasPendingAddonManifests: Boolean,
     val sourceRevision: Int,
+    val onDemandVersion: Int,
+    val onDemandPreferences: Int,
 )
 
 object SearchRepository {
@@ -100,7 +103,7 @@ object SearchRepository {
             return
         }
 
-        val enabledAddons = if (AppFeaturePolicy.sourceLibraryOnly) emptyList() else addons.enabledAddons()
+        val enabledAddons = addons.enabledAddons()
         val hasPendingAddonManifests = enabledAddons.hasPendingEnabledManifests()
         val addonManifestErrorMessage = enabledAddons.firstEnabledManifestError()
         val activeAddons = enabledAddons.filter { it.manifest != null }
@@ -142,6 +145,10 @@ object SearchRepository {
             append(HomeCatalogSettingsRepository.snapshot().hideUnreleasedContent)
             append('|')
             append(hasPendingAddonManifests)
+            append('|')
+            append(com.nuvio.app.features.livetv.ondemand.OnDemandRepository.version.value)
+            append('|')
+            append(com.nuvio.app.features.livetv.data.LiveTvPreferences.rawData.value.hashCode())
             append('|')
             append(
                 requests.joinToString(separator = "|") { request ->
@@ -260,7 +267,7 @@ object SearchRepository {
         forceRefresh: Boolean = false,
     ) {
         val requestedSourceRevision = refreshSourceRevision()
-        val enabledAddons = if (AppFeaturePolicy.sourceLibraryOnly) emptyList() else addons.enabledAddons()
+        val enabledAddons = addons.enabledAddons()
         val hasPendingAddonManifests = enabledAddons.hasPendingEnabledManifests()
         val addonManifestErrorMessage = enabledAddons.firstEnabledManifestError()
         val activeAddons = enabledAddons.filter { it.manifest != null }
@@ -298,6 +305,8 @@ object SearchRepository {
         val hideUnreleasedContent = HomeCatalogSettingsRepository.snapshot().hideUnreleasedContent
         val requestKey = DiscoverRequestKey(
             sourceRevision = requestedSourceRevision,
+            onDemandVersion = com.nuvio.app.features.livetv.ondemand.OnDemandRepository.version.value,
+            onDemandPreferences = com.nuvio.app.features.livetv.data.LiveTvPreferences.rawData.value.hashCode(),
             sources = sources,
             hideUnreleasedContent = hideUnreleasedContent,
             hasPendingAddonManifests = hasPendingAddonManifests,
@@ -507,7 +516,8 @@ object SearchRepository {
             it.ensureLoaded()
             it.patternForScreen(com.nuvio.app.core.poster.CustomPosterScreen.SEARCH)
         }
-        val items = page.items.withCustomPosterUrls(posterPattern)
+        val available = if (AppFeaturePolicy.sourceLibraryOnly) restrictedCinemetaPreviews(page.items) else page.items
+        val items = available.withCustomPosterUrls(posterPattern)
         require(items.isNotEmpty()) {
             getString(Res.string.search_error_no_results_for_catalog, catalogName)
         }
@@ -580,7 +590,10 @@ object SearchRepository {
                         skip = requestedSkip.takeIf { it > 0 },
                         forceRefresh = forceRefresh,
                     )
-                }.withUnreleasedFilter()
+                }.withUnreleasedFilter().let { page ->
+                    if (!AppFeaturePolicy.sourceLibraryOnly || selectedCatalog.server != null) page
+                    else page.copy(items = restrictedCinemetaPreviews(page.items))
+                }
             }.fold(
                 onSuccess = { page ->
                     if (requestedSourceRevision != ServerRepository.uiState.value.revision) return@fold

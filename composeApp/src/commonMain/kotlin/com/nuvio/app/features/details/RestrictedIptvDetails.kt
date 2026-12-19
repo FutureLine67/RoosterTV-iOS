@@ -37,7 +37,7 @@ internal suspend fun restrictedIptvDetails(type: String, id: String, hint: MetaP
     val kind = if (ServerMediaKind.fromContentType(type) == ServerMediaKind.MOVIE) VodKind.MOVIE else VodKind.SERIES
     val nativeUid = id.takeIf { it.startsWith("${OnDemandPlayback.PROVIDER_ID}:") }
         ?.removePrefix("${OnDemandPlayback.PROVIDER_ID}:")
-    if (nativeUid == null && !OnDemandStreams.mayServe(type)) return emptyList()
+    if (!LiveTvPreferences.currentSettings().onDemandEnabled) return emptyList()
     val tmdbId = if (nativeUid == null) TmdbService.ensureTmdbId(id, type) else null
     var items = OnDemandRepository.detailsItems(kind, tmdbId, nativeUid)
     if (items.isEmpty() && nativeUid == null && tmdbId != null) {

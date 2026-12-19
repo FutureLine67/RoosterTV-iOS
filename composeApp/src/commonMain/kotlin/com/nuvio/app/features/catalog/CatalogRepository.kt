@@ -7,6 +7,8 @@ import com.nuvio.app.features.collection.TmdbCollectionSourceResolver
 import com.nuvio.app.features.collection.catalogRouteKey
 import com.nuvio.app.features.library.LibraryRepository
 import com.nuvio.app.features.servers.ServerCatalog
+import com.nuvio.app.core.build.AppFeaturePolicy
+import com.nuvio.app.features.details.restrictedCinemetaPreviews
 import com.nuvio.app.features.servers.serverMessage
 import com.nuvio.app.features.home.HomeCatalogSettingsRepository
 import com.nuvio.app.features.home.filterReleasedItems
@@ -159,7 +161,11 @@ object CatalogRepository {
                     is CatalogTarget.Server -> ServerCatalog.page(target, skip = requestedSkip)
 
                     is CatalogTarget.Library -> error(getString(Res.string.catalog_load_failed))
-                }.withUnreleasedFilter(request.hideUnreleasedContent)
+                }.withUnreleasedFilter(request.hideUnreleasedContent).let { page ->
+                    if (AppFeaturePolicy.sourceLibraryOnly && request.target is CatalogTarget.Addon)
+                        page.copy(items = restrictedCinemetaPreviews(page.items))
+                    else page
+                }
             }.fold(
                 onSuccess = { page ->
                     if (activeRequest != request) return@fold

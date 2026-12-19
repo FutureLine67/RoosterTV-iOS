@@ -468,9 +468,11 @@ internal fun MainAppContent(
         ServerRepository.ensureLoaded()
         ServerRepository.uiState
     }.collectMappedAsState { it.revision }
+    val onDemandVersion by com.nuvio.app.features.livetv.ondemand.OnDemandRepository.version.collectAsStateWithLifecycle()
+    val onDemandPreferences by com.nuvio.app.features.livetv.data.LiveTvPreferences.rawData.collectAsStateWithLifecycle()
 
     // Profile changes reset HomeCatalogSettingsRepository even when the effective add-on list is unchanged.
-    LaunchedEffect(appContentGeneration, serversRevision, activeProfileIndex) {
+    LaunchedEffect(appContentGeneration, serversRevision, activeProfileIndex, onDemandVersion, onDemandPreferences) {
         if (!ownsAppRuntime) return@LaunchedEffect
         AddonRepository.uiState
             .map { state -> buildAddonCatalogRefreshSignature(state.addons) }
