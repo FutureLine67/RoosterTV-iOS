@@ -76,7 +76,10 @@ struct CalendarPreferencePanel: View {
                 guard !Task.isCancelled,owner == account.calendarOwner else { return }
                 preferences=result;page=min(page,pages-1)
                 if showHidden { hiddenMode=true }
-                changed()
+                switch action {
+                case .hideSpoilers,.hideWatched: break
+                default: changed()
+                }
             } catch {
                 if !Task.isCancelled,owner == account.calendarOwner { self.error="Could not save Calendar preferences. Try again." }
             }
