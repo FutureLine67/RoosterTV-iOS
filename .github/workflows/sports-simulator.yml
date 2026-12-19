@@ -81,6 +81,10 @@ jobs:
                       }
                       UserDefaults.standard.set(airings,forKey:"roosterGuestCalendarAirings")
                   }
+                  if ProcessInfo.processInfo.environment["SPORTS_SCREEN"] == "guide" {
+                      UserDefaults.standard.set([Self.guideChannels[0].calendarKey],forKey:"guestGuideFavorites-1")
+                      UserDefaults.standard.set([Self.guideChannels[1].calendarKey],forKey:"guestGuideRecents-1")
+                  }
                   SportsEventSettings(region:"US").save(key:"sportsEventSettings-1")
                   _account = StateObject(wrappedValue:value)
               }

@@ -355,6 +355,41 @@ jobs:
                           let groupCounts = GuideGroups.counts([station,groupedStation,groupedStation])
                           precondition(groupCounts["USA | Local FOX"] == 2 && groupCounts[""] == 1)
                           precondition(GuideGroups.counts([]).isEmpty)
+                          precondition(GuidePreferences.slot("favorites",profile:1)=="favorites")
+                          precondition(GuidePreferences.slot("favorites",profile:2)=="favorites_p2")
+                          let prefRaw=String(decoding:try JSONSerialization.data(withJSONObject:["kept-other-device",station.calendarKey,"kept-other-device"]),as:UTF8.self)
+                          let prefKeys=try GuidePreferences.keys(["favorites_p2":["t":"str","v":prefRaw]],name:"favorites",profile:2)
+                          precondition(prefKeys == ["kept-other-device",station.calendarKey])
+                          precondition(GuidePreferences.toggled(prefKeys,key:station.calendarKey,enabled:false)==["kept-other-device"])
+                          precondition(GuidePreferences.channels([station,groupedStation],keys:[groupedStation.calendarKey,station.calendarKey]).map(\.id)==[groupedStation.id,station.id])
+                          precondition(GuidePreferences.recent((0..<30).map(String.init),adding:"29").count==20)
+                          precondition(GuidePreferences.recent(["a","b"],adding:"b")==["b","a"])
+                          var rejectedGuideKeys=false
+                          do { _ = try GuidePreferences.keys(["favorites":42],name:"favorites",profile:1) }
+                          catch { rejectedGuideKeys=true }
+                          precondition(rejectedGuideKeys)
+                          let guideAccount=Account()
+                          guideAccount.guest=true;guideAccount.profile=8
+                          for id in [8,9] {
+                              UserDefaults.standard.removeObject(forKey:"guestGuideFavorites-"+String(id))
+                              UserDefaults.standard.removeObject(forKey:"guestGuideRecents-"+String(id))
+                          }
+                          try await guideAccount.loadGuidePreferences()
+                          try await guideAccount.setGuideFavorite(station,enabled:true)
+                          try await guideAccount.setGuideFavorite(groupedStation,enabled:true)
+                          try await guideAccount.setGuideFavorite(station,enabled:false)
+                          precondition(guideAccount.guideFavorites==[groupedStation.calendarKey])
+                          try await guideAccount.play(station)
+                          precondition(guideAccount.guideRecents==[station.calendarKey])
+                          guideAccount.profile=9
+                          try await guideAccount.loadGuidePreferences()
+                          precondition(guideAccount.guideFavorites.isEmpty && guideAccount.guideRecents.isEmpty)
+                          guideAccount.profile=8
+                          try await guideAccount.loadGuidePreferences()
+                          precondition(guideAccount.guideFavorites==[groupedStation.calendarKey] && guideAccount.guideRecents==[station.calendarKey])
+                          guideAccount.signOut()
+                          precondition(guideAccount.guideFavorites.isEmpty && guideAccount.guideRecents.isEmpty)
+
                           let localStation = LocalStation(["callsign":"KSDK-TV","channel":"5","network":"NBC","location":"Saint Louis, MO","distance":"about 17 miles away"])
                           let localFeeds: [Channel] = [
                               Channel(id:"city",name:"NBC",logo:"",guide:"",playlist:"fixture",stream:"",direct:nil,group:"St Louis"),

@@ -158,19 +158,37 @@ enum GuideGroups {
     }
 }
 
+private enum GuideSelection: Equatable {
+    case all, favorites, recent, category(String)
+}
+
 struct TVGuide: View {
     @EnvironmentObject var account: Account
     let channels: [Channel]
     @StateObject private var schedule = GuideSchedule()
     @State private var start = GuideTimeline.origin(Date())
     @State private var groups: [String:Int] = [:]
-    @State private var group: String?
+    @State private var group = GuideSelection.all
+    @State private var query = ""
+    @State private var preferenceWarning = ""
     @State private var selectedID: String?
     @State private var selectedShow: TVProgramme?
     @State private var revision = 0
     private var scope: String { account.generation.uuidString + ":" + String(account.profile) }
-    private var visibleChannels: [Channel] { group.map { key in channels.filter { $0.group == key } } ?? channels }
-    private var chosen: Channel? { channels.first { $0.id == selectedID } ?? visibleChannels.first }
+    private var favoriteChannels: [Channel] { GuidePreferences.channels(channels,keys:account.guideFavorites) }
+    private var recentChannels: [Channel] { GuidePreferences.channels(channels,keys:account.guideRecents) }
+    private var visibleChannels: [Channel] {
+        let selected: [Channel]
+        switch group {
+        case .all: selected=channels
+        case .favorites: selected=favoriteChannels
+        case .recent: selected=recentChannels
+        case .category(let key): selected=channels.filter { $0.group == key }
+        }
+        let search=query.trimmingCharacters(in:.whitespacesAndNewlines)
+        return search.isEmpty ? selected : selected.filter { $0.name.localizedStandardContains(search) || $0.number == search }
+    }
+    private var chosen: Channel? { visibleChannels.first { $0.id == selectedID } ?? visibleChannels.first }
     private var show: TVProgramme? {
         guard let chosen, schedule.scope == scope else { return nil }
         let rows = schedule.rows[chosen.id] ?? []
@@ -183,11 +201,17 @@ struct TVGuide: View {
             HStack {
                 Text(start.formatted(date:.abbreviated,time:.omitted)).font(.system(size:24,weight:.bold))
                 Spacer()
+                if let chosen {
+                    SportsPill(title:account.guideFavorites.contains(chosen.calendarKey) ? "Remove favorite" : "Add favorite") {
+                        account.run { try await account.setGuideFavorite(chosen,enabled:!account.guideFavorites.contains(chosen.calendarKey)) }
+                    }.disabled(account.guideSaving || !account.guideLoaded)
+                }
                 SportsPill(title:"Earlier") { start = start.addingTimeInterval(-1800) }
                 SportsPill(title:"Now") { start = GuideTimeline.origin(Date()) }
                 SportsPill(title:"Later") { start = start.addingTimeInterval(1800) }
             }
             if channels.isEmpty { Text("Add an IPTV playlist to see channels and programmes.") }
+            if !preferenceWarning.isEmpty { Text(preferenceWarning).font(.system(size:18)).foregroundStyle(.secondary) }
             GeometryReader { geometry in
                 let groupWidth = min(364,geometry.size.width*0.22)
                 let remaining = max(1,geometry.size.width-groupWidth-16)
@@ -196,11 +220,15 @@ struct TVGuide: View {
                 HStack(alignment:.top,spacing:16) {
                     ScrollView {
                         LazyVStack(spacing:10) {
-                            groupButton(nil,title:"All channels",count:channels.count)
+                            TextField("Search channels",text:$query).textFieldStyle(.plain).font(.system(size:24))
+                                .padding(18).background(RoundedRectangle(cornerRadius:18).fill(Color(white:0.12)))
+                            groupButton(.favorites,title:"Favorites",count:favoriteChannels.count)
+                            groupButton(.recent,title:"Recently watched",count:recentChannels.count)
+                            groupButton(.all,title:"All channels",count:channels.count)
                             ForEach(groups.keys.sorted(),id:\.self) { key in
-                                groupButton(key,title:key.isEmpty ? "Ungrouped" : key,count:groups[key] ?? 0)
+                                groupButton(.category(key),title:key.isEmpty ? "Ungrouped" : key,count:groups[key] ?? 0)
                             }
-                        }.padding(.vertical,44)
+                        }.padding(.vertical,8)
                     }.frame(width:groupWidth)
                     VStack(spacing:8) {
                         HStack(spacing:12) {
@@ -235,12 +263,20 @@ struct TVGuide: View {
             }
         }.foregroundStyle(.white).onDisappear { schedule.stop() }
             .onAppear { groups=GuideGroups.counts(channels) }
+            .task(id:scope) {
+                preferenceWarning=""
+                do { try await account.loadGuidePreferences() }
+                catch { if !Task.isCancelled { preferenceWarning="Could not load Guide favorites. Reopen Guide to retry." } }
+            }
+            .onChange(of:query) { _, _ in
+                schedule.stop(); selectedID=nil; selectedShow=nil; revision += 1
+            }
             .onChange(of:channels) { _, value in
                 schedule.stop(); groups=GuideGroups.counts(value); revision += 1
-                if let group, groups[group] == nil { self.group=nil }
+                if case .category(let key)=group, groups[key] == nil { group = .all }
             }
     }
-    private func groupButton(_ key: String?, title: String, count: Int) -> some View {
+    private func groupButton(_ key: GuideSelection, title: String, count: Int) -> some View {
         SportsActionRow(title:title,trailing:String(count)) {
             schedule.stop(); group=key; selectedID=nil; selectedShow=nil; revision += 1
         }.overlay(RoundedRectangle(cornerRadius:18).stroke(group == key ? Color.white : Color.clear,lineWidth:2))

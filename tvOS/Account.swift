@@ -84,6 +84,11 @@ struct Playing: Identifiable {
     @Published var profiles: [Row] = []
     @Published var profile = 0
     @Published var channels: [Channel] = []
+    @Published var guideFavorites: [String] = []
+    @Published var guideRecents: [String] = []
+    @Published var guideSaving = false
+    @Published var guideLoaded = false
+    var guidePreferenceOwner = ""
     var guideURLs: [String: URL] = [:]
     var cachedGuide: (url: URL, expires: Date, channels: [String: [TVProgramme]])?
     @Published var local: [Card] = []
@@ -168,6 +173,7 @@ struct Playing: Identifiable {
         if profiles.isEmpty { throw Failure("No profiles found. Create a profile in your RoosterTV account.") }
     }
     func signOut() {
+        guideFavorites = []; guideRecents = []; guideSaving = false; guideLoaded = false; guidePreferenceOwner = ""
         generation = UUID()
         localRequest = UUID(); localMatches = []; localArea = ""; localLoading = false
         library = []; libraryReady = false; libraryRevision = UUID()
@@ -189,6 +195,7 @@ struct Playing: Identifiable {
 
     func enter(_ id: Int) {
         generation = UUID()
+        guideFavorites = []; guideRecents = []; guideSaving = false; guideLoaded = false; guidePreferenceOwner = ""
         localRequest = UUID(); localMatches = []; localArea = ""; localLoading = false
         importing = false; channels = []; local = []; zip = ""
         guideURLs = [:]; cachedGuide = nil
@@ -282,10 +289,13 @@ struct Playing: Identifiable {
         try? await loadSports()
     }
     func play(_ channel: Channel) async throws {
-        if let url = channel.direct { playing = Playing(url:url); return }
+        if let url = channel.direct { rememberGuideChannel(channel); playing = Playing(url:url); return }
+        let owner = guideOwner
         let query = cloud+"/stream-ticket?kind=live&ext=m3u8&playlistId="+escape(channel.playlist)+"&id="+escape(channel.stream)
         let ticket = try await object(query).text("ticket")
         guard !ticket.isEmpty, let url = URL(string:backend+"/api/livetv/hls?ticket="+escape(ticket)) else { throw Failure("No playable stream was found.") }
+        guard guideOwner == owner else { throw CancellationError() }
+        rememberGuideChannel(channel)
         playing = Playing(url:url)
     }
     func loadLocal(_ newZip: String?) async throws {
