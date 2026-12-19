@@ -1,6 +1,9 @@
 name: Apple date input probe
 on:
   workflow_dispatch:
+  push:
+    branches: [feature/android-tv-parity]
+    paths: [.github/workflows/tvos-date-input.yml]
 permissions:
   contents: read
 jobs:
