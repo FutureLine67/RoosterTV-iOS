@@ -27,6 +27,10 @@ struct CalendarTeam: Identifiable {
     private var cache: [String:Cached] = [:]
     private var order: [String] = []
     init(reader: Reader? = nil) { self.reader=reader }
+    static func decode(_ data: Data) throws -> Row {
+        guard data.count<=4*1024*1024 else { throw Failure("Team schedule unavailable.") }
+        return try JSONSerialization.jsonObject(with:data) as? Row ?? [:]
+    }
     private func read(_ path: String) async throws -> Row {
         try Task.checkCancellation()
         if let reader { return try await reader(path) }
@@ -34,8 +38,8 @@ struct CalendarTeam: Identifiable {
         var request=URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:20)
         request.httpShouldHandleCookies=false
         let (data,response)=try await URLSession.shared.data(for:request)
-        guard (response as? HTTPURLResponse)?.statusCode == 200,data.count<=2*1024*1024 else { throw Failure("Team schedule unavailable.") }
-        return try JSONSerialization.jsonObject(with:data) as? Row ?? [:]
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw Failure("Team schedule unavailable.") }
+        return try Self.decode(data)
     }
     func events(_ team: CalendarTeam, account: Account, now: Date = .now, force: Bool = false) async throws -> (events: [SportsEvent], failed: Bool) {
         if !force,let saved=cache[team.id],now.timeIntervalSince(saved.at)<600 { return (saved.events,false) }

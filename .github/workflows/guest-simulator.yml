@@ -314,6 +314,14 @@ jobs:
                               let game: Row = ["id":"calendar-game","date":episodeTime,"status":["type":["state":"in"]],"competitions":[["competitors":[away,home],"broadcasts":[["names":["FOX"]]]]]]
                               return ["events":[game,game]]
                           })
+                          let largeSeason=try JSONSerialization.data(withJSONObject:["events":[],"unusedStats":String(repeating:"x",count:3*1024*1024)] as Row)
+                          precondition(largeSeason.count>2*1024*1024 && largeSeason.count<4*1024*1024)
+                          let decodedSeason=try CalendarSportsDates.decode(largeSeason)
+                          precondition(decodedSeason.rows("events").isEmpty)
+                          var rejectedLargeSeason=false
+                          do { _ = try CalendarSportsDates.decode(Data(repeating:32,count:4*1024*1024+1)) }
+                          catch { rejectedLargeSeason=true }
+                          precondition(rejectedLargeSeason)
                           let sportDatesResult=try await sportDates.events(calendarTeams[0],account:calendarAccount,now:calNow)
                           precondition(!sportDatesResult.failed && sportDatesResult.events.count == 1)
                           precondition(sportDatesResult.events[0].card.title == "Blues at Capitals" && sportDatesResult.events[0].away?.color == "002f87")
@@ -415,6 +423,9 @@ jobs:
                           try await account.saveAiring(schedule[0], channel:station)
                           let agenda = try await account.calendarRows()
                           precondition(agenda.count == 1 && agenda[0].text("ch") == station.calendarKey)
+                          let savedMovieRows=agenda.compactMap(CalendarRelease.saved)
+                          precondition(CalendarRelease.filtered(savedMovieRows,tab:"upcoming",kind:"movies",now:schedule[0].start).count == 1)
+
                           try await account.removeCalendarEntry(agenda[0])
                           let emptyAgenda = try await account.calendarRows()
                           precondition(emptyAgenda.isEmpty)
