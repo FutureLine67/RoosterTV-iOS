@@ -178,7 +178,7 @@ jobs:
                           let seasonFeed: Row = ["events":[seasonEvent]]
                           let seasonCards = account.sportsCards(seasonFeed,league:mlbLeague.id,matchSources:false)
                           let seasonGames = SportsEvent.parse(seasonFeed,league:mlbLeague,cards:seasonCards)
-                          precondition(seasonCards[0].subtitle.hasPrefix("Final") && seasonCards[0].score == "7 – 9")
+                          precondition(seasonCards[0].subtitle.hasPrefix("Final") && seasonCards[0].score == "7 â€“ 9")
                           precondition(seasonGames[0].state == "post" && seasonGames[0].start != nil)
                           precondition(seasonGames[0].home?.score == "9" && seasonGames[0].away?.score == "7")
                           precondition(seasonGames[0].home?.logo == "https://example.com/stl.png")
