@@ -10,6 +10,7 @@ import Combine
     @Published var status = ""
     @Published var warning = ""
     @Published var dailyWarning = ""
+    @Published var seen: CalendarSeen?
     private var scope = ""
     private var request=UUID(),dailyRequest=UUID()
     static func key(_ account: Account) -> String { account.generation.uuidString+":"+String(account.profile) }
@@ -18,10 +19,11 @@ import Combine
         if scope != current {
             scope=current;request=UUID();dailyRequest=UUID()
             entries=[];today=[];following=[];warning="";dailyWarning="";status=""
+            seen=nil
         }
         return current
     }
-    func load(account: Account,source: CalendarDatesSource? = nil,force: Bool = false) async {
+    func load(account: Account,source: CalendarDatesSource? = nil,force: Bool = false,history:CalendarSeen? = nil) async {
         let source=source ?? CalendarDatesSource.shared
         let current=ensureScope(account),token=UUID();request=token
         loading=true;warning="";status="Loading Calendar..."
@@ -34,9 +36,23 @@ import Combine
             if !account.libraryReady { try? await account.refreshLibrary() }
             guard owned() else { return }
             var watching: [Row] = []
-            if !account.guest {
-                let result=try? await account.request(backend+"/rest/v1/rpc/sync_pull_watch_progress",["p_profile_id":account.profile])
-                watching=(result as? [Row] ?? []).filter { $0.text("profile_id").isEmpty || $0.text("profile_id") == String(account.profile) }
+            if let history { seen=history }
+            else if account.guest { seen=CalendarSeen() }
+            else {
+                do {
+                    func scoped(_ result:Any?) throws -> [Row] {
+                        guard let rows=result as? [Row] else { throw Failure("Could not read watch history.") }
+                        return rows.filter { $0.text("profile_id").isEmpty || $0.text("profile_id") == String(account.profile) }
+                    }
+                    watching=try scoped(await account.request(backend+"/rest/v1/rpc/sync_pull_watch_progress",["p_profile_id":account.profile]))
+                    guard owned() else { return }
+                    let watched=try scoped(await account.request(backend+"/rest/v1/rpc/sync_pull_watched_items",["p_profile_id":account.profile]))
+                    guard owned() else { return }
+                    seen=CalendarSeen(progress:watching,watched:watched)
+                } catch {
+                    guard owned() else { return }
+                    seen=nil;warning="Watch history could not load. Later episode details stay hidden until you refresh."
+                }
             }
             guard owned() else { return }
             following=CalendarSeed.targets(follows:input.follows,library:account.library,progress:watching).filter { !input.hidden.contains($0.id) }
@@ -53,7 +69,7 @@ import Combine
                 } catch { if !Task.isCancelled { failed += 1 } }
                 loaded += 1
             }
-            if failed>0 { warning="Some episode dates could not load. Refresh to try again." }
+            if failed>0 { warning += (warning.isEmpty ? "" : " ")+"Some episode dates could not load. Refresh to try again." }
         } catch { if owned() { warning=error.localizedDescription } }
     }
     func loadToday(account: Account,source: CalendarDatesSource? = nil) async {

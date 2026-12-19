@@ -178,7 +178,7 @@ jobs:
                               if mode == "calendar-options" || mode == "calendar-hidden" {
                                   CalendarPreferencePanel(preferences:$calendarPreferences,target:CalendarSeed(id:"tt12345",type:"series",name:"Calendar Fixture",poster:"",background:"",reason:"Following"),changed:{})
                               } else if mode.hasPrefix("calendar") {
-                                  ReleaseCalendar(dates:Self.calendarSource,sportsDates:Self.calendarSportsSource)
+                                  ReleaseCalendar(dates:Self.calendarSource,sportsDates:Self.calendarSportsSource,history:mode == "calendar-spoiler" ? CalendarSeen(progress:[["content_id":"tt12345","content_type":"series","season":2,"episode":4,"progress_percent":10]]) : nil)
                               } else if mode.hasPrefix("local") {
                                   LocalTV()
                               } else if mode == "guide" {
@@ -218,13 +218,17 @@ jobs:
           local.write_text(code)
           calendar = pathlib.Path('tvOS/ReleaseCalendar.swift')
           code=calendar.read_text()
-          marker='.task(id:loadID) { await feed.load(account:account,source:dates,force:forceID == loadID) }'
+          marker='.task(id:loadID) { await feed.load(account:account,source:dates,force:forceID == loadID,history:history) }'
           assert code.count(marker)==1
           code=code.replace(marker,'''.task(id:loadID) {
                   let mode=ProcessInfo.processInfo.environment["SPORTS_SCREEN"] ?? ""
                   if mode == "calendar-week" { self.mode="Week" }
                   if mode == "calendar-month" { self.mode="Month" }
-                  await feed.load(account:account,source:dates,force:forceID == loadID)
+                  await feed.load(account:account,source:dates,force:forceID == loadID,history:history)
+                  if mode == "calendar-spoiler" {
+                      self.kind="shows"
+                      precondition(!rows.isEmpty && rows.allSatisfy { $0.spoiler && $0.safeSummary.isEmpty && !$0.episodeLine.contains("episode") })
+                  }
                   if mode.hasPrefix("calendar") && mode != "calendar-game" {
                       precondition(feed.entries.count == 67)
                       try? Data("ready".utf8).write(to:FileManager.default.temporaryDirectory.appendingPathComponent("sports-ready.txt"))
@@ -266,7 +270,7 @@ jobs:
             codesign --force --sign - Sports.app
             xcrun simctl install "$DEVICE" Sports.app
             data=$(xcrun simctl get_app_container "$DEVICE" "$bundle" data)
-            for mode in all editor detail guide local local-picker calendar calendar-week calendar-month calendar-game calendar-options calendar-hidden; do
+            for mode in all editor detail guide local local-picker calendar calendar-week calendar-month calendar-game calendar-options calendar-hidden calendar-spoiler; do
               xcrun simctl terminate "$DEVICE" "$bundle" || true
               rm -f "$data/tmp/sports-ready.txt"
               SIMCTL_CHILD_SPORTS_SCREEN="$mode" xcrun simctl launch "$DEVICE" "$bundle"

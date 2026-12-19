@@ -303,6 +303,36 @@ jobs:
                               "calendar_follows_p2":["t":"str","v":String(decoding:try JSONSerialization.data(withJSONObject:savedPreferenceRows),as:UTF8.self)],
                               "calendar_hidden_shows_p2":["t":"str","v":String(decoding:try JSONSerialization.data(withJSONObject:hiddenPreferenceRows),as:UTF8.self)]]
                           let calendarPrefs=try CalendarPreferences(data:preferenceRaw,profile:2)
+                          precondition(calendarPrefs.hideSpoilers && !calendarPrefs.hideWatched)
+                          let spoilerPrefs=try calendarPrefs.changed(.hideSpoilers(false))
+                          let spoilerEncoded=try spoilerPrefs.value.encoded(preferenceRaw,profile:2,fields:spoilerPrefs.fields)
+                          precondition((spoilerEncoded["calendar_hide_spoilers_p2"] as? Row)?["v"] as? Bool == false)
+                          let decodedSpoiler=try CalendarPreferences(data:spoilerEncoded,profile:2)
+                          precondition(!decodedSpoiler.hideSpoilers)
+                          let recentPrefs=try calendarPrefs.changed(.hideWatched(true))
+                          let recentEncoded=try recentPrefs.value.encoded(preferenceRaw,profile:2,fields:recentPrefs.fields)
+                          let decodedRecent=try CalendarPreferences(data:recentEncoded,profile:2)
+                          precondition(decodedRecent.hideWatched)
+                          let seen=CalendarSeen(progress:[["content_id":"tt12345","content_type":"series","season":2,"episode":3,"progress_percent":10]])
+                          func privacyEpisode(_ season:Int,_ episode:Int) -> CalendarRelease {
+                              CalendarRelease(id:"privacy-\(season)-\(episode)",contentID:"tt12345",type:"episode",name:"Show",title:"Later reveal",poster:"series-poster",background:"episode-still",network:"",summary:"Secret plot",channelKey:"",date:calNow,season:season,episode:episode,seriesArtwork:"series-art")
+                          }
+                          for (s,e,watched,spoiler) in [(1,9,true,false),(2,2,true,false),(2,3,false,false),(2,4,false,false),(2,5,false,true),(3,1,false,false),(3,2,false,true),(4,1,false,true)] {
+                              let status=seen.status(privacyEpisode(s,e))
+                              precondition(status.watched == watched && status.spoiler == spoiler)
+                          }
+                          let rawPrivacy=privacyEpisode(2,5)
+                          let protected=CalendarSeen.protect(rawPrivacy,seen:seen,hideSpoilers:true)
+                          precondition(protected.episodeLine == "S2 · E5" && protected.safeSummary.isEmpty && protected.safeBackground == "series-art")
+                          precondition(rawPrivacy.title == "Later reveal" && rawPrivacy.background == "episode-still")
+                          precondition(CalendarSeen.protect(rawPrivacy,seen:seen,hideSpoilers:false).episodeLine.contains("Later reveal"))
+                          precondition(CalendarSeen.protect(rawPrivacy,seen:nil,hideSpoilers:true).spoiler)
+                          precondition(!CalendarSeen.protect(rawPrivacy,seen:CalendarSeen(),hideSpoilers:true).spoiler)
+                          precondition(CalendarSeen.completed(["progress_percent":90]))
+                          precondition(!CalendarSeen.completed(["source":"simkl_playback","progress_percent":99]))
+                          let watchedEpisode=CalendarSeen.protect(privacyEpisode(2,2),seen:seen,hideSpoilers:true)
+                          precondition(CalendarRelease.filtered([watchedEpisode],tab:"recent",kind:"shows",hideWatched:true,now:calNow).isEmpty)
+                          precondition(CalendarRelease.filtered([watchedEpisode],tab:"upcoming",kind:"shows",hideWatched:true,now:calNow).count == 1)
                           precondition(calendarPrefs.follows.count == 1 && calendarPrefs.hiddenIDs.count == 2)
                           let rung=try calendarPrefs.changed(.bell(calendarSeed),now:calNow)
                           precondition(rung.value.following(calendarSeed.id) && rung.value.hiddenIDs == ["ttOther"])

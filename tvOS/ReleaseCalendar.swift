@@ -6,6 +6,7 @@ struct ReleaseCalendar: View {
     @StateObject private var sports=CalendarSportsStore()
     var dates: CalendarDatesSource? = nil
     var sportsDates: CalendarSportsDates? = nil
+    var history: CalendarSeen? = nil
     @State private var hideScores=false
     @State private var preferences=CalendarPreferences()
     @State private var showPreferences=false
@@ -30,7 +31,10 @@ struct ReleaseCalendar: View {
     private var scope: String { CalendarFeedStore.key(account) }
     private var loadID: String { "\(scope)-\(reload)" }
     private var dailyID: String { "\(loadID)-\(tab)" }
-    private var rows: [CalendarRelease] { CalendarRelease.filtered(tab == "airing" ? feed.today : feed.entries+sports.entries,tab:tab,kind:kind).filter { !preferences.hiddenIDs.contains($0.contentID) } }
+    private var rows: [CalendarRelease] {
+        let protected=(tab == "airing" ? feed.today : feed.entries+sports.entries).map { CalendarSeen.protect($0,seen:feed.seen,hideSpoilers:preferences.hideSpoilers) }
+        return CalendarRelease.filtered(protected,tab:tab,kind:kind,hideWatched:preferences.hideWatched).filter { !preferences.hiddenIDs.contains($0.contentID) }
+    }
     private var pages: Int { max(1,(rows.count+29)/30) }
     private var visible: [CalendarRelease] { Array(rows.dropFirst(min(page,pages-1)*30).prefix(30)) }
     private var hero: CalendarRelease? { rows.first { $0.id == heroID } ?? rows.first }
@@ -58,7 +62,7 @@ struct ReleaseCalendar: View {
     }
     private var loadedPanel: some View {
         calendarPanel.ignoresSafeArea(.container,edges:.vertical)
-            .task(id:loadID) { await feed.load(account:account,source:dates,force:forceID == loadID) }
+            .task(id:loadID) { await feed.load(account:account,source:dates,force:forceID == loadID,history:history) }
             .task(id:dailyID) { if tab == "airing" { await feed.loadToday(account:account,source:dates) } }
             .task(id:loadID) { hideScores=UserDefaults.standard.bool(forKey:"sportsHideScores-"+String(account.profile));await sports.load(account:account,source:sportsDates,force:forceID == loadID) }
             .task(id:scope) {
@@ -104,8 +108,8 @@ struct ReleaseCalendar: View {
         GeometryReader { geometry in
             ZStack(alignment:.topTrailing) {
                 Color(red:52/255,green:52/255,blue:56/255)
-                if let hero,!hero.background.isEmpty {
-                    AsyncImage(url:URL(string:hero.background)) { image in image.resizable().scaledToFill() } placeholder: { Color.clear }
+                if let hero,!hero.safeBackground.isEmpty {
+                    AsyncImage(url:URL(string:hero.safeBackground)) { image in image.resizable().scaledToFill() } placeholder: { Color.clear }
                         .frame(width:geometry.size.width*0.85,height:geometry.size.height).clipped()
                 }
                 LinearGradient(colors:[Color(white:0.2),Color(white:0.2).opacity(0.75),.clear],startPoint:.leading,endPoint:.trailing)
@@ -122,10 +126,10 @@ struct ReleaseCalendar: View {
                 }
             }.frame(height:32)
             Text(hero?.name.uppercased() ?? "CALENDAR").font(.system(size:52,weight:.heavy)).lineLimit(1)
-            Text(hero?.episodeLine ?? "Your shows, movies and teams").font(.system(size:30,weight:.bold)).lineLimit(1)
+            Text(hero.map { $0.episodeLine+($0.spoiler ? " · title hidden: you're not there yet" : "") } ?? "Your shows, movies and teams").font(.system(size:30,weight:.bold)).lineLimit(1)
             if let hero {
                 Text(metadata(hero)).font(.system(size:26)).foregroundStyle(CalendarLook.muted).lineLimit(1)
-                Text(hero.summary).font(.system(size:26)).foregroundStyle(CalendarLook.muted).lineLimit(2)
+                Text(hero.safeSummary).font(.system(size:26)).foregroundStyle(CalendarLook.muted).lineLimit(2)
             }
         }.frame(maxWidth:.infinity,alignment:.leading)
     }
@@ -161,7 +165,7 @@ struct ReleaseCalendar: View {
     }
     private func calendarSeed(_ entry: CalendarRelease) -> CalendarSeed? {
         guard entry.channelKey.isEmpty,!entry.contentID.isEmpty,["series","movie"].contains(entry.type) else { return nil }
-        return CalendarSeed(id:entry.contentID,type:entry.type,name:entry.name,poster:entry.poster,background:entry.background,reason:"Following")
+        return CalendarSeed(id:entry.contentID,type:entry.type,name:entry.name,poster:entry.poster,background:entry.safeBackground,reason:"Following")
     }
     private func openPreferences(_ seed: CalendarSeed?) { optionsTarget=seed;optionsReturn=focus;showPreferences=true }
     private func control(_ title: String,id: String,selected: Bool = false,action: @escaping () -> Void) -> some View {
@@ -207,7 +211,7 @@ struct ReleaseCalendar: View {
                     if let game=entry.game { gamePicture(game,compact:compact) }
                     else {
                     RoundedRectangle(cornerRadius:24).fill(Color(white:0.04))
-                    AsyncImage(url:URL(string:entry.background.isEmpty ? entry.poster : entry.background)) { image in image.resizable().scaledToFill() } placeholder: { Color.clear }
+                    AsyncImage(url:URL(string:entry.safeBackground.isEmpty ? entry.poster : entry.safeBackground)) { image in image.resizable().scaledToFill() } placeholder: { Color.clear }
                     LinearGradient(colors:[.clear,.black],startPoint:.center,endPoint:.bottom)
                     VStack(alignment:.leading) {
                         HStack { Text(entry.channelKey.isEmpty ? entry.streaming ? "Streaming" : "TV" : "On TV");Spacer();Text(entry.tags.first ?? "New").padding(.horizontal,8).background(.red,in:Capsule()) }.font(.system(size:compact ? 15 : 20,weight:.bold))
@@ -355,7 +359,7 @@ private struct CalendarReleaseDetail: View {
             Text(entry.episodeLine).font(.system(size:30))
             if let date=entry.date { Text(date.formatted()).font(.system(size:26)) }
             Text(entry.network).font(.system(size:26))
-            Text(entry.summary).font(.system(size:26)).lineLimit(5)
+            Text(entry.safeSummary).font(.system(size:26)).lineLimit(5)
             if let channel=account.channels.first(where:{$0.calendarKey == entry.channelKey}) {
                 Button("Watch channel") { account.run { try await account.play(channel) } }
             } else if entry.type == "episode" {

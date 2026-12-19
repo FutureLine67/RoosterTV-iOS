@@ -3,11 +3,21 @@ import Foundation
 struct CalendarPreferences {
     var follows: [Row] = []
     var hidden: [Row] = []
+    var hideSpoilers = true
+    var hideWatched = false
     var hiddenIDs: Set<String> { Set(hidden.map { $0.text("id") }) }
     init() {}
     init(data: Row, profile: Int) throws {
         follows=try Self.rows(data,name:"calendar_follows",profile:profile)
         hidden=try Self.rows(data,name:"calendar_hidden_shows",profile:profile)
+        hideSpoilers=Self.flag(data,name:"calendar_hide_spoilers",profile:profile,fallback:true)
+        hideWatched=Self.flag(data,name:"calendar_hide_watched",profile:profile,fallback:false)
+    }
+    static func flag(_ data:Row,name:String,profile:Int,fallback:Bool) -> Bool {
+        guard let raw=data[GuidePreferences.slot(name,profile:profile)] else { return fallback }
+        let value=(raw as? Row)?["v"] ?? raw
+        if let flag=value as? Bool { return flag }
+        return ["true","1"].contains(String(describing:value).lowercased())
     }
     static func rows(_ data: Row,name: String,profile: Int) throws -> [Row] {
         guard let wrapped=data[GuidePreferences.slot(name,profile:profile)] else { return [] }
@@ -20,10 +30,12 @@ struct CalendarPreferences {
         return rows.filter { !$0.text("id").isEmpty }
     }
     func following(_ id: String) -> Bool { follows.contains { $0.text("id") == id } }
-    enum Edit { case bell(CalendarSeed), hide(id:String,name:String), unhide(String) }
+    enum Edit { case bell(CalendarSeed), hide(id:String,name:String), unhide(String), hideSpoilers(Bool), hideWatched(Bool) }
     func changed(_ edit: Edit,now: Date = .now) throws -> (value:Self,fields:[String]) {
         var result=self
         switch edit {
+        case .hideSpoilers(let value): result.hideSpoilers=value;return (result,["calendar_hide_spoilers"])
+        case .hideWatched(let value): result.hideWatched=value;return (result,["calendar_hide_watched"])
         case .bell(let seed):
             guard !seed.id.isEmpty,["series","movie"].contains(seed.type) else { throw Failure("This item cannot be followed here.") }
             let wasFollowing=following(seed.id)
@@ -45,6 +57,10 @@ struct CalendarPreferences {
     func encoded(_ data: Row,profile: Int,fields: [String]) throws -> Row {
         var result=data
         for field in fields {
+            if field == "calendar_hide_spoilers" || field == "calendar_hide_watched" {
+                result[GuidePreferences.slot(field,profile:profile)]=["t":"b","v":field == "calendar_hide_spoilers" ? hideSpoilers : hideWatched]
+                continue
+            }
             let rows=field == "calendar_follows" ? follows : hidden
             let text=String(decoding:try JSONSerialization.data(withJSONObject:rows),as:UTF8.self)
             result[GuidePreferences.slot(field,profile:profile)]=["t":"str","v":text]

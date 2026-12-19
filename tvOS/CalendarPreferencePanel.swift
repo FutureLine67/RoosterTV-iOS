@@ -38,6 +38,8 @@ struct CalendarPreferencePanel: View {
             Button("Hide from Calendar") { edit(.hide(id:target.id,name:target.name),showHidden:true) }.disabled(busy)
         }
         Button("Hidden shows and movies · \(preferences.hidden.count)") { hiddenMode=true;page=0 }.disabled(busy)
+        Button("Hide spoilers · "+(preferences.hideSpoilers ? "On" : "Off")) { edit(.hideSpoilers(!preferences.hideSpoilers)) }.disabled(busy)
+        Button("Unwatched only · "+(preferences.hideWatched ? "On" : "Off")) { edit(.hideWatched(!preferences.hideWatched)) }.disabled(busy)
     }
     @ViewBuilder private var hiddenItems: some View {
         if hidden.isEmpty { Text("No hidden shows or movies.").foregroundStyle(.secondary) }

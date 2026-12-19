@@ -37,9 +37,14 @@ struct CalendarRelease: Identifiable {
     var streaming = false
     var savedRow: Row? = nil
     var game: SportsEvent? = nil
+    var seriesArtwork = ""
+    var watched = false
+    var spoiler = false
+    var safeBackground: String { spoiler ? seriesArtwork.isEmpty ? poster : seriesArtwork : background }
+    var safeSummary: String { spoiler ? "" : summary }
     var category: String { type == "game" ? "sports" : ["movie","airing"].contains(type) ? "movies" : "shows" }
     var episodeLine: String {
-        if let season, let episode { return "S\(season) · E\(episode)"+(title.isEmpty ? "" : " · "+title) }
+        if let season, let episode { return "S\(season) · E\(episode)"+(title.isEmpty || spoiler ? "" : " · "+title) }
         return title
     }
     static func saved(_ row: Row) -> CalendarRelease? {
@@ -50,14 +55,14 @@ struct CalendarRelease: Identifiable {
             poster:row.text("poster"),background:row.text("background"),network:row.text("chName").isEmpty ? row.text("net") : row.text("chName"),
             summary:"",channelKey:row.text("ch"),date:ProgrammeDates.time(row),savedRow:row)
     }
-    static func filtered(_ rows: [CalendarRelease], tab: String, kind: String, now: Date = .now, calendar: Calendar = .current) -> [CalendarRelease] {
+    static func filtered(_ rows: [CalendarRelease], tab: String, kind: String, hideWatched:Bool = false, now: Date = .now, calendar: Calendar = .current) -> [CalendarRelease] {
         let today=calendar.startOfDay(for:now)
         let cutoff=calendar.date(byAdding:.day,value:-14,to:today) ?? today
         let end=calendar.date(byAdding:.day,value:130,to:today) ?? today
         return rows.filter { row in
             guard kind == "all" || (kind == "on-tv" ? !row.channelKey.isEmpty : row.category == kind) else { return false }
             guard let date=row.date else { return tab == "upcoming" }
-            if tab == "recent" { return date>=cutoff && date<=now }
+            if tab == "recent" { return date>=cutoff && date<=now && !(hideWatched && row.watched) }
             if tab == "airing" { return calendar.isDate(date,inSameDayAs:now) }
             return date>=today && date<=end
         }.sorted {
@@ -121,7 +126,8 @@ struct CalendarEpisodeDate {
     func release(_ seed: CalendarSeed, show: CalendarShowDates) -> CalendarRelease {
         CalendarRelease(id:"ep|\(seed.id)|\(season)|\(episode)",contentID:seed.id,type:"episode",name:show.name.isEmpty ? seed.name : show.name,title:title,
             poster:seed.poster.isEmpty ? show.poster : seed.poster,background:seed.background.isEmpty ? thumbnail : seed.background,network:network,summary:summary,
-            channelKey:"",date:date,season:season,episode:episode,runtime:runtime,tags:tags,streaming:streaming)
+            channelKey:"",date:date,season:season,episode:episode,runtime:runtime,tags:tags,streaming:streaming,
+            seriesArtwork:seed.background.isEmpty ? show.poster : seed.background)
     }
 }
 
