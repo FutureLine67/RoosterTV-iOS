@@ -527,22 +527,29 @@ jobs:
                           let emptyAgenda = try await account.calendarRows()
                           precondition(emptyAgenda.isEmpty)
                           try await account.saveAiring(schedule[0], channel:station)
-                          try await account.play(station)
-                          precondition(account.playing?.url == station.direct)
-                          account.playing = nil
+                          let previewPlaybackAccount=Account();previewPlaybackAccount.guest=true;previewPlaybackAccount.profile=91
                           let preview=GuidePreview()
                           precondition(preview.phase == .idle && preview.player.currentItem == nil)
                           let previewStation=Channel(id:"preview:station",name:"Preview Station",logo:"",guide:"station",playlist:"fixture",stream:"",direct:URL(string:"http://127.0.0.1:8765/watch.m3u8"))
-                          preview.activate(previewStation,account:account)
+                          preview.activate(previewStation,account:previewPlaybackAccount)
                           for _ in 0..<200 {
                               if preview.phase == .playing && preview.player.currentTime().seconds>1 { break }
                               try await Task.sleep(nanoseconds:100_000_000)
                           }
+                          let previewStatus="phase="+String(describing:preview.phase)+" time="+String(describing:preview.player.currentTime().seconds)+" item="+String(describing:preview.player.currentItem?.error)+" player="+String(describing:preview.player.error)
+                          try Data(previewStatus.utf8).write(to:FileManager.default.temporaryDirectory.appendingPathComponent("preview.out"))
                           precondition(preview.phase == .playing && preview.player.currentTime().seconds>1,"Guide preview must advance actual HLS media")
-                          precondition(account.playing == nil,"The first OK stays inside Guide")
-                          preview.activate(previewStation,account:account)
-                          precondition(account.playing?.url == previewStation.direct && preview.player.rate == 0,"The second OK hands off fullscreen after pausing preview")
-                          account.playing=nil
+                          precondition(previewPlaybackAccount.playing == nil,"The first OK stays inside Guide")
+                          let duplicateStation=Channel(id:"preview:duplicate",name:previewStation.name,logo:"",guide:previewStation.guide,playlist:previewStation.playlist,stream:"",direct:previewStation.direct)
+                          preview.activate(duplicateStation,account:previewPlaybackAccount)
+                          for _ in 0..<100 {
+                              if preview.phase == .playing { break }
+                              try await Task.sleep(nanoseconds:100_000_000)
+                          }
+                          precondition(preview.channel?.id == duplicateStation.id && previewPlaybackAccount.playing == nil,"Duplicate channel names keep separate playback identities")
+                          preview.activate(duplicateStation,account:previewPlaybackAccount)
+                          precondition(previewPlaybackAccount.playing?.url == duplicateStation.direct && preview.player.rate == 0,"The second OK hands off fullscreen after pausing preview")
+                          previewPlaybackAccount.playing=nil
                           preview.stop()
                           precondition(preview.player.currentItem == nil && preview.channel == nil && preview.phase == .idle)
                           let stalePreview=GuidePreview(),previewAccount=Account()
@@ -572,6 +579,9 @@ jobs:
                           }
                           precondition(stalePreview.phase == .playing,"A failed preview can be retried with OK")
                           stalePreview.stop()
+                          try await account.play(station)
+                          precondition(account.playing?.url == station.direct)
+                          account.playing = nil
                           account.localMatches = localMatches; account.localArea = "Old profile"; account.zip = "62232"
                           account.enter(2)
                           precondition(account.localMatches.isEmpty && account.localArea.isEmpty && account.zip.isEmpty && account.channels.isEmpty)

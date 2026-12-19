@@ -11,10 +11,11 @@ import UIKit
     private var owner=""
     private var request=UUID()
     private var worker:Task<Void,Never>?
+    private var readyTimeout:Task<Void,Never>?
     private var observation:NSKeyValueObservation?
     private var expandWhenReady=false
     func activate(_ channel:Channel,account:Account) {
-        if self.channel?.calendarKey == channel.calendarKey && owner == account.guideOwner {
+        if self.channel?.id == channel.id && owner == account.guideOwner {
             if phase != .failed,item != nil { fullscreen(account:account);return }
             if phase == .loading { expandWhenReady=true;return }
         }
@@ -43,12 +44,23 @@ import UIKit
                     Task { @MainActor [weak self] in
                         guard let self,self.request == token,self.player.currentItem === asset else { return }
                         guard account.guideOwner == scope else { self.stop();return }
-                        if asset.status == .readyToPlay { self.phase = .playing;self.player.play() }
-                        else if asset.status == .failed { self.phase = .failed;self.player.pause() }
+                        if asset.status == .readyToPlay {
+                            self.readyTimeout?.cancel();self.readyTimeout=nil
+                            self.phase = .playing;self.player.play()
+                        } else if asset.status == .failed {
+                            self.readyTimeout?.cancel();self.readyTimeout=nil
+                            self.phase = .failed;self.player.pause()
+                        }
                     }
                 }
                 self.player.replaceCurrentItem(with:asset)
                 self.player.play()
+                self.readyTimeout=Task { [weak self] in
+                    do { try await Task.sleep(nanoseconds:20_000_000_000) } catch { return }
+                    guard let self,self.request == token,self.phase == .loading else { return }
+                    self.observation?.invalidate();self.observation=nil
+                    self.player.pause();self.player.replaceCurrentItem(with:nil);self.phase = .failed
+                }
             } catch {
                 guard !Task.isCancelled,let self,self.request == token else { return }
                 if account.guideOwner != scope { self.stop();return }
@@ -63,6 +75,7 @@ import UIKit
     }
     func stop() {
         request=UUID();worker?.cancel();worker=nil
+        readyTimeout?.cancel();readyTimeout=nil
         observation?.invalidate();observation=nil
         player.pause();player.replaceCurrentItem(with:nil)
         item=nil;channel=nil;owner="";phase = .idle;expandWhenReady=false

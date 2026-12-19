@@ -280,7 +280,7 @@ struct TVGuide: View {
             }
             .onChange(of:channels) { _, value in
                 schedule.stop(); groups=GuideGroups.counts(value); revision += 1
-                if let channel=preview.channel,!value.contains(where:{$0.calendarKey == channel.calendarKey}) { preview.stop() }
+                if let channel=preview.channel,!value.contains(where:{$0.id == channel.id}) { preview.stop() }
                 if case .category(let key)=group, groups[key] == nil { group = .all }
             }
     }
