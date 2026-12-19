@@ -7,6 +7,12 @@ struct ReleaseCalendar: View {
     var dates: CalendarDatesSource? = nil
     var sportsDates: CalendarSportsDates? = nil
     @State private var hideScores=false
+    @State private var preferences=CalendarPreferences()
+    @State private var showPreferences=false
+    @State private var optionsTarget: CalendarSeed?
+    @State private var rememberedSeed: CalendarSeed?
+    @State private var optionsReturn: String?
+    @State private var forceID=""
     @State private var tab="upcoming"
     @State private var kind="all"
     @State private var mode="Agenda"
@@ -24,11 +30,11 @@ struct ReleaseCalendar: View {
     private var scope: String { CalendarFeedStore.key(account) }
     private var loadID: String { "\(scope)-\(reload)" }
     private var dailyID: String { "\(loadID)-\(tab)" }
-    private var rows: [CalendarRelease] { CalendarRelease.filtered(tab == "airing" ? feed.today : feed.entries+sports.entries,tab:tab,kind:kind) }
+    private var rows: [CalendarRelease] { CalendarRelease.filtered(tab == "airing" ? feed.today : feed.entries+sports.entries,tab:tab,kind:kind).filter { !preferences.hiddenIDs.contains($0.contentID) } }
     private var pages: Int { max(1,(rows.count+29)/30) }
     private var visible: [CalendarRelease] { Array(rows.dropFirst(min(page,pages-1)*30).prefix(30)) }
     private var hero: CalendarRelease? { rows.first { $0.id == heroID } ?? rows.first }
-    private var following: [CalendarSeed] { (feed.following+sports.following).filter { kind == "all" || (kind == "shows" && $0.type == "series") || (kind == "movies" && $0.type == "movie") || (kind == "sports" && $0.type == "game") } }
+    private var following: [CalendarSeed] { (feed.following+sports.following).filter { !preferences.hiddenIDs.contains($0.id) }.filter { kind == "all" || (kind == "shows" && $0.type == "series") || (kind == "movies" && $0.type == "movie") || (kind == "sports" && $0.type == "game") } }
     private var followingPages: Int { max(1,(following.count+29)/30) }
     private var grouped: [CalendarDay] {
         var result: [CalendarDay] = []
@@ -45,17 +51,26 @@ struct ReleaseCalendar: View {
             .sheet(item:$detail,onDismiss:{focus=returnID}) { entry in
                 releaseSheet(entry)
             }
-            .sheet(item:$followingDetail,onDismiss:{hideScores=UserDefaults.standard.bool(forKey:"sportsHideScores-"+String(account.profile))}) { seed in followingSheet(seed) }
+            .sheet(item:$followingDetail,onDismiss:{hideScores=UserDefaults.standard.bool(forKey:"sportsHideScores-"+String(account.profile));focus=returnID}) { seed in followingSheet(seed) }
+            .sheet(isPresented:$showPreferences,onDismiss:{focus=optionsReturn}) {
+                CalendarPreferencePanel(preferences:$preferences,target:optionsTarget,changed:{reload += 1}).environmentObject(account)
+            }
     }
     private var loadedPanel: some View {
         calendarPanel.ignoresSafeArea(.container,edges:.vertical)
-            .task(id:loadID) { await feed.load(account:account,source:dates,force:reload>0) }
+            .task(id:loadID) { await feed.load(account:account,source:dates,force:forceID == loadID) }
             .task(id:dailyID) { if tab == "airing" { await feed.loadToday(account:account,source:dates) } }
-            .task(id:loadID) { hideScores=UserDefaults.standard.bool(forKey:"sportsHideScores-"+String(account.profile));await sports.load(account:account,source:sportsDates,force:reload>0) }
+            .task(id:loadID) { hideScores=UserDefaults.standard.bool(forKey:"sportsHideScores-"+String(account.profile));await sports.load(account:account,source:sportsDates,force:forceID == loadID) }
+            .task(id:scope) {
+                let owner=account.calendarOwner
+                if let value=try? await account.calendarPreferences(),!Task.isCancelled,owner == account.calendarOwner { preferences=value }
+            }
+            .onChange(of:scope) { _,_ in preferences=CalendarPreferences();showPreferences=false;optionsTarget=nil;rememberedSeed=nil }
             .onChange(of:focus) { _,value in updateHero(value) }
     }
     private func updateHero(_ value: String?) {
-        if let value,rows.contains(where:{$0.id == value}) { heroID=value }
+        if let value,let row=rows.first(where:{$0.id == value}) { heroID=value;rememberedSeed=calendarSeed(row) }
+        if let value,value.hasPrefix("follow|") { rememberedSeed=following.first(where:{"follow|"+$0.id == value}).flatMap { $0.type == "game" ? nil : $0 } }
     }
     @ViewBuilder private func followingSheet(_ seed: CalendarSeed) -> some View {
         if seed.type == "game" { NavigationStack { SportsHub() }.environmentObject(account) }
@@ -127,7 +142,7 @@ struct ReleaseCalendar: View {
             ForEach(["Agenda","Week","Month"],id:\.self) { value in
                 control(value,id:"mode:"+value,selected:mode == value) { mode=value;page=0 }
             }
-            control("↻",id:"refresh") { reload += 1 }
+            control("↻",id:"refresh") { reload += 1;forceID=loadID }
         }.frame(height:60).focusSection()
     }
     private var kindbar: some View {
@@ -137,8 +152,18 @@ struct ReleaseCalendar: View {
             }
             if tab == "airing" ? feed.dailyLoading : feed.loading { Text(feed.status.isEmpty ? "Updating..." : feed.status).font(.system(size:20)).foregroundStyle(CalendarLook.muted) }
             Spacer()
+            control("Options",id:"calendarOptions") { openPreferences(preferenceSeed) }
         }.frame(height:48).focusSection()
     }
+    private var preferenceSeed: CalendarSeed? {
+        if let focus,focus.hasPrefix("follow|"),let seed=following.first(where:{"follow|"+$0.id == focus}) { return seed.type == "game" ? nil : seed }
+        return rememberedSeed
+    }
+    private func calendarSeed(_ entry: CalendarRelease) -> CalendarSeed? {
+        guard entry.channelKey.isEmpty,!entry.contentID.isEmpty,["series","movie"].contains(entry.type) else { return nil }
+        return CalendarSeed(id:entry.contentID,type:entry.type,name:entry.name,poster:entry.poster,background:entry.background,reason:"Following")
+    }
+    private func openPreferences(_ seed: CalendarSeed?) { optionsTarget=seed;optionsReturn=focus;showPreferences=true }
     private func control(_ title: String,id: String,selected: Bool = false,action: @escaping () -> Void) -> some View {
         Button(action:action) { Text(title).font(.system(size:24,weight:.bold)).padding(.horizontal,18).frame(height:48) }
             .buttonStyle(CalendarControlStyle(selected:selected)).focused($focus,equals:id)
@@ -195,6 +220,7 @@ struct ReleaseCalendar: View {
                 Text(entry.episodeLine).font(.system(size:compact ? 16 : 24,weight:.semibold)).lineLimit(1).frame(width:compact ? 200 : 414,alignment:.leading)
             }
         }.buttonStyle(CalendarCardStyle(drawsRing:false)).focused($focus,equals:entry.id)
+            .onLongPressGesture(minimumDuration:0.55) { if let seed=calendarSeed(entry) { openPreferences(seed) } }
     }
     private func gamePicture(_ game: SportsEvent,compact: Bool) -> some View {
         VStack(spacing:0) {
@@ -218,13 +244,14 @@ struct ReleaseCalendar: View {
         ScrollView {
             LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:24),count:4),spacing:24) {
                 ForEach(Array(following.dropFirst(min(page,followingPages-1)*30).prefix(30))) { seed in
-                    Button { followingDetail=seed } label: {
+                    Button { returnID="follow|"+seed.id;followingDetail=seed } label: {
                         VStack(alignment:.leading,spacing:12) {
                             AsyncImage(url:URL(string:seed.poster)) { image in image.resizable().scaledToFit() } placeholder: { Image(systemName:"tv") }.frame(height:180)
                             Text(seed.name).font(.system(size:26,weight:.bold)).lineLimit(1)
                             Text(seed.reason).font(.system(size:22)).foregroundStyle(CalendarLook.muted)
                         }.padding(16).frame(maxWidth:.infinity,alignment:.leading).background(Color(white:0.12),in:RoundedRectangle(cornerRadius:20))
-                    }.buttonStyle(CalendarCardStyle())
+                    }.buttonStyle(CalendarCardStyle()).focused($focus,equals:"follow|"+seed.id)
+                        .onLongPressGesture(minimumDuration:0.55) { if seed.type != "game" { openPreferences(seed) } }
                 }
             }.padding(4)
             if following.isEmpty { Text("Shows you follow or watch appear here.").foregroundStyle(CalendarLook.muted) }

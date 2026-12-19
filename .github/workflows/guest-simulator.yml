@@ -297,6 +297,46 @@ jobs:
                           let stamp=ISO8601DateFormatter()
                           let episodeTime=stamp.string(from:calNow.addingTimeInterval(3600))
                           let calendarSeed=CalendarSeed(id:"tt12345",type:"series",name:"Show",poster:"",background:"",reason:"Following")
+                          let savedPreferenceRows: [Row] = [["id":"air|saved","type":"airing"]]
+                          let hiddenPreferenceRows: [Row] = [["id":"tt12345","name":"Show"],["id":"ttOther","name":"Other"]]
+                          let preferenceRaw: Row = ["other":["t":"str","v":"keep"],
+                              "calendar_follows_p2":["t":"str","v":String(decoding:try JSONSerialization.data(withJSONObject:savedPreferenceRows),as:UTF8.self)],
+                              "calendar_hidden_shows_p2":["t":"str","v":String(decoding:try JSONSerialization.data(withJSONObject:hiddenPreferenceRows),as:UTF8.self)]]
+                          let calendarPrefs=try CalendarPreferences(data:preferenceRaw,profile:2)
+                          precondition(calendarPrefs.follows.count == 1 && calendarPrefs.hiddenIDs.count == 2)
+                          let rung=try calendarPrefs.changed(.bell(calendarSeed),now:calNow)
+                          precondition(rung.value.following(calendarSeed.id) && rung.value.hiddenIDs == ["ttOther"])
+                          precondition(rung.value.follows[0].text("type") == "airing")
+                          let encodedPrefs=try rung.value.encoded(preferenceRaw,profile:2,fields:rung.fields)
+                          precondition((encodedPrefs["other"] as? Row)?.text("v") == "keep" && encodedPrefs["calendar_follows"] == nil)
+                          let roundTrip=try CalendarPreferences(data:encodedPrefs,profile:2)
+                          precondition(roundTrip.following(calendarSeed.id) && roundTrip.follows.count == 2)
+                          let hiddenPrefs=try roundTrip.changed(.hide(id:calendarSeed.id,name:calendarSeed.name)).value
+                          precondition(hiddenPrefs.hiddenIDs.contains(calendarSeed.id) && hiddenPrefs.following(calendarSeed.id))
+                          let unrung=try hiddenPrefs.changed(.bell(calendarSeed)).value
+                          precondition(!unrung.following(calendarSeed.id) && unrung.hiddenIDs.contains(calendarSeed.id))
+                          let unhidden=try unrung.changed(.unhide(calendarSeed.id)).value
+                          precondition(unhidden.hiddenIDs == ["ttOther"])
+                          let preferenceAccount=Account();preferenceAccount.guest=true;preferenceAccount.profile=91
+                          UserDefaults.standard.removeObject(forKey:"roosterGuestCalendarPreferences-91")
+                          UserDefaults.standard.removeObject(forKey:"roosterGuestCalendarPreferences-92")
+                          _ = try await preferenceAccount.editCalendar(.bell(calendarSeed))
+                          _ = try await preferenceAccount.editCalendar(.hide(id:calendarSeed.id,name:calendarSeed.name))
+                          let guestPrefs=try await preferenceAccount.calendarPreferences()
+                          precondition(guestPrefs.hiddenIDs.contains(calendarSeed.id) && guestPrefs.following(calendarSeed.id))
+                          preferenceAccount.profile=92
+                          let otherPrefs=try await preferenceAccount.calendarPreferences()
+                          precondition(otherPrefs.follows.isEmpty && otherPrefs.hidden.isEmpty)
+                          preferenceAccount.profile=91
+                          let guestStation=Channel(id:"preferences:station",name:"Station",logo:"",guide:"station",playlist:"fixture",stream:"",direct:nil)
+                          try await preferenceAccount.saveAiring(TVProgramme(title:"Saved movie",start:calNow,stop:calNow.addingTimeInterval(3600)),channel:guestStation)
+                          let profileAirings=try await preferenceAccount.calendarRows()
+                          precondition(profileAirings.count == 1)
+                          preferenceAccount.profile=92
+                          let otherAirings=try await preferenceAccount.calendarRows()
+                          precondition(otherAirings.isEmpty)
+                          UserDefaults.standard.removeObject(forKey:"roosterGuestCalendarPreferences-91")
+                          UserDefaults.standard.removeObject(forKey:"roosterGuestCalendarPreferences-92")
                           var calendarPaths: [String] = []
                           let dateSource=CalendarDatesSource(reader: { path in
                               calendarPaths.append(path)

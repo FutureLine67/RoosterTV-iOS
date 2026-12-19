@@ -39,7 +39,7 @@ import Combine
                 watching=(result as? [Row] ?? []).filter { $0.text("profile_id").isEmpty || $0.text("profile_id") == String(account.profile) }
             }
             guard owned() else { return }
-            following=CalendarSeed.targets(follows:input.follows,library:account.library,progress:watching)
+            following=CalendarSeed.targets(follows:input.follows,library:account.library,progress:watching).filter { !input.hidden.contains($0.id) }
             let shows=following.filter { $0.type == "series" }
             var failed=0,loaded=0
             for seed in shows {

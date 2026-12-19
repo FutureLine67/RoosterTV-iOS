@@ -1,7 +1,5 @@
 import SwiftUI
 
-private let guestAirings = "roosterGuestCalendarAirings"
-
 extension Channel {
     var calendarKey: String { playlist + "|" + guide + "|" + name }
 }
@@ -11,13 +9,15 @@ extension Account {
         let id = row.text("id")
         guard !id.isEmpty else { throw Failure("This entry cannot be removed.") }
         if guest {
-            let rows = UserDefaults.standard.array(forKey: guestAirings) as? [Row] ?? []
-            UserDefaults.standard.set(rows.filter { $0.text("id") != id }, forKey: guestAirings)
+            let data=guestCalendarData()
+            var preferences=try CalendarPreferences(data:data,profile:profile)
+            preferences.follows.removeAll { $0.text("id") == id }
+            saveGuestCalendarData(try preferences.encoded(data,profile:profile,fields:["calendar_follows"]))
             return
         }
-        let session = generation
+        let session = generation, idProfile = profile
         let document = try await setupForCalendar()
-        guard session == generation else { throw CancellationError() }
+        guard session == generation, idProfile == profile else { throw CancellationError() }
         let slot = row.text("type") == "airing" ? "calendar_follows" : "calendar_plans"
         var data = document["data"] as? Row ?? [:]
         let existing = try entries(data, slot)
@@ -26,6 +26,8 @@ extension Account {
         let encoded = try JSONSerialization.data(withJSONObject: remaining)
         data[calendarSlot(slot)] = ["t":"str", "v":String(decoding:encoded, as:UTF8.self)]
         _ = try await request(cloud + "/setup", ["data":data,"baseRevision":document["revision"] ?? 0,"device":"tvOS"], method:"PUT")
+        try Task.checkCancellation()
+        guard session == generation,idProfile == profile else { throw CancellationError() }
     }
 
     private func calendarSlot(_ name: String) -> String {
@@ -43,7 +45,7 @@ extension Account {
         throw Failure("Could not read calendar entries.")
     }
 
-    private func setupForCalendar() async throws -> Row {
+    func setupForCalendar() async throws -> Row {
         let result = try await request(cloud + "/setup", emptyOnNotFound: true)
         guard let document = result as? Row, document.isEmpty || document["data"] is Row else {
             throw Failure("Could not read your calendar.")
@@ -52,17 +54,20 @@ extension Account {
     }
 
     func calendarRows() async throws -> [Row] {
-        if guest { return UserDefaults.standard.array(forKey: guestAirings) as? [Row] ?? [] }
-        let session = generation
+        if guest { return try CalendarPreferences(data:guestCalendarData(),profile:profile).follows.filter { $0.text("type") == "airing" } }
+        let session = generation, idProfile = profile
         let document = try await setupForCalendar()
-        guard session == generation else { throw CancellationError() }
+        guard session == generation, idProfile == profile else { throw CancellationError() }
         let data = document["data"] as? Row ?? [:]
         let airings = try entries(data, "calendar_follows").filter { $0.text("type") == "airing" }
         return try airings + entries(data, "calendar_plans")
     }
 
-    func calendarInputs() async throws -> (saved: [Row], follows: [Row]) {
-        if guest { return (UserDefaults.standard.array(forKey:guestAirings) as? [Row] ?? [],[]) }
+    func calendarInputs() async throws -> (saved: [Row], follows: [Row], hidden: Set<String>) {
+        if guest {
+            let preferences=try CalendarPreferences(data:guestCalendarData(),profile:profile)
+            return (preferences.follows.filter { $0.text("type") == "airing" },preferences.follows,preferences.hiddenIDs)
+        }
         let session=generation,id=profile
         let document=try await setupForCalendar()
         try Task.checkCancellation()
@@ -70,7 +75,7 @@ extension Account {
         let data=document["data"] as? Row ?? [:]
         let follows=try entries(data,"calendar_follows")
         let saved=try follows.filter { $0.text("type") == "airing" } + entries(data,"calendar_plans")
-        return (saved,follows)
+        return (saved,follows,try CalendarPreferences(data:data,profile:id).hiddenIDs)
     }
 
     func saveAiring(_ show: TVProgramme, channel: Channel) async throws {
@@ -80,14 +85,15 @@ extension Account {
                         "chName": channel.name, "start": start, "stop": Int64(show.stop.timeIntervalSince1970 * 1000),
                         "at": Int64(Date().timeIntervalSince1970 * 1000)]
         if guest {
-            var rows = UserDefaults.standard.array(forKey: guestAirings) as? [Row] ?? []
-            if !rows.contains(where: { $0.text("id") == id }) { rows.append(row) }
-            UserDefaults.standard.set(rows, forKey: guestAirings)
+            let data=guestCalendarData()
+            var preferences=try CalendarPreferences(data:data,profile:profile)
+            if !preferences.follows.contains(where: { $0.text("id") == id }) { preferences.follows.append(row) }
+            saveGuestCalendarData(try preferences.encoded(data,profile:profile,fields:["calendar_follows"]))
             return
         }
-        let session = generation
+        let session = generation, idProfile = profile
         let document = try await setupForCalendar()
-        guard session == generation else { throw CancellationError() }
+        guard session == generation, idProfile == profile else { throw CancellationError() }
         var data = document["data"] as? Row ?? [:]
         var follows = try entries(data, "calendar_follows")
         guard !follows.contains(where: { $0.text("id") == id }) else { return }
@@ -96,6 +102,8 @@ extension Account {
         data[calendarSlot("calendar_follows")] = ["t": "str", "v": String(decoding: encoded, as: UTF8.self)]
         _ = try await request(cloud + "/setup", ["data": data, "baseRevision": document["revision"] ?? 0,
                                                  "device": "tvOS"], method: "PUT")
+        try Task.checkCancellation()
+        guard session == generation,idProfile == profile else { throw CancellationError() }
     }
 }
 
