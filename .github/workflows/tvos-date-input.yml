@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [feature/android-tv-parity]
-    paths: [.github/workflows/tvos-date-input.yml]
+    paths: [.github/workflows/tvos-date-input.yml, tvOS/SportsEventDate.swift, tvOS/Tests/SportsDateInputs.swift]
 permissions:
   contents: read
 jobs:
@@ -11,12 +11,10 @@ jobs:
     runs-on: macos-15-intel
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Check public schedule timestamp precision
         run: |
-          swift - <<'SWIFT'
-          import Foundation
-          let formatter=ISO8601DateFormatter()
-          for value in ["2026-12-18T18:00Z","2026-12-18T18:00:00Z","2026-12-18T18:00:00.123Z","2026-12-18T12:00-06:00"] {
-              print(value,formatter.date(from:value)?.timeIntervalSince1970 as Any)
-          }
-          SWIFT
+          swiftc -parse-as-library tvOS/SportsEventDate.swift tvOS/Tests/SportsDateInputs.swift -o "$RUNNER_TEMP/sports-date-inputs"
+          "$RUNNER_TEMP/sports-date-inputs"

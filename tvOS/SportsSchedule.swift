@@ -67,7 +67,7 @@ struct SportsEvent: Identifiable {
             let state = ((row["status"] as? Row)?["type"] as? Row)?.text("state") ?? "pre"
             let networks = competition.rows("broadcasts").flatMap { $0["names"] as? [String] ?? [] }
             return Self(card:card,leagueID:league.id,leagueName:league.short,sport:league.sport,state:state,
-                        start:formatter.date(from:row.text("date")),network:networks.joined(separator:", "),networks:networks,
+                        start:SportsEventDate.parse(row.text("date"),formatter:formatter),network:networks.joined(separator:", "),networks:networks,
                         home:home.map(SportsSide.init),away:away.map(SportsSide.init))
         }
     }

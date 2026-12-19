@@ -16,7 +16,7 @@ extension Account {
             let status = (event["status"] as? Row)?["type"] as? Row ?? [:]
             let state = status.text("state")
             let phase = state == "in" ? "Live" : state == "post" ? "Final" : "Upcoming"
-            let start = ISO8601DateFormatter().date(from: event.text("date"))
+            let start = SportsEventDate.parse(event.text("date"))
             let when = start?.formatted(date: .abbreviated, time: .shortened) ?? ""
             let homeFirst = SportsLeague.byID[league]?.homeFirst ?? false
             let home = competitors.first { $0.text("homeAway") == "home" } ?? competitors.last

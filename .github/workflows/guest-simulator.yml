@@ -170,6 +170,17 @@ jobs:
                           let manyCards = account.sportsCards(["events":manyEvents],league:nflLeague.id)
                           let parsedGames = SportsEvent.parse(["events":manyEvents],league:nflLeague,cards:manyCards)
                           precondition(parsedGames.count == 65 && parsedGames[0].home != nil)
+                          var minutePrecisionEvent=event
+                          minutePrecisionEvent["date"]="2026-12-18T18:00Z"
+                          let minuteFeed: Row=["events":[minutePrecisionEvent]]
+                          let minuteCards=account.sportsCards(minuteFeed,league:nflLeague.id)
+                          let minuteGames=SportsEvent.parse(minuteFeed,league:nflLeague,cards:minuteCards)
+                          precondition(minuteGames.count==1 && minuteGames[0].start?.timeIntervalSince1970==1797616800)
+                          minutePrecisionEvent["date"]="2026-12-18T18:00:00.123Z"
+                          let fractionFeed: Row=["events":[minutePrecisionEvent]]
+                          let fractionGames=SportsEvent.parse(fractionFeed,league:nflLeague,cards:account.sportsCards(fractionFeed,league:nflLeague.id))
+                          precondition(fractionGames.count==1 && fractionGames[0].start != nil)
+
                           precondition(SportsEvent.page(parsedGames,index:0).count == 30)
                           precondition(SportsEvent.page(parsedGames,index:2).count == 5)
                           precondition(SportsEvent.filtered(parsedGames,sport:"Basketball",league:"all").isEmpty)
@@ -319,7 +330,7 @@ jobs:
                           let decodedSeason=try CalendarSportsDates.decode(largeSeason)
                           precondition(decodedSeason.rows("events").isEmpty)
                           var rejectedLargeSeason=false
-                          do { _ = try CalendarSportsDates.decode(Data(repeating:32,count:4*1024*1024+1)) }
+                          do { _ = try CalendarSportsDates.decode(JSONSerialization.data(withJSONObject:["unusedStats":String(repeating:"x",count:4*1024*1024)])) }
                           catch { rejectedLargeSeason=true }
                           precondition(rejectedLargeSeason)
                           let sportDatesResult=try await sportDates.events(calendarTeams[0],account:calendarAccount,now:calNow)
