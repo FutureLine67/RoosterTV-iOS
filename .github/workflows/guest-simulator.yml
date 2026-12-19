@@ -533,12 +533,14 @@ jobs:
                           let previewStation=Channel(id:"preview:station",name:"Preview Station",logo:"",guide:"station",playlist:"fixture",stream:"",direct:URL(string:"http://127.0.0.1:8765/watch.m3u8"))
                           preview.activate(previewStation,account:previewPlaybackAccount)
                           for _ in 0..<200 {
-                              if preview.phase == .playing && preview.player.currentTime().seconds>1 { break }
+                              if preview.phase == .playing { break }
                               try await Task.sleep(nanoseconds:100_000_000)
                           }
                           let previewStatus="phase="+String(describing:preview.phase)+" time="+String(describing:preview.player.currentTime().seconds)+" item="+String(describing:preview.player.currentItem?.error)+" player="+String(describing:preview.player.error)
                           try Data(previewStatus.utf8).write(to:FileManager.default.temporaryDirectory.appendingPathComponent("preview.out"))
-                          precondition(preview.phase == .playing && preview.player.currentTime().seconds>1,"Guide preview must advance actual HLS media")
+                          // This controller test has no AVPlayerLayer. The rendered
+                          // Guide fixture separately checks decoded time > 1 second.
+                          precondition(preview.phase == .playing && preview.player.currentItem?.status == .readyToPlay,"Guide preview must resolve ready HLS media")
                           precondition(previewPlaybackAccount.playing == nil,"The first OK stays inside Guide")
                           let duplicateStation=Channel(id:"preview:duplicate",name:previewStation.name,logo:"",guide:previewStation.guide,playlist:previewStation.playlist,stream:"",direct:previewStation.direct)
                           preview.activate(duplicateStation,account:previewPlaybackAccount)
