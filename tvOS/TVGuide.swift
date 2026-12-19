@@ -174,6 +174,7 @@ struct TVGuide: View {
     @State private var selectedID: String?
     @State private var selectedShow: TVProgramme?
     @State private var revision = 0
+    @StateObject private var preview=GuidePreview()
     private var scope: String { account.generation.uuidString + ":" + String(account.profile) }
     private var favoriteChannels: [Channel] { GuidePreferences.channels(channels,keys:account.guideFavorites) }
     private var recentChannels: [Channel] { GuidePreferences.channels(channels,keys:account.guideRecents) }
@@ -197,11 +198,14 @@ struct TVGuide: View {
     }
     var body: some View {
         VStack(alignment:.leading,spacing:14) {
-            GuideProgrammeHeader(channel:chosen,show:show)
+            GuideProgrammeHeader(channel:chosen,show:show,preview:preview)
             HStack {
                 Text(start.formatted(date:.abbreviated,time:.omitted)).font(.system(size:24,weight:.bold))
                 Spacer()
                 if let chosen {
+                    if preview.phase == .playing {
+                        SportsPill(title:"Fullscreen") { preview.fullscreen(account:account) }
+                    }
                     SportsPill(title:account.guideFavorites.contains(chosen.calendarKey) ? "Remove favorite" : "Add favorite") {
                         account.run { try await account.setGuideFavorite(chosen,enabled:!account.guideFavorites.contains(chosen.calendarKey)) }
                     }.disabled(account.guideSaving || !account.guideLoaded)
@@ -245,7 +249,9 @@ struct TVGuide: View {
                                 ForEach(visibleChannels) { channel in
                                     GuideChannelRow(channel:channel,shows:schedule.scope == scope ? schedule.rows[channel.id] ?? [] : [],
                                         message:schedule.scope == scope ? schedule.errors[channel.id] : nil,start:start,width:width,channelWidth:channelWidth,
-                                        onSelect:{ item,programme in selectedID=item.id; selectedShow=programme })
+                                        onSelect:{ item,programme in selectedID=item.id; selectedShow=programme },
+                                        onWatch:{ preview.activate($0,account:account) },
+                                        onFullscreen:{ preview.start($0,account:account,fullscreen:true) })
                                         .task(id:scope+":"+String(revision)) { schedule.enqueue(channel,account:account) }
                                 }
                             }.padding(.vertical,8)
@@ -261,9 +267,10 @@ struct TVGuide: View {
                     }
                 }
             }
-        }.foregroundStyle(.white).onDisappear { schedule.stop() }
+        }.foregroundStyle(.white).onDisappear { schedule.stop();preview.stop() }
             .onAppear { groups=GuideGroups.counts(channels) }
             .task(id:scope) {
+                preview.stop()
                 preferenceWarning=""
                 do { try await account.loadGuidePreferences() }
                 catch { if !Task.isCancelled { preferenceWarning="Could not load Guide favorites. Reopen Guide to retry." } }
@@ -273,6 +280,7 @@ struct TVGuide: View {
             }
             .onChange(of:channels) { _, value in
                 schedule.stop(); groups=GuideGroups.counts(value); revision += 1
+                if let channel=preview.channel,!value.contains(where:{$0.calendarKey == channel.calendarKey}) { preview.stop() }
                 if case .category(let key)=group, groups[key] == nil { group = .all }
             }
     }
@@ -286,6 +294,7 @@ struct TVGuide: View {
 private struct GuideProgrammeHeader: View {
     let channel: Channel?
     let show: TVProgramme?
+    @ObservedObject var preview:GuidePreview
     var body: some View {
         HStack(spacing:28) {
             AsyncImage(url:URL(string:channel?.logo ?? "")) { image in image.resizable().scaledToFit() }
@@ -299,8 +308,9 @@ private struct GuideProgrammeHeader: View {
                         ProgressView(value:min(1,max(0,context.date.timeIntervalSince(show.start)/max(1,show.stop.timeIntervalSince(show.start)))))
                     }.tint(.white)
                 }
-                Text("Select a channel to watch").font(.system(size:18)).foregroundStyle(.secondary)
+                Text(preview.phase == .playing ? "Press OK again for fullscreen" : "Press OK on a channel to preview").font(.system(size:18)).foregroundStyle(.secondary)
             }.frame(maxWidth:.infinity,alignment:.leading)
+            GuidePreviewPanel(preview:preview)
         }.padding(22).frame(height:240)
             .background(RoundedRectangle(cornerRadius:24).fill(Color(white:0.07)))
     }
@@ -315,10 +325,12 @@ private struct GuideChannelRow: View {
     let width: CGFloat
     let channelWidth: CGFloat
     let onSelect: (Channel,TVProgramme?) -> Void
+    let onWatch: (Channel) -> Void
+    let onFullscreen: (Channel) -> Void
     @FocusState private var channelFocused: Bool
     var body: some View {
         HStack(spacing:12) {
-            Button { account.run { try await account.play(channel) } } label: {
+            Button { onWatch(channel) } label: {
                 HStack(spacing:10) {
                     AsyncImage(url:URL(string:channel.logo)) { image in image.resizable().scaledToFit() }
                         placeholder: { Image(systemName:"tv") }.frame(width:48,height:48)
@@ -329,7 +341,7 @@ private struct GuideChannelRow: View {
                 .onChange(of:channelFocused) { _, value in if value { onSelect(channel,nil) } }
             ZStack(alignment:.leading) {
                 ForEach(GuideTimeline.cells(shows,start:start)) { cell in
-                    GuideProgrammeCell(channel:channel,cell:cell,message:message,onSelect:onSelect)
+                    GuideProgrammeCell(channel:channel,cell:cell,message:message,onSelect:onSelect,onWatch:onWatch,onFullscreen:onFullscreen)
                         .frame(width:max(1,cell.stop.timeIntervalSince(cell.start)/GuideTimeline.span*width-4),height:68)
                         .offset(x:cell.start.timeIntervalSince(start)/GuideTimeline.span*width)
                 }
@@ -344,25 +356,32 @@ private struct GuideProgrammeCell: View {
     let cell: GuideCell
     let message: String?
     let onSelect: (Channel,TVProgramme?) -> Void
+    let onWatch: (Channel) -> Void
+    let onFullscreen: (Channel) -> Void
     @FocusState private var focused: Bool
     var body: some View {
         Group {
-            if let show = cell.programme {
+            if let show = cell.programme,show.start>Date() {
                 NavigationLink {
                     VStack(spacing:24) {
                         Text(show.title).font(.title)
                         Text(show.start.formatted() + " – " + show.stop.formatted(date:.omitted,time:.shortened))
-                        Button("Watch channel") { account.run { try await account.play(channel) } }
+                        Button("Watch channel") { onFullscreen(channel) }
                         Button("Add to Calendar") { account.run { try await account.saveAiring(show,channel:channel) } }
                     }
                 } label: { content(show.title,show:show) }
             } else {
-                Button { account.run { try await account.play(channel) } } label: {
-                    content(message ?? "No programme data",show:nil)
+                Button { onWatch(channel) } label: {
+                    content(cell.programme?.title ?? message ?? "No programme data",show:cell.programme)
                 }
             }
         }.buttonStyle(.plain).focusEffectDisabled().focused($focused)
             .onChange(of:focused) { _, value in if value { onSelect(channel,cell.programme) } }
+            .contextMenu {
+                Button("Watch channel") { onWatch(channel) }
+                Button("Watch fullscreen") { onFullscreen(channel) }
+                if let show=cell.programme { Button("Add to Calendar") { account.run { try await account.saveAiring(show,channel:channel) } } }
+            }
     }
     private func content(_ title: String, show: TVProgramme?) -> some View {
         VStack(alignment:.leading,spacing:5) {

@@ -288,15 +288,21 @@ struct Playing: Identifiable {
         guard generation == session else { return }
         try? await loadSports()
     }
-    func play(_ channel: Channel) async throws {
-        if let url = channel.direct { rememberGuideChannel(channel); playing = Playing(url:url); return }
+    func channelPlayback(_ channel: Channel) async throws -> Playing {
+        if let url = channel.direct { return Playing(url:url) }
         let owner = guideOwner
         let query = cloud+"/stream-ticket?kind=live&ext=m3u8&playlistId="+escape(channel.playlist)+"&id="+escape(channel.stream)
         let ticket = try await object(query).text("ticket")
         guard !ticket.isEmpty, let url = URL(string:backend+"/api/livetv/hls?ticket="+escape(ticket)) else { throw Failure("No playable stream was found.") }
         guard guideOwner == owner else { throw CancellationError() }
+        return Playing(url:url)
+    }
+    func play(_ channel: Channel) async throws {
+        let owner=guideOwner
+        let item=try await channelPlayback(channel)
+        guard guideOwner == owner else { throw CancellationError() }
         rememberGuideChannel(channel)
-        playing = Playing(url:url)
+        playing=item
     }
     func loadLocal(_ newZip: String?) async throws {
         let id = profile, session = generation, token = UUID()

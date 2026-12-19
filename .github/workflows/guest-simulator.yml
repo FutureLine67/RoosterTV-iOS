@@ -46,6 +46,7 @@ jobs:
           Path(os.environ['RUNNER_TEMP'], 'guide-fixture', 'guide.xml').write_text(
               f'<tv><programme channel="station" start="{start}" stop="{stop}"><title>Evening News</title></programme></tv>')
           PY
+          cp tvOS/Tests/Fixtures/guide-preview/*.ts tvOS/Tests/Fixtures/guide-preview/watch.m3u8 "$RUNNER_TEMP/guide-fixture/"
           python3 -m http.server 8765 --bind 127.0.0.1 --directory "$RUNNER_TEMP/guide-fixture" >/dev/null 2>&1 &
           server=$!
           trap 'kill "$server" || true' EXIT
@@ -529,6 +530,48 @@ jobs:
                           try await account.play(station)
                           precondition(account.playing?.url == station.direct)
                           account.playing = nil
+                          let preview=GuidePreview()
+                          precondition(preview.phase == .idle && preview.player.currentItem == nil)
+                          let previewStation=Channel(id:"preview:station",name:"Preview Station",logo:"",guide:"station",playlist:"fixture",stream:"",direct:URL(string:"http://127.0.0.1:8765/watch.m3u8"))
+                          preview.activate(previewStation,account:account)
+                          for _ in 0..<200 {
+                              if preview.phase == .playing && preview.player.currentTime().seconds>1 { break }
+                              try await Task.sleep(nanoseconds:100_000_000)
+                          }
+                          precondition(preview.phase == .playing && preview.player.currentTime().seconds>1,"Guide preview must advance actual HLS media")
+                          precondition(account.playing == nil,"The first OK stays inside Guide")
+                          preview.activate(previewStation,account:account)
+                          precondition(account.playing?.url == previewStation.direct && preview.player.rate == 0,"The second OK hands off fullscreen after pausing preview")
+                          account.playing=nil
+                          preview.stop()
+                          precondition(preview.player.currentItem == nil && preview.channel == nil && preview.phase == .idle)
+                          let stalePreview=GuidePreview(),previewAccount=Account()
+                          previewAccount.guest=true;previewAccount.profile=1
+                          stalePreview.start(previewStation,account:previewAccount,reader:{ _ in
+                              try? await Task.sleep(nanoseconds:200_000_000)
+                              return Playing(url:URL(string:"http://127.0.0.1:8765/missing.m3u8")!)
+                          })
+                          stalePreview.start(previewStation,account:previewAccount)
+                          try await Task.sleep(nanoseconds:700_000_000)
+                          precondition(stalePreview.channel?.id == previewStation.id && stalePreview.phase != .failed,"An old request cannot replace the new preview")
+                          stalePreview.stop()
+                          stalePreview.start(previewStation,account:previewAccount,reader:{ _ in
+                              try? await Task.sleep(nanoseconds:200_000_000)
+                              return Playing(url:previewStation.direct!)
+                          })
+                          previewAccount.profile=2
+                          try await Task.sleep(nanoseconds:350_000_000)
+                          precondition(stalePreview.phase == .idle && stalePreview.player.currentItem == nil,"Profile changes reject a late preview URL")
+                          stalePreview.start(previewStation,account:previewAccount,reader:{ _ in throw Failure("Fixture unavailable") })
+                          try await Task.sleep(nanoseconds:100_000_000)
+                          precondition(stalePreview.phase == .failed)
+                          stalePreview.activate(previewStation,account:previewAccount)
+                          for _ in 0..<100 {
+                              if stalePreview.phase == .playing { break }
+                              try await Task.sleep(nanoseconds:100_000_000)
+                          }
+                          precondition(stalePreview.phase == .playing,"A failed preview can be retried with OK")
+                          stalePreview.stop()
                           account.localMatches = localMatches; account.localArea = "Old profile"; account.zip = "62232"
                           account.enter(2)
                           precondition(account.localMatches.isEmpty && account.localArea.isEmpty && account.zip.isEmpty && account.channels.isEmpty)

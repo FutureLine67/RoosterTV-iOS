@@ -31,6 +31,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p Sports.app
+          mkdir -p "$RUNNER_TEMP/guide-preview"
+          cp tvOS/Tests/Fixtures/guide-preview/*.ts tvOS/Tests/Fixtures/guide-preview/watch.m3u8 "$RUNNER_TEMP/guide-preview/"
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory "$RUNNER_TEMP/guide-preview" >/dev/null 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
           cp tvOS/Brand.png tvOS/sportsLeagues.json tvOS/leagueNetworks.json tvOS/Reactions/*.png iosApp/iosApp/rooster-tv-opening.mp4 Sports.app/
           python3 - <<'PY'
           import json, pathlib, plistlib
@@ -86,7 +91,7 @@ jobs:
                       preferences.hidden=(0..<25).map { ["id":"hidden"+String($0),"name":"Hidden show "+String($0)] }
                       value.saveGuestCalendarData(try! preferences.encoded([:],profile:1,fields:["calendar_follows","calendar_hidden_shows"]))
                   }
-                  if ProcessInfo.processInfo.environment["SPORTS_SCREEN"] == "guide" {
+                  if (ProcessInfo.processInfo.environment["SPORTS_SCREEN"] ?? "").hasPrefix("guide") {
                       UserDefaults.standard.set([Self.guideChannels[0].calendarKey],forKey:"guestGuideFavorites-1")
                       UserDefaults.standard.set([Self.guideChannels[1].calendarKey],forKey:"guestGuideRecents-1")
                   }
@@ -138,7 +143,7 @@ jobs:
                       let id = "station" + String(index)
                       let name = "Station " + number
                       let group = index < 12 ? "Local stations" : "Sports"
-                      channels.append(Channel(id:id,name:name,logo:"",guide:"",playlist:"fixture",stream:number,direct:nil,group:group,number:number))
+                      channels.append(Channel(id:id,name:name,logo:"",guide:"",playlist:"fixture",stream:number,direct:URL(string:"http://127.0.0.1:8765/watch.m3u8"),group:group,number:number))
                   }
                   return channels
               }
@@ -181,7 +186,7 @@ jobs:
                                   ReleaseCalendar(dates:Self.calendarSource,sportsDates:Self.calendarSportsSource,history:mode == "calendar-spoiler" ? CalendarSeen(progress:[["content_id":"tt12345","content_type":"series","season":2,"episode":4,"progress_percent":10]]) : nil)
                               } else if mode.hasPrefix("local") {
                                   LocalTV()
-                              } else if mode == "guide" {
+                              } else if mode.hasPrefix("guide") {
                                   TVGuide(channels:Self.guideChannels).padding(40)
                               } else if mode == "editor" {
                                   SportsLeagueEditor(leagues:(try? SportsLeague.bundled()) ?? [],settings:$settings,followed:[])
@@ -195,7 +200,7 @@ jobs:
                       }
                   }.environmentObject(account).preferredColorScheme(.dark).tint(.orange)
                       .onAppear {
-                          if mode != "all" && mode != "guide" && !mode.hasPrefix("local") && !mode.hasPrefix("calendar") { try? Data("ready".utf8).write(to:FileManager.default.temporaryDirectory.appendingPathComponent("sports-ready.txt")) }
+                          if mode != "all" && !mode.hasPrefix("guide") && !mode.hasPrefix("local") && !mode.hasPrefix("calendar") { try? Data("ready".utf8).write(to:FileManager.default.temporaryDirectory.appendingPathComponent("sports-ready.txt")) }
                       }
               }
           }
@@ -209,7 +214,22 @@ jobs:
           code = guide.read_text()
           marker = '                    self.rows[item.id] = shows; self.errors[item.id] = nil'
           assert code.count(marker) == 1
-          guide.write_text(code.replace(marker, marker + '\n                    try? Data(String(self.rows.count).utf8).write(to:FileManager.default.temporaryDirectory.appendingPathComponent("sports-ready.txt"))'))
+          code=code.replace(marker, marker + '\n                    if ProcessInfo.processInfo.environment["SPORTS_SCREEN"] != "guide-preview" { try? Data(String(self.rows.count).utf8).write(to:FileManager.default.temporaryDirectory.appendingPathComponent("sports-ready.txt")) }')
+          marker='                do { try await account.loadGuidePreferences() }'
+          assert code.count(marker)==1
+          code=code.replace(marker,'''                do {
+                              try await account.loadGuidePreferences()
+                              if ProcessInfo.processInfo.environment["SPORTS_SCREEN"] == "guide-preview",let channel=channels.first {
+                                  preview.activate(channel,account:account)
+                                  for _ in 0..<200 {
+                                      if preview.phase == .playing && preview.player.currentTime().seconds>1 { break }
+                                      try await Task.sleep(nanoseconds:100_000_000)
+                                  }
+                                  precondition(preview.phase == .playing && preview.player.currentTime().seconds>1 && account.playing == nil)
+                                  try Data("ready".utf8).write(to:FileManager.default.temporaryDirectory.appendingPathComponent("sports-ready.txt"))
+                              }
+                          }''')
+          guide.write_text(code)
           local = pathlib.Path('tvOS/LocalTV.swift')
           code = local.read_text()
           marker = '                if account.zip.isEmpty && !account.localLoading { await lookup(nil) }'
@@ -270,7 +290,7 @@ jobs:
             codesign --force --sign - Sports.app
             xcrun simctl install "$DEVICE" Sports.app
             data=$(xcrun simctl get_app_container "$DEVICE" "$bundle" data)
-            for mode in all editor detail guide local local-picker calendar calendar-week calendar-month calendar-game calendar-options calendar-hidden calendar-spoiler; do
+            for mode in all editor detail guide guide-preview local local-picker calendar calendar-week calendar-month calendar-game calendar-options calendar-hidden calendar-spoiler; do
               xcrun simctl terminate "$DEVICE" "$bundle" || true
               rm -f "$data/tmp/sports-ready.txt"
               SIMCTL_CHILD_SPORTS_SCREEN="$mode" xcrun simctl launch "$DEVICE" "$bundle"
