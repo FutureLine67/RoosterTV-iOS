@@ -1,0 +1,19 @@
+name: Apple date input probe
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  formats:
+    runs-on: macos-15-intel
+    timeout-minutes: 5
+    steps:
+      - name: Check public schedule timestamp precision
+        run: |
+          swift - <<'SWIFT'
+          import Foundation
+          let formatter=ISO8601DateFormatter()
+          for value in ["2026-12-18T18:00Z","2026-12-18T18:00:00Z","2026-12-18T18:00:00.123Z","2026-12-18T12:00-06:00"] {
+              print(value,formatter.date(from:value)?.timeIntervalSince1970 as Any)
+          }
+          SWIFT
