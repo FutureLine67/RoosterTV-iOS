@@ -361,7 +361,9 @@ jobs:
                           let prefKeys=try GuidePreferences.keys(["favorites_p2":["t":"str","v":prefRaw]],name:"favorites",profile:2)
                           precondition(prefKeys == ["kept-other-device",station.calendarKey])
                           precondition(GuidePreferences.toggled(prefKeys,key:station.calendarKey,enabled:false)==["kept-other-device"])
-                          precondition(GuidePreferences.channels([station,groupedStation],keys:[groupedStation.calendarKey,station.calendarKey]).map(\.id)==[groupedStation.id,station.id])
+                          let guideOther=Channel(id:"guide-other",name:"Other Station",logo:"",guide:"other",playlist:"fixture",stream:"",direct:URL(string:"https://example.test/other.m3u8"))
+                          precondition(GuidePreferences.channels([station,guideOther],keys:[guideOther.calendarKey,station.calendarKey]).map { $0.id } == [guideOther.id,station.id])
+                          precondition(GuidePreferences.channels([station,groupedStation],keys:[station.calendarKey]).first?.id == station.id)
                           precondition(GuidePreferences.recent((0..<30).map(String.init),adding:"29").count==20)
                           precondition(GuidePreferences.recent(["a","b"],adding:"b")==["b","a"])
                           var rejectedGuideKeys=false
@@ -376,9 +378,9 @@ jobs:
                           }
                           try await guideAccount.loadGuidePreferences()
                           try await guideAccount.setGuideFavorite(station,enabled:true)
-                          try await guideAccount.setGuideFavorite(groupedStation,enabled:true)
+                          try await guideAccount.setGuideFavorite(guideOther,enabled:true)
                           try await guideAccount.setGuideFavorite(station,enabled:false)
-                          precondition(guideAccount.guideFavorites==[groupedStation.calendarKey])
+                          precondition(guideAccount.guideFavorites==[guideOther.calendarKey])
                           try await guideAccount.play(station)
                           precondition(guideAccount.guideRecents==[station.calendarKey])
                           guideAccount.profile=9
@@ -386,7 +388,7 @@ jobs:
                           precondition(guideAccount.guideFavorites.isEmpty && guideAccount.guideRecents.isEmpty)
                           guideAccount.profile=8
                           try await guideAccount.loadGuidePreferences()
-                          precondition(guideAccount.guideFavorites==[groupedStation.calendarKey] && guideAccount.guideRecents==[station.calendarKey])
+                          precondition(guideAccount.guideFavorites==[guideOther.calendarKey] && guideAccount.guideRecents==[station.calendarKey])
                           guideAccount.signOut()
                           precondition(guideAccount.guideFavorites.isEmpty && guideAccount.guideRecents.isEmpty)
 
