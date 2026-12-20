@@ -2,7 +2,7 @@ name: Apple TV empty guest simulator check
 on:
   workflow_dispatch:
   push:
-    branches: ["checks/tvos-history-32fc811e"]
+    branches: ['checks/tvos-history-32fc811e']
 permissions:
   contents: read
 jobs:
@@ -23,6 +23,11 @@ jobs:
           set -euo pipefail
           swiftc -parse-as-library -swift-version 5 tvOS/GuideHistory.swift tvOS/GuidePreferences.swift tvOS/Tests/GuideHistoryChecks.swift -o "$RUNNER_TEMP/guide-history-tests"
           "$RUNNER_TEMP/guide-history-tests"
+      - name: Check store provider progress
+        run: |
+          set -euo pipefail
+          swiftc -parse-as-library -swift-version 5 -D STORE tvOS/StoreCatalog.swift tvOS/Tests/StoreProgressChecks.swift -o "$RUNNER_TEMP/store-progress-tests"
+          "$RUNNER_TEMP/store-progress-tests"
       - name: Launch a clean Apple TV simulator
         run: |
           set -euo pipefail
