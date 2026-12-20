@@ -35,7 +35,6 @@ import UIKit
                 guard let self,self.request == token else { return }
                 guard account.guideOwner == scope else { self.stop();return }
                 self.item=result
-                account.rememberGuideChannel(channel)
                 if self.expandWhenReady { self.fullscreen(account:account);return }
                 let asset=AVPlayerItem(url:result.url)
                 asset.preferredForwardBufferDuration=3

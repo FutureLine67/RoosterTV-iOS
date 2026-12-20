@@ -2,7 +2,7 @@ name: Apple TV empty guest simulator check
 on:
   workflow_dispatch:
   push:
-    branches: ['checks/tvos-profile-206']
+    branches: ["checks/tvos-history-32fc811e"]
 permissions:
   contents: read
 jobs:
@@ -18,6 +18,11 @@ jobs:
           set -euo pipefail
           swiftc tvOS/SportsNetworkRules.swift tvOS/SportsNetworkMatcher.swift tvOS/Tests/main.swift -o "$RUNNER_TEMP/sports-matching-tests"
           "$RUNNER_TEMP/sports-matching-tests"
+      - name: Check private Guide playback history
+        run: |
+          set -euo pipefail
+          swiftc -parse-as-library -swift-version 5 tvOS/GuideHistory.swift tvOS/GuidePreferences.swift tvOS/Tests/GuideHistoryChecks.swift -o "$RUNNER_TEMP/guide-history-tests"
+          "$RUNNER_TEMP/guide-history-tests"
       - name: Launch a clean Apple TV simulator
         run: |
           set -euo pipefail
@@ -469,7 +474,7 @@ jobs:
                           let guideOther=Channel(id:"guide-other",name:"Other Station",logo:"",guide:"other",playlist:"fixture",stream:"",direct:URL(string:"https://example.test/other.m3u8"))
                           precondition(GuidePreferences.channels([station,guideOther],keys:[guideOther.calendarKey,station.calendarKey]).map { $0.id } == [guideOther.id,station.id])
                           precondition(GuidePreferences.channels([station,groupedStation],keys:[station.calendarKey]).first?.id == station.id)
-                          precondition(GuidePreferences.recent((0..<30).map(String.init),adding:"29").count==20)
+                          precondition(GuidePreferences.recent((0..<30).map(String.init),adding:"29").count==30)
                           precondition(GuidePreferences.recent(["a","b"],adding:"b")==["b","a"])
                           var rejectedGuideKeys=false
                           do { _ = try GuidePreferences.keys(["favorites":42],name:"favorites",profile:1) }
@@ -480,6 +485,8 @@ jobs:
                           for id in [8,9] {
                               UserDefaults.standard.removeObject(forKey:"guestGuideFavorites-"+String(id))
                               UserDefaults.standard.removeObject(forKey:"guestGuideRecents-"+String(id))
+                              UserDefaults.standard.removeObject(forKey:"guestGuideLast-"+String(id))
+                              UserDefaults.standard.removeObject(forKey:"guestGuidePrevious-"+String(id))
                           }
                           try await guideAccount.loadGuidePreferences()
                           try await guideAccount.setGuideFavorite(station,enabled:true)
@@ -487,6 +494,9 @@ jobs:
                           try await guideAccount.setGuideFavorite(station,enabled:false)
                           precondition(guideAccount.guideFavorites==[guideOther.calendarKey])
                           try await guideAccount.play(station)
+                          precondition(guideAccount.guideRecents.isEmpty)
+                          guard let history=guideAccount.playing?.liveHistory else { fatalError("Live playback must carry its original channel identity") }
+                          try await guideAccount.saveGuideHistory(history)
                           precondition(guideAccount.guideRecents==[station.calendarKey])
                           guideAccount.profile=9
                           try await guideAccount.loadGuidePreferences()

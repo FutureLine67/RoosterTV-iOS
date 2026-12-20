@@ -46,13 +46,32 @@ struct Listings: View {
 struct Details: View {
     @EnvironmentObject var account: Account
     let show: Show
+    var resume: CatalogProgress? = nil
     @State private var episodes: [Row] = []
     @State private var choices: [Playing] = []
     @State private var message = ""
-    func search(_ id:String) {
+    func search(_ id: String, season: Int? = nil, episode: Int? = nil) {
         account.run {
+            let session = account.generation, profile = account.profile
             choices = []; message = "Searching your sources…"
-            choices = try await account.options(show.type,id,name:show.name)
+            let found: [Playing]
+            #if STORE
+            if let resume, resume.video == id {
+                found = try await account.storeResumeOptions(resume)
+            } else {
+                found = try await account.options(show.type, id, name: show.name)
+            }
+            #else
+            found = try await account.options(show.type, id, name: show.name)
+            #endif
+            let match = await account.progressShow(show)
+            guard session == account.generation, profile == account.profile else { return }
+            choices = found.map { source in
+                guard let match, show.type == "movie" || (season != nil && (episode ?? 0) > 0) else { return source }
+                let position = resume.flatMap { $0.video == id ? $0.position : nil } ?? 0
+                let progress = CatalogProgress(show: match, season: season, episode: episode, position: position)
+                return source.tracking(progress, profile: profile, session: session)
+            }
             message = choices.isEmpty ? "No matching playable source." : "Choose a source"
         }
     }
@@ -64,16 +83,21 @@ struct Details: View {
                 Button(account.containsInLibrary(show) ? "Remove from Library" : "Add to Library") {
                     account.run { try await account.toggleSaved(show) }
                 }.disabled(!account.libraryReady || account.busy)
-                if show.type == "movie" { Button("Find sources") { search(show.id) } }
+                if let resume {
+                    Button("Find sources to resume") { search(resume.video, season: resume.season, episode: resume.episode) }
+                } else if show.type == "movie" { Button("Find sources") { search(show.id) } }
                 else {
                     List(episodes.indices,id:\.self) { index in
                         let episode = episodes[index]
-                        Button("S\(episode.text("season")) E\(episode.text("episode")) · \(episode.text("title"))") { search(episode.text("id")) }
+                        Button("S\(episode.text("season")) E\(episode.text("episode")) · \(episode.text("title"))") { search(episode.text("id"), season: Int(episode.text("season")), episode: Int(episode.text("episode"))) }
                     }
                 }
                 Text(message).font(.caption)
                 ForEach(choices.indices,id:\.self) { index in
-                    Button("Play source \(index+1)") { account.playing = choices[index] }
+                    let provider = choices[index].provider ?? ""
+                    Button(provider.isEmpty ? "Play source \(index+1)" : "\(provider) · Source \(index+1)") {
+                        account.playing = choices[index]
+                    }
                 }
             }
         }.task {
@@ -81,7 +105,7 @@ struct Details: View {
                 do { try await account.refreshLibrary() }
                 catch { if !Task.isCancelled { account.error = error.localizedDescription } }
             }
-            if show.type == "series" {
+            if show.type == "series", resume == nil {
                 #if FULL
                 let data = try? await account.object(cinema+"/meta/series/"+show.id+".json")
                 episodes = (data?["meta"] as? Row)?.rows("videos") ?? []
@@ -109,6 +133,8 @@ struct Watch: View {
     @State private var showSubs = false
     @State private var failed = false
     @State private var subtitleProblem = ""
+    @State private var historySaving = false
+    @State private var historySaved = false
     func loadText(_ row:Row) async {
         guard let url = URL(string:row.text("url")), url.scheme == "https" else { return }
         do {
@@ -149,6 +175,15 @@ struct Watch: View {
                     if let playing = note.object as? AVPlayerItem, playing === player.currentItem { failed = true }
                 }
                 .onReceive(player.publisher(for:\.status)) { if $0 == .failed { failed = true } }
+                .onReceive(player.publisher(for:\.timeControlStatus)) { status in
+                    guard status == .playing, let history = item.liveHistory, !historySaving, !historySaved else { return }
+                    historySaving = true
+                    Task { @MainActor in
+                        defer { historySaving = false }
+                        do { try await account.saveGuideHistory(history); historySaved = true }
+                        catch { /* A later playing transition can retry without interrupting TV. */ }
+                    }
+                }
                 .overlay {
                     if failed {
                         VStack {
@@ -187,11 +222,18 @@ struct Watch: View {
                 if let range = intro { showSkip = value >= range.0 && value < range.1 }
                 caption = cues.first { $0.0 <= value && value < $0.1 }?.2 ?? ""
             }
+            if let position = item.progress?.position, position > 0 {
+                await player.seek(to: CMTime(seconds: position, preferredTimescale: 600))
+            }
+            if Task.isCancelled { return }
             player.play()
             await metadata()
         }
         .onExitCommand { if showSubs { showSubs = false } else { dismiss() } }
         .onDisappear {
+            let position = player.currentTime().seconds
+            let duration = player.currentItem?.duration.seconds ?? 0
+            Task { await account.saveCatalogProgress(item, position: position, duration: duration) }
             player.pause()
             if let tick { player.removeTimeObserver(tick); self.tick = nil }
             player.replaceCurrentItem(with:nil)
@@ -245,6 +287,7 @@ struct Settings: View {
 }
 struct CatalogHome: View {
     @EnvironmentObject var account: Account
+    @State private var watching: [CatalogProgress] = []
     @State private var movies: [Show] = []
     @State private var series: [Show] = []
     @State private var failure = ""
@@ -291,6 +334,27 @@ struct CatalogHome: View {
                         }.padding(32)
                     }.frame(height: 360)
                 }
+                if !watching.isEmpty {
+                    VStack(alignment: .leading) {
+                        Text("Continue Watching").font(.headline)
+                        ScrollView(.horizontal) {
+                            LazyHStack(spacing: 24) {
+                                ForEach(watching) { progress in
+                                    NavigationLink {
+                                        Details(show: progress.show, resume: progress)
+                                    } label: {
+                                        VStack(alignment: .leading) {
+                                            Text(progress.show.name)
+                                            if let season = progress.season, let episode = progress.episode {
+                                                Text("S\(season) E\(episode)").font(.caption)
+                                            }
+                                        }
+                                    }
+                                }
+                            }.padding(16)
+                        }
+                    }
+                }
                 if !movies.isEmpty { shelf("Popular - Movie", movies) }
                 if !series.isEmpty { shelf("Popular - Series", series) }
                 if !failure.isEmpty {
@@ -298,6 +362,8 @@ struct CatalogHome: View {
                     Button("Retry") { reload += 1 }
                 } else if hero == nil { ProgressView() }
             }
+        }.task(id: account.generation.uuidString + account.catalogProgressRevision.uuidString) {
+            watching = await account.loadCatalogProgress()
         }.task(id: reload) {
             failure = ""
             do {

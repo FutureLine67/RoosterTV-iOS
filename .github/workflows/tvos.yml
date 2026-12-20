@@ -2,7 +2,7 @@ name: Build RoosterTV for Apple TV
 on:
   workflow_dispatch:
   push:
-    branches: [release/roostertv-ios-167]
+    branches: ["checks/tvos-history-32fc811e"]
     paths: ["tvOS/**", ".github/workflows/tvos.yml"]
 permissions:
   contents: read

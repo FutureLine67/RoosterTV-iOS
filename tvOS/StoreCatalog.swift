@@ -58,6 +58,27 @@ extension Account {
         guard generation == session, profile == selected else { return [] }
         return StoreCatalog.episodes(data["episodes"] as? Row ?? [:], playlist: parts[0])
     }
+    func storeResumeOptions(_ progress: CatalogProgress) async throws -> [Playing] {
+        let show = progress.show
+        let session = generation, selected = profile
+        let wanted = Self.catalogTitle(show.name)
+        var sources: [Playing] = []
+        for candidate in try await storeCatalog(show.type, show.name) where Self.catalogTitle(candidate.name) == wanted {
+            guard generation == session, profile == selected else { return [] }
+            let catalogMatch = await progressShow(candidate)
+            guard catalogMatch?.id == show.id else { continue }
+            if let season = progress.season, let episode = progress.episode {
+                let episodes = (try? await storeEpisodes(candidate.id)) ?? []
+                for row in episodes where Int(row.text("season")) == season && Int(row.text("episode")) == episode {
+                    sources += (try? await storeOptions(show.type, row.text("id"))) ?? []
+                }
+            } else {
+                sources += (try? await storeOptions(show.type, candidate.id)) ?? []
+            }
+        }
+        return generation == session && profile == selected ? sources : []
+    }
+
     func storeOptions(_ type: String, _ video: String) async throws -> [Playing] {
         guard type == "movie" || type == "series", let parts = StoreCatalog.parts(video), storePlaylist(parts[0]) else { return [] }
         let session = generation, selected = profile
@@ -65,7 +86,8 @@ extension Account {
         let data = try await object(cloud + "/stream-ticket?playlistId=" + escape(parts[0]) + "&kind=" + (type == "series" ? "series" : "vod") + "&id=" + escape(parts[1]) + "&ext=" + escape(ext))
         guard generation == session, profile == selected, !data.text("ticket").isEmpty,
               let url = URL(string: cloud + "/stream?ticket=" + escape(data.text("ticket"))) else { return [] }
-        return [Playing(url: url, episode: video)]
+        let provider = playlists.first { $0.text("id") == parts[0] }?.text("name")
+        return [Playing(url: url, episode: video, provider: provider)]
     }
 }
 #endif

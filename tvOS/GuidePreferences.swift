@@ -22,7 +22,7 @@ enum GuidePreferences {
         return result
     }
     static func recent(_ keys: [String], adding key: String) -> [String] {
-        Array(([key] + keys.filter { $0 != key }).prefix(20))
+        Array(([key] + keys.filter { $0 != key }).prefix(30))
     }
     static func channels(_ channels: [Channel], keys: [String]) -> [Channel] {
         let lookup = Dictionary(channels.map { ($0.calendarKey,$0) },uniquingKeysWith:{ first,_ in first })
@@ -60,8 +60,7 @@ extension Account {
         let favorites = try GuidePreferences.keys(data,name:"favorites",profile:id)
         let recents = try GuidePreferences.keys(data,name:"recent",profile:id)
         guideFavorites = favorites
-        var seen = Set<String>()
-        guideRecents = Array((guideRecents+recents).filter { seen.insert($0).inserted }.prefix(20))
+        guideRecents = Array(recents.prefix(30))
         guideLoaded = true
     }
 
@@ -88,12 +87,54 @@ extension Account {
         guideFavorites = updated
     }
 
-    func rememberGuideChannel(_ channel: Channel) {
-        let owner = guideOwner
-        if guidePreferenceOwner != owner {
-            guideFavorites = []; guideRecents = []; guidePreferenceOwner = owner
+    func saveGuideHistory(_ playback: LivePlaybackHistory) async throws {
+        let previous = guideHistoryWork
+        let work = Task { @MainActor in
+            _ = try? await previous?.value
+            try Task.checkCancellation()
+            try await self.persistGuideHistory(playback)
         }
-        guideRecents = GuidePreferences.recent(guideRecents,adding:channel.calendarKey)
-        if guest { UserDefaults.standard.set(guideRecents,forKey:"guestGuideRecents-"+String(profile)) }
+        guideHistoryWork = work
+        try await work.value
+    }
+
+    private func persistGuideHistory(_ playback: LivePlaybackHistory) async throws {
+        func owned() -> Bool { generation == playback.session && profile == playback.profile }
+        guard owned() else { throw CancellationError() }
+        let owner = guideOwner, id = playback.profile
+        if guest {
+            let prefix = "guestGuide", suffix = "-" + String(id)
+            let data: Row = [
+                GuideHistory.slot("recent",profile:id): UserDefaults.standard.stringArray(forKey:prefix+"Recents"+suffix) ?? [],
+                GuideHistory.slot("last_channel",profile:id): UserDefaults.standard.string(forKey:prefix+"Last"+suffix) ?? "",
+                GuideHistory.slot("previous_channel",profile:id): UserDefaults.standard.string(forKey:prefix+"Previous"+suffix) ?? ""
+            ]
+            let updated = try GuideHistory.updated(data,playback:playback)
+            let recent = try GuideHistory.recent(updated,profile:id)
+            UserDefaults.standard.set(recent,forKey:prefix+"Recents"+suffix)
+            UserDefaults.standard.set(GuideHistory.value(updated,"last_channel",profile:id),forKey:prefix+"Last"+suffix)
+            UserDefaults.standard.set(GuideHistory.value(updated,"previous_channel",profile:id),forKey:prefix+"Previous"+suffix)
+            guideRecents = recent
+            return
+        }
+        for attempt in 0...1 {
+            guard owned() else { throw CancellationError() }
+            let result = try await setupForGuide()
+            try Task.checkCancellation()
+            guard owned() else { throw CancellationError() }
+            let updated = try GuideHistory.updated(result["data"] as? Row ?? [:],playback:playback)
+            do {
+                _ = try await request(cloud+"/setup",["data":updated,"baseRevision":result["revision"] ?? 0,"device":"tvOS"],method:"PUT")
+                try Task.checkCancellation()
+                guard owned() else { throw CancellationError() }
+                if guidePreferenceOwner != owner { guideFavorites = []; guidePreferenceOwner = owner }
+                guideRecents = try GuideHistory.recent(updated,profile:id)
+                return
+            } catch {
+                guard owned() else { throw CancellationError() }
+                if attempt == 0, (error as? Failure)?.statusCode == 409 { continue }
+                throw error
+            }
+        }
     }
 }
