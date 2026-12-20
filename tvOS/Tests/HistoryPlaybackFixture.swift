@@ -7,7 +7,10 @@ import AVFoundation
     @State private var started = false
     private let folder = FileManager.default.temporaryDirectory
     var body: some View {
-        Text("Checking live playback history")
+        VStack {
+            Text("Checking live playback history")
+            GuidePreviewPanel(preview:preview).environmentObject(account)
+        }
             .onAppear {
                 guard !started else { return }
                 started = true
@@ -34,7 +37,9 @@ import AVFoundation
             }
             guard preview.phase == .playing, preview.player.currentTime().seconds > 1,
                   account.guideRecents.isEmpty, UserDefaults.standard.integer(forKey:"historyFixtureWrites") == 0 else {
-                throw Failure("Preview must play without saving history.")
+                let current = preview.player.currentItem
+                let details = "phase=\(preview.phase), time=\(preview.player.currentTime().seconds), status=\(preview.player.timeControlStatus.rawValue), recents=\(account.guideRecents.count), writes=\(UserDefaults.standard.integer(forKey: "historyFixtureWrites")), item=\(current?.status.rawValue ?? -1), error=\(current?.error?.localizedDescription ?? "none"), log=\(current?.errorLog()?.events.last?.errorComment ?? "none")"
+                throw Failure("Preview must play without saving history. " + details)
             }
             preview.fullscreen(account:account)
             for _ in 0..<250 {

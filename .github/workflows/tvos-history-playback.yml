@@ -28,9 +28,14 @@ jobs:
           set -euo pipefail
           mkdir History.app
           cp tvOS/Brand.png tvOS/sportsLeagues.json tvOS/leagueNetworks.json tvOS/Reactions/*.png iosApp/iosApp/rooster-tv-opening.mp4 History.app/
-          python3 -m http.server 8765 --bind 127.0.0.1 --directory tvOS/Tests/Fixtures/guide-preview >/dev/null 2>&1 &
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory tvOS/Tests/Fixtures/guide-preview >history-server.log 2>&1 &
           server=$!
           trap 'kill "$server" || true' EXIT
+          for i in {1..20}; do
+            curl --fail --silent http://127.0.0.1:8765/watch.m3u8 >/dev/null && break
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:8765/watch.m3u8 >history-playlist.txt
           python3 - <<'PY'
           import pathlib, plistlib
           app=pathlib.Path('tvOS/App.swift');s=app.read_text()
@@ -58,9 +63,19 @@ jobs:
             xcrun simctl launch "$DEVICE" "$bundle"
             for i in {1..80}; do
               [ -f "$data/tmp/history-ready.txt" ] && break
-              if [ -f "$data/tmp/history-failed.txt" ]; then cat "$data/tmp/history-failed.txt"; exit 1; fi
+              if [ -f "$data/tmp/history-failed.txt" ]; then
+                cp "$data/tmp/history-failed.txt" "$edition-history-failed.txt"
+                cat "$edition-history-failed.txt"
+                xcrun simctl io "$DEVICE" screenshot "$edition-history-failed.png"
+                exit 1
+              fi
               sleep 1
             done
+            if [ ! -f "$data/tmp/history-ready.txt" ]; then
+              echo "Playback fixture timed out" >"$edition-history-timeout.txt"
+              xcrun simctl io "$DEVICE" screenshot "$edition-history-timeout.png"
+              exit 1
+            fi
             cat "$data/tmp/history-ready.txt" | tee "$edition-history.txt"
             xcrun simctl io "$DEVICE" screenshot "$edition-history.png"
             xcrun simctl uninstall "$DEVICE" "$bundle"
@@ -70,5 +85,7 @@ jobs:
         with:
           name: Apple-TV-confirmed-history
           path: |
-            FULL-history.*
-            STORE-history.*
+            FULL-history*
+            STORE-history*
+            history-server.log
+            history-playlist.txt
