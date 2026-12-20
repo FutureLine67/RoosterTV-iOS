@@ -12,7 +12,7 @@ python3 - <<'PY'
 import os,plistlib
 from pathlib import Path
 config = dict(line.strip().split('=', 1) for line in
-              Path('iosApp/Configuration/Version.xcconfig').read_text().splitlines()
+              Path('tvOS/Version.xcconfig').read_text().splitlines()
               if '=' in line and not line.startswith('//'))
 marketing = config['MARKETING_VERSION'].split('-')[0]
 build = config['CURRENT_PROJECT_VERSION']

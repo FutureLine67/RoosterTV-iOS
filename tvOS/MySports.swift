@@ -3,6 +3,7 @@ import SwiftUI
 @MainActor final class MySportsStore: ObservableObject {
     @Published var teams: [CalendarTeam] = []
     @Published var events: [SportsEvent] = []
+    @Published private(set) var readyScope = ""
     @Published var loading = false
     @Published var warning = ""
     private var request = UUID()
@@ -16,9 +17,10 @@ import SwiftUI
     nonisolated static func matches(_ event: SportsEvent, team: CalendarTeam) -> Bool {
         event.leagueID == team.league.id && [event.home?.id,event.away?.id].contains(team.teamID)
     }
+    func belongs(to account: Account) -> Bool { readyScope == CalendarFeedStore.key(account) }
     func load(account: Account, follows: [Row]? = nil, source: CalendarSportsDates? = nil, force: Bool = false) async {
         let scope=CalendarFeedStore.key(account),token=UUID();request=token
-        teams=[];events=[];warning="";loading=true
+        readyScope=scope;teams=[];events=[];warning="";loading=true
         defer { if request == token { loading=false } }
         func current() -> Bool { !Task.isCancelled && request == token && CalendarFeedStore.key(account) == scope }
         do {
@@ -44,6 +46,7 @@ import SwiftUI
 struct MySportsTeams: View {
     @ObservedObject var store: MySportsStore
     let hideScores: Bool
+    var revision=0
     @State private var sport="all"
     @State private var teamPage=0
     @State private var starts: [String:Int] = [:]
@@ -65,7 +68,7 @@ struct MySportsTeams: View {
                 if let hero {
                     HStack(alignment:.top,spacing:24) {
                         MySportsTile(event:hero,hideScores:hideScores,large:true).frame(maxWidth:.infinity)
-                        MySportsStandings(event:hero).frame(maxWidth:.infinity,alignment:.topLeading)
+                        MySportsStandings(event:hero,revision:revision).frame(maxWidth:.infinity,alignment:.topLeading)
                     }
                 }
                 if !upcoming.isEmpty { gameRow("Live & Upcoming",key:"upcoming",games:upcoming) }
@@ -139,6 +142,7 @@ struct MySportsTile: View {
 private struct MySportsStandings: View {
     @EnvironmentObject var account: Account
     let event: SportsEvent
+    let revision: Int
     @State private var groups: [StandingGroup] = []
     @State private var message=""
     var body: some View {
@@ -152,7 +156,7 @@ private struct MySportsStandings: View {
                         .background(Color(white:0.17)).overlay(RoundedRectangle(cornerRadius:12).stroke([event.home?.id,event.away?.id].contains(team.id) ? Color.yellow : Color.clear,lineWidth:2))
                 }
             }
-        }.task(id:event.id + account.generation.uuidString + String(account.profile)) {
+        }.task(id:event.id + account.generation.uuidString + String(account.profile) + ":" + String(revision)) {
             let generation=account.generation,profile=account.profile
             groups=[];message="Loading standings…"
             do {

@@ -43,7 +43,7 @@ import SwiftUI
             let stale=MySportsStore()
             let changed=CalendarSportsDates(reader:{ path in Self.account.profile=92;return try await Self.feed(path) })
             await stale.load(account:Self.account,follows:Self.follows,source:changed)
-            precondition(stale.events.isEmpty,"Old-owner schedules must not publish")
+            precondition(stale.events.isEmpty && !stale.belongs(to:Self.account),"Old-owner schedules must not publish or display")
             Self.account.profile=91
             let cancelled=MySportsStore()
             let delayed=CalendarSportsDates(reader:{ path in try await Task.sleep(for:.milliseconds(200));return try await Self.feed(path) })
