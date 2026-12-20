@@ -1,4 +1,4 @@
-name: Apple TV Guide metadata checks
+name: Apple TV Guide data checks
 on:
   push:
     branches: ["checks/tvos-guide-display-20261220"]
@@ -13,3 +13,7 @@ jobs:
         run: |
           swiftc -parse-as-library -swift-version 5 tvOS/GuideProgrammes.swift tvOS/Tests/GuideMetadataChecks.swift -o "$RUNNER_TEMP/guide-metadata"
           "$RUNNER_TEMP/guide-metadata"
+      - name: Check Android-compatible Guide display settings
+        run: |
+          swiftc -parse-as-library -swift-version 5 tvOS/GuideDisplayPreferences.swift tvOS/Tests/GuideDisplayChecks.swift -o "$RUNNER_TEMP/guide-display"
+          "$RUNNER_TEMP/guide-display"
