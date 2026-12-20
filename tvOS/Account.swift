@@ -375,6 +375,10 @@ struct Playing: Identifiable {
 
     func progressShow(_ show: Show) async -> Show? {
         if show.id.range(of: #"^tt[0-9]+$"#, options: .regularExpression) != nil { return show }
+        #if STORE
+        guard let parts = StoreCatalog.parts(show.id), storePlaylist(parts[0]) else { return nil }
+        return show
+        #else
         guard show.id.hasPrefix("provider:") else { return nil }
         let title = Self.catalogTitle(show.name)
         guard !title.isEmpty,
@@ -389,6 +393,7 @@ struct Playing: Identifiable {
         guard matches.count == 1, let row = matches.first else { return nil }
         return Show(id: row.text("id"), type: show.type, name: row.text("name"),
                     poster: row.text("poster"), background: row.text("background"), description: row.text("description"))
+        #endif
     }
 
     func saveCatalogProgress(_ item: Playing, position: Double, duration: Double) async {
@@ -435,16 +440,27 @@ struct Playing: Identifiable {
             let id = row.text("content_id")
             let type = row.text("content_type")
             let season = Int(row.text("season")), episode = Int(row.text("episode"))
-            guard id.range(of: #"^tt[0-9]+$"#, options: .regularExpression) != nil,
+            #if STORE
+            let validID = StoreCatalog.parts(id) != nil || id.range(of: #"^tt[0-9]+$"#, options: .regularExpression) != nil
+            #else
+            let validID = id.range(of: #"^tt[0-9]+$"#, options: .regularExpression) != nil
+            #endif
+            guard validID,
                   type == "movie" || (type == "series" && (season ?? -1) >= 0 && (episode ?? 0) > 0),
                   used.insert(id).inserted,
                   let position = Double(row.text("position")), let duration = Double(row.text("duration")),
-                  position >= 5000, duration > 0, position < duration * 0.95,
-                  let reply = try? await object(cinema + "/meta/" + type + "/" + id + ".json"),
+                  position.isFinite, duration.isFinite,
+                  position >= 5000, duration > 0, position < duration * 0.95 else { continue }
+            #if STORE
+            guard let show = try? await storeProgressMetadata(id, type: type) else { continue }
+            #else
+            guard let reply = try? await object(cinema + "/meta/" + type + "/" + id + ".json"),
                   let metadata = reply["meta"] as? Row, !metadata.text("name").isEmpty else { continue }
             guard generation == session, profile == selected else { return [] }
             let show = Show(id: id, type: type, name: metadata.text("name"), poster: metadata.text("poster"),
                             background: metadata.text("background"), description: metadata.text("description"))
+            #endif
+            guard generation == session, profile == selected else { return [] }
             resultRows.append(CatalogProgress(show: show, season: season, episode: episode, position: position / 1000))
         }
         return generation == session && profile == selected ? resultRows : []

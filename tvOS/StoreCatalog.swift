@@ -22,6 +22,21 @@ enum StoreCatalog {
                      background: "", description: row.text("plot"))
             }
     }
+    static func imdb(_ data: Row) -> String? {
+        let info = data["info"] as? Row ?? [:]
+        return [info.text("imdb_id"), info.text("imdb")].first {
+            $0.range(of: #"^tt[0-9]+$"#, options: .regularExpression) != nil
+        }
+    }
+    static func metadata(_ data: Row, id: String, type: String) -> Show? {
+        let info = data["info"] as? Row ?? [:]
+        let movie = data["movie_data"] as? Row ?? [:]
+        let name = info.text("name").isEmpty ? movie.text("name") : info.text("name")
+        guard !name.isEmpty else { return nil }
+        let poster = [info.text("cover"), info.text("movie_image"), movie.text("stream_icon")].first { !$0.isEmpty } ?? ""
+        let background = (info["backdrop_path"] as? [String])?.first ?? ""
+        return Show(id: id, type: type, name: name, poster: poster, background: background, description: info.text("plot"))
+    }
     static func episodes(_ groups: Row, playlist: String) -> [Row] {
         var result: [Row] = []
         for season in groups.keys.sorted(by: { (Int($0) ?? 0) < (Int($1) ?? 0) }) {
@@ -35,7 +50,7 @@ enum StoreCatalog {
 }
 
 extension Account {
-    private func storePlaylist(_ id: String) -> Bool {
+    func storePlaylist(_ id: String) -> Bool {
         playlists.contains { $0.text("id") == id && $0.text("type") == "xtream" && $0["enabled"] as? Bool != false && $0["importVod"] as? Bool != false }
     }
     func storeCatalog(_ type: String, _ search: String) async throws -> [Show] {
@@ -58,15 +73,46 @@ extension Account {
         guard generation == session, profile == selected else { return [] }
         return StoreCatalog.episodes(data["episodes"] as? Row ?? [:], playlist: parts[0])
     }
+    func storeProgressMetadata(_ id: String, type: String) async throws -> Show? {
+        guard type == "movie" || type == "series" else { return nil }
+        guard let parts = StoreCatalog.parts(id) else {
+            // Synced library metadata is usable without an external add-on service.
+            return library.first { $0.id == id && $0.type == type }
+        }
+        guard storePlaylist(parts[0]) else { return nil }
+        let session = generation, selected = profile
+        let series = type == "series"
+        let query = series ? "&kind=series&action=get_series_info&series_id=" : "&kind=vod&action=get_vod_info&vod_id="
+        let data = try await object(cloud + "/catalog?playlistId=" + escape(parts[0]) + query + escape(parts[1]))
+        guard generation == session, profile == selected else { return nil }
+        return StoreCatalog.metadata(data, id: id, type: type)
+    }
+
     func storeResumeOptions(_ progress: CatalogProgress) async throws -> [Playing] {
         let show = progress.show
         let session = generation, selected = profile
+        if let parts = StoreCatalog.parts(show.id) {
+            guard storePlaylist(parts[0]) else { return [] }
+            if let season = progress.season, let episode = progress.episode {
+                let episodes = try await storeEpisodes(show.id)
+                guard generation == session, profile == selected else { return [] }
+                var sources: [Playing] = []
+                for row in episodes where Int(row.text("season")) == season && Int(row.text("episode")) == episode {
+                    sources += try await storeOptions(show.type, row.text("id"))
+                }
+                return generation == session && profile == selected ? sources : []
+            }
+            return try await storeOptions(show.type, show.id)
+        }
         let wanted = Self.catalogTitle(show.name)
         var sources: [Playing] = []
         for candidate in try await storeCatalog(show.type, show.name) where Self.catalogTitle(candidate.name) == wanted {
             guard generation == session, profile == selected else { return [] }
-            let catalogMatch = await progressShow(candidate)
-            guard catalogMatch?.id == show.id else { continue }
+            guard let parts = StoreCatalog.parts(candidate.id) else { continue }
+            let query = show.type == "series" ? "&kind=series&action=get_series_info&series_id=" : "&kind=vod&action=get_vod_info&vod_id="
+            guard let data = try? await object(cloud + "/catalog?playlistId=" + escape(parts[0]) + query + escape(parts[1])),
+                  StoreCatalog.imdb(data) == show.id else { continue }
+            guard generation == session, profile == selected else { return [] }
             if let season = progress.season, let episode = progress.episode {
                 let episodes = (try? await storeEpisodes(candidate.id)) ?? []
                 for row in episodes where Int(row.text("season")) == season && Int(row.text("episode")) == episode {
