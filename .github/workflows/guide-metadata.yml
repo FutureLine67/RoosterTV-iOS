@@ -1,0 +1,15 @@
+name: Apple TV Guide metadata checks
+on:
+  push:
+    branches: ["checks/tvos-guide-display-20261220"]
+  workflow_dispatch:
+jobs:
+  metadata:
+    runs-on: macos-15-intel
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check production XMLTV and Xtream metadata
+        run: |
+          swiftc -parse-as-library -swift-version 5 tvOS/GuideProgrammes.swift tvOS/Tests/GuideMetadataChecks.swift -o "$RUNNER_TEMP/guide-metadata"
+          "$RUNNER_TEMP/guide-metadata"

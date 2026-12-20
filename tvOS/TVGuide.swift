@@ -1,65 +1,11 @@
 import Foundation
 import SwiftUI
 
-struct TVProgramme: Identifiable {
-    let title: String
-    let start, stop: Date
-    var id: Date { start }
-}
-
-private final class ProgrammeParser: NSObject, XMLParserDelegate {
-    private var channel = "", title = "", readingTitle = false
-    private var start: Date?, stop: Date?
-    var channels: [String: [TVProgramme]] = [:]
-    private let clock = Date()
-    private let formatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = TimeZone(secondsFromGMT: 0)
-        formatter.dateFormat = "yyyyMMddHHmmss Z"
-        return formatter
-    }()
-
-    private func date(_ raw: String?) -> Date? {
-        guard let raw else { return nil }
-        return formatter.date(from: raw.count == 14 ? raw + " +0000" : raw)
-    }
-    func parser(_ parser: XMLParser, didStartElement elementName: String, namespaceURI: String?,
-                qualifiedName qName: String?, attributes attributeDict: [String: String]) {
-        if elementName == "programme" {
-            channel = attributeDict["channel"] ?? ""
-            start = date(attributeDict["start"])
-            stop = date(attributeDict["stop"])
-            title = ""
-        } else if elementName == "title" { readingTitle = !channel.isEmpty && title.isEmpty }
-    }
-    func parser(_ parser: XMLParser, foundCharacters string: String) {
-        if readingTitle { title += string }
-    }
-    func parser(_ parser: XMLParser, foundCDATA CDATABlock: Data) {
-        if readingTitle { title += String(decoding: CDATABlock, as: UTF8.self) }
-    }
-    func parser(_ parser: XMLParser, didEndElement elementName: String, namespaceURI: String?, qualifiedName qName: String?) {
-        if elementName == "title" { readingTitle = false }
-        guard elementName == "programme" else { return }
-        defer { channel = "" }
-        if let start, let stop, stop > clock, start < clock.addingTimeInterval(48 * 3600), !channel.isEmpty {
-            channels[channel, default: []].append(TVProgramme(title: title, start: start, stop: stop))
-        }
-    }
-}
-
 extension Account {
     func programmes(_ channel: Channel) async throws -> [TVProgramme] {
         if !channel.stream.isEmpty {
             let path = cloud + "/catalog?kind=live&action=get_short_epg&limit=24&playlistId=" + escape(channel.playlist) + "&stream_id=" + escape(channel.stream)
-            return try await object(path).rows("epg_listings").compactMap { row in
-                guard let start = Double(row.text("start_timestamp")), let stop = Double(row.text("stop_timestamp")),
-                      stop > Date().timeIntervalSince1970 else { return nil }
-                let encoded = row.text("title")
-                let title = Data(base64Encoded: encoded).flatMap { String(data: $0, encoding: .utf8) } ?? encoded
-                return TVProgramme(title: title, start: Date(timeIntervalSince1970: start), stop: Date(timeIntervalSince1970: stop))
-            }.sorted { $0.start < $1.start }
+            return try await object(path).rows("epg_listings").compactMap { TVProgramme.xtream($0) }.sorted { $0.start < $1.start }
         }
         guard let url = guideURLs[channel.playlist] else { return [] }
         if cachedGuide?.url != url || (cachedGuide?.expires ?? .distantPast) < Date() {
