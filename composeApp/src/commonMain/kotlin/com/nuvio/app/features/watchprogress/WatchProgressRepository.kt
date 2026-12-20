@@ -2,6 +2,7 @@ package com.nuvio.app.features.watchprogress
 
 
 import co.touchlab.kermit.Logger
+import com.nuvio.app.core.build.AppFeaturePolicy
 import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthState
 import com.nuvio.app.core.tracking.ensureTrackingProvidersRegistered
@@ -15,6 +16,8 @@ import com.nuvio.app.features.player.PlayerPlaybackSnapshot
 import com.nuvio.app.features.profiles.ProfilePreload
 import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.servers.ServerItemRef
+import com.nuvio.app.features.servers.catalogIds
+import com.nuvio.app.features.tracking.parseTrackingExternalIds
 import com.nuvio.app.features.tracking.TrackingProgressProvider
 import com.nuvio.app.features.tracking.TrackingProgressSnapshot
 import com.nuvio.app.features.tracking.TrackingProviderId
@@ -1046,7 +1049,12 @@ object WatchProgressRepository {
         val targetProfileId = currentProfileId
         val targetGeneration = profileGeneration
         val targetSource = activeSource
-        val missingMetadataEntries = currentEntries()
+        val entries = currentEntries()
+        val knownTitles = entries.mapNotNull { entry ->
+            entry.title.watchProgressTitleOrNull(entry.parentMetaId, entry.videoId)
+                ?.let { entry.metadataKey() to it }
+        }.toMap()
+        val missingMetadataEntries = entries
             .filter(WatchProgressEntry::needsRemoteMetadataEnrichment)
             .filterNot { entry -> isMetadataEnrichmentBackedOff(entry) }
         val entriesToResolve = missingMetadataEntries.continueWatchingEntries(
@@ -1078,7 +1086,7 @@ object WatchProgressRepository {
                 needsResolution.forEach { (key, entries) ->
                     launch {
                         val result = semaphore.withPermit {
-                            fetchRemoteMetadataGroup(key = key, entries = entries)
+                            fetchRemoteMetadataGroup(key = key, entries = entries, knownTitle = knownTitles[key])
                         }
                         resolutionResults.send(result)
                     }
@@ -1144,7 +1152,11 @@ object WatchProgressRepository {
     private suspend fun fetchRemoteMetadataGroup(
         key: WatchProgressMetadataKey,
         entries: List<WatchProgressEntry>,
+        knownTitle: String?,
     ): RemoteMetadataResolutionResult {
+        val catalogId = if (AppFeaturePolicy.sourceLibraryOnly) {
+            parseTrackingExternalIds(key.metaId).catalogIds().firstOrNull()
+        } else null
         var meta: MetaDetails? = null
         for (attempt in 1..WATCH_PROGRESS_METADATA_FETCH_ATTEMPTS) {
             if (attempt > 1) {
@@ -1153,7 +1165,8 @@ object WatchProgressRepository {
                 delay(retryDelayMs)
             }
             meta = try {
-                MetaDetailsRepository.fetch(key.metaType, key.metaId)
+                val catalog = catalogId?.let { MetaDetailsRepository.fetchRestrictedCatalogPresentation(key.metaType, it) }
+                catalog ?: MetaDetailsRepository.fetch(key.metaType, key.metaId)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
@@ -1164,7 +1177,7 @@ object WatchProgressRepository {
         return RemoteMetadataResolutionResult(
             key = key,
             entries = entries,
-            meta = meta,
+            meta = meta ?: knownTitle?.let { MetaDetails(key.metaId, key.metaType, it) },
         )
     }
 
@@ -1803,7 +1816,12 @@ object WatchProgressRepository {
     private fun upsertLocalEntry(entry: WatchProgressEntry) {
         synchronized(entriesLock) {
             val resolvedEntry = entry.withResolvedProgressKey()
-            entriesByProgressKey[resolvedEntry.resolvedProgressKey()] = resolvedEntry
+            val key = resolvedEntry.resolvedProgressKey()
+            val existing = entriesByProgressKey[key]
+            val savedTitle = existing?.title?.watchProgressTitleOrNull(resolvedEntry.parentMetaId, resolvedEntry.videoId)
+            entriesByProgressKey[key] = if (savedTitle != null && existing?.parentMetaId == resolvedEntry.parentMetaId &&
+                resolvedEntry.title.watchProgressTitleOrNull(resolvedEntry.parentMetaId, resolvedEntry.videoId) == null
+            ) resolvedEntry.copy(title = savedTitle) else resolvedEntry
         }
     }
 

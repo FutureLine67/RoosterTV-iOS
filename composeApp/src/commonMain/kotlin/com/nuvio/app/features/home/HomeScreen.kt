@@ -98,6 +98,7 @@ import com.nuvio.app.features.watchprogress.WatchProgressSourceCoordinator
 import com.nuvio.app.features.watchprogress.buildContinueWatchingEpisodeSubtitle
 import com.nuvio.app.features.watchprogress.continueWatchingEntries
 import com.nuvio.app.features.watchprogress.toContinueWatchingItem
+import com.nuvio.app.features.watchprogress.watchProgressTitleOrNull
 import com.nuvio.app.features.watchprogress.toUpNextContinueWatchingItem
 import com.nuvio.app.core.ui.DisintegrationRequest
 import com.nuvio.app.core.poster.withCustomPosterUrls
@@ -1685,6 +1686,10 @@ internal fun buildHomeContinueWatchingItems(
             .filter(String::isNotBlank)
             .toSet()
 
+    val knownTitles = cachedInProgressByProgressKey.values
+        .mapNotNull { item -> item.title.watchProgressTitleOrNull(item.parentMetaId, item.videoId)
+            ?.let { (item.parentMetaType to item.parentMetaId) to it } }
+        .toMap()
     val candidates = buildList {
         addAll(
             visibleEntries.map { entry ->
@@ -1696,7 +1701,12 @@ internal fun buildHomeContinueWatchingItems(
                             fallback = cachedInProgressByProgressKey[entry.resolvedProgressKey()],
                             preserveFallbackPlaybackIdentity = true,
                         )
-                        .withCloudLibraryMetadata(cloudLibraryUiState),
+                        .withCloudLibraryMetadata(cloudLibraryUiState)
+                        .let { item ->
+                            val knownTitle = knownTitles[item.parentMetaType to item.parentMetaId]
+                            if (knownTitle != null && item.hasPlaceholderHomeTitle()) item.copy(title = knownTitle)
+                            else item
+                        },
                     isProgressEntry = true,
                 )
             },
@@ -2060,14 +2070,10 @@ private fun ContinueWatchingItem.withFallbackMetadata(
     fallback: ContinueWatchingItem?,
     preserveFallbackPlaybackIdentity: Boolean = false,
 ): ContinueWatchingItem {
-    val nonBlankFallbackTitle = fallback?.title?.takeIf { it.isNotBlank() }
-    val fallbackHasPlaceholderTitle = fallback?.hasPlaceholderHomeTitle() == true
-    val fallbackTitle = nonBlankFallbackTitle
-        ?.takeUnless { fallbackHasPlaceholderTitle }
+    val fallbackTitle = fallback?.let { it.title.watchProgressTitleOrNull(it.parentMetaId, it.videoId) }
 
     return copy(
         title = when {
-            title.isBlank() && nonBlankFallbackTitle != null -> nonBlankFallbackTitle
             hasPlaceholderHomeTitle() && fallbackTitle != null -> fallbackTitle
             else -> title
         },
@@ -2115,11 +2121,8 @@ private fun ContinueWatchingItem.withCloudLibraryMetadata(
     )
 }
 
-private fun ContinueWatchingItem.hasPlaceholderHomeTitle(): Boolean {
-    val normalizedTitle = title.trim()
-    return normalizedTitle.equals(parentMetaId, ignoreCase = true) ||
-        (isCloudLibraryContinueWatchingItem() && normalizedTitle.equals(videoId, ignoreCase = true))
-}
+private fun ContinueWatchingItem.hasPlaceholderHomeTitle(): Boolean =
+    title.watchProgressTitleOrNull(parentMetaId, videoId) == null
 
 private fun ContinueWatchingItem.isCloudLibraryContinueWatchingItem(): Boolean =
     parentMetaType.equals(CloudLibraryContentType, ignoreCase = true)

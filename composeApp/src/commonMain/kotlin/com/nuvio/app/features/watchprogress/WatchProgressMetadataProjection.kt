@@ -32,7 +32,7 @@ internal fun enrichWatchProgressEntry(
         } else {
             current.videoId
         },
-        title = meta.name.takeIf(String::isNotBlank) ?: current.title,
+        title = meta.name.watchProgressTitleOrNull(current.parentMetaId, current.videoId) ?: current.title,
         poster = meta.poster?.takeIf(String::isNotBlank) ?: current.poster,
         background = meta.background?.takeIf(String::isNotBlank) ?: current.background,
         logo = meta.logo?.takeIf(String::isNotBlank) ?: current.logo,
@@ -44,9 +44,15 @@ internal fun enrichWatchProgressEntry(
     )
 }
 
+internal fun String.watchProgressTitleOrNull(parentMetaId: String, videoId: String): String? =
+    trim().takeIf { title ->
+        title.isNotEmpty() && !title.equals(parentMetaId, ignoreCase = true) &&
+            !title.equals(videoId, ignoreCase = true) &&
+            (parentMetaId.isEmpty() || !title.startsWith("$parentMetaId:", ignoreCase = true))
+    }
+
 internal fun WatchProgressEntry.needsRemoteMetadataEnrichment(): Boolean =
-    title.isBlank() ||
-        title.equals(parentMetaId, ignoreCase = true) ||
+    title.watchProgressTitleOrNull(parentMetaId, videoId) == null ||
         poster.isNullOrBlank() ||
         background.isNullOrBlank()
 
