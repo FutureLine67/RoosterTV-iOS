@@ -21,8 +21,17 @@ import SwiftUI
         return ["events":rows]
     }
     static var standings: Row {
-        let entries: [Row]=(["99"]+(1...9).map(String.init)).map { id in
-            ["team":["id":id,"displayName":id == "99" ? "Visitor" : "Team \(id)"],"stats":[["name":"wins","abbreviation":"W","displayValue":"9"],["name":"losses","abbreviation":"L","displayValue":"2"]]]
+        var ids=["99"]
+        for index in 1...9 { ids.append(String(index)) }
+        var entries: [Row] = []
+        for id in ids {
+            let name=id == "99" ? "Visitor" : "Team " + id
+            let team: Row=["id":id,"displayName":name]
+            let wins: Row=["name":"wins","abbreviation":"W","displayValue":"9"]
+            let losses: Row=["name":"losses","abbreviation":"L","displayValue":"2"]
+            let stats: [Row]=[wins,losses]
+            let entry: Row=["team":team,"stats":stats]
+            entries.append(entry)
         }
         return ["name":"League","standings":["entries":entries]]
     }
