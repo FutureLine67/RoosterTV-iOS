@@ -68,7 +68,7 @@ The fixture's `iosArm64RuntimeKlibraries` configuration does not exist; `iosArm6
 
 ## Swift Package Manager and binary frameworks
 
-The committed lockfile at `iosApp/iosApp.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved` resolves exactly one source-control package:
+The committed lockfile at `iosApp/RoosterTV-ios.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved` resolves exactly one source-control package:
 
 | Package | URL | Resolved revision | Selected product |
 |---|---|---|---|

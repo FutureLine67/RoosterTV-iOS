@@ -1,5 +1,6 @@
 package com.nuvio.app.features.details.components
 
+import com.nuvio.app.features.details.MetaVideo
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -67,7 +68,11 @@ import nuvio.composeapp.generated.resources.shuffle_stop
 import org.jetbrains.compose.resources.stringResource
 
 /** Download for the open title (a movie's sources, or a series' episode picker); null hides it. */
-class DetailDownloadAction(val isSeries: Boolean, val onClick: () -> Unit)
+class DetailDownloadAction(
+    val isSeries: Boolean,
+    val onEpisodeClick: ((MetaVideo) -> Unit)? = null,
+    val onClick: () -> Unit,
+)
 
 val LocalDetailDownloadAction = staticCompositionLocalOf<DetailDownloadAction?> { null }
 

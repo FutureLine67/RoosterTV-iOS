@@ -334,7 +334,8 @@ internal fun OnDemandSearchRows(
                             NuvioPosterCard(title = match?.title ?: item.displayTitle,
                                 imageUrl = match?.poster?.takeIf { it.isNotBlank() } ?: item.icon, fallbackImageUrl = item.icon,
                                 detailLine = item.year?.toString(), isWatched = false, modifier = Modifier,
-                                onClick = { if (admitted()) selected = item }, onLongClick = { if (admitted()) selected = item })
+                                onClick = { if (admitted()) guardedActions.openVodTitle(item) { selected = it } },
+                                onLongClick = { if (admitted()) selected = item })
                         }
                     }
                 }

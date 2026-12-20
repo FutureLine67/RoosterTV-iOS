@@ -7,6 +7,23 @@ import kotlin.test.assertIs
 class SubtitleSelectionModelTest {
 
     @Test
+    fun deviceCaptionsLeadEvenWhenTheProfileHasAnotherPreferredLanguage() {
+        val items = buildSubtitleLanguageItems(
+            subtitleTracks = listOf(
+                subtitleTrack(index = 0, language = "fr"),
+                subtitleTrack(index = 1, language = "en"),
+            ),
+            addonSubtitles = emptyList(),
+            preferredLanguages = listOf("fr"),
+            showOnlyPreferredLanguages = true,
+            selectedLanguageKey = SubtitleOffLanguageKey,
+            deviceLanguages = listOf("en-US"),
+        )
+
+        assertEquals(listOf(SubtitleOffLanguageKey, "en", "fr"), items.map { it.key })
+    }
+
+    @Test
     fun groupsTracksAndAddonsByLanguageWithPreferredLanguagesFirst() {
         val tracks = listOf(
             subtitleTrack(index = 0, language = "fr"),

@@ -1,6 +1,5 @@
 package com.nuvio.app.features.addons
 
-import com.nuvio.app.core.build.AppFeaturePolicy
 import co.touchlab.kermit.Logger
 import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthState
@@ -55,6 +54,7 @@ private data class AddonPushItem(
 )
 
 private const val ADDON_PUSH_DEBOUNCE_MS = 500L
+internal const val CINEMETA_MANIFEST_URL = "https://v3-cinemeta.strem.io/manifest.json"
 
 internal fun shouldPushAddonsToServer(authState: AuthState): Boolean =
     authState is AuthState.Authenticated && !authState.isAnonymous
@@ -66,10 +66,10 @@ object AddonRepository {
     private val _uiState = MutableStateFlow(AddonsUiState())
     val uiState: StateFlow<AddonsUiState> = _uiState.asStateFlow()
 
-    private val builtInManifests = buildList {
-        if (!AppFeaturePolicy.sourceLibraryOnly) add("https://v3-cinemeta.strem.io/manifest.json")
-        add("https://opensubtitles-v3.strem.io/manifest.json")
-    }
+    private val builtInManifests = listOf(
+        CINEMETA_MANIFEST_URL,
+        "https://opensubtitles-v3.strem.io/manifest.json",
+    )
     private val customAddons get() = com.nuvio.app.core.build.AppFeaturePolicy.pluginsEnabled
     private var initialized = false
     private var currentProfileId: Int = 1
@@ -88,7 +88,9 @@ object AddonRepository {
         log.d { "initialize() — loading local addons for profile $currentProfileId" }
 
         val storedUrls = if (customAddons) dedupeManifestUrls(AddonStorage.loadInstalledAddonUrls(currentProfileId)) else builtInManifests
-        val enabledByUrl = if (customAddons) loadLocalEnabledStates() else emptyMap()
+        val storedEnabledStates = loadLocalEnabledStates()
+        val enabledByUrl = if (customAddons) storedEnabledStates
+            else storedEnabledStates.filterKeys { it == CINEMETA_MANIFEST_URL }
         log.d { "initialize() — local addon count: ${storedUrls.size}" }
         if (storedUrls.isEmpty()) return
 
@@ -309,8 +311,11 @@ object AddonRepository {
     }
 
     fun setAddonEnabled(manifestUrl: String, enabled: Boolean) {
-        if (!customAddons) return
-        if (isUsingPrimaryAddonsFromSecondaryProfile()) return
+        if (customAddons) {
+            if (isUsingPrimaryAddonsFromSecondaryProfile()) return
+        } else if (manifestUrl != CINEMETA_MANIFEST_URL) {
+            return
+        }
         var shouldRefresh = false
         var changed = false
         _uiState.update { current ->
@@ -327,8 +332,13 @@ object AddonRepository {
             )
         }
         if (!changed) return
-        persist()
-        pushToServer()
+        if (customAddons) {
+            persist()
+            pushToServer()
+        } else {
+            val states = loadLocalEnabledStates() + (manifestUrl to enabled)
+            AddonStorage.saveAddonEnabledStates(currentProfileId, states)
+        }
         if (shouldRefresh) {
             refreshAddon(manifestUrl)
         }

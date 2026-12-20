@@ -60,6 +60,8 @@ Local iOS builds require macOS with Xcode, Java 17, and the build dependencies d
 
 ## Contributing
 
+See the [RoosterTV cross-app porting guide](docs/roostertv-cross-app-porting.md) for recent iOS behavior changes, implementation references, and verification status.
+
 Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening an issue or pull request. The project accepts focused fixes for documented issues, small maintenance, documentation corrections, and translations. UI and behavior changes must follow the issue, approval, and evidence requirements in that guide.
 
 For iOS bug reports, include the device model, iOS version, app version or commit, install method, reproduction steps, and expected versus actual behavior.

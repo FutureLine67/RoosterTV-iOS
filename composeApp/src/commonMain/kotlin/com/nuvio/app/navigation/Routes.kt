@@ -39,6 +39,7 @@ data class DetailRoute(
     val id: String,
     override val title: String? = null,
     val chooseDownloadEpisode: Boolean = false,
+    val sourceId: String? = null,
 ) : AppRoute
 
 @Serializable

@@ -151,6 +151,7 @@ object DownloadsRepository {
         folder: DownloadFolder? = null,
         playlistSource: PlaylistDownloadSource? = null,
         vodCategory: String? = null,
+        vodAdult: Boolean = false,
     ): DownloadEnqueueResult {
         ensureLoaded()
 
@@ -234,6 +235,7 @@ object DownloadsRepository {
             folder = folder,
             playlistSource = playlistSource,
             vodCategory = vodCategory ?: playlistSource?.categoryUid,
+            vodAdult = vodAdult,
         )
 
         currentItems.add(0, item)

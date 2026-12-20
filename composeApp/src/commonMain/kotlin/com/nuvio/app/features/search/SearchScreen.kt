@@ -2,7 +2,6 @@ package com.nuvio.app.features.search
 
 import nuvio.composeapp.generated.resources.restricted_source_setup
 import com.nuvio.app.features.servers.ServerRepository
-import com.nuvio.app.core.build.AppFeaturePolicy
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -32,6 +31,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
@@ -56,6 +56,8 @@ import com.nuvio.app.core.ui.nuvioConsumePointerEvents
 import com.nuvio.app.core.ui.withDuplicateSafeLazyKeys
 import com.nuvio.app.core.ui.ScreenActivityEffect
 import com.nuvio.app.features.addons.AddonRepository
+import com.nuvio.app.features.addons.CINEMETA_MANIFEST_URL
+import com.nuvio.app.core.build.AppFeaturePolicy
 import com.nuvio.app.features.addons.firstEnabledManifestError
 import com.nuvio.app.features.addons.hasPendingEnabledManifests
 import com.nuvio.app.features.home.HomeCatalogSettingsRepository
@@ -70,6 +72,7 @@ import com.nuvio.app.features.livetv.data.LiveTvPreferences
 import com.nuvio.app.features.livetv.ui.liveTvSearchSections
 import com.nuvio.app.features.watched.WatchedRepository
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
@@ -129,6 +132,10 @@ fun SearchScreen(
         ServerRepository.uiState
     }.collectAsStateWithLifecycle()
     val addonsUiState by AddonRepository.uiState.collectAsStateWithLifecycle()
+    val mySources = !AppFeaturePolicy.pluginsEnabled &&
+        addonsUiState.addons.any { it.manifestUrl == CINEMETA_MANIFEST_URL && !it.enabled }
+    val mySourcesScope = if (mySources) observeMySourcesCatalogScope() else null
+    val catalogScope = rememberCoroutineScope()
     val uiState by SearchRepository.uiState.collectAsStateWithLifecycle()
     val discoverUiState by SearchRepository.discoverUiState.collectAsStateWithLifecycle()
     val homeCatalogSettingsUiState by remember {
@@ -164,9 +171,14 @@ fun SearchScreen(
     }
     val addonManifestsLoading = addonsUiState.addons.hasPendingEnabledManifests()
 
-    ScreenActivityEffect(serversUiState.revision, addonRefreshKey, homeCatalogSettingsUiState.hideUnreleasedContent) { screenActive ->
+    suspend fun refreshCatalog(forceRefresh: Boolean = false) {
+        if (mySources) SearchRepository.refreshMySources(forceRefresh)
+        else SearchRepository.refreshDiscover(addonsUiState.addons, forceRefresh)
+    }
+
+    ScreenActivityEffect(serversUiState.revision, addonRefreshKey, homeCatalogSettingsUiState.hideUnreleasedContent, mySourcesScope) { screenActive ->
         if (!screenActive) return@ScreenActivityEffect
-        SearchRepository.refreshDiscover(addonsUiState.addons)
+        refreshCatalog()
     }
 
     ScreenActivityEffect(query, serversUiState.revision, addonRefreshKey, homeCatalogSettingsUiState.hideUnreleasedContent) { screenActive ->
@@ -209,7 +221,7 @@ fun SearchScreen(
         SearchHistoryRepository.recordSearch(normalizedQuery)
     }
 
-    ScreenActivityEffect(networkStatusUiState.condition, query, addonRefreshKey) { screenActive ->
+    ScreenActivityEffect(networkStatusUiState.condition, query, addonRefreshKey, mySources) { screenActive ->
         if (!screenActive) return@ScreenActivityEffect
         when (networkStatusUiState.condition) {
             NetworkCondition.NoInternet,
@@ -224,10 +236,7 @@ fun SearchScreen(
 
                 val normalizedQuery = query.trim()
                 if (normalizedQuery.isBlank()) {
-                    SearchRepository.refreshDiscover(
-                        addons = addonsUiState.addons,
-                        forceRefresh = true,
-                    )
+                    refreshCatalog(forceRefresh = true)
                 } else {
                     SearchRepository.search(
                         query = normalizedQuery,
@@ -320,8 +329,9 @@ fun SearchScreen(
                 }
             }
                 discoverContent(
-                    state = discoverUiState,
-                    isSourceLoading = addonManifestsLoading,
+                    state = discoverUiState.takeIf { it.isMySources == mySources }
+                        ?: DiscoverUiState(isLoading = true, isMySources = mySources),
+                    isSourceLoading = !mySources && addonManifestsLoading,
                     columns = discoverColumns,
                     networkCondition = networkStatusUiState.condition,
                     onTypeSelected = SearchRepository::selectDiscoverType,
@@ -329,13 +339,10 @@ fun SearchScreen(
                     onGenreSelected = SearchRepository::selectDiscoverGenre,
                     onRetry = {
                         NetworkStatusRepository.requestRefresh(force = true)
-                        if (addonsUiState.addons.firstEnabledManifestError() != null) {
+                        if (!mySources && addonsUiState.addons.firstEnabledManifestError() != null) {
                             AddonRepository.refreshAll()
                         } else {
-                            SearchRepository.refreshDiscover(
-                                addons = addonsUiState.addons,
-                                forceRefresh = true,
-                            )
+                            catalogScope.launch { refreshCatalog(forceRefresh = true) }
                         }
                     },
                     watchedKeys = watchedUiState.watchedKeys,
@@ -445,7 +452,7 @@ private fun SearchEmptyStateCard(
     when (reason) {
         SearchEmptyStateReason.NoActiveAddons -> {
             title = stringResource(Res.string.home_empty_no_sources_title)
-            message = stringResource(if (AppFeaturePolicy.sourceLibraryOnly) Res.string.restricted_source_setup else Res.string.search_empty_no_sources_message)
+            message = stringResource(Res.string.search_empty_no_sources_message)
         }
 
         SearchEmptyStateReason.NoSearchCatalogs -> {

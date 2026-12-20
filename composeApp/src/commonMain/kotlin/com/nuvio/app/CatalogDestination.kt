@@ -67,7 +67,7 @@ internal fun CatalogDestination(
         subtitle = launch.subtitle,
         target = target,
         onBack = onBack,
-        onPosterClick = navController::openPreview,
+        onPosterClick = rememberOpenMeta(navController),
         onPosterLongClick = { meta: MetaPreview ->
             onPosterLongClick(
                 if (target is CatalogTarget.Library) {

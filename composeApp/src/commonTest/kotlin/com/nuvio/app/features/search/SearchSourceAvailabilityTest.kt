@@ -7,15 +7,13 @@ import com.nuvio.app.features.servers.removeFakeServer
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import com.nuvio.app.core.build.AppFeaturePolicy
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class SearchSourceAvailabilityTest {
     @Test
-    fun refreshedSourceDropsUnavailableTitlesWithoutChangingCatalogIds() = runBlocking {
-        if (!AppFeaturePolicy.sourceLibraryOnly) return@runBlocking
+    fun refreshedSourceKeepsUnavailableTitlesVisible() = runBlocking {
         val provider = FakeServerProvider(movieCount = 3)
         val connection = installFakeServer(provider)
         try {
@@ -25,14 +23,16 @@ class SearchSourceAvailabilityTest {
             SearchRepository.refreshDiscover(emptyList())
             withTimeout(10_000) { SearchRepository.discoverUiState.first { !it.isLoading && it.items.isNotEmpty() } }
 
+            val searchSections = SearchRepository.uiState.value.sections
+            val discoverItems = SearchRepository.discoverUiState.value.items
             provider.unavailableItems += listOf("0", "1", "2", "7")
             ServerRepository.refreshLibraries(connection.id)
             SearchRepository.search("item", emptyList())
             withTimeout(10_000) { SearchRepository.uiState.first { !it.isLoading } }
             SearchRepository.refreshDiscover(emptyList())
             withTimeout(10_000) { SearchRepository.discoverUiState.first { !it.isLoading } }
-            assertTrue(SearchRepository.uiState.value.sections.isEmpty())
-            assertTrue(SearchRepository.discoverUiState.value.items.isEmpty())
+            assertEquals(searchSections.map { it.items }, SearchRepository.uiState.value.sections.map { it.items })
+            assertEquals(discoverItems, SearchRepository.discoverUiState.value.items)
         } finally {
             SearchRepository.reset()
             removeFakeServer(connection.id)

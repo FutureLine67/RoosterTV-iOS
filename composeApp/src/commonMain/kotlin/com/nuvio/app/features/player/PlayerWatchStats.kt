@@ -11,6 +11,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import com.nuvio.app.core.sync.AppForegroundMonitor
 import com.nuvio.app.core.sync.AppVisibility
+import com.nuvio.app.features.downloads.DownloadItem
+import com.nuvio.app.features.downloads.DownloadsRepository
 import com.nuvio.app.features.livetv.data.LiveTvPreferences
 import com.nuvio.app.features.livetv.model.LiveChannel
 import com.nuvio.app.features.livetv.model.LiveTvSettings
@@ -18,6 +20,7 @@ import com.nuvio.app.features.livetv.model.LiveUserState
 import com.nuvio.app.features.livetv.ondemand.OnDemandPlayback
 import com.nuvio.app.features.livetv.ondemand.OnDemandRepository
 import com.nuvio.app.features.livetv.ondemand.VodItem
+import com.nuvio.app.features.livetv.ondemand.downloadShownTo
 import com.nuvio.app.features.livetv.parental.ParentalControls
 import com.nuvio.app.features.livetv.player.LiveTvPlayback
 import com.nuvio.app.features.profiles.ProfileRepository
@@ -44,7 +47,10 @@ internal fun PlayerScreenRuntime.BindPlayerWatchStats() {
     val user by LiveTvPreferences.userState.collectAsState()
     val settings by LiveTvPreferences.settings.collectAsState()
     val playbackIsLive = isLiveTv
-    val snapshotIsPlaying by remember(this, playbackIsLive) {
+    val downloads by DownloadsRepository.uiState.collectAsState()
+    val download = downloads.completedItems.firstOrNull { it.localFileUri == activeSourceUrl }
+    val isDownloaded = download != null
+    val snapshotIsPlaying by remember(this, playbackIsLive, isDownloaded) {
         derivedStateOf {
             watchStatsSnapshotIsPlaying(
                 snapshot = playbackSnapshot,
@@ -52,6 +58,7 @@ internal fun PlayerScreenRuntime.BindPlayerWatchStats() {
                 activeKey = activePlaybackKey,
                 hasError = errorMessage != null,
                 live = playbackIsLive,
+                downloaded = isDownloaded,
             )
         }
     }
@@ -60,7 +67,7 @@ internal fun PlayerScreenRuntime.BindPlayerWatchStats() {
             ?.takeIf { it.key == activeVideoId }
         PlayerWatchStatsTarget(channel?.let { liveWatchStatsActivity(profileId, it, user, settings) })
     } else {
-        PlayerVodWatchStatsTarget(user, settings)
+        PlayerVodWatchStatsTarget(user, settings, download)
     }
     val playing = target.allowed && snapshotIsPlaying && (visibility == AppVisibility.Foreground || inPictureInPicture)
     LaunchedEffect(session, target.activity, playing) { session.update(target.activity, playing) }
@@ -74,6 +81,7 @@ private data class PlaylistWatchStatsItem(val item: VodItem, val adult: Boolean)
 private fun PlayerScreenRuntime.PlayerVodWatchStatsTarget(
     user: LiveUserState,
     settings: LiveTvSettings,
+    download: DownloadItem?,
 ): PlayerWatchStatsTarget {
     val uid = playlistWatchStatsUid(activeStream?.playlistDownloadUid, activeVideoId, activeSeasonNumber, activeEpisodeNumber)
     val fromPlaylist = uid != null || activeProviderAddonId == OnDemandPlayback.PROVIDER_ID
@@ -83,11 +91,16 @@ private fun PlayerScreenRuntime.PlayerVodWatchStatsTarget(
     }
     // produceState retains its last value until a new request completes.
     val catalog = catalogItem?.takeIf { it.item.uid == uid }
-    val allowed = !OnDemandPlayback.neverSaves(activeVideoId) && (!fromPlaylist || catalog?.let { source ->
-        val category = "${source.item.kind.key}:${source.item.playlistId}:${source.item.categoryId}"
-        !source.adult && !user.hidesVodCategory(category) &&
-            (!ParentalControls.enabled(settings) || "vod:$category" !in user.lockedGroups)
-    } == true)
+    val sourceAllowed = when {
+        download != null -> downloadWatchStatsAllowed(download, user, settings) && catalog?.adult != true
+        !fromPlaylist -> true
+        else -> catalog?.let { source ->
+            val category = "${source.item.kind.key}:${source.item.playlistId}:${source.item.categoryId}"
+            !source.adult && !user.hidesVodCategory(category) &&
+                (!ParentalControls.enabled(settings) || "vod:$category" !in user.lockedGroups)
+        } == true
+    }
+    val allowed = !OnDemandPlayback.neverSaves(activeVideoId) && sourceAllowed
     val metadata = playerMeta?.takeIf { it.id == parentMetaId }
         ?: metaUiState.meta?.takeIf { it.id == parentMetaId }
     val genres = metadata?.genres.orEmpty().ifEmpty {
@@ -106,6 +119,10 @@ private fun PlayerScreenRuntime.PlayerVodWatchStatsTarget(
     )
     return PlayerWatchStatsTarget(activity, allowed)
 }
+
+internal fun downloadWatchStatsAllowed(item: DownloadItem, user: LiveUserState, settings: LiveTvSettings): Boolean =
+    item.isPlayable && !item.vodAdult && item.playlistSource?.adult != true &&
+        downloadShownTo(item, user, ParentalControls.enabled(settings))
 
 internal fun playlistWatchStatsUid(
     streamUid: String?,
@@ -126,8 +143,9 @@ internal fun watchStatsSnapshotIsPlaying(
     activeKey: PlaybackKey,
     hasError: Boolean,
     live: Boolean,
+    downloaded: Boolean = false,
 ): Boolean = snapshotKey == activeKey && !hasError && snapshot.isPlaying && !snapshot.isLoading &&
-    !snapshot.isOpening && !snapshot.isEnded && (live || !isShortPlaceholderDuration(snapshot.durationMs))
+    !snapshot.isOpening && !snapshot.isEnded && (live || downloaded || !isShortPlaceholderDuration(snapshot.durationMs))
 
 internal fun liveWatchStatsActivity(
     profileId: Int,

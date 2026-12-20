@@ -9,7 +9,7 @@ Use macOS with Xcode, Java 17, and an Android SDK available to Gradle. From the 
 ```sh
 export NUVIO_IOS_DISTRIBUTION=full
 ./scripts/prepare-ios-dependencies.sh
-xcodebuild -project iosApp/iosApp.xcodeproj \
+xcodebuild -project iosApp/RoosterTV-ios.xcodeproj \
   -scheme iosApp \
   -configuration Release \
   -destination 'generic/platform=iOS' \
@@ -22,10 +22,10 @@ The dependency script downloads the pinned Nuvio Engine Apple framework and chec
 To package the built app:
 
 ```sh
-app="$PWD/build/ios-derived-data/Build/Products/Release-iphoneos/Nuvio.app"
+app="$PWD/build/ios-derived-data/Build/Products/Release-iphoneos/RoosterTV.app"
 out="$PWD/dist/ios"
 mkdir -p "$out/Payload"
-ditto "$app" "$out/Payload/Nuvio.app"
+ditto "$app" "$out/Payload/RoosterTV.app"
 (cd "$out" && ditto -c -k --sequesterRsrc --keepParent Payload Nuvio-full-unsigned-arm64.ipa)
 shasum -a 256 "$out/Nuvio-full-unsigned-arm64.ipa" > "$out/SHA256SUMS"
 ```

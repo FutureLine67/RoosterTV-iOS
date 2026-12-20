@@ -15,9 +15,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "E1B229BC363ABB711AF255E3"
-               BuildableName = "Nuvio.app"
+               BuildableName = "RoosterTV.app"
                BlueprintName = "iosApp"
-               ReferencedContainer = "container:iosApp.xcodeproj">
+               ReferencedContainer = "container:RoosterTV-ios.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -31,9 +31,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "E1B229BC363ABB711AF255E3"
-            BuildableName = "Nuvio.app"
+            BuildableName = "RoosterTV.app"
             BlueprintName = "iosApp"
-            ReferencedContainer = "container:iosApp.xcodeproj">
+            ReferencedContainer = "container:RoosterTV-ios.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
       <Testables>
@@ -44,7 +44,7 @@
                BlueprintIdentifier = "1454682276136314FD886C05"
                BuildableName = "SubtitleTests.xctest"
                BlueprintName = "SubtitleTests"
-               ReferencedContainer = "container:iosApp.xcodeproj">
+               ReferencedContainer = "container:RoosterTV-ios.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -64,9 +64,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "E1B229BC363ABB711AF255E3"
-            BuildableName = "Nuvio.app"
+            BuildableName = "RoosterTV.app"
             BlueprintName = "iosApp"
-            ReferencedContainer = "container:iosApp.xcodeproj">
+            ReferencedContainer = "container:RoosterTV-ios.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -81,9 +81,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "E1B229BC363ABB711AF255E3"
-            BuildableName = "Nuvio.app"
+            BuildableName = "RoosterTV.app"
             BlueprintName = "iosApp"
-            ReferencedContainer = "container:iosApp.xcodeproj">
+            ReferencedContainer = "container:RoosterTV-ios.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

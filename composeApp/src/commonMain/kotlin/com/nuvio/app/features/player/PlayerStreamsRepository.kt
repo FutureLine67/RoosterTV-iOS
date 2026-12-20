@@ -8,6 +8,7 @@ import com.nuvio.app.features.debrid.DebridSettingsRepository
 import com.nuvio.app.features.debrid.DebridStreamPresentation
 import com.nuvio.app.features.debrid.DirectDebridStreamPreparer
 import com.nuvio.app.features.details.MetaDetailsRepository
+import com.nuvio.app.features.livetv.ondemand.OnDemandStreams
 import com.nuvio.app.features.plugins.PluginRepository
 import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.plugins.PluginsUiState
@@ -22,6 +23,8 @@ import com.nuvio.app.features.streams.StreamSearchSessions
 import com.nuvio.app.features.streams.StreamSearchTargets
 import com.nuvio.app.features.streams.ActiveStreamRecovery
 import com.nuvio.app.features.streams.StreamSourceRecovery
+import com.nuvio.app.features.streams.asEmbeddedSource
+import com.nuvio.app.features.streams.embeddedStreamGroups
 import com.nuvio.app.features.streams.hasSourceFailures
 import com.nuvio.app.features.streams.recoveringGroups
 import com.nuvio.app.features.streams.withoutPendingGroups
@@ -255,30 +258,14 @@ object PlayerStreamsRepository {
         if (!recovering) stateFlow.value = StreamsUiState()
 
         val streamBadgeRules = StreamBadgeSettingsRepository.snapshot()
-        val embeddedStreams = MetaDetailsRepository.findEmbeddedStreams(videoId)
-        if (embeddedStreams.isNotEmpty()) {
-            log.d { "Using ${embeddedStreams.size} embedded streams for type=$type id=$videoId" }
-            val group = AddonStreamGroup(
-                addonName = embeddedStreams.first().addonName,
-                addonId = "embedded",
-                streams = embeddedStreams,
-                isLoading = false,
-            )
-            val presentedGroup = StreamBadgePresentation.apply(
-                groups = listOf(group),
-                rules = streamBadgeRules,
-            ).firstOrNull() ?: group
-            stateFlow.value = StreamsUiState(
-                groups = listOf(presentedGroup),
-                activeAddonIds = setOf("embedded"),
-                isAnyLoading = false,
-            )
-            return
-        }
-
+        val embeddedGroups = embeddedStreamGroups(videoId)
+        val resolvedServers = MetaDetailsRepository.restrictedServerPlaybackRefs(videoId)?.let(ServerStreams::resolvedSources)
         val isNativeServerRequest = ServerStreams.isNativeRequest(videoId)
-        val serverSources = ServerStreams.sources(type, videoId, season, episode, forceRefresh) +
-            if (isNativeServerRequest) emptyList() else com.nuvio.app.features.livetv.ondemand.OnDemandStreams.sources(type, videoId, null, season, episode)
+        val serverSources = resolvedServers.orEmpty().ifEmpty {
+            ServerStreams.sources(type, videoId, season, episode, forceRefresh)
+        } + embeddedGroups.values.map(AddonStreamGroup::asEmbeddedSource) +
+            if (isNativeServerRequest || OnDemandStreams.GROUP_ID in embeddedGroups) emptyList()
+            else OnDemandStreams.sources(type, videoId, parentMetaId, season, episode)
         val preferredGroupIds = serverSources.filter { it.preferred }.mapTo(mutableSetOf()) { it.addonId }
         val installedAddons = if (isNativeServerRequest) emptyList() else AddonRepository.uiState.value.addons.enabledAddons()
         PlayerSettingsRepository.ensureLoaded()
@@ -355,7 +342,7 @@ object PlayerStreamsRepository {
                 streams = emptyList(),
                 isLoading = true,
             )
-        } + serverSources.map { it.loadingGroup() } + listOfNotNull(usenetSource?.loadingGroup()),
+        } + serverSources.map { embeddedGroups[it.addonId] ?: it.loadingGroup() } + listOfNotNull(usenetSource?.loadingGroup()),
             installedAddonOrder, preferredGroupIds)
             .let { if (recovering) it.recoveringGroups(current) else it }
         val isInitiallyLoading = initialGroups.any { it.isLoading }

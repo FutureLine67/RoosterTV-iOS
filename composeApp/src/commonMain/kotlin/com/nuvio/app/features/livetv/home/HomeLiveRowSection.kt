@@ -1,5 +1,6 @@
 package com.nuvio.app.features.livetv.home
 
+import com.nuvio.app.features.livetv.ui.openVodTitle
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -497,7 +498,10 @@ private fun VodRow(row: HomeLiveRow, title: String, sectionPadding: Dp, modifier
             detailLine = item.year?.toString(),
             isWatched = watched,
             modifier = artwork.modifier,
-            onClick = { selected = item },
+            onClick = {
+                val actions = OnDemandSearchBridge.actions
+                if (actions == null) selected = item else actions.openVodTitle(item) { selected = it }
+            },
             onLongClick = { held = item },
         )
     }

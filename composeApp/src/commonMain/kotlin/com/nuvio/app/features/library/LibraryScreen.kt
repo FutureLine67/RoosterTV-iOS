@@ -1,9 +1,6 @@
 package com.nuvio.app.features.library
 
-import com.nuvio.app.features.servers.ServerCatalog
 import com.nuvio.app.core.build.AppFeaturePolicy
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.key
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -125,7 +122,7 @@ fun LibraryScreen(
     onCalendarClick: (() -> Unit)? = null,
     disintegrationRequest: DisintegrationRequest<String>? = null,
 ) {
-    val savedLibrary by remember {
+    val uiState by remember {
         LibraryRepository.ensureLoaded()
         LibraryRepository.uiState
     }.collectAsStateWithLifecycle()
@@ -157,34 +154,6 @@ fun LibraryScreen(
         ServerRepository.ensureLoaded()
         ServerRepository.uiState
     }.collectAsStateWithLifecycle()
-    val availabilityScope = com.nuvio.app.features.details.observeRestrictedMediaScope()
-    val playableIds = if (AppFeaturePolicy.sourceLibraryOnly) {
-        key(savedLibrary, availabilityScope) {
-            produceState<Map<Pair<String,String>,String>>(emptyMap()) {
-                val items = (savedLibrary.items + savedLibrary.sections.flatMap { it.items }).distinctBy { it.type to it.id }
-                val matches = mutableMapOf<Pair<String,String>,String>()
-                for (item in items) {
-                    ServerCatalog.playablePreviews(listOf(item.toMetaPreview())).firstOrNull()?.let { matches[item.type to item.id] = it.id }
-                }
-                value = matches
-            }.value
-        }
-    } else null
-    val uiState = remember(savedLibrary, playableIds) {
-        if (playableIds == null) savedLibrary else {
-            val visible = savedLibrary.sections.mapNotNull { section ->
-                val items = section.items.filter { (it.type to it.id) in playableIds }
-                section.copy(items = items).takeIf { items.isNotEmpty() }
-            }
-            savedLibrary.copy(items = savedLibrary.items.filter { (it.type to it.id) in playableIds }, sections = visible)
-        }
-    }
-    val openSavedItem: ((LibraryItem) -> Unit)? = onPosterClick?.let { open ->
-        { item ->
-            if (playableIds == null) open(item)
-            else playableIds[item.type to item.id]?.let { nativeId -> open(item.copy(id = nativeId)) }
-        }
-    }
     val hasServers = serversUiState.connections.any { it.enabled }
     var sourceModeName by rememberSaveable { mutableStateOf(LibraryViewMode.Saved.name) }
     val sourceMode = remember(sourceModeName, hasServers) {
@@ -600,7 +569,7 @@ fun LibraryScreen(
                                 fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
                                 sortOption = effectiveSortOption,
                                 posterPattern = effectivePosterPattern,
-                                onPosterClick = openSavedItem,
+                                onPosterClick = onPosterClick,
                                 onSectionViewAllClick = onSectionViewAllClick,
                                 onPosterLongClick = onPosterLongClick,
                                 onDisintegrated = disintegration::onExited,
@@ -611,7 +580,7 @@ fun LibraryScreen(
                                 watchedKeys = watchedUiState.watchedKeys,
                                 fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
                                 posterPattern = effectivePosterPattern,
-                                onPosterClick = openSavedItem,
+                                onPosterClick = onPosterClick,
                                 onPosterLongClick = onPosterLongClick,
                             )
                         }

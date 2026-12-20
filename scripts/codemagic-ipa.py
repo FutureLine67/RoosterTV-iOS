@@ -101,7 +101,7 @@ try:
         import shutil
         shutil.copyfileobj(response, sink)
     with zipfile.ZipFile(output) as ipa:
-        if "Payload/Nuvio.app/Info.plist" not in ipa.namelist() or ipa.testzip() is not None:
+        if "Payload/RoosterTV.app/Info.plist" not in ipa.namelist() or ipa.testzip() is not None:
             sys.exit("Invalid IPA archive")
     print(f"Verified IPA: {name}")
 finally:

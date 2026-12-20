@@ -44,6 +44,7 @@ internal expect object OnDemandStore {
 
     /** Every title of [kind] whose name reads the same as [title] (same as the TV's byTitle). */
     fun byTitle(kind: VodKind, title: String): List<VodItem>
+    fun byTitleVariants(kind: VodKind, normalizedTitle: String): List<VodItem>
 
     /** Bounded, indexed provider intersections for Tidy; never reads the whole catalog into Kotlin. */
     fun tidyInOrder(kind: VodKind, picks: List<OnDemandTidyPick>, providers: Set<String>, excluded: Set<String>, limit: Int): List<Pair<Int, VodItem>>

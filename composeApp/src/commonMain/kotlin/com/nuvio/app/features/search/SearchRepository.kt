@@ -1,6 +1,5 @@
 package com.nuvio.app.features.search
 
-import com.nuvio.app.core.build.AppFeaturePolicy
 import co.touchlab.kermit.Logger
 import com.nuvio.app.core.i18n.localizedMediaTypeLabel
 import com.nuvio.app.features.addons.AddonCatalog
@@ -33,6 +32,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -61,6 +62,7 @@ private data class DiscoverRequestKey(
     val hideUnreleasedContent: Boolean,
     val hasPendingAddonManifests: Boolean,
     val sourceRevision: Int,
+    val mySourcesScope: MySourcesCatalogScope?,
 )
 
 object SearchRepository {
@@ -100,7 +102,7 @@ object SearchRepository {
             return
         }
 
-        val enabledAddons = if (AppFeaturePolicy.sourceLibraryOnly) emptyList() else addons.enabledAddons()
+        val enabledAddons = addons.enabledAddons()
         val hasPendingAddonManifests = enabledAddons.hasPendingEnabledManifests()
         val addonManifestErrorMessage = enabledAddons.firstEnabledManifestError()
         val activeAddons = enabledAddons.filter { it.manifest != null }
@@ -258,14 +260,29 @@ object SearchRepository {
     fun refreshDiscover(
         addons: List<ManagedAddon>,
         forceRefresh: Boolean = false,
+    ) = refreshDiscover(addons, forceRefresh, null, emptyList())
+
+    internal suspend fun refreshMySources(forceRefresh: Boolean = false) {
+        val sourceScope = currentMySourcesCatalogScope()
+        val catalogs = sourceScope.discoverCatalogs()
+        currentCoroutineContext().ensureActive()
+        if (sourceScope != currentMySourcesCatalogScope()) return
+        refreshDiscover(emptyList(), forceRefresh, sourceScope, catalogs)
+    }
+
+    private fun refreshDiscover(
+        addons: List<ManagedAddon>,
+        forceRefresh: Boolean,
+        mySourcesScope: MySourcesCatalogScope?,
+        providerCatalogs: List<DiscoverCatalogOption>,
     ) {
         val requestedSourceRevision = refreshSourceRevision()
-        val enabledAddons = if (AppFeaturePolicy.sourceLibraryOnly) emptyList() else addons.enabledAddons()
+        val enabledAddons = addons.enabledAddons()
         val hasPendingAddonManifests = enabledAddons.hasPendingEnabledManifests()
         val addonManifestErrorMessage = enabledAddons.firstEnabledManifestError()
         val activeAddons = enabledAddons.filter { it.manifest != null }
         val serverLibraries = ServerCatalog.titleLibraries()
-        if (activeAddons.isEmpty() && serverLibraries.isEmpty()) {
+        if (activeAddons.isEmpty() && serverLibraries.isEmpty() && providerCatalogs.isEmpty()) {
             activeDiscoverJob?.cancel()
             discoverSources = emptyList()
             lastDiscoverRequestKey = null
@@ -278,11 +295,12 @@ object SearchRepository {
                     else -> DiscoverEmptyStateReason.NoActiveAddons
                 },
                 errorMessage = addonManifestErrorMessage,
+                isMySources = mySourcesScope != null,
             )
             return
         }
 
-        val sources = buildDiscoverSources(activeAddons) + serverLibraries.filter { it.library.kind != ServerMediaKind.MIXED }.map { ref ->
+        val sources = providerCatalogs + buildDiscoverSources(activeAddons) + serverLibraries.filter { it.library.kind != ServerMediaKind.MIXED }.map { ref ->
             DiscoverCatalogOption(
                 key = ref.target.let { "server:${it.connectionId}:${it.libraryId}" },
                 addonName = ServerRepository.sourceLabel(ref.connection),
@@ -301,6 +319,7 @@ object SearchRepository {
             sources = sources,
             hideUnreleasedContent = hideUnreleasedContent,
             hasPendingAddonManifests = hasPendingAddonManifests,
+            mySourcesScope = mySourcesScope,
         )
         if (canReuseRequestState(forceRefresh, requestKey, lastDiscoverRequestKey)) {
             log.d {
@@ -318,6 +337,7 @@ object SearchRepository {
             _discoverUiState.value = DiscoverUiState(
                 isLoading = hasPendingAddonManifests,
                 emptyStateReason = if (hasPendingAddonManifests) null else DiscoverEmptyStateReason.NoDiscoverCatalogs,
+                isMySources = mySourcesScope != null,
             )
             return
         }
@@ -348,6 +368,7 @@ object SearchRepository {
             nextSkip = null,
             emptyStateReason = null,
             errorMessage = null,
+            isMySources = mySourcesScope != null,
         )
 
         log.d {
@@ -537,8 +558,10 @@ object SearchRepository {
         val requestedSourceRevision = ServerRepository.uiState.value.revision
         val current = _discoverUiState.value
         val selectedCatalog = current.selectedCatalog ?: return
+        val providerCategory = selectedCatalog.iptvCategory
+        val providerScope = lastDiscoverRequestKey?.mySourcesScope
         val requestedSkip = if (reset) 0 else current.nextSkip ?: return
-        val requestUrl = if (selectedCatalog.server != null) {
+        val requestUrl = if (selectedCatalog.server != null || providerCategory != null) {
             selectedCatalog.key
         } else {
             buildCatalogUrl(
@@ -569,10 +592,10 @@ object SearchRepository {
         activeDiscoverJob = scope.launch {
             runCatching {
                 val server = selectedCatalog.server
-                if (server != null) {
-                    ServerCatalog.page(server, skip = requestedSkip)
-                } else {
-                    fetchCatalogPage(
+                when {
+                    providerCategory != null -> requireNotNull(providerScope).discoverPage(providerCategory, requestedSkip)
+                    server != null -> ServerCatalog.page(server, skip = requestedSkip)
+                    else -> fetchCatalogPage(
                         manifestUrl = selectedCatalog.manifestUrl,
                         type = selectedCatalog.type,
                         catalogId = selectedCatalog.catalogId,
@@ -583,7 +606,9 @@ object SearchRepository {
                 }.withUnreleasedFilter()
             }.fold(
                 onSuccess = { page ->
+                    ensureActive()
                     if (requestedSourceRevision != ServerRepository.uiState.value.revision) return@fold
+                    if (providerScope != null && providerScope != currentMySourcesCatalogScope()) return@fold
                     val latest = _discoverUiState.value
                     if (latest.selectedCatalogKey != selectedCatalog.key || latest.selectedGenre != current.selectedGenre) {
                         return@fold

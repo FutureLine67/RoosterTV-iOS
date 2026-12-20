@@ -107,6 +107,7 @@ fun SubtitleModal(
         preferredSubtitleTargets(preferredSubtitleLanguage, secondaryPreferredSubtitleLanguage)
     }
     val filtersToPreferredLanguages = subtitleStyle.showOnlyPreferredLanguages && preferredLanguages.isNotEmpty()
+    val deviceLanguages = DeviceLanguagePreferences.preferredLanguageCodes()
     val subtitleStructureKey = subtitleTracksStructureKey(subtitleTracks)
     val addonStructureKey = addonSubtitlesStructureKey(addonSubtitles)
     val languageItems = remember(
@@ -115,6 +116,7 @@ fun SubtitleModal(
         preferredLanguages,
         filtersToPreferredLanguages,
         playbackLanguageKey,
+        deviceLanguages,
     ) {
         buildSubtitleLanguageItems(
             subtitleTracks = subtitleTracks,
@@ -122,6 +124,7 @@ fun SubtitleModal(
             preferredLanguages = preferredLanguages,
             showOnlyPreferredLanguages = filtersToPreferredLanguages,
             selectedLanguageKey = playbackLanguageKey,
+            deviceLanguages = deviceLanguages,
         )
     }
     var activeLanguageKey by remember(visible) {

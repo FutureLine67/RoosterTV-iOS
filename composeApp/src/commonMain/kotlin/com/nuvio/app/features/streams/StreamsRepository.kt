@@ -14,6 +14,7 @@ import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.plugins.PluginsUiState
 import com.nuvio.app.features.livetv.ondemand.OnDemandStreams
 import com.nuvio.app.features.servers.ServerStreams
+import com.nuvio.app.features.servers.ServerStreamSource
 import kotlinx.atomicfu.atomic
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +26,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+internal fun embeddedStreamGroups(videoId: String): Map<String, AddonStreamGroup> =
+    MetaDetailsRepository.findEmbeddedStreams(videoId).groupBy { it.addonId }.mapValues { (id, streams) ->
+        AddonStreamGroup(streams.first().addonName, id, streams, isLoading = false)
+    }
+
+internal fun AddonStreamGroup.asEmbeddedSource(): ServerStreamSource =
+    ServerStreamSource(addonId, addonName, preferred = false) { streams }
 
 object StreamsRepository {
     private val log = Logger.withTag("StreamsRepo")
@@ -203,33 +212,15 @@ object StreamsRepository {
             )
         }
 
-        val embeddedStreams = MetaDetailsRepository.findEmbeddedStreams(videoId)
+        val resolvedServers = MetaDetailsRepository.restrictedServerPlaybackRefs(videoId)?.let(ServerStreams::resolvedSources)
         if (generation != loadGeneration.value || profile != ProfileRepository.activeProfileId || !sourcesAreCurrent()) return
-        if (embeddedStreams.isNotEmpty()) {
-            log.d { "Using ${embeddedStreams.size} embedded streams for type=$type id=$videoId" }
-            val group = AddonStreamGroup(
-                addonName = embeddedStreams.first().addonName,
-                addonId = "embedded",
-                streams = embeddedStreams,
-                isLoading = false,
-            )
-            val presentedGroup = StreamBadgePresentation.apply(
-                groups = listOf(group),
-                rules = streamBadgeRules,
-            ).firstOrNull() ?: group
-            _uiState.value = StreamsUiState(
-                requestToken = requestToken,
-                groups = listOf(presentedGroup),
-                autoPlayDecided = true,
-                activeAddonIds = setOf("embedded"),
-                isAnyLoading = false,
-            )
-            return
-        }
-
         val isNativeServerRequest = ServerStreams.isNativeRequest(videoId)
-        val serverSources = ServerStreams.sources(type, videoId, season, episode, forceRefresh) +
-            if (isNativeServerRequest) emptyList() else OnDemandStreams.sources(type, videoId, parentMetaId, season, episode)
+        val embeddedGroups = embeddedStreamGroups(videoId)
+        val serverSources = resolvedServers.orEmpty().ifEmpty {
+            ServerStreams.sources(type, videoId, season, episode, forceRefresh)
+        } + embeddedGroups.values.map(AddonStreamGroup::asEmbeddedSource) +
+            if (isNativeServerRequest || OnDemandStreams.GROUP_ID in embeddedGroups) emptyList()
+            else OnDemandStreams.sources(type, videoId, parentMetaId, season, episode)
         val preferredGroupIds = serverSources.filter { it.preferred }.mapTo(mutableSetOf()) { it.addonId }
         val installedAddons = if (isNativeServerRequest) emptyList() else AddonRepository.uiState.value.addons.enabledAddons()
         val pluginScrapers = if (AppFeaturePolicy.pluginsEnabled && !isNativeServerRequest) {
@@ -303,7 +294,7 @@ object StreamsRepository {
                 streams = emptyList(),
                 isLoading = true,
             )
-        } + serverSources.map { it.loadingGroup() }, installedAddonOrder, preferredGroupIds)
+        } + serverSources.map { embeddedGroups[it.addonId] ?: it.loadingGroup() }, installedAddonOrder, preferredGroupIds)
             .let { if (recovering) it.recoveringGroups(currentState) else it }
         val isInitiallyLoading = initialGroups.any { it.isLoading }
         if (generation != loadGeneration.value || profile != ProfileRepository.activeProfileId || !sourcesAreCurrent()) return

@@ -105,7 +105,7 @@ internal object OnDemandPlayback {
         if (episode == null) "$PROVIDER_ID:${item.uid}" else "$PROVIDER_ID:${item.uid}:${episode.season}:${episode.episode}"
 
     /** Source selection uses catalog identity only; it never opens the provider stream first. */
-    fun streamSelection(item: VodItem, episode: VodEpisode?, match: VodMatch?, profileId: Int): StreamLaunch? {
+    suspend fun streamSelection(item: VodItem, episode: VodEpisode?, match: VodMatch?, profileId: Int): StreamLaunch? {
         if (profileId != ProfileRepository.activeProfileId || profileId != LiveTvPreferences.activeProfile.value) return null
         if (OnDemandRepository.playlist(item.playlistId)?.let { it.enabled && it.importVod } != true) return null
         val category = "${item.kind.key}:${item.playlistId}:${item.categoryId}"
@@ -113,11 +113,13 @@ internal object OnDemandPlayback {
         if (user.hidesVodCategory(category)) return null
         if (ParentalControls.isLocked("vod:$category", item.genre.orEmpty(), LiveTvPreferences.currentSettings(), user.lockedGroups)) return null
         val tmdbId = (match?.tmdbId ?: item.tmdbId)?.takeIf { it.isNotBlank() }
-        val parentId = tmdbId?.let { "tmdb:$it" } ?: metaId(item, match)
+        val parentId = sharedPlaybackId(item) ?: tmdbId?.let { "tmdb:$it" } ?: metaId(item, match)
+        if (profileId != ProfileRepository.activeProfileId || profileId != LiveTvPreferences.activeProfile.value) return null
         val selectedVideoId = if (episode == null) parentId else "$parentId:${episode.season}:${episode.episode}"
         val title = match?.title ?: item.displayTitle
         OnDemandStreams.rememberTitle(parentId, selectedVideoId, title)
-        val resume = WatchProgressRepository.progressForVideo(videoId(item, episode))?.takeIf { it.isResumable }
+        val resume = (WatchProgressRepository.progressForVideo(selectedVideoId)
+            ?: WatchProgressRepository.progressForVideo(videoId(item, episode)))?.takeIf { it.isResumable }
         val poster = match?.poster?.takeIf { it.isNotBlank() } ?: item.icon
         return StreamLaunch(
             profileId = profileId, type = item.kind.key, videoId = selectedVideoId,
@@ -134,19 +136,27 @@ internal object OnDemandPlayback {
      * An [adult] title plays under its provider id only (not its TMDB match) and is never saved.
      */
     suspend fun launch(item: VodItem, episode: VodEpisode?, match: VodMatch?, profileId: Int, adult: Boolean = false): PlayerLaunch? {
-        if (adult) return launch(item, episode, null, profileId, adult = false)?.also { markNeverSaved(item) }?.copy(initialPositionMs = 0L, initialProgressFraction = null)
+        val sharedId = if (adult) null else sharedPlaybackId(item)
+        val sharedMeta = sharedId?.let {
+            com.nuvio.app.features.details.MetaDetailsRepository.fetchRestrictedCatalogPresentation(item.kind.key, it)
+        }
+        if (profileId != ProfileRepository.activeProfileId || profileId != LiveTvPreferences.activeProfile.value) return null
+        if (adult) markNeverSaved(item)
         val ref = episode?.stalker ?: if (episode == null) item.stalker else null
         val portalStream = ref?.let { StalkerGateway.resolve(item.playlistId, it) }
         val url = portalStream?.url ?: (if (episode != null) episode.url else OnDemandRepository.movieUrl(item)) ?: return null
         if (StalkerGateway.isLocator(url)) return null
-        val title = match?.title ?: item.displayTitle
-        val videoId = videoId(item, episode)
+        val title = sharedMeta?.name ?: match?.title ?: item.displayTitle
+        val nativeVideoId = videoId(item, episode)
+        val videoId = sharedId?.let { if (episode == null) it else "$it:${episode.season}:${episode.episode}" } ?: nativeVideoId
         if (ref != null) synchronized(portalLock) {
             portalPlaying.clear(); portalRetried.clear()
             portalPlaying[url] = PortalPlayback(item.playlistId, ref, videoId)
         }
-        val resume = WatchProgressRepository.progressForVideo(videoId)?.takeIf { it.isResumable }
-        val poster = match?.poster?.takeIf { it.isNotBlank() } ?: item.icon
+        val resume = if (adult) null else (WatchProgressRepository.progressForVideo(videoId)
+            ?: WatchProgressRepository.progressForVideo(nativeVideoId))?.takeIf { it.isResumable }
+        val poster = sharedMeta?.poster ?: match?.poster?.takeIf { it.isNotBlank() } ?: item.icon
+        val sharedEpisode = sharedMeta?.videos?.firstOrNull { it.season == episode?.season && it.episode == episode?.episode }
         return PlayerLaunch(
             profileId = profileId,
             title = title,
@@ -155,22 +165,27 @@ internal object OnDemandPlayback {
             stalkerMediaPolicy = portalStream?.mediaPolicy,
             streamType = portalStream?.streamType ?: streamType(url),
             poster = poster,
-            background = poster,
+            background = sharedMeta?.background ?: poster,
             seasonNumber = episode?.season,
             episodeNumber = episode?.episode,
-            episodeTitle = episode?.title,
-            episodeThumbnail = episode?.image,
+            episodeTitle = sharedEpisode?.title ?: episode?.title,
+            episodeThumbnail = sharedEpisode?.thumbnail ?: episode?.image,
             streamTitle = if (episode != null) "S${episode.season} E${episode.episode} · ${episode.title}" else title,
             streamSubtitle = OnDemandRepository.playlist(item.playlistId)?.name,
             providerName = OnDemandRepository.playlist(item.playlistId)?.name ?: "On Demand",
             providerAddonId = PROVIDER_ID,
             contentType = item.kind.key,
             videoId = videoId,
-            parentMetaId = metaId(item, match),
+            parentMetaId = sharedId ?: metaId(item, if (adult) null else match),
             parentMetaType = item.kind.key,
             initialPositionMs = resume?.lastPositionMs?.takeIf { it > 0L } ?: 0L,
             initialProgressFraction = resume?.progressFraction?.takeIf { it > 0f },
             sourceFilename = if (portalStream != null) null else url.substringBefore('?').substringAfterLast('/'),
         )
     }
+
+    private suspend fun sharedPlaybackId(item: VodItem): String? =
+        if (com.nuvio.app.core.build.AppFeaturePolicy.sourceLibraryOnly) {
+            com.nuvio.app.features.details.resolveRestrictedCatalogId(item.kind.key, baseId(item))
+        } else null
 }

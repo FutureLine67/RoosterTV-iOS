@@ -361,6 +361,9 @@ internal actual object OnDemandStore {
         return query("SELECT * FROM items WHERE kind = ? AND norm = ?", arrayListOf(kind.key, norm))
     }
 
+    actual fun byTitleVariants(kind: VodKind, normalizedTitle: String): List<VodItem> =
+        query("SELECT * FROM items WHERE kind = ? AND norm LIKE ?", arrayListOf(kind.key, "%$normalizedTitle%"))
+
     private fun tidyWhere(kind: VodKind, providers: Set<String>, excluded: Set<String>, alias: String = ""): String {
         if (providers.isEmpty()) return "0"
         val p = if (alias.isEmpty()) "" else "$alias."

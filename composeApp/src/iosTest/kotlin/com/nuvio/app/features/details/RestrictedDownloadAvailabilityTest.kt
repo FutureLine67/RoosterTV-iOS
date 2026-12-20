@@ -5,8 +5,6 @@ import com.nuvio.app.features.downloads.DownloadItem
 import com.nuvio.app.features.downloads.DownloadStatus
 import com.nuvio.app.features.downloads.DownloadsRepository
 import com.nuvio.app.features.downloads.DownloadsStorage
-import com.nuvio.app.features.home.MetaPreview
-import com.nuvio.app.features.servers.ServerCatalog
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
@@ -31,7 +29,7 @@ import platform.Foundation.create
 @OptIn(BetaInteropApi::class, ExperimentalForeignApi::class)
 class RestrictedDownloadAvailabilityTest {
     @Test
-    fun savedDownloadsDisappearOnlyAfterTheirFilesAreRemoved() = runBlocking {
+    fun downloadPlaybackRequiresLocalFiles() = runBlocking {
         if (!AppFeaturePolicy.sourceLibraryOnly) return@runBlocking
         // This fixture verifies file inventory; it does not assert codec support.
         val prefix = NSTemporaryDirectory() + NSUUID().UUIDString
@@ -57,20 +55,19 @@ class RestrictedDownloadAvailabilityTest {
         val episode = movie.copy(id = "fixture-episode", contentType = "series", parentMetaId = seriesId,
             parentMetaType = "series", videoId = "$seriesId:2:3", title = "Downloaded series",
             seasonNumber = 2, episodeNumber = 3, localFileUri = episodeUri, fileName = episodeName)
-        val previews = listOf(MetaPreview(id, "movie", movie.title), MetaPreview(seriesId, "series", episode.title))
         try {
             DownloadsRepository.clearLocalState()
             val payload = buildJsonObject { put("items", Json.encodeToJsonElement(listOf(movie, episode))) }
             DownloadsStorage.savePayload(payload.toString())
             DownloadsRepository.onProfileChanged()
-            assertEquals(listOf(id, seriesId), ServerCatalog.playablePreviews(previews).map { it.id })
-            val details = assertNotNull(MetaDetailsRepository.fetch("series", seriesId))
+            assertNotNull(resolveRestrictedMeta("movie", id))
+            val details = assertNotNull(resolveRestrictedMeta("series", seriesId)?.meta)
             assertEquals(listOf(2 to 3), details.videos.map { it.season to it.episode })
             removeEpisode()
-            assertNull(MetaDetailsRepository.fetch("series", seriesId))
-            assertEquals(listOf(id), ServerCatalog.playablePreviews(previews).map { it.id })
+            assertNull(resolveRestrictedMeta("series", seriesId)?.meta)
+            assertNotNull(resolveRestrictedMeta("movie", id))
             removeMovie()
-            assertTrue(ServerCatalog.playablePreviews(previews).isEmpty())
+            assertNull(resolveRestrictedMeta("movie", id))
         } finally {
             DownloadsRepository.clearLocalState()
             DownloadsStorage.savePayload(previous ?: "{\"items\":[]}")

@@ -43,6 +43,12 @@ internal object ServerStreams {
 
     fun isServerSourceId(addonId: String?): Boolean = addonId?.startsWith(GROUP_PREFIX) == true
 
+    fun resolvedSources(refs: List<ServerItemRef>): List<ServerStreamSource> =
+        refs.groupBy { it.connectionId }.mapNotNull { (connectionId, items) ->
+            val connection = ServerRepository.connection(connectionId)?.takeIf { it.enabled } ?: return@mapNotNull null
+            source(connection, preferred = connection.useCatalogMetadata) { items.flatMap { candidates(it) } }
+        }
+
     fun sources(
         type: String,
         videoId: String,

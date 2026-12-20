@@ -31,6 +31,7 @@ import com.nuvio.app.features.streams.StreamCard
 import com.nuvio.app.features.streams.StreamCardSkeleton
 import com.nuvio.app.features.streams.StreamItem
 import com.nuvio.app.features.streams.StreamsUiState
+import com.nuvio.app.features.streams.groupsInDeviceLanguageOrder
 import com.nuvio.app.features.streams.isSelectableForPlayback
 import com.nuvio.app.features.streams.rememberStreamSizeLabelFormat
 import nuvio.composeapp.generated.resources.Res
@@ -59,8 +60,11 @@ internal fun PlayerStreamList(
         StreamBadgeSettingsRepository.ensureLoaded()
         StreamBadgeSettingsRepository.uiState
     }.collectAsStateWithLifecycle()
-    val streams = streamsUiState.allStreams
-    val visibleGroups = streamsUiState.filteredGroups
+    val deviceLanguages = DeviceLanguagePreferences.preferredLanguageCodes()
+    val visibleGroups = remember(streamsUiState.filteredGroups, deviceLanguages) {
+        groupsInDeviceLanguageOrder(streamsUiState.filteredGroups, deviceLanguages)
+    }
+    val streams = remember(visibleGroups) { visibleGroups.flatMap { it.streams } }
     val listState = rememberLazyListState()
     var userScrolledList by remember { mutableStateOf(false) }
     var scrolledToCurrent by remember { mutableStateOf(false) }

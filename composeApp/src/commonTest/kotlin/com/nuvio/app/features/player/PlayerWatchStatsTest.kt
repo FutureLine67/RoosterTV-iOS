@@ -1,5 +1,7 @@
 package com.nuvio.app.features.player
 
+import com.nuvio.app.features.downloads.DownloadItem
+import com.nuvio.app.features.downloads.DownloadStatus
 import com.nuvio.app.features.livetv.model.LiveChannel
 import com.nuvio.app.features.livetv.model.LiveTvSettings
 import com.nuvio.app.features.livetv.model.LiveUserState
@@ -35,6 +37,29 @@ class PlayerWatchStatsTest {
 
         assertTrue(watchStatsSnapshotIsPlaying(playing, key, key, hasError = false, live = true))
         assertFalse(watchStatsSnapshotIsPlaying(playing.copy(durationMs = 50_000L), key, key, hasError = false, live = false))
+        assertTrue(watchStatsSnapshotIsPlaying(playing.copy(durationMs = 50_000L), key, key, hasError = false, live = false, downloaded = true))
+        assertFalse(watchStatsSnapshotIsPlaying(playing.copy(isEnded = true), key, key, hasError = false, live = false, downloaded = true))
+    }
+
+    @Test
+    fun downloadedIptvEpisodeCanCountWithoutACatalogLookup() {
+        val item = DownloadItem(
+            id = "local-episode",
+            contentType = "series", parentMetaType = "series",
+            parentMetaId = "tt9319668", videoId = "tt9319668:1:1",
+            seasonNumber = 1, episodeNumber = 1, title = "Shared series",
+            streamTitle = "Episode", providerName = "Playlist", providerAddonId = "livetv-ondemand",
+            sourceUrl = "https://example.test/episode.mp4", localFileUri = "file:///episode.mp4",
+            fileName = "episode.mp4", status = DownloadStatus.Completed,
+            createdAtEpochMs = 0, updatedAtEpochMs = 0, vodCategory = "series:playlist:group",
+        )
+        val user = LiveUserState()
+        val settings = LiveTvSettings(parentalPin = "1234")
+
+        assertTrue(downloadWatchStatsAllowed(item, user, settings))
+        assertFalse(downloadWatchStatsAllowed(item.copy(vodAdult = true), user, settings))
+        assertFalse(downloadWatchStatsAllowed(item, user.copy(hiddenPlaylists = setOf("playlist")), settings))
+        assertFalse(downloadWatchStatsAllowed(item, user.copy(lockedGroups = setOf("vod:series:playlist:group")), settings))
     }
 
     @Test

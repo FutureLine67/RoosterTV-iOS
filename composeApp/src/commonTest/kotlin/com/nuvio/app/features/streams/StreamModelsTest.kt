@@ -7,6 +7,23 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class StreamModelsTest {
+    @Test
+    fun deviceLanguageOrderKeepsEveryProviderCopy() {
+        val aFrench = StreamItem(name = "A French", addonName = "A", addonId = "a", audioLanguageHints = listOf("fra"))
+        val aEnglish = StreamItem(name = "A English", addonName = "A", addonId = "a", audioLanguageHints = listOf("eng"))
+        val bEnglish = StreamItem(name = "B English", addonName = "B", addonId = "b", audioLanguageHints = listOf("en"))
+        val bUnknown = StreamItem(name = "B Unknown", addonName = "B", addonId = "b")
+        val groups = listOf(
+            AddonStreamGroup("A", "a", listOf(aFrench, aEnglish)),
+            AddonStreamGroup("B", "b", listOf(bUnknown, bEnglish)),
+        )
+
+        assertEquals(
+            listOf(aEnglish, bEnglish, aFrench, bUnknown),
+            groupsInDeviceLanguageOrder(groups, listOf("en-US", "fr")).flatMap { it.streams },
+        )
+    }
+
 
     private val hexHash = "0123456789abcdef0123456789abcdef01234567"
     private val base32Hash = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"

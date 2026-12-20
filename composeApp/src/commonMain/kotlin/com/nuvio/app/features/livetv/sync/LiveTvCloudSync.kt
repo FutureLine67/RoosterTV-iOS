@@ -5,6 +5,8 @@ import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthState
 import com.nuvio.app.core.network.ServerConfigurationRepository
 import com.nuvio.app.core.network.SupabaseProvider
+import com.nuvio.app.core.sync.AppForegroundMonitor
+import com.nuvio.app.core.sync.AppVisibility
 import com.nuvio.app.features.addons.httpRequestRaw
 import com.nuvio.app.core.build.AppVersionConfig
 import com.nuvio.app.features.livetv.data.LiveTvAutoBackups
@@ -21,6 +23,7 @@ import com.nuvio.app.features.livetv.data.parseObject
 import com.nuvio.app.features.livetv.data.syncHasSources
 import com.nuvio.app.features.livetv.model.LiveTvClock
 import io.github.jan.supabase.auth.auth
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -29,8 +32,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -91,6 +96,13 @@ internal fun mergeCloudSetup(
 internal fun sourceFreeLocalHasPreferenceEdits(local: JsonObject): Boolean =
     !LiveTvPreferences.syncHasSources(local) && CloudPreferencePatch.hasChoices(local, false)
 
+internal suspend fun retryInitialSetupCheck(check: suspend () -> Boolean) {
+    for (retryDelayMs in listOf(0L, 2_000L, 10_000L, 30_000L)) {
+        delay(retryDelayMs)
+        if (check()) return
+    }
+}
+
 /**
  * Keeps the Live TV setup the same on every device signed in to the same Nuvio account (the TV app
  * does the same, with the same saved copy).
@@ -149,7 +161,7 @@ internal object LiveTvCloudSync {
         _state.value = CloudSyncState(available = available, lastSyncMs = store.getLong(KEY_LAST_SYNC))
         if (!available) return
         // A sign-in during this session, or an account that was already signed in when the app opened.
-        scope.launch { AuthRepository.state.collect { onAuthState(it) } }
+        scope.launch { AuthRepository.state.collectLatest { onAuthState(it) } }
         // Live TV settings changed: sync shortly after (not for per-device things like the last
         // channel watched, which aren't part of the setup).
         scope.launch {
@@ -160,7 +172,12 @@ internal object LiveTvCloudSync {
         scope.launch {
             while (isActive) {
                 delay(15 * 60_000L)
-                if (isOn()) syncNow()
+                checkForAccountSetup()
+            }
+        }
+        scope.launch {
+            AppForegroundMonitor.events().flowOn(Dispatchers.Main).drop(1).collect { visibility ->
+                if (visibility == AppVisibility.Foreground) checkForAccountSetup()
             }
         }
     }
@@ -176,15 +193,20 @@ internal object LiveTvCloudSync {
                     return
                 }
                 // Source setup waits on this first read, so start it as soon as auth is ready.
-                if (tokenFor(authState.userId) == null) return
                 if (store.getBoolean(KEY_DECLINED + authState.userId, false)) cloudSources.value = authState.userId to false
                 val switched = userId != authState.userId
                 userId = authState.userId
                 val on = isEnabled(authState.userId)
                 if (switched) _state.value = _state.value.copy(busy = false, prompt = null, message = null)
                 _state.value = _state.value.copy(signedIn = true, email = authState.email, enabled = on)
-                mutex.withLock {
-                    if (on) reconcileAndReport(authState.userId) else decideFirstTime(authState.userId, explicit = false)
+                if (on) {
+                    checkForAccountSetup()
+                } else {
+                    retryInitialSetupCheck {
+                        mutex.withLock {
+                            isEnabled(authState.userId) || decideFirstTime(authState.userId, explicit = false)
+                        }
+                    }
                 }
             }
             AuthState.Unauthenticated -> {
@@ -193,6 +215,13 @@ internal object LiveTvCloudSync {
                 _state.value = _state.value.copy(signedIn = false, email = null, enabled = false, prompt = null, busy = false, message = null)
             }
             AuthState.Loading -> Unit
+        }
+    }
+
+    private suspend fun checkForAccountSetup() {
+        val uid = userId ?: return
+        mutex.withLock {
+            if (isEnabled(uid)) reconcileAndReport(uid) else decideFirstTime(uid, explicit = false)
         }
     }
 
@@ -383,16 +412,19 @@ internal object LiveTvCloudSync {
      * said yes, or turned it on in settings) it goes ahead instead of asking again.
      * Must be called with the lock held.
      */
-    private suspend fun decideFirstTime(uid: String, explicit: Boolean) {
-        if (tokenFor(uid) == null || (!explicit && store.getBoolean(KEY_DECLINED + uid, false))) return
-        runCatching {
+    private suspend fun decideFirstTime(uid: String, explicit: Boolean): Boolean {
+        if (!explicit && store.getBoolean(KEY_DECLINED + uid, false)) return true
+        if (tokenFor(uid) == null) return false
+        return try {
+            val remote = fetch(uid)
+            if (!explicit && store.getBoolean(KEY_DECLINED + uid, false)) return true
+            if (remote is Remote.Failed) {
+                if (explicit && tokenFor(uid) != null) _state.value = _state.value.copy(message = failText(remote.code))
+                return false
+            }
             val local = prefs.exportForSync()
             val hasLocal = prefs.syncHasSources(local) || CloudPreferencePatch.hasChoices(SyncParts.strip(local), explicit)
-            val remote = fetch(uid)
             when {
-                remote is Remote.Failed -> {
-                    if (explicit && tokenFor(uid) != null) _state.value = _state.value.copy(message = failText(remote.code))
-                }
                 remote is Remote.Found && usable(remote.data) -> {
                     // The saved RoosterTV setup wins on first sign-in. Never merge a previous device owner.
                     if (hasLocal) LiveTvFiles.writeSmall(LiveTvDirs.STATE, "before_roostertv_restore.json", local.toString())
@@ -414,9 +446,12 @@ internal object LiveTvCloudSync {
                     }
                 }
             }
-            Unit
-        }.onFailure {
-            if (explicit && tokenFor(uid) != null) _state.value = _state.value.copy(message = failureText(it))
+            true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            if (explicit && tokenFor(uid) != null) _state.value = _state.value.copy(message = failureText(failure))
+            false
         }
     }
 
@@ -451,6 +486,7 @@ internal object LiveTvCloudSync {
         if (tokenFor(uid) == null) return
         _state.value = _state.value.copy(busy = true)
         val result = runCatching { reconcile(uid) }
+        result.exceptionOrNull()?.let { if (it is CancellationException) throw it }
         if (tokenFor(uid) == null) return
         result.exceptionOrNull()?.let { com.nuvio.app.features.livetv.model.LiveTvLoadReport.add("Sync failed: ${it.message?.take(120) ?: it::class.simpleName}") }
         _state.value = _state.value.copy(

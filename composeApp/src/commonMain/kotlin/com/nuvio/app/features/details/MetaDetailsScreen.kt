@@ -195,6 +195,7 @@ fun MetaDetailsScreen(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
     modifier: Modifier = Modifier,
+    sourceId: String? = null,
 ) {
     val playbackAvailability = rememberPlaybackAvailability()
     val shuffleProfile by remember {
@@ -213,8 +214,8 @@ fun MetaDetailsScreen(
     val restrictedSourceScope = observeRestrictedMediaScope()
     val displayedMeta = if (AppFeaturePolicy.sourceLibraryOnly) MetaDetailsRepository.peek(type, id)
         else uiState.meta?.takeIf { it.type == type && it.id == id } ?: MetaDetailsRepository.peek(type, id)
-    ScreenActivityEffect(type, id, restrictedSourceScope) { active ->
-        if (active && AppFeaturePolicy.sourceLibraryOnly) MetaDetailsRepository.load(type, id, force = true)
+    ScreenActivityEffect(type, id, restrictedSourceScope, sourceId) { active ->
+        if (active && AppFeaturePolicy.sourceLibraryOnly) MetaDetailsRepository.load(type, id, force = true, sourceId = sourceId)
     }
     val metaScreenSettingsUiState by remember {
         MetaScreenSettingsRepository.ensureLoaded()

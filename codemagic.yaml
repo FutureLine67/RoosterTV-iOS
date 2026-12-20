@@ -1,6 +1,6 @@
 workflows:
   unsigned-ios-ipa:
-    name: Nuvio unsigned iOS IPA
+    name: Build unsigned iOS IPA
     instance_type: mac_mini_m2
     max_build_duration: 120
     environment:
@@ -76,7 +76,8 @@ workflows:
         script: |
           set -euo pipefail
           ./scripts/prepare-ios-dependencies.sh
-          xcodebuild -resolvePackageDependencies -project iosApp/iosApp.xcodeproj -scheme iosApp
+          xcodebuild -resolvePackageDependencies -project iosApp/RoosterTV-ios.xcodeproj -scheme iosApp
+          sed -i '' 's/com\.roostertv/com.nuvio.iptv.app/g' iosApp/RoosterTV-ios.xcodeproj/project.pbxproj iosApp/Configuration/Config.xcconfig
       - name: Build unsigned app
         script: |
           export NUVIO_SUPABASE_URL="${NUVIO_BACKEND_URL:-}"
@@ -136,7 +137,7 @@ workflows:
           fi
           xcodebuild -quiet \
             -jobs 2 \
-            -project iosApp/iosApp.xcodeproj \
+            -project iosApp/RoosterTV-ios.xcodeproj \
             -scheme iosApp \
             -configuration "$IOS_CONFIGURATION" \
             -sdk iphoneos \
@@ -170,7 +171,7 @@ workflows:
       - name: Package validated IPA
         script: |
           set -euo pipefail
-          app="$RUNNER_TEMP/ios-derived-data/Build/Products/${IOS_CONFIGURATION}-iphoneos/Nuvio.app"
+          app="$RUNNER_TEMP/ios-derived-data/Build/Products/${IOS_CONFIGURATION}-iphoneos/RoosterTV.app"
           artifact_dir="$RUNNER_TEMP/unsigned-ios-artifact"
           ipa="$RUNNER_TEMP/$IPA_BASENAME.ipa"
           test -d "$app"
@@ -202,9 +203,9 @@ workflows:
           fi
           
           mkdir -p "$artifact_dir/Payload"
-          ditto "$app" "$artifact_dir/Payload/Nuvio.app"
+          ditto "$app" "$artifact_dir/Payload/RoosterTV.app"
           (cd "$artifact_dir" && ditto -c -k --sequesterRsrc --keepParent Payload "$ipa")
           unzip -tq "$ipa"
-          unzip -Z1 "$ipa" | grep -Fxq 'Payload/Nuvio.app/Info.plist'
+          unzip -Z1 "$ipa" | grep -Fxq 'Payload/RoosterTV.app/Info.plist'
     artifacts:
       - .codemagic-build/*.ipa

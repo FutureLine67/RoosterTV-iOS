@@ -77,6 +77,8 @@ import com.nuvio.app.features.downloads.DownloadsRepository
 import com.nuvio.app.features.downloads.isSupportedDownloadUrl
 import com.nuvio.app.features.livetv.ondemand.OnDemandStreams
 import com.nuvio.app.features.livetv.ondemand.rememberPlaylistDownloadAction
+import com.nuvio.app.features.livetv.ondemand.PlaylistDownloadSelection
+import com.nuvio.app.features.livetv.ondemand.preparePlaylistDownload
 import com.nuvio.app.features.details.MetaScreenSettingsRepository
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -140,9 +142,24 @@ fun StreamsScreen(
     val useNativeNavigation = LocalUseNativeNavigation.current
     val storedRepositoryState by StreamsRepository.uiState.collectAsStateWithLifecycle()
     val restrictedSourceScope = com.nuvio.app.features.details.observeRestrictedMediaScope()
-    val repositoryState = if (AppFeaturePolicy.sourceLibraryOnly && !StreamsRepository.sourcesAreCurrent())
-        StreamsUiState(isAnyLoading = true) else storedRepositoryState
     val manualRequest = manualSelection || downloadMode
+    val request = StreamsRepository.requestToken(type, videoId, seasonNumber, episodeNumber, manualRequest)
+    val currentRepositoryState = storedRepositoryState.takeIf {
+        it.requestToken == request && StreamsRepository.sourcesAreCurrent()
+    } ?: StreamsUiState(requestToken = request, isAnyLoading = true)
+    val availableGroups = if (AppFeaturePolicy.sourceLibraryOnly) embeddedStreamGroups(videoId).values else emptyList()
+    val missingGroups = availableGroups.filter { known ->
+        currentRepositoryState.groups.none { it.addonId == known.addonId && it.streams.isNotEmpty() }
+    }
+    val repositoryState = if (missingGroups.isNotEmpty()) {
+        // The scoped detail page already resolved these streams. Keep them usable while the
+        // repository loads its other targets or restarts after a source inventory change.
+        val missingIds = missingGroups.mapTo(mutableSetOf()) { it.addonId }
+        currentRepositoryState.copy(
+            groups = currentRepositoryState.groups.filterNot { it.addonId in missingIds } + missingGroups,
+            activeAddonIds = currentRepositoryState.activeAddonIds + missingIds,
+        )
+    } else currentRepositoryState
     val streamDisplaySettings by remember {
         StreamBadgeSettingsRepository.ensureLoaded()
         StreamBadgeSettingsRepository.uiState
@@ -180,26 +197,20 @@ fun StreamsScreen(
     val playlistDownload = rememberPlaylistDownloadAction(videoId, title, poster)
     val playlistDownloadUnavailable = stringResource(Res.string.playlist_download_unavailable)
     val uiState = if (downloadMode) {
-        val request = StreamsRepository.requestToken(type, videoId, seasonNumber, episodeNumber, manualRequest)
-        if (repositoryState.requestToken != request) {
-            StreamsUiState(isAnyLoading = true)
-        } else {
-            val canDownloadPlaylist = playlistDownload != null
-            remember(repositoryState, canDownloadPlaylist, debridSettings) {
-                repositoryState.copy(groups = repositoryState.groups.map { group ->
-                    group.copy(streams = group.streams.filter { stream ->
-                        if (OnDemandStreams.isOnDemandGroup(stream.addonId)) {
-                            canDownloadPlaylist && stream.playlistDownloadUid != null &&
-                                (!isEpisode || stream.playlistDownloadEpisodeId != null) &&
-                                (stream.playableDirectUrl?.isSupportedDownloadUrl() == true ||
-                                    (stream.stalkerStream != null && com.nuvio.app.features.livetv.ondemand.playlistPortalDownloadsSupported()))
-                        } else {
-                            stream.playableDirectUrl?.isSupportedDownloadUrl() == true ||
-                                DirectDebridPlaybackResolver.shouldResolveToPlayableStream(stream)
-                        }
-                    })
+        remember(repositoryState, debridSettings) {
+            repositoryState.copy(groups = repositoryState.groups.map { group ->
+                group.copy(streams = group.streams.filter { stream ->
+                    if (OnDemandStreams.isOnDemandGroup(stream.addonId)) {
+                        stream.playlistDownloadUid != null &&
+                            (!isEpisode || stream.playlistDownloadEpisodeId != null) &&
+                            (stream.playableDirectUrl?.isSupportedDownloadUrl() == true ||
+                                (stream.stalkerStream != null && com.nuvio.app.features.livetv.ondemand.playlistPortalDownloadsSupported()))
+                    } else {
+                        stream.playableDirectUrl?.isSupportedDownloadUrl() == true ||
+                            DirectDebridPlaybackResolver.shouldResolveToPlayableStream(stream)
+                    }
                 })
-            }
+            })
         }
     } else {
         repositoryState
@@ -274,7 +285,7 @@ fun StreamsScreen(
 
     if (showLoadingScreen) return
 
-    fun enqueueDownload(stream: StreamItem) {
+    fun enqueueDownload(stream: StreamItem, vodCategory: String? = null, vodAdult: Boolean = false) {
         if (ProfileRepository.activeProfileId != downloadProfileId) return
         val result = DownloadsRepository.enqueueFromStream(
             contentType = type,
@@ -290,16 +301,49 @@ fun StreamsScreen(
             episodeTitle = episodeTitle,
             episodeThumbnail = episodeThumbnail,
             stream = stream,
+            vodCategory = vodCategory,
+            vodAdult = vodAdult,
         )
         NuvioToastController.show(result.toastMessage())
     }
 
     fun downloadStream(stream: StreamItem) {
         if (ProfileRepository.activeProfileId != downloadProfileId) return
-        if (playlistDownload != null && OnDemandStreams.isOnDemandGroup(stream.addonId)) {
+        if (OnDemandStreams.isOnDemandGroup(stream.addonId)) {
             val uid = stream.playlistDownloadUid
-            if (uid == null) NuvioToastController.show(playlistDownloadUnavailable)
-            else playlistDownload(uid, stream.playlistDownloadEpisodeId)
+            if (uid == null) {
+                NuvioToastController.show(playlistDownloadUnavailable)
+            } else if (playlistDownload != null) {
+                playlistDownload(uid, stream.playlistDownloadEpisodeId)
+            } else {
+                downloadScope.launch {
+                    val selection = try {
+                        preparePlaylistDownload(uid, stream.playlistDownloadEpisodeId, downloadProfileId)
+                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        NuvioToastController.show(playlistDownloadUnavailable)
+                        return@launch
+                    }
+                    when (selection) {
+                        is PlaylistDownloadSelection.Blocked ->
+                            NuvioToastController.show(org.jetbrains.compose.resources.getString(selection.message))
+                        is PlaylistDownloadSelection.Ready -> {
+                            val item = selection.item
+                            enqueueDownload(
+                                stream.copy(
+                                    url = selection.url,
+                                    behaviorHints = stream.behaviorHints.copy(
+                                        proxyHeaders = StreamProxyHeaders(request = selection.headers),
+                                    ),
+                                ),
+                                vodCategory = "${item.kind.key}:${item.playlistId}:${item.categoryId}",
+                                vodAdult = selection.adult,
+                            )
+                        }
+                    }
+                }
+            }
         } else if (DirectDebridPlaybackResolver.shouldResolveToPlayableStream(stream)) {
             downloadScope.launch {
                 when (val resolved = DirectDebridPlaybackResolver.resolveToPlayableStream(
@@ -758,8 +802,9 @@ internal fun StreamList(
         if (qualityState.listSort != com.nuvio.app.features.streams.quality.StreamListSort.BEST_QUALITY_FIRST) sourceGroups
         else com.nuvio.app.features.streams.quality.StreamQualityRank.sortGroups(sourceGroups, combined = uiState.selectedFilter == null, label = bestFirstLabel, settings = qualityState)
     }
-    val preparedGroups = remember(filteredGroups) {
-        filteredGroups.map { group ->
+    val deviceLanguages = com.nuvio.app.features.player.DeviceLanguagePreferences.preferredLanguageCodes()
+    val preparedGroups = remember(filteredGroups, deviceLanguages) {
+        groupsInDeviceLanguageOrder(filteredGroups, deviceLanguages).map { group ->
             val streamsBySource = group.streams.groupBy { stream ->
                 stream.sourceName?.takeIf { it.isNotBlank() } ?: stream.addonName
             }
@@ -886,6 +931,28 @@ internal fun StreamList(
         }
     }
     }
+}
+
+internal fun groupsInDeviceLanguageOrder(
+    groups: List<AddonStreamGroup>,
+    deviceLanguages: List<String>,
+): List<AddonStreamGroup> {
+    if (deviceLanguages.isEmpty()) return groups
+    val byLanguageRank = mutableMapOf<Int, MutableList<AddonStreamGroup>>()
+    val unmatched = deviceLanguages.size
+    groups.forEach { group ->
+        val streamsAtRank = group.streams.groupBy { stream ->
+            val languages = stream.audioLanguageHints + stream.clientResolve?.stream?.raw?.parsed?.languages.orEmpty()
+            deviceLanguages.indexOfFirst { deviceLanguage ->
+                languages.any { com.nuvio.app.features.player.languageMatchesPreference(it, deviceLanguage) }
+            }.takeIf { it >= 0 } ?: unmatched
+        }
+        if (streamsAtRank.isEmpty()) byLanguageRank.getOrPut(unmatched) { mutableListOf() }.add(group)
+        streamsAtRank.forEach { (rank, streams) ->
+            byLanguageRank.getOrPut(rank) { mutableListOf() }.add(group.copy(streams = streams))
+        }
+    }
+    return byLanguageRank.keys.sorted().flatMap { byLanguageRank.getValue(it) }
 }
 
 private data class PreparedStreamGroup(

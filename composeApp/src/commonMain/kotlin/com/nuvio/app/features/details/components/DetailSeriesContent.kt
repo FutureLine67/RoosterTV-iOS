@@ -1,5 +1,10 @@
 package com.nuvio.app.features.details.components
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
@@ -76,6 +81,8 @@ import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.features.details.EpisodeRatingsVisibility
 import com.nuvio.app.features.details.MetaEpisodeCardStyle
 import com.nuvio.app.features.details.MetaVideo
+import com.nuvio.app.features.details.isReleasedBy
+import com.nuvio.app.features.watchprogress.CurrentDateProvider
 import com.nuvio.app.features.details.SeasonViewMode
 import com.nuvio.app.features.details.SeasonViewModeStorage
 import com.nuvio.app.features.details.formatRuntimeFromMinutes
@@ -95,6 +102,25 @@ import kotlin.math.roundToInt
 import com.nuvio.app.core.i18n.localizedEpisodeTitle
 
 private val log = Logger.withTag("SeriesContent")
+
+@Composable
+private fun EpisodeDownloadButton(video: MetaVideo, modifier: Modifier = Modifier, overArtwork: Boolean = false) {
+    val download = LocalDetailDownloadAction.current?.onEpisodeClick ?: return
+    if (!video.available || video.season == null || video.episode == null ||
+        !video.isReleasedBy(CurrentDateProvider.todayIsoDate())) return
+    IconButton(
+        onClick = { download(video) },
+        modifier = modifier.then(
+            if (overArtwork) Modifier.background(Color.Black.copy(alpha = 0.6f), CircleShape) else Modifier,
+        ),
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Download,
+            contentDescription = stringResource(Res.string.details_download_episode_number, video.episode),
+            tint = if (overArtwork) Color.White else MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}
 
 @Composable
 fun DetailSeriesContent(
@@ -861,6 +887,12 @@ private fun EpisodeHorizontalCard(
                 .padding(metrics.contentPadding),
         )
 
+        EpisodeDownloadButton(
+            video = video,
+            modifier = Modifier.align(Alignment.TopStart).padding(metrics.contentPadding),
+            overArtwork = true,
+        )
+
         EpisodeAvailabilityBadge(
             video = video,
             modifier = Modifier
@@ -1210,9 +1242,7 @@ private fun EpisodeListCard(
                 onLongClick = onLongPress,
             ),
     ) {
-        Row(
-            modifier = Modifier.fillMaxSize(),
-        ) {
+        Row(modifier = Modifier.fillMaxSize()) {
             // Image area - fixed width matching card height per spec
             Box(
                 modifier = Modifier
@@ -1340,6 +1370,10 @@ private fun EpisodeListCard(
                     )
                 }
             }
+            EpisodeDownloadButton(
+                video = video,
+                modifier = Modifier.align(Alignment.CenterVertically).padding(end = 4.dp),
+            )
         }
 
         progressEntry
