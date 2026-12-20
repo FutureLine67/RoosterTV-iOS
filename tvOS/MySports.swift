@@ -88,8 +88,8 @@ struct MySportsTeams: View {
         return VStack(alignment:.leading,spacing:12) {
             HStack {
                 Text(title).font(.system(size:27,weight:.bold));Text("\(games.count) games").font(.system(size:20)).foregroundStyle(.secondary);Spacer()
-                if start>0 { SportsPill(title:"â€¹ Previous") { starts[key]=start-6 } }
-                if start+6<games.count { SportsPill(title:"Next â€º") { starts[key]=start+6 } }
+                if start>0 { SportsPill(title:"‹ Previous") { starts[key]=start-6 } }
+                if start+6<games.count { SportsPill(title:"Next ›") { starts[key]=start+6 } }
             }
             if games.isEmpty { Text("No games in the available schedule.").font(.system(size:20)).foregroundStyle(.secondary) }
             ScrollView(.horizontal) {
@@ -126,11 +126,11 @@ struct MySportsSeasonRow: View {
                 Text(team.name).font(.system(size:27,weight:.bold))
                 Text("\(total) games").font(.system(size:20)).foregroundStyle(.secondary)
                 Spacer()
-                SportsPill(title:loading ? "Loadingâ€¦" : expanded ? "Refresh schedule" : "Full schedule") {
+                SportsPill(title:loading ? "Loading…" : expanded ? "Refresh schedule" : "Full schedule") {
                     expanded=true;requested=0;forcePending=true;refresh += 1
                 }.disabled(loading)
-                if start>0 { SportsPill(title:"â€¹ Previous") { requested=start-6 }.disabled(loading) }
-                if start+6<total { SportsPill(title:"Next â€º") { requested=start+6 }.disabled(loading) }
+                if start>0 { SportsPill(title:"‹ Previous") { requested=start-6 }.disabled(loading) }
+                if start+6<total { SportsPill(title:"Next ›") { requested=start+6 }.disabled(loading) }
             }
             if !warning.isEmpty { Text(warning).font(.system(size:19)).foregroundStyle(.secondary) }
             if visible.isEmpty && !loading { Text("No games in the available schedule.").font(.system(size:20)).foregroundStyle(.secondary) }
@@ -173,7 +173,7 @@ struct MySportsTile: View {
     var body: some View {
         NavigationLink { SportsEventDetail(event:event,hideScores:hideScores) } label: {
             VStack(alignment:.leading,spacing:0) {
-                Text(event.leagueName + (event.state == "in" ? " Â· LIVE" : event.state == "post" ? " Â· FINAL" : ""))
+                Text(event.leagueName + (event.state == "in" ? " · LIVE" : event.state == "post" ? " · FINAL" : ""))
                     .font(.system(size:large ? 23 : 18,weight:.bold)).padding(14)
                 if large {
                     HStack(spacing:0) { ForEach(Array(event.orderedSides.enumerated()),id:\.offset) { _,side in team(side,large:true) } }
@@ -216,7 +216,7 @@ private struct MySportsStandings: View {
             }
         }.task(id:event.id + account.generation.uuidString + String(account.profile) + ":" + String(revision)) {
             let generation=account.generation,profile=account.profile
-            groups=[];message="Loading standingsâ€¦"
+            groups=[];message="Loading standings…"
             do {
                 let suffix=["football/nfl","basketball/nba","hockey/nhl","baseball/mlb"].contains(event.leagueID) ? "?level=3" : ""
                 let data=try await account.object("https://site.api.espn.com/apis/v2/sports/"+event.leagueID+"/standings"+suffix)
