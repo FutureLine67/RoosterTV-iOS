@@ -45,12 +45,12 @@ jobs:
           view=pathlib.Path('tvOS/MySports.swift');s=view.read_text()
           s=s.replace('@State private var sport="all"','@State private var sport=ProcessInfo.processInfo.environment["MY_SPORTS_MODE"] == "hockey" ? "Hockey" : "all"')
           s=s.replace('@State private var teamPage=0','@State private var teamPage=ProcessInfo.processInfo.environment["MY_SPORTS_MODE"] == "page2" ? 1 : 0')
-          s=s.replace('@State private var expanded=false','@State private var expanded=ProcessInfo.processInfo.environment["MY_SPORTS_MODE"] == "season"')
           s=s.replace('@State private var requested=0','@State private var requested=ProcessInfo.processInfo.environment["MY_SPORTS_MODE"] == "season" ? 198 : 0')
           s=s.replace('page=result;pageScope=owner','page=result;pageScope=owner\n                if ProcessInfo.processInfo.environment["MY_SPORTS_MODE"] == "season" { precondition(result.total == 200 && result.start == 198 && result.events.count == 2); try? Data("ready".utf8).write(to:FileManager.default.temporaryDirectory.appendingPathComponent("my-sports-ready.txt")) }')
+          s=s.replace('page=result;pageScope=owner','page=result;pageScope=owner\n                if ProcessInfo.processInfo.environment["MY_SPORTS_MODE"] == "late" { precondition(team.teamID == "66" && result.total == 13 && result.start == 0 && result.events.count == 6); try? Data("ready".utf8).write(to:FileManager.default.temporaryDirectory.appendingPathComponent("my-sports-ready.txt")) }')
           view.write_text(s)
           with open('Sports.app/Info.plist','wb') as f:
-              plistlib.dump(dict(CFBundleIdentifier='cc.nolanslab.roostertv.mysportssmoke',CFBundleDevelopmentRegion='en',CFBundleExecutable='Sports',CFBundleName='Sports',CFBundlePackageType='APPL',CFBundleVersion='209',CFBundleShortVersionString='1.1.0',MinimumOSVersion='17.0',CFBundleSupportedPlatforms=['AppleTVSimulator'],UIDeviceFamily=[3],UILaunchScreen={}),f)
+              plistlib.dump(dict(CFBundleIdentifier='cc.nolanslab.roostertv.mysportssmoke',CFBundleDevelopmentRegion='en',CFBundleExecutable='Sports',CFBundleName='Sports',CFBundlePackageType='APPL',CFBundleVersion='210',CFBundleShortVersionString='1.1.0',MinimumOSVersion='17.0',CFBundleSupportedPlatforms=['AppleTVSimulator'],UIDeviceFamily=[3],UILaunchScreen={}),f)
           PY
           cp tvOS/*.json Sports.app/
           bundle=cc.nolanslab.roostertv.mysportssmoke
@@ -59,7 +59,7 @@ jobs:
             codesign --force --sign - Sports.app
             xcrun simctl install "$DEVICE" Sports.app
             data=$(xcrun simctl get_app_container "$DEVICE" "$bundle" data)
-            for mode in all hockey page2 season; do
+            for mode in all hockey page2 season late; do
               xcrun simctl terminate "$DEVICE" "$bundle" || true
               rm -f "$data/tmp/my-sports-ready.txt"
               SIMCTL_CHILD_MY_SPORTS_MODE="$mode" xcrun simctl launch "$DEVICE" "$bundle"

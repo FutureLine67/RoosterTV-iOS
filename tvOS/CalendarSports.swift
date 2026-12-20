@@ -5,14 +5,15 @@ struct CalendarTeam: Identifiable {
     let id, teamID, name, poster: String
     let league: SportsLeague
     var seed: CalendarSeed { CalendarSeed(id:id,type:"game",name:name,poster:poster,background:"",reason:"Following team") }
-    static func targets(_ rows: [Row], leagues: [String:SportsLeague] = SportsLeague.byID) -> [Self] {
+    static func targets(_ rows: [Row], leagues: [String:SportsLeague] = SportsLeague.byID, limit: Int? = 32) -> [Self] {
         var seen=Set<String>(),output: [Self] = []
         for row in rows {
             guard let league=leagues[row.text("l")],league.espnPath != nil else { continue }
             let team=row.text("id").isEmpty ? row.text("a") : row.text("id")
             guard team.range(of:"^[A-Za-z0-9_-]{1,20}$",options:.regularExpression) != nil else { continue }
             let key="team|\(league.id)|\(team)"
-            guard seen.insert(key).inserted,output.count<32 else { continue }
+            guard seen.insert(key).inserted else { continue }
+            if let limit,output.count>=max(0,limit) { break }
             output.append(Self(id:key,teamID:team,name:row.text("n"),poster:row.text("logo"),league:league))
         }
         return output
@@ -30,6 +31,7 @@ struct CalendarTeam: Identifiable {
     private var seasonPages: [String:(at:Date,page:SeasonPage)] = [:]
     private var seasonOrder: [String] = []
     init(reader: Reader? = nil) { self.reader=reader }
+    func invalidateSeasonPages() { seasonPages.removeAll();seasonOrder.removeAll() }
     static func decode(_ data: Data) throws -> Row {
         guard data.count<=4*1024*1024 else { throw Failure("Team schedule unavailable.") }
         return try JSONSerialization.jsonObject(with:data) as? Row ?? [:]

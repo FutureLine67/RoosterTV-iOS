@@ -19,6 +19,8 @@ import SwiftUI
     }
     func belongs(to account: Account) -> Bool { readyScope == CalendarFeedStore.key(account) }
     func load(account: Account, follows: [Row]? = nil, source: CalendarSportsDates? = nil, force: Bool = false) async {
+        let source=source ?? CalendarSportsDates.shared
+        if force { source.invalidateSeasonPages() }
         let scope=CalendarFeedStore.key(account),token=UUID();request=token
         readyScope=scope;teams=[];events=[];warning="";loading=true
         defer { if request == token { loading=false } }
@@ -27,11 +29,11 @@ import SwiftUI
             let raw: [Row]
             if let follows { raw=follows } else { raw=try await account.followedTeams() }
             guard current() else { return }
-            teams=CalendarTeam.targets(raw)
+            teams=CalendarTeam.targets(raw,limit:nil)
             var found: [String:SportsEvent] = [:],failures=0
             for team in teams {
                 guard current() else { return }
-                let result=try await (source ?? CalendarSportsDates.shared).events(team,account:account,force:force)
+                let result=try await source.events(team,account:account,force:force)
                 guard current() else { return }
                 if result.failed { failures += 1 }
                 for event in result.events { found[event.id]=event }
@@ -51,6 +53,7 @@ struct MySportsTeams: View {
     @State private var teamPage=0
     @State private var starts: [String:Int] = [:]
     private var teams: [CalendarTeam] { store.teams.filter { sport == "all" || $0.league.sport == sport } }
+    private var currentTeamPage: Int { min(max(0,teamPage),max(0,(teams.count-1)/8)) }
     private var events: [SportsEvent] { store.events.filter { sport == "all" || $0.sport == sport } }
     private var upcoming: [SportsEvent] { events.filter { $0.state != "post" } }
     private var hero: SportsEvent? { upcoming.first ?? events.first }
@@ -72,15 +75,17 @@ struct MySportsTeams: View {
                     }
                 }
                 if !upcoming.isEmpty { gameRow("Live & Upcoming",key:"upcoming",games:upcoming) }
-                ForEach(Array(teams.dropFirst(teamPage*8).prefix(8))) { team in
+                ForEach(Array(teams.dropFirst(currentTeamPage*8).prefix(8))) { team in
                     MySportsSeasonRow(team:team,games:events.filter { MySportsStore.matches($0,team:team) },hideScores:hideScores,revision:revision)
                 }
                 HStack {
-                    if teamPage>0 { SportsPill(title:"Previous teams") { teamPage -= 1 } }
-                    if teams.count>8 { Text("Teams page \(teamPage+1) of \((teams.count+7)/8)").font(.system(size:20)) }
-                    if (teamPage+1)*8<teams.count { SportsPill(title:"More teams") { teamPage += 1 } }
+                    if currentTeamPage>0 { SportsPill(title:"Previous teams") { teamPage=currentTeamPage-1 } }
+                    if teams.count>8 { Text("Teams page \(currentTeamPage+1) of \((teams.count+7)/8)").font(.system(size:20)) }
+                    if (currentTeamPage+1)*8<teams.count { SportsPill(title:"More teams") { teamPage=currentTeamPage+1 } }
                 }
             }.padding(8)
+        }.onChange(of:store.loading) { _, loading in
+            if !loading && sport != "all" && !store.teams.contains(where:{ $0.league.sport == sport }) { sport="all";teamPage=0 }
         }
     }
     private func gameRow(_ title: String,key: String,games: [SportsEvent]) -> some View {
@@ -107,7 +112,6 @@ struct MySportsSeasonRow: View {
     let games: [SportsEvent]
     let hideScores: Bool
     var revision=0
-    @State private var expanded=false
     @State private var requested=0
     @State private var refresh=0
     @State private var forcePending=false
@@ -117,17 +121,17 @@ struct MySportsSeasonRow: View {
     @State private var warning=""
     private var scope: String { CalendarFeedStore.key(account) }
     private var saved: CalendarSportsDates.SeasonPage? { pageScope == scope ? page : nil }
-    private var start: Int { expanded ? saved?.start ?? 0 : min(requested,max(0,(games.count-1)/6*6)) }
-    private var total: Int { expanded ? saved?.total ?? games.count : games.count }
-    private var visible: [SportsEvent] { expanded && saved != nil ? saved!.events : Array(games.dropFirst(start).prefix(6)) }
+    private var start: Int { saved?.start ?? 0 }
+    private var total: Int { saved?.total ?? games.count }
+    private var visible: [SportsEvent] { saved?.events ?? Array(games.prefix(6)) }
     var body: some View {
         VStack(alignment:.leading,spacing:12) {
             HStack {
                 Text(team.name).font(.system(size:27,weight:.bold))
                 Text("\(total) games").font(.system(size:20)).foregroundStyle(.secondary)
                 Spacer()
-                SportsPill(title:loading ? "Loading…" : expanded ? "Refresh schedule" : "Full schedule") {
-                    expanded=true;requested=0;forcePending=true;refresh += 1
+                SportsPill(title:loading ? "Loading…" : "Refresh schedule") {
+                    requested=0;forcePending=true;refresh += 1
                 }.disabled(loading)
                 if start>0 { SportsPill(title:"‹ Previous") { requested=start-6 }.disabled(loading) }
                 if start+6<total { SportsPill(title:"Next ›") { requested=start+6 }.disabled(loading) }
@@ -139,8 +143,7 @@ struct MySportsSeasonRow: View {
                     ForEach(visible) { event in MySportsTile(event:event,hideScores:hideScores).frame(width:420) }
                 }.padding(5)
             }
-        }.task(id:team.id+scope+"|\(expanded)|\(requested)|\(refresh)|\(revision)") {
-            guard expanded else { return }
+        }.task(id:team.id+scope+"|\(requested)|\(refresh)|\(revision)") {
             let owner=scope
             let force=forcePending;forcePending=false
             loading=true;warning=""
@@ -153,8 +156,8 @@ struct MySportsSeasonRow: View {
                 if !Task.isCancelled && owner == scope { warning="Full schedule could not load. Refresh to retry." }
             }
             if !Task.isCancelled && owner == scope { loading=false }
-        }.onChange(of:scope) { _ in
-            page=nil;pageScope="";expanded=false;requested=0;forcePending=false;loading=false;warning=""
+        }.onChange(of:scope) { _, _ in
+            page=nil;pageScope="";requested=0;forcePending=false;loading=false;warning=""
         }
     }
 }

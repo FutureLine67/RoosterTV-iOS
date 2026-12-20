@@ -2,6 +2,7 @@ import SwiftUI
 
 @MainActor struct MySportsFixture: View {
     static let follows: [Row] = (1...9).map { ["l":$0 == 9 ? "hockey/nhl" : "baseball/mlb","id":String($0),"n":"Team \($0)"] }
+    static let manyFollows: [Row] = (1...66).map { ["l":$0 == 66 ? "hockey/nhl" : "baseball/mlb","id":String($0),"n":"Team \($0)"] }
     static let account: Account = {
         let value=Account();value.guest=true;value.profile=91
         UserDefaults.standard.set(follows,forKey:"guestSportsTeams")
@@ -75,11 +76,37 @@ import SwiftUI
         }
         precondition(failures == 2,"Failures must not be cached")
     }
+    static func checkAllFollows() async throws {
+        let raw=manyFollows+[manyFollows[0],["l":"baseball/mlb","id":"../invalid","n":"Invalid"]]
+        precondition(CalendarTeam.targets(raw).count == 32,"Calendar retains its loading bound")
+        var calls=0,active=0,peak=0
+        let source=CalendarSportsDates(reader:{ path in
+            calls += 1;active += 1;peak=max(peak,active)
+            await Task.yield()
+            defer { active -= 1 }
+            return try await feed(path)
+        })
+        let store=MySportsStore()
+        await store.load(account:account,follows:raw,source:source)
+        precondition(store.teams.count == 66 && calls == 132 && peak == 1)
+        precondition(store.events.count == 500 && store.warning.isEmpty)
+        let last=store.teams.last!
+        precondition(last.teamID == "66" && last.league.sport == "Hockey")
+        let late=try await source.seasonPage(last,account:account)
+        precondition(late.total == 13 && late.events.count == 6)
+        precondition(late.events.allSatisfy { MySportsStore.matches($0,team:last) })
+        precondition(Set(store.teams.map(\.id)).count == 66)
+        await store.load(account:account,follows:[manyFollows.last!],source:source,force:true)
+        _=try await source.seasonPage(last,account:account)
+        precondition(calls == 138,"Refresh invalidates the visible season page too")
+    }
     var body: some View {
         NavigationStack {
             if checked {
                 if ProcessInfo.processInfo.environment["MY_SPORTS_MODE"] == "season" {
                     MySportsSeasonRow(team:CalendarTeam.targets(Self.follows)[0],games:[],hideScores:false).padding(48)
+                } else if ProcessInfo.processInfo.environment["MY_SPORTS_MODE"] == "late" {
+                    MySportsSeasonRow(team:CalendarTeam.targets(Self.manyFollows,limit:nil).last!,games:[],hideScores:false).padding(48)
                 } else { SportsHub().padding(36) }
             } else { ProgressView() }
         }.environmentObject(Self.account).preferredColorScheme(.dark).task {
@@ -103,8 +130,8 @@ import SwiftUI
             let work=Task { await cancelled.load(account:Self.account,follows:Self.follows,source:delayed) }
             try? await Task.sleep(for:.milliseconds(20));work.cancel();await work.value
             precondition(cancelled.events.isEmpty)
-            do { try await Self.checkSeason() } catch { preconditionFailure("Season checks: \(error)") }
-            try? Data("117 overview games; 9 teams; 200-game season pages; cache eviction; Calendar window; exact team identity; owner and cancellation passed".utf8).write(to:FileManager.default.temporaryDirectory.appendingPathComponent("my-sports-models.txt"))
+            do { try await Self.checkSeason();try await Self.checkAllFollows() } catch { preconditionFailure("Season/follow checks: \(error)") }
+            try? Data("117 overview games; 9 teams; 200-game season pages; cache eviction; Calendar window; 66 follows; 500 overview bound; serial overview reads; late-team six-game page; exact team identity; owner and cancellation passed".utf8).write(to:FileManager.default.temporaryDirectory.appendingPathComponent("my-sports-models.txt"))
             checked=true
         }
     }
