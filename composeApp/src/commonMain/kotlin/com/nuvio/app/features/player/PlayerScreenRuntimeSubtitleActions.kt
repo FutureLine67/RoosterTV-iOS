@@ -5,9 +5,11 @@ import com.nuvio.app.core.i18n.localizedSubtitleLinesLoadError
 import com.nuvio.app.features.addons.httpGetTextWithHeaders
 import com.nuvio.app.features.autosync.AutoSyncPlayerController
 import com.nuvio.app.features.streams.StreamLinkCacheRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
-internal fun PlayerScreenRuntime.fetchAddonSubtitlesForActiveItem() {
+internal suspend fun PlayerScreenRuntime.fetchAddonSubtitlesForActiveItem() {
     if (activeSourceUrl.startsWith("file:") && externalSubtitles.isNotEmpty()) {
         SubtitleRepository.clear()
         return
@@ -16,6 +18,11 @@ internal fun PlayerScreenRuntime.fetchAddonSubtitlesForActiveItem() {
     if (isNetworkOffline()) return
     val type = activeAddonSubtitleType.takeIf { it.isNotBlank() } ?: return
     val videoId = activeVideoId?.takeIf { it.isNotBlank() } ?: return
+    val imdbId = withTimeoutOrNull(4_000) {
+        runCatching { resolvePlaybackImdbId() }
+            .onFailure { if (it is CancellationException) throw it }.getOrNull()
+    }
+    val imdbVideoId = openSubtitlesVideoId(type, imdbId, activeSeasonNumber, activeEpisodeNumber)
     val extras = activeSubtitleExtras
     // For P2P streams activeSourceUrl is a torrent:// sentinel — the real HTTP URL
     // comes from the local engine once the stream is resolved, mirroring NuvioTV where
@@ -30,6 +37,7 @@ internal fun PlayerScreenRuntime.fetchAddonSubtitlesForActiveItem() {
             type = type,
             videoId = videoId,
             extras = extras,
+            imdbVideoId = imdbVideoId,
             sourceUrl = hashableUrl,
             sourceHeaders = if (p2pResolvedSourceUrl != null) emptyMap() else activeSourceHeaders,
             onExtrasUpdated = { enriched ->
@@ -38,7 +46,7 @@ internal fun PlayerScreenRuntime.fetchAddonSubtitlesForActiveItem() {
             },
         )
     } else {
-        SubtitleRepository.fetchAddonSubtitles(type, videoId, extras)
+        SubtitleRepository.fetchAddonSubtitles(type, videoId, extras, imdbVideoId)
     }
 }
 

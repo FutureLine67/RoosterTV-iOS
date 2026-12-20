@@ -2,6 +2,7 @@ package com.nuvio.app.features.search
 
 import nuvio.composeapp.generated.resources.restricted_source_setup
 import com.nuvio.app.features.servers.ServerRepository
+import com.nuvio.app.features.livetv.ondemand.OnDemandRepository
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -132,8 +133,10 @@ fun SearchScreen(
         ServerRepository.uiState
     }.collectAsStateWithLifecycle()
     val addonsUiState by AddonRepository.uiState.collectAsStateWithLifecycle()
+    val hasIptvVod by OnDemandRepository.hasContent.collectAsStateWithLifecycle()
+    val cinemeta = addonsUiState.addons.firstOrNull { it.manifestUrl == CINEMETA_MANIFEST_URL }
     val mySources = !AppFeaturePolicy.pluginsEnabled &&
-        addonsUiState.addons.any { it.manifestUrl == CINEMETA_MANIFEST_URL && !it.enabled }
+        (cinemeta?.enabled == false || (hasIptvVod && cinemeta?.manifest == null))
     val mySourcesScope = if (mySources) observeMySourcesCatalogScope() else null
     val catalogScope = rememberCoroutineScope()
     val uiState by SearchRepository.uiState.collectAsStateWithLifecycle()
@@ -375,7 +378,6 @@ fun SearchScreen(
                         item {
                             SearchEmptyStateCard(
                                 reason = uiState.emptyStateReason,
-                                errorMessage = uiState.errorMessage,
                                 networkCondition = networkStatusUiState.condition,
                                 onRetry = {
                                     if (normalizedQuery.isNotBlank()) {
@@ -429,7 +431,6 @@ fun SearchScreen(
 @Composable
 private fun SearchEmptyStateCard(
     reason: SearchEmptyStateReason?,
-    errorMessage: String?,
     networkCondition: NetworkCondition,
     onRetry: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -462,7 +463,7 @@ private fun SearchEmptyStateCard(
 
         SearchEmptyStateReason.RequestFailed -> {
             title = stringResource(Res.string.compose_search_empty_failed_title)
-            message = errorMessage ?: stringResource(Res.string.compose_search_empty_failed_message)
+            message = stringResource(Res.string.compose_search_empty_failed_message)
         }
 
         SearchEmptyStateReason.NoResults, null -> {

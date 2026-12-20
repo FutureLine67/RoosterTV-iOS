@@ -65,7 +65,9 @@ The project is [RoosterTV-ios.xcodeproj](../iosApp/RoosterTV-ios.xcodeproj/proje
 
 When landing a port, add its app and version, source commit, and verification results here or link to its release notes.
 
-On a fresh iOS profile with My Sources enabled, Discover can show imported titles while Home displays **No Home content available**. The source catalog currently populates Discover. That baseline is worth checking when a target app expects My Sources to populate its Home rows as well.
+Use the profile-scoped My Sources inventory for Home’s IPTV rows and for Discover when the profile selects My Sources or Cinemeta’s manifest is unavailable. Home keeps the IPTV rows available alongside any enabled Cinemeta rows. Recheck the active profile and category permissions when loading each page. A failed catalog manifest or page should leave source rows usable and display a short, localized error if Home has no rows to show.
+
+Bundle OpenSubtitles lookup and intro-skipping support with the player. They use the shared IMDb title ID and, for a series, the active season and episode. OpenSubtitles works without a profile add-on manifest. Intro skipping uses file chapters and published segment markers, with a bounded remote lookup that preserves chapter markers on network changes. Test both with Cinemeta browsing disabled and confirm the Skip Intro button during an episode with a published intro marker.
 
 The simulator console also returned a missing `watch_party_enabled` backend function. This was observed during startup, independently of the local episode download and playback tests.
 

@@ -2,6 +2,7 @@ package com.nuvio.app.features.player
 
 import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.features.addons.AddonResource
+import com.nuvio.app.features.addons.OPEN_SUBTITLES_MANIFEST_URL
 import com.nuvio.app.features.addons.buildAddonResourceUrl
 import com.nuvio.app.features.addons.enabledAddons
 import com.nuvio.app.features.addons.encodeAddonPathSegment
@@ -91,10 +92,13 @@ internal fun addonSubtitleRequests(
     type: String,
     videoId: String,
     extras: SubtitleRequestExtras? = null,
+    imdbVideoId: String? = null,
 ): List<SubtitleAddonRequest> {
-    if (ServerItemRef.isServerId(videoId)) return emptyList()
     val requestType = canonicalSubtitleType(type)
-    return AddonRepository.uiState.value.addons.enabledAddons().mapNotNull { addon ->
+    val builtIn = openSubtitlesRequest(requestType, imdbVideoId ?: videoId, extras)
+    if (ServerItemRef.isServerId(videoId)) return listOfNotNull(builtIn)
+    val custom = AddonRepository.uiState.value.addons.enabledAddons().mapNotNull { addon ->
+        if (addon.manifestUrl == OPEN_SUBTITLES_MANIFEST_URL) return@mapNotNull null
         val manifest = addon.manifest ?: return@mapNotNull null
         if (manifest.resources.none { resource ->
                 (resource.name.equals("subtitles", true) || resource.name.equals("subtitle", true)) &&
@@ -106,6 +110,31 @@ internal fun addonSubtitleRequests(
             addonName = addon.displayTitle,
         )
     }
+    return listOfNotNull(builtIn) + custom
+}
+
+internal fun openSubtitlesVideoId(type: String, imdbId: String?, season: Int?, episode: Int?): String? {
+    if (imdbId == null || !imdbId.matches(Regex("tt[0-9]+"))) return null
+    return when (canonicalSubtitleType(type)) {
+        "movie" -> imdbId
+        "series" -> if (season != null && season >= 0 && episode != null && episode >= 0) "$imdbId:$season:$episode" else null
+        else -> null
+    }
+}
+
+internal fun openSubtitlesRequest(
+    type: String,
+    videoId: String,
+    extras: SubtitleRequestExtras?,
+): SubtitleAddonRequest? {
+    val parts = videoId.split(':')
+    val id = openSubtitlesVideoId(type, parts.first(), parts.getOrNull(1)?.toIntOrNull(), parts.getOrNull(2)?.toIntOrNull())
+        ?: return null
+    return SubtitleAddonRequest(
+        url = buildSubtitleRequestUrl(OPEN_SUBTITLES_MANIFEST_URL, type, id, extras),
+        addonId = "org.stremio.opensubtitlesv3",
+        addonName = "OpenSubtitles",
+    )
 }
 
 internal suspend fun loadAddonSubtitles(

@@ -2,9 +2,12 @@ package com.nuvio.app.features.home
 
 import com.nuvio.app.features.addons.AddonManifest
 import com.nuvio.app.features.addons.AddonResource
+import com.nuvio.app.features.addons.CINEMETA_MANIFEST_URL
+import com.nuvio.app.features.addons.OPEN_SUBTITLES_MANIFEST_URL
 import com.nuvio.app.features.addons.ManagedAddon
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
@@ -20,6 +23,15 @@ class HomeCatalogDefinitionTest {
         supportsPagination = true,
         descriptorSignature = "signature",
     )
+
+    @Test
+    fun subtitleManifestFailureDoesNotCountAsAHomeCatalogFailure() {
+        val subtitles = ManagedAddon(OPEN_SUBTITLES_MANIFEST_URL, errorMessage = "TLS failure")
+        val catalog = ManagedAddon(CINEMETA_MANIFEST_URL, errorMessage = "TLS failure")
+        assertFalse(subtitles.canSupplyHomeCatalog())
+        assertTrue(catalog.canSupplyHomeCatalog())
+        assertFalse(catalog.copy(enabled = false).canSupplyHomeCatalog())
+    }
 
     @Test
     fun `shows the type suffix by default`() {

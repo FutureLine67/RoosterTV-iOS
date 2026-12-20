@@ -40,7 +40,7 @@ internal object CatalogLaunchStore {
 internal fun NuvioNavigator.openPreview(meta: MetaPreview) {
     val collection = ServerCatalog.collectionTarget(meta)
     if (collection == null) {
-        navigate(DetailRoute(type = meta.type, id = meta.id, title = meta.name))
+        navigate(DetailRoute(type = meta.type, id = meta.id, title = meta.name, releaseInfo = meta.releaseInfo))
         return
     }
     val subtitle = ServerCatalog.sourceLabel(collection)

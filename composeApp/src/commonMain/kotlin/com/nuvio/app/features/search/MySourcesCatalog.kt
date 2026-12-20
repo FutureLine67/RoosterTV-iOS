@@ -16,6 +16,7 @@ import com.nuvio.app.features.livetv.ondemand.VodSort
 import com.nuvio.app.features.livetv.ondemand.toCatalogPreview
 import com.nuvio.app.features.livetv.parental.ParentalControls
 import com.nuvio.app.features.livetv.stalker.StalkerGateway
+import com.nuvio.app.features.profiles.ProfileRepository
 
 internal data class MySourcesCatalogScope(
     val profile: Int,
@@ -72,7 +73,7 @@ internal suspend fun MySourcesCatalogScope.discoverCatalogs(): List<DiscoverCata
 }
 
 internal suspend fun MySourcesCatalogScope.discoverPage(category: VodCategory, offset: Int): CatalogPage {
-    if (!allows(category) || this != currentMySourcesCatalogScope()) return CatalogPage(emptyList(), 0, null)
+    if (profile != ProfileRepository.activeProfileId || !allows(category) || this != currentMySourcesCatalogScope()) return CatalogPage(emptyList(), 0, null)
     val provider = playlists.first { it.id == category.playlistId }
     val portalIdentity = if (provider.isStalker) StalkerGateway.sourceIdentity(provider) else null
     val titles = OnDemandRepository.items(
@@ -88,5 +89,7 @@ internal suspend fun MySourcesCatalogScope.discoverPage(category: VodCategory, o
     val items = page.filter { item ->
         item.playlistId == provider.id && item.stalker?.sourceIdentity == portalIdentity
     }.map { it.toCatalogPreview() }
-    return CatalogPage(items, page.size, (offset + page.size).takeIf { titles.size > page.size })
+    return if (this == currentMySourcesCatalogScope()) {
+        CatalogPage(items, page.size, (offset + page.size).takeIf { titles.size > page.size })
+    } else CatalogPage(emptyList(), 0, null)
 }

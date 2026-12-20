@@ -59,6 +59,8 @@ internal fun EpisodeDownloadPicker(
     type: String,
     id: String,
     title: String?,
+    sourceId: String? = null,
+    releaseInfo: String? = null,
     onBack: () -> Unit,
     onChoose: (MetaDetails, MetaVideo) -> Unit,
 ) {
@@ -68,10 +70,14 @@ internal fun EpisodeDownloadPicker(
     var retry by remember(type, id) { mutableIntStateOf(0) }
     var selectedSeason by rememberSaveable(type, id) { mutableStateOf<Int?>(null) }
 
-    LaunchedEffect(type, id, retry) {
+    val sourceScope = observeRestrictedMediaScope()
+    LaunchedEffect(type, id, retry, sourceId, releaseInfo, sourceScope) {
         loading = true
         meta = try {
-            MetaDetailsRepository.fetch(type, id)
+            val preview = title?.takeIf(String::isNotBlank)?.let {
+                com.nuvio.app.features.home.MetaPreview(id, type, it, releaseInfo = releaseInfo)
+            }
+            MetaDetailsRepository.fetch(type, id, sourceId = sourceId, preview = preview)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {

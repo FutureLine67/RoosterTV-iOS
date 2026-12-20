@@ -133,7 +133,12 @@ private suspend fun findCentralImdbId(type: String, title: String?, year: Int?):
     }
 }
 
-internal suspend fun resolveRestrictedMeta(type: String, id: String, sourceId: String? = null): RestrictedMetaResult? {
+internal suspend fun resolveRestrictedMeta(
+    type: String,
+    id: String,
+    sourceId: String? = null,
+    preview: MetaPreview? = null,
+): RestrictedMetaResult? {
     val kind = ServerMediaKind.fromContentType(type) ?: return null
     val origin = sourceId ?: id
     val nativeServer = ServerItemRef.parse(origin)
@@ -168,11 +173,13 @@ internal suspend fun resolveRestrictedMeta(type: String, id: String, sourceId: S
         .filter { ServerMediaKind.fromContentType(it.meta.type) == kind }
     val sourceHint = iptvItem?.let { MetaPreview(id, type, it.displayTitle, releaseInfo = it.year?.toString()) }
         ?: server?.meta?.let { MetaPreview(id, type, it.name, releaseInfo = it.releaseInfo) }
-    // History and Up Next reopen by shared ID without the provider listing's title or year.
-    val catalogMeta = if (sourceHint == null && catalogId != null && OnDemandRepository.hasContent.value) {
+    val catalogMeta = if (sourceHint == null && preview?.releaseInfo?.take(4)?.toIntOrNull() == null &&
+        catalogId != null && OnDemandRepository.hasContent.value
+    ) {
         MetaDetailsRepository.fetchRestrictedCatalogPresentation(kind.contentType, catalogId)
     } else null
     val hint = sourceHint ?: catalogMeta?.let { MetaPreview(id, type, it.name, releaseInfo = it.releaseInfo) }
+        ?: preview?.takeIf { catalogId != null }
     val iptv = sourceOrEmpty {
         restrictedIptvDetails(type, id, hint, ids.tmdb?.let { "tmdb:$it" } ?: catalogId, origin)
     }

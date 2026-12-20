@@ -66,7 +66,7 @@ internal fun rememberOpenMeta(navController: NuvioNavigator): (MetaPreview) -> U
                 val sharedId = resolveRestrictedCatalogId(preview.type, preview.id)
                 if (profile != ProfileRepository.activeProfileId) return@launch
                 if (sharedId != null) {
-                    navController.navigate(DetailRoute(preview.type, sharedId, preview.name, sourceId = preview.id))
+                    navController.navigate(DetailRoute(preview.type, sharedId, preview.name, sourceId = preview.id, releaseInfo = preview.releaseInfo))
                     return@launch
                 }
             }
@@ -112,6 +112,8 @@ internal fun DetailsDestination(
             type = route.type,
             id = route.id,
             title = route.title,
+            sourceId = route.sourceId,
+            releaseInfo = route.releaseInfo,
             onBack = onBack,
             onChoose = ::downloadEpisode,
         )
@@ -141,6 +143,8 @@ internal fun DetailsDestination(
                             id = route.id,
                             title = meta?.name ?: route.title,
                             chooseDownloadEpisode = true,
+                            sourceId = route.sourceId,
+                            releaseInfo = meta?.releaseInfo ?: route.releaseInfo,
                         ),
                     )
                 } else {
@@ -159,6 +163,9 @@ internal fun DetailsDestination(
             type = route.type,
             id = route.id,
             sourceId = route.sourceId,
+            preview = route.title?.takeIf(String::isNotBlank)?.let {
+                com.nuvio.app.features.home.MetaPreview(route.id, route.type, it, releaseInfo = route.releaseInfo)
+            },
             onBack = onBack,
             onPlay = onPlay,
             onPlayManually = onPlayManually,

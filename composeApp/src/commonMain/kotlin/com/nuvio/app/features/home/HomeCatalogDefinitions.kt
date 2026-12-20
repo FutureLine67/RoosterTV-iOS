@@ -5,6 +5,11 @@ import com.nuvio.app.core.i18n.localizedMediaTypeLabelAsync
 import com.nuvio.app.features.addons.AddonCatalog
 import com.nuvio.app.features.addons.AddonManifest
 import com.nuvio.app.features.addons.ManagedAddon
+import com.nuvio.app.features.addons.OPEN_SUBTITLES_MANIFEST_URL
+import com.nuvio.app.core.build.AppFeaturePolicy
+import com.nuvio.app.features.catalog.CatalogTarget
+import com.nuvio.app.features.search.currentMySourcesCatalogScope
+import com.nuvio.app.features.search.discoverCatalogs
 import com.nuvio.app.features.addons.enabledAddons
 import com.nuvio.app.features.catalog.supportsPagination
 import com.nuvio.app.features.servers.ServerCatalog
@@ -23,6 +28,7 @@ data class HomeCatalogDefinition(
     val supportsPagination: Boolean,
     val descriptorSignature: String,
     val serverConnectionId: String? = null,
+    val iptvTarget: CatalogTarget.Iptv? = null,
 ) {
     val cacheKey: String
         get() = "$key|$descriptorSignature"
@@ -43,8 +49,12 @@ fun buildAddonCatalogRefreshSignature(addons: List<ManagedAddon>): List<String> 
         signature.value()
     }.sorted()
 
-suspend fun buildHomeCatalogDefinitions(addons: List<ManagedAddon>): List<HomeCatalogDefinition> =
-    addons.enabledAddons().mapNotNull { addon ->
+internal fun ManagedAddon.canSupplyHomeCatalog(): Boolean =
+    enabled && manifestUrl != OPEN_SUBTITLES_MANIFEST_URL &&
+        (manifest?.catalogs?.any { catalog -> catalog.extra.none { it.isRequired } } ?: true)
+
+suspend fun buildHomeCatalogDefinitions(addons: List<ManagedAddon>): List<HomeCatalogDefinition> {
+    val addonDefinitions = addons.enabledAddons().mapNotNull { addon ->
         val manifest = addon.manifest ?: return@mapNotNull null
         addon to manifest
     }.flatMap { (addon, manifest) ->
@@ -67,7 +77,30 @@ suspend fun buildHomeCatalogDefinitions(addons: List<ManagedAddon>): List<HomeCa
                     descriptorSignature = buildHomeCatalogDescriptorSignature(addon, manifest, catalog),
                 )
             }
-    }.distinctBy(HomeCatalogDefinition::key) + ServerCatalog.homeDefinitions()
+    }.distinctBy(HomeCatalogDefinition::key)
+    val serverDefinitions = ServerCatalog.homeDefinitions()
+    if (!AppFeaturePolicy.sourceLibraryOnly) {
+        return addonDefinitions + serverDefinitions
+    }
+    val scope = currentMySourcesCatalogScope()
+    val iptvDefinitions = scope.discoverCatalogs().mapNotNull { option ->
+        val category = option.iptvCategory ?: return@mapNotNull null
+        HomeCatalogDefinition(
+            key = option.key,
+            defaultTitle = getString(Res.string.home_catalog_default_title, option.catalogName,
+                localizedMediaTypeLabelAsync(option.type)),
+            catalogName = option.catalogName,
+            addonName = option.addonName,
+            manifestUrl = "",
+            type = option.type,
+            catalogId = option.catalogId,
+            supportsPagination = true,
+            descriptorSignature = "${scope.profile}:${scope.version}:${scope.settings.vodMergeDuplicates}:${option.catalogName}",
+            iptvTarget = CatalogTarget.Iptv(category, scope.profile),
+        )
+    }
+    return iptvDefinitions + serverDefinitions + addonDefinitions
+}
 
 private fun buildHomeCatalogDescriptorSignature(
     addon: ManagedAddon,

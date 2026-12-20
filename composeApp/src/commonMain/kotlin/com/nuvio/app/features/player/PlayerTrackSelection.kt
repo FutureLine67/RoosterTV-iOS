@@ -2,6 +2,7 @@ package com.nuvio.app.features.player
 
 import com.nuvio.app.features.addons.AddonResource
 import com.nuvio.app.features.addons.ManagedAddon
+import com.nuvio.app.features.addons.OPEN_SUBTITLES_MANIFEST_URL
 import com.nuvio.app.features.addons.enabledAddons
 
 internal fun buildAddonSubtitleFetchKey(
@@ -12,6 +13,7 @@ internal fun buildAddonSubtitleFetchKey(
     val normalizedType = type?.takeIf { it.isNotBlank() } ?: return null
     val normalizedVideoId = videoId?.takeIf { it.isNotBlank() } ?: return null
     val compatibleSubtitleAddons = addons.enabledAddons().mapNotNull { addon ->
+        if (addon.manifestUrl == OPEN_SUBTITLES_MANIFEST_URL) return@mapNotNull null
         val manifest = addon.manifest ?: return@mapNotNull null
         val supportsSubtitles = manifest.resources.any { resource ->
             resource.isCompatibleSubtitleResource(
@@ -23,7 +25,8 @@ internal fun buildAddonSubtitleFetchKey(
         "${manifest.id}:${manifest.transportUrl}"
     }
 
-    if (compatibleSubtitleAddons.isEmpty()) return null
+    val hasBuiltInSubtitles = normalizedType.lowercase() in setOf("movie", "series", "tv")
+    if (!hasBuiltInSubtitles && compatibleSubtitleAddons.isEmpty()) return null
     return buildString {
         append(normalizedType)
         append('|')

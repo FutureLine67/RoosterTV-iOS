@@ -98,6 +98,8 @@ import com.nuvio.app.features.addons.AddAddonResult
 import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.features.addons.enabledAddons
 import com.nuvio.app.features.addons.isWaitingForFirstEnabledManifest
+import com.nuvio.app.features.home.canSupplyHomeCatalog
+import com.nuvio.app.features.search.observeMySourcesCatalogScope
 import com.nuvio.app.features.catalog.CatalogTarget
 import com.nuvio.app.features.cloud.CloudLibraryContentType
 import com.nuvio.app.features.cloud.CloudLibraryFile
@@ -470,7 +472,8 @@ internal fun MainAppContent(
     }.collectMappedAsState { it.revision }
 
     // Profile changes reset HomeCatalogSettingsRepository even when the effective add-on list is unchanged.
-    LaunchedEffect(appContentGeneration, serversRevision, activeProfileIndex) {
+    val homeMySourcesScope = if (AppFeaturePolicy.sourceLibraryOnly) observeMySourcesCatalogScope() else null
+    LaunchedEffect(appContentGeneration, serversRevision, activeProfileIndex, homeMySourcesScope) {
         if (!ownsAppRuntime) return@LaunchedEffect
         AddonRepository.uiState
             .map { state -> buildAddonCatalogRefreshSignature(state.addons) }
@@ -479,7 +482,10 @@ internal fun MainAppContent(
             .debounce(250)
             .collectLatest {
                 val enabledAddons = AddonRepository.uiState.value.addons.enabledAddons()
-                if (enabledAddons.isWaitingForFirstEnabledManifest()) return@collectLatest
+                if (homeMySourcesScope == null &&
+                    enabledAddons.filter { it.canSupplyHomeCatalog() }.isWaitingForFirstEnabledManifest()) {
+                    return@collectLatest
+                }
                 val definitions = withContext(Dispatchers.Default) {
                     buildHomeCatalogDefinitions(enabledAddons)
                 }

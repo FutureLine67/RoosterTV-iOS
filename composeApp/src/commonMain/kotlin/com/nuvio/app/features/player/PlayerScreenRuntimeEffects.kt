@@ -163,6 +163,7 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
         chapters = emptyList()
         chaptersLoadedForSourceUrl = null
         clearChapterSkipState()
+        recomputeMergedSkipIntervals()
         episodeStreamsPanelState = EpisodeStreamsPanelState()
         PlayerStreamsRepository.clearEpisodeStreams()
         resetAddonSubtitlesIfSourceChanged()
@@ -647,7 +648,7 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
         if (!playerSettingsUiState.showParentalGuide) return@LaunchedEffect
         if (networkCondition != NetworkCondition.Online) return@LaunchedEffect
 
-        val imdbId = resolveParentalGuideImdbId() ?: return@LaunchedEffect
+        val imdbId = resolvePlaybackImdbId() ?: return@LaunchedEffect
         val guide = ParentalGuideRepository.getParentalGuide(imdbId) ?: return@LaunchedEffect
         parentalWarnings = buildParentalWarnings(guide, parentalGuideLabels)
 
@@ -662,13 +663,9 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
         }
     }
 
-    LaunchedEffect(
-        activeVideoId, parentMetaId, parentMetaType, contentType, activeSeasonNumber, activeEpisodeNumber,
-        playerSettingsUiState.skipIntroEnabled, networkCondition,
-    ) {
-        skipIntervals = emptyList()
+    LaunchedEffect(activeVideoId, parentMetaId, activeSeasonNumber, activeEpisodeNumber, playerSettingsUiState.skipIntroEnabled) {
         apiSkipIntervals = emptyList()
-        clearChapterSkipState()
+        skipIntervals = if (playerSettingsUiState.skipIntroEnabled) chapterSkipIntervals else emptyList()
         autoSkippedIntervals.clear()
         lastManualSkipSeekPositions = null
         activeSkipInterval = null
@@ -676,40 +673,43 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
         showNextEpisodeCard = false
         nextEpisodeCardDismissed = false
         cancelNextEpisodeAutoPlay()
+    }
 
+    LaunchedEffect(
+        activeVideoId, parentMetaId, parentMetaType, contentType, activeSeasonNumber, activeEpisodeNumber,
+        playerSettingsUiState.skipIntroEnabled, networkCondition, knownPlaybackImdbId,
+    ) {
+        if (!playerSettingsUiState.skipIntroEnabled || isNetworkOffline()) return@LaunchedEffect
         val season = activeSeasonNumber
         val episode = activeEpisodeNumber
-        val vid = activeVideoId
-        if (!playerSettingsUiState.skipIntroEnabled) return@LaunchedEffect
+        val vid = activeVideoId ?: return@LaunchedEffect
+        val imdbId = withTimeoutOrNull(SKIP_INTERVAL_RESOLVE_TIMEOUT_MS) {
+            runCatching { resolvePlaybackImdbId() }
+                .onFailure { if (it is CancellationException) throw it }.getOrNull()
+        }
         if ((contentType ?: parentMetaType).equals("movie", ignoreCase = true)) {
-            val api = SkipIntroRepository.getMovieSkipIntervals(parentMetaId, vid)
-            apiSkipIntervals = api
+            val intervals = withTimeoutOrNull(SKIP_INTERVAL_RESOLVE_TIMEOUT_MS) {
+                SkipIntroRepository.getMovieSkipIntervals(imdbId ?: parentMetaId, vid)
+            } ?: return@LaunchedEffect
+            apiSkipIntervals = intervals
             recomputeMergedSkipIntervals()
             return@LaunchedEffect
         }
-        if (season == null || episode == null || vid == null) return@LaunchedEffect
-        // Skip intervals come from remote providers: pointless to look them up without a network.
-        if (isNetworkOffline()) return@LaunchedEffect
+        if (season == null || episode == null) return@LaunchedEffect
 
         launch {
-            // Bounded so a slow provider never stalls the player.
             val intervals = withTimeoutOrNull(SKIP_INTERVAL_RESOLVE_TIMEOUT_MS) {
-                val imdbFromContent = parentMetaId.takeIf { it.startsWith("tt") }
-                    ?: (metaUiState.meta ?: playerMeta)
-                        ?.takeIf { it.id == parentMetaId }
-                        ?.imdbId
-                        ?.takeIf { it.startsWith("tt") }
                 when {
                     vid.startsWith("mal:") -> {
                         val malId = vid.removePrefix("mal:").substringBefore(':')
-                        SkipIntroRepository.getSkipIntervalsForMal(malId = malId, episode = episode, imdbId = imdbFromContent, imdbSeason = season, imdbEpisode = episode)
+                        SkipIntroRepository.getSkipIntervalsForMal(malId = malId, episode = episode, imdbId = imdbId, imdbSeason = season, imdbEpisode = episode)
                     }
                     vid.startsWith("kitsu:") -> {
                         val kitsuId = vid.removePrefix("kitsu:").substringBefore(':')
-                        SkipIntroRepository.getSkipIntervalsForKitsu(kitsuId = kitsuId, episode = episode, imdbId = imdbFromContent, imdbSeason = season, imdbEpisode = episode)
+                        SkipIntroRepository.getSkipIntervalsForKitsu(kitsuId = kitsuId, episode = episode, imdbId = imdbId, imdbSeason = season, imdbEpisode = episode)
                     }
                     else -> SkipIntroRepository.getSkipIntervals(
-                        imdbId = vid.substringBefore(':').takeIf { it.startsWith("tt") },
+                        imdbId = imdbId,
                         season = season,
                         episode = episode,
                     )

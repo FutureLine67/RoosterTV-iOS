@@ -15,6 +15,7 @@ import com.nuvio.app.features.addons.fetchAddonResponseText
 import com.nuvio.app.core.poster.withCustomPosterUrls
 import com.nuvio.app.features.addons.supportsResource
 import com.nuvio.app.features.home.HomeCatalogSettingsRepository
+import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.filterReleasedItems
 import com.nuvio.app.features.mdblist.MdbListMetadataService
 import com.nuvio.app.features.mdblist.MdbListSettingsRepository
@@ -84,9 +85,9 @@ object MetaDetailsRepository {
     // Keep the currently displayed detail and its request alive.
     internal fun trimInactiveMetadata() = MetadataCache.clear()
 
-    fun load(type: String, id: String, force: Boolean = false, sourceId: String? = null) {
+    fun load(type: String, id: String, force: Boolean = false, sourceId: String? = null, preview: MetaPreview? = null) {
         if (AppFeaturePolicy.sourceLibraryOnly) {
-            loadRestrictedMeta(type, id, force, sourceId)
+            loadRestrictedMeta(type, id, force, sourceId, preview)
             return
         }
         log.d { "load() called — type=$type id=$id" }
@@ -246,14 +247,18 @@ object MetaDetailsRepository {
         _uiState.value = MetaDetailsUiState()
     }
 
-    suspend fun fetch(type: String, id: String, cacheResult: Boolean = true): MetaDetails? {
+    suspend fun fetch(
+        type: String,
+        id: String,
+        cacheResult: Boolean = true,
+        sourceId: String? = null,
+        preview: MetaPreview? = null,
+    ): MetaDetails? {
         if (AppFeaturePolicy.sourceLibraryOnly) {
             val sourceScope = restrictedMediaScope()
-            val result = resolveRestrictedMeta(type, id)?.let { presentRestrictedMeta(it) }
-            if (result != null || ServerItemRef.parse(id) != null) {
-                return result.takeIf { sourceScope == restrictedMediaScope() }
-            }
-            return fetchCatalogMeta(type, id)?.withoutEmbeddedStreams()
+            val result = resolveRestrictedMeta(type, id, sourceId, preview)?.let { presentRestrictedMeta(it) }
+                ?: id.takeUnless(::isRestrictedNativeTitle)?.let { fetchRestrictedCatalogPresentation(type, it) }
+            return result.takeIf { sourceScope == restrictedMediaScope() }
         }
         val requestKey = "$type:$id"
         MetadataCache[requestKey]?.let { return it.baseMeta }
@@ -300,20 +305,23 @@ object MetaDetailsRepository {
         return result.meta.withCatalogPresentation(catalog)
     }
 
-    internal suspend fun fetchRestrictedCatalogPresentation(type: String, catalogId: String): MetaDetails? =
-        withTimeoutOrNull(FETCH_TIMEOUT_MS) {
+    internal suspend fun fetchRestrictedCatalogPresentation(type: String, catalogId: String): MetaDetails? {
+        val key = "restricted-presentation:$type:$catalogId"
+        MetadataCache[key]?.let { return it.baseMeta }
+        return withTimeoutOrNull(FETCH_TIMEOUT_MS) {
             val direct = if (catalogId.startsWith("tt")) {
                 runCatching {
                     val url = buildAddonResourceUrl(CINEMETA_MANIFEST_URL, "meta", type, catalogId)
-                    MetaDetailsParser.parse(fetchAddonResponseText(url))
+                    withTimeoutOrNull(2_500) { MetaDetailsParser.parse(fetchAddonResponseText(url)) }
                 }.onFailure { if (it is CancellationException) throw it }.getOrNull()
             } else null
             direct ?: runCatching { fetchCatalogMeta(type, catalogId) }
                 .onFailure { if (it is CancellationException) throw it }
                 .getOrNull()
-        }
+        }?.withoutEmbeddedStreams()?.also { MetadataCache[key] = CachedMetaEntry(baseMeta = it) }
+    }
 
-    private fun loadRestrictedMeta(type: String, id: String, force: Boolean, sourceId: String?) {
+    private fun loadRestrictedMeta(type: String, id: String, force: Boolean, sourceId: String?, preview: MetaPreview?) {
         val requestKey = "$type:$id"
         val sourceScope = restrictedMediaScope()
         if (!force && activeRequestKey == requestKey && restrictedScope == sourceScope &&
@@ -325,12 +333,12 @@ object MetaDetailsRepository {
         _uiState.value = MetaDetailsUiState(isLoading = true)
         // Resolve Main when launching: a native test may replace it after this singleton is initialized.
         scope.launch(Dispatchers.Main) {
-            val result = runCatching { resolveRestrictedMeta(type, id, sourceId) }
+            val result = runCatching { resolveRestrictedMeta(type, id, sourceId, preview) }
             result.exceptionOrNull()?.let { if (it is CancellationException) throw it }
             if (generation != restrictedGeneration || activeRequestKey != requestKey) return@launch
             val resolved = result.getOrNull()?.takeIf { sourceScope == restrictedMediaScope() }
-            val catalogMeta = if (resolved == null && ServerItemRef.parse(id) == null) {
-                fetchCatalogMeta(type, id)?.withoutEmbeddedStreams()
+            val catalogMeta = if (resolved == null && !isRestrictedNativeTitle(id)) {
+                fetchRestrictedCatalogPresentation(type, id)
             } else null
             val meta = resolved?.let { presentRestrictedMeta(it) } ?: catalogMeta?.copy(id = id, type = type)
             if (generation != restrictedGeneration || activeRequestKey != requestKey) return@launch
@@ -341,7 +349,7 @@ object MetaDetailsRepository {
             restrictedResult = resolved
             resolved?.serverDetails?.forEach(ServerUserStateProjection::apply)
             _uiState.value = if (meta != null) MetaDetailsUiState(meta = meta.withUnreleasedFilter())
-                else MetaDetailsUiState(errorMessage = getString(Res.string.details_load_failed_all_addons))
+                else MetaDetailsUiState(errorMessage = getString(Res.string.details_check_connection))
         }
     }
 

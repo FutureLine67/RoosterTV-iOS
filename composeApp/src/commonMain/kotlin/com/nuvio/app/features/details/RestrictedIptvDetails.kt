@@ -55,16 +55,24 @@ internal suspend fun restrictedIptvDetails(
     if (nativeUid == null && ServerItemRef.parse(sourceId) == null && hint == null && !OnDemandStreams.mayServe(type)) {
         return emptyList()
     }
-    val tmdbId = (matchingId ?: id.takeIf { nativeUid == null })?.let { TmdbService.ensureTmdbId(it, type) }
     val nativeItems = if (nativeUid != null) OnDemandRepository.detailsItems(kind, null, nativeUid) else emptyList()
+    val tmdbId = (matchingId ?: id.takeIf { nativeUid == null })?.let { lookupId ->
+        withTimeoutOrNull(1_500) {
+            runCatching { TmdbService.ensureTmdbId(lookupId, type) }
+                .onFailure { if (it is CancellationException) throw it }.getOrNull()
+        }
+    }
     val title = hint?.name.orEmpty()
     val year = hint?.releaseInfo?.take(4)?.toIntOrNull()
     var matches = if (tmdbId != null || title.isNotBlank()) {
-        OnDemandRepository.detailsItems(kind, tmdbId, null, title, year)
+        val candidates = OnDemandRepository.detailsItems(kind, tmdbId, null, title, year)
+        val knownYears = candidates.mapNotNull { it.year ?: VodTitles.releaseYearInName(it.name) }.toSet()
+        if (year == null && knownYears.size > 1) candidates.filter { tmdbId != null && it.tmdbId == tmdbId }
+        else candidates
     } else emptyList()
     if (matches.isEmpty() && nativeUid == null && tmdbId != null && hint == null) {
         // Use metadata only for matching the requested title to a configured provider.
-        val identity = hint?.let { MetaDetails(id, type, it.name, releaseInfo = it.releaseInfo) } ?: withTimeoutOrNull(8_000) {
+        val identity = withTimeoutOrNull(8_000) {
             TmdbMetadataService.fetchStandaloneMeta(type, "tmdb:$tmdbId", TmdbSettingsRepository.snapshot())
         }
         if (identity != null) matches = OnDemandRepository.detailsItems(kind, tmdbId, null,
@@ -94,7 +102,12 @@ private suspend fun resolveIptvItemDetails(
 ): MetaDetails? {
     val playlist = OnDemandRepository.playlist(item.playlistId) ?: return null
     return try {
-        val info = OnDemandRepository.info(item)
+        val info = if (item.kind == VodKind.MOVIE) {
+            withTimeoutOrNull(2_500) {
+                runCatching { OnDemandRepository.info(item) }
+                    .onFailure { if (it is CancellationException) throw it }.getOrNull()
+            }
+        } else OnDemandRepository.info(item)
         val language = VodTitles.variantLanguage(item.name, categoryName)
         val headers = OnDemandRepository.headersFor(item)
         fun stream(url: String, episode: VodEpisode?): StreamItem = StreamItem(

@@ -54,6 +54,7 @@ private data class AddonPushItem(
 )
 
 private const val ADDON_PUSH_DEBOUNCE_MS = 500L
+internal const val OPEN_SUBTITLES_MANIFEST_URL = "https://opensubtitles-v3.strem.io/manifest.json"
 internal const val CINEMETA_MANIFEST_URL = "https://v3-cinemeta.strem.io/manifest.json"
 
 internal fun shouldPushAddonsToServer(authState: AuthState): Boolean =
@@ -66,10 +67,8 @@ object AddonRepository {
     private val _uiState = MutableStateFlow(AddonsUiState())
     val uiState: StateFlow<AddonsUiState> = _uiState.asStateFlow()
 
-    private val builtInManifests = listOf(
-        CINEMETA_MANIFEST_URL,
-        "https://opensubtitles-v3.strem.io/manifest.json",
-    )
+    // OpenSubtitles is a built-in player service and needs no profile manifest.
+    private val builtInManifests = listOf(CINEMETA_MANIFEST_URL)
     private val customAddons get() = com.nuvio.app.core.build.AppFeaturePolicy.pluginsEnabled
     private var initialized = false
     private var currentProfileId: Int = 1
