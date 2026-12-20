@@ -1,0 +1,74 @@
+name: Apple TV confirmed playback history
+on:
+  workflow_dispatch:
+  push:
+    branches: [checks/tvos-history-playback-32fc811e]
+permissions:
+  contents: read
+jobs:
+  playback:
+    runs-on: macos-15-intel
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Launch Apple TV simulator
+        run: |
+          set -euo pipefail
+          if ! xcrun simctl list runtimes available | grep -q '^tvOS '; then xcodebuild -downloadPlatform tvOS; fi
+          runtime=$(xcrun simctl list runtimes available | awk '/^tvOS / {id=$NF} END{print id}')
+          model=$(xcrun simctl list devicetypes | awk '/^Apple TV 4K/ {print $NF; exit}' | tr -d '()')
+          device=$(xcrun simctl create RoosterHistory "$model" "$runtime")
+          echo "DEVICE=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+      - name: Verify actual preview and fullscreen history in both editions
+        run: |
+          set -euo pipefail
+          mkdir History.app
+          cp tvOS/Brand.png tvOS/sportsLeagues.json tvOS/leagueNetworks.json tvOS/Reactions/*.png iosApp/iosApp/rooster-tv-opening.mp4 History.app/
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory tvOS/Tests/Fixtures/guide-preview >/dev/null 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          python3 - <<'PY'
+          import pathlib, plistlib
+          app=pathlib.Path('tvOS/App.swift');s=app.read_text()
+          assert s.count('WindowGroup { Start() }')==1
+          s=s.replace('WindowGroup { Start() }','WindowGroup { HistoryPlaybackFixture() }')
+          marker='                let value = time.seconds'
+          assert s.count(marker)==1
+          s=s.replace(marker,marker+'\n                if value>1 && historySaved { try? Data("playing".utf8).write(to:FileManager.default.temporaryDirectory.appendingPathComponent("history-playing.txt")) }')
+          app.write_text(s)
+          prefs=pathlib.Path('tvOS/GuidePreferences.swift');s=prefs.read_text()
+          marker='    private func persistGuideHistory(_ playback: LivePlaybackHistory) async throws {'
+          assert s.count(marker)==1
+          s=s.replace(marker,marker+'\n        UserDefaults.standard.set(UserDefaults.standard.integer(forKey:"historyFixtureWrites")+1,forKey:"historyFixtureWrites")')
+          prefs.write_text(s)
+          pathlib.Path('tvOS/HistoryPlaybackFixture.swift').write_bytes(pathlib.Path('tvOS/Tests/HistoryPlaybackFixture.swift').read_bytes())
+          with open('History.app/Info.plist','wb') as f:
+              plistlib.dump(dict(CFBundleIdentifier='cc.nolanslab.roostertv.historyfixture',CFBundleDevelopmentRegion='en',CFBundleExecutable='History',CFBundleName='History',CFBundlePackageType='APPL',CFBundleVersion='1',CFBundleShortVersionString='1.0',MinimumOSVersion='17.0',CFBundleSupportedPlatforms=['AppleTVSimulator'],UIDeviceFamily=[3],UILaunchScreen={},NSAppTransportSecurity={'NSAllowsArbitraryLoads':True}),f)
+          PY
+          bundle=cc.nolanslab.roostertv.historyfixture
+          for edition in FULL STORE; do
+            xcrun --sdk appletvsimulator swiftc -parse-as-library -swift-version 5 -target "$(uname -m)-apple-tvos17.0-simulator" -D "$edition" tvOS/*.swift iosApp/iosApp/RoosterOpening.swift -o History.app/History
+            codesign --force --sign - History.app
+            xcrun simctl install "$DEVICE" History.app
+            data=$(xcrun simctl get_app_container "$DEVICE" "$bundle" data)
+            xcrun simctl launch "$DEVICE" "$bundle"
+            for i in {1..80}; do
+              [ -f "$data/tmp/history-ready.txt" ] && break
+              if [ -f "$data/tmp/history-failed.txt" ]; then cat "$data/tmp/history-failed.txt"; exit 1; fi
+              sleep 1
+            done
+            cat "$data/tmp/history-ready.txt" | tee "$edition-history.txt"
+            xcrun simctl io "$DEVICE" screenshot "$edition-history.png"
+            xcrun simctl uninstall "$DEVICE" "$bundle"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Apple-TV-confirmed-history
+          path: |
+            FULL-history.*
+            STORE-history.*
