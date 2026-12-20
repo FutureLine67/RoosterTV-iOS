@@ -33,7 +33,7 @@ enum GuidePreferences {
 extension Account {
     var guideOwner: String { generation.uuidString + ":" + String(profile) }
 
-    private func setupForGuide() async throws -> Row {
+    func setupForGuide() async throws -> Row {
         let result = try await request(cloud+"/setup",emptyOnNotFound:true)
         guard let document = result as? Row, document.isEmpty || document["data"] is Row else {
             throw Failure("Could not read your Guide preferences.")

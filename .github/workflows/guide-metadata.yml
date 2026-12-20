@@ -17,3 +17,7 @@ jobs:
         run: |
           swiftc -parse-as-library -swift-version 5 tvOS/GuideDisplayPreferences.swift tvOS/Tests/GuideDisplayChecks.swift -o "$RUNNER_TEMP/guide-display"
           "$RUNNER_TEMP/guide-display"
+      - name: Check display persistence and ownership
+        run: |
+          swiftc -parse-as-library -swift-version 5 tvOS/GuideDisplayPreferences.swift tvOS/GuideDisplayStore.swift tvOS/Tests/GuideDisplayStoreChecks.swift -o "$RUNNER_TEMP/guide-display-store"
+          "$RUNNER_TEMP/guide-display-store"

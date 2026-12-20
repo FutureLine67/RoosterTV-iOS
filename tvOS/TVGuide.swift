@@ -108,10 +108,12 @@ private enum GuideSelection: Equatable {
     case all, favorites, recent, category(String)
 }
 
-struct TVGuide: View {
+@MainActor struct TVGuide: View {
     @EnvironmentObject var account: Account
     let channels: [Channel]
     @StateObject private var schedule = GuideSchedule()
+    @StateObject private var display = GuideDisplayStore()
+    @State private var displayOpen=false
     @State private var start = GuideTimeline.origin(Date())
     @State private var groups: [String:Int] = [:]
     @State private var group = GuideSelection.all
@@ -121,6 +123,11 @@ struct TVGuide: View {
     @State private var selectedShow: TVProgramme?
     @State private var revision = 0
     @StateObject private var preview=GuidePreview()
+    init(channels: [Channel],display: GuideDisplayStore? = nil,preview: GuidePreview? = nil) {
+        self.channels=channels
+        _display=StateObject(wrappedValue:display ?? GuideDisplayStore())
+        _preview=StateObject(wrappedValue:preview ?? GuidePreview())
+    }
     private var scope: String { account.generation.uuidString + ":" + String(account.profile) }
     private var favoriteChannels: [Channel] { GuidePreferences.channels(channels,keys:account.guideFavorites) }
     private var recentChannels: [Channel] { GuidePreferences.channels(channels,keys:account.guideRecents) }
@@ -144,7 +151,10 @@ struct TVGuide: View {
     }
     var body: some View {
         VStack(alignment:.leading,spacing:14) {
-            GuideProgrammeHeader(channel:chosen,show:show,preview:preview)
+            if display.flag(.info) || display.flag(.preview) {
+                GuideProgrammeHeader(channel:chosen,show:show,preview:preview,display:display,
+                    playlist:account.playlists.first { $0.text("id") == chosen?.playlist }?.text("name") ?? "")
+            }
             HStack {
                 Text(start.formatted(date:.abbreviated,time:.omitted)).font(.system(size:24,weight:.bold))
                 Spacer()
@@ -156,6 +166,7 @@ struct TVGuide: View {
                         account.run { try await account.setGuideFavorite(chosen,enabled:!account.guideFavorites.contains(chosen.calendarKey)) }
                     }.disabled(account.guideSaving || !account.guideLoaded)
                 }
+                SportsPill(title:"Guide display") { displayOpen=true }
                 SportsPill(title:"Earlier") { start = start.addingTimeInterval(-1800) }
                 SportsPill(title:"Now") { start = GuideTimeline.origin(Date()) }
                 SportsPill(title:"Later") { start = start.addingTimeInterval(1800) }
@@ -185,7 +196,7 @@ struct TVGuide: View {
                             Text("Channels").frame(width:channelWidth,alignment:.leading)
                             HStack(spacing:0) {
                                 ForEach(0..<4) { tick in
-                                    Text(start.addingTimeInterval(Double(tick)*1800).formatted(date:.omitted,time:.shortened))
+                                    Text(GuideDisplayClock.text(start.addingTimeInterval(Double(tick)*1800),use24Hour:display.flag(.clock)))
                                         .frame(width:width/4,alignment:.leading)
                                 }
                             }
@@ -194,9 +205,9 @@ struct TVGuide: View {
                             LazyVStack(spacing:8) {
                                 ForEach(visibleChannels) { channel in
                                     GuideChannelRow(channel:channel,shows:schedule.scope == scope ? schedule.rows[channel.id] ?? [] : [],
-                                        message:schedule.scope == scope ? schedule.errors[channel.id] : nil,start:start,width:width,channelWidth:channelWidth,
+                                        message:schedule.scope == scope ? schedule.errors[channel.id] : nil,start:start,width:width,channelWidth:channelWidth,use24Hour:display.flag(.clock),showEpisodes:display.flag(.episodes),
                                         onSelect:{ item,programme in selectedID=item.id; selectedShow=programme },
-                                        onWatch:{ preview.activate($0,account:account) },
+                                        onWatch:{ watch($0) },
                                         onFullscreen:{ preview.start($0,account:account,fullscreen:true) })
                                         .task(id:scope+":"+String(revision)) { schedule.enqueue(channel,account:account) }
                                 }
@@ -213,10 +224,15 @@ struct TVGuide: View {
                     }
                 }
             }
-        }.foregroundStyle(.white).onDisappear { schedule.stop();preview.stop() }
+        }.foregroundStyle(.white)
+            .background(LinearGradient(colors:display.text(.backdrop) == "auto" ? [.clear,.clear] : [GuideDisplayPalette.accent(display.text(.backdrop)).opacity(0.3),.black],startPoint:.topLeading,endPoint:.bottomTrailing))
+            .sheet(isPresented:$displayOpen) { GuideDisplayPanel(store:display).environmentObject(account) }
+            .onChange(of:display.flag(.preview)) { _, enabled in if !enabled { preview.stop() } }
+            .onDisappear { schedule.stop();preview.stop() }
             .onAppear { groups=GuideGroups.counts(channels) }
             .task(id:scope) {
                 preview.stop()
+                await display.load(account:account)
                 preferenceWarning=""
                 do { try await account.loadGuidePreferences() }
                 catch { if !Task.isCancelled { preferenceWarning="Could not load Guide favorites. Reopen Guide to retry." } }
@@ -230,6 +246,10 @@ struct TVGuide: View {
                 if case .category(let key)=group, groups[key] == nil { group = .all }
             }
     }
+    private func watch(_ channel: Channel) {
+        if display.flag(.preview) { preview.activate(channel,account:account) }
+        else { preview.start(channel,account:account,fullscreen:true) }
+    }
     private func groupButton(_ key: GuideSelection, title: String, count: Int) -> some View {
         SportsActionRow(title:title,trailing:String(count)) {
             schedule.stop(); group=key; selectedID=nil; selectedShow=nil; revision += 1
@@ -240,25 +260,55 @@ struct TVGuide: View {
 private struct GuideProgrammeHeader: View {
     let channel: Channel?
     let show: TVProgramme?
-    @ObservedObject var preview:GuidePreview
+    @ObservedObject var preview: GuidePreview
+    @ObservedObject var display: GuideDisplayStore
+    let playlist: String
+    private var small: Bool { display.flag(.small) }
+    private var artwork: String {
+        if display.flag(.posters),let show,!show.poster.isEmpty { return show.poster }
+        return display.shows("channel") ? channel?.logo ?? "" : ""
+    }
+    private var metadata: String {
+        var parts: [String] = []
+        if display.shows("tags"),let show,show.start<=Date(),show.stop>Date() { parts.append("LIVE") }
+        if display.shows("category"),let show,!show.category.isEmpty { parts.append(show.category) }
+        if display.flag(.playlist),!playlist.isEmpty { parts.append(playlist) }
+        return parts.joined(separator:" · ")
+    }
     var body: some View {
-        HStack(spacing:28) {
-            AsyncImage(url:URL(string:channel?.logo ?? "")) { image in image.resizable().scaledToFit() }
-                placeholder: { Image(systemName:"tv").font(.system(size:52)) }.frame(width:150,height:190)
-            VStack(alignment:.leading,spacing:12) {
-                Text(channel?.name ?? "Guide").font(.system(size:22)).foregroundStyle(.secondary).lineLimit(1)
-                Text(show?.title ?? "No programme information").font(.system(size:32,weight:.bold)).lineLimit(2)
-                if let show {
-                    Text(show.start.formatted(date:.omitted,time:.shortened)+" - "+show.stop.formatted(date:.omitted,time:.shortened)).font(.system(size:20))
-                    TimelineView(.periodic(from:.now,by:30)) { context in
-                        ProgressView(value:min(1,max(0,context.date.timeIntervalSince(show.start)/max(1,show.stop.timeIntervalSince(show.start)))))
-                    }.tint(.white)
+        HStack(spacing:24) {
+            if display.flag(.info) {
+                if !artwork.isEmpty {
+                    AsyncImage(url:URL(string:artwork)) { image in image.resizable().scaledToFit() }
+                        placeholder: { Image(systemName:"tv").font(.system(size:48)) }
+                        .frame(width:small ? 110 : 150,height:small ? 150 : 220)
                 }
-                Text(preview.phase == .playing ? "Press OK again for fullscreen" : "Press OK on a channel to preview").font(.system(size:18)).foregroundStyle(.secondary)
-            }.frame(maxWidth:.infinity,alignment:.leading)
-            GuidePreviewPanel(preview:preview)
-        }.padding(22).frame(height:240)
-            .background(RoundedRectangle(cornerRadius:24).fill(Color(white:0.07)))
+                VStack(alignment:.leading,spacing:6) {
+                    if display.shows("channel") { Text(channel?.name ?? "Guide").font(.system(size:20)).foregroundStyle(.secondary).lineLimit(1) }
+                    if display.shows("title") {
+                        Text((show?.title ?? "No programme information") + (display.flag(.episodes) && !(show?.episode.isEmpty ?? true) ? " · " + (show?.episode ?? "") : ""))
+                            .font(.system(size:small ? 24 : 28,weight:.bold)).lineLimit(small ? 1 : 2)
+                    }
+                    if !metadata.isEmpty { Text(metadata).font(.system(size:17,weight:.semibold)).foregroundStyle(.secondary).lineLimit(1) }
+                    if let show {
+                        if display.shows("time") { Text(GuideDisplayClock.text(show.start,use24Hour:display.flag(.clock))+" – "+GuideDisplayClock.text(show.stop,use24Hour:display.flag(.clock))).font(.system(size:18)) }
+                        if display.shows("progress") || display.shows("left") {
+                            TimelineView(.periodic(from:.now,by:30)) { context in
+                                HStack {
+                                    if display.shows("progress") { ProgressView(value:min(1,max(0,context.date.timeIntervalSince(show.start)/max(1,show.stop.timeIntervalSince(show.start))))).tint(.white) }
+                                    if display.shows("left"),show.start<=context.date,show.stop>context.date { Text("\(Int(ceil(show.stop.timeIntervalSince(context.date)/60))) min left").font(.system(size:16)).fixedSize() }
+                                }
+                            }
+                        }
+                        if display.shows("description"),!show.description.isEmpty { Text(show.description).font(.system(size:17)).lineLimit(small ? 1 : 2) }
+                    }
+                    Text(display.flag(.preview) ? (preview.phase == .playing ? "Press OK again for fullscreen" : "Press OK on a channel to preview") : "Press OK on a channel to watch fullscreen")
+                        .font(.system(size:16)).foregroundStyle(.secondary).lineLimit(1)
+                }.frame(maxWidth:.infinity,alignment:.leading)
+            } else { Spacer() }
+            if display.flag(.preview) { GuidePreviewPanel(preview:preview,compact:small) }
+        }.padding(22).frame(height:display.flag(.info) ? (small ? 210 : 320) : (small ? 190 : 235))
+            .background(RoundedRectangle(cornerRadius:24).fill(Color(white:display.text(.darkness) == "solid" ? 0 : display.text(.darkness) == "standard" ? 0.15 : 0.07)))
     }
 }
 
@@ -270,6 +320,8 @@ private struct GuideChannelRow: View {
     let start: Date
     let width: CGFloat
     let channelWidth: CGFloat
+    var use24Hour=false
+    var showEpisodes=true
     let onSelect: (Channel,TVProgramme?) -> Void
     let onWatch: (Channel) -> Void
     let onFullscreen: (Channel) -> Void
@@ -287,7 +339,7 @@ private struct GuideChannelRow: View {
                 .onChange(of:channelFocused) { _, value in if value { onSelect(channel,nil) } }
             ZStack(alignment:.leading) {
                 ForEach(GuideTimeline.cells(shows,start:start)) { cell in
-                    GuideProgrammeCell(channel:channel,cell:cell,message:message,onSelect:onSelect,onWatch:onWatch,onFullscreen:onFullscreen)
+                    GuideProgrammeCell(channel:channel,cell:cell,message:message,use24Hour:use24Hour,showEpisodes:showEpisodes,onSelect:onSelect,onWatch:onWatch,onFullscreen:onFullscreen)
                         .frame(width:max(1,cell.stop.timeIntervalSince(cell.start)/GuideTimeline.span*width-4),height:68)
                         .offset(x:cell.start.timeIntervalSince(start)/GuideTimeline.span*width)
                 }
@@ -301,6 +353,8 @@ private struct GuideProgrammeCell: View {
     let channel: Channel
     let cell: GuideCell
     let message: String?
+    var use24Hour=false
+    var showEpisodes=true
     let onSelect: (Channel,TVProgramme?) -> Void
     let onWatch: (Channel) -> Void
     let onFullscreen: (Channel) -> Void
@@ -311,7 +365,7 @@ private struct GuideProgrammeCell: View {
                 NavigationLink {
                     VStack(spacing:24) {
                         Text(show.title).font(.title)
-                        Text(show.start.formatted() + " – " + show.stop.formatted(date:.omitted,time:.shortened))
+                        Text(show.start.formatted(date:.abbreviated,time:.omitted) + " · " + GuideDisplayClock.text(show.start,use24Hour:use24Hour) + " – " + GuideDisplayClock.text(show.stop,use24Hour:use24Hour))
                         Button("Watch channel") { onFullscreen(channel) }
                         Button("Add to Calendar") { account.run { try await account.saveAiring(show,channel:channel) } }
                     }
@@ -331,8 +385,8 @@ private struct GuideProgrammeCell: View {
     }
     private func content(_ title: String, show: TVProgramme?) -> some View {
         VStack(alignment:.leading,spacing:5) {
-            Text(title).font(.system(size:19,weight:.semibold)).lineLimit(1)
-            if let show { Text(show.start.formatted(date:.omitted,time:.shortened)+" – "+show.stop.formatted(date:.omitted,time:.shortened)).font(.system(size:14)).lineLimit(1) }
+            Text(title + (showEpisodes && !(show?.episode.isEmpty ?? true) ? " · " + (show?.episode ?? "") : "")).font(.system(size:19,weight:.semibold)).lineLimit(1)
+            if let show { Text(GuideDisplayClock.text(show.start,use24Hour:use24Hour)+" – "+GuideDisplayClock.text(show.stop,use24Hour:use24Hour)).font(.system(size:14)).lineLimit(1) }
         }.padding(.horizontal,12).frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.leading)
             .foregroundStyle(focused ? Color.black : Color.white)
             .background(RoundedRectangle(cornerRadius:8).fill(focused ? Color.white : Color(white:0.12)))

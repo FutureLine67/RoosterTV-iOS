@@ -47,6 +47,9 @@ import Foundation
         precondition(GuideDisplayField.darkness.decode(["v":false]) == .text("darker"))
         precondition(GuideDisplayPreferences.toggledPart("title",hidden:"title,future-part") == "future-part")
         precondition(GuideDisplayPreferences.toggledPart("progress",hidden:"title,future-part") == "future-part,progress,title")
+        let midnight=ISO8601DateFormatter().date(from:"2026-12-20T00:05:00Z")!,zone=TimeZone(secondsFromGMT:0)!
+        precondition(GuideDisplayClock.text(midnight,use24Hour:true,timeZone:zone) == "00:05")
+        precondition(GuideDisplayClock.text(midnight,use24Hour:false,timeZone:zone) == "12:05 AM")
         do { _=try GuideDisplayPreferences.patch(.info,value:.text("wrong"),profile:2,policy:policy,document:shared);preconditionFailure("Invalid setting accepted") }
         catch GuideDisplayError.invalidValue { }
         print("Guide display checks passed: Android defaults, legacy/shared/profile slots, sync choices, policy roundtrip, unknown-field preservation, typed values and hidden parts.")

@@ -136,6 +136,8 @@ struct Playing: Identifiable {
     @Published var busy = false
     @Published var feedbackStatus = ""
     private var token = ""
+    private var displayIdentity = ""
+    var displayStorageOwner: String { guest ? "guest" : displayIdentity.isEmpty ? generation.uuidString : displayIdentity }
     private(set) var generation = UUID()
     @Published var icons: [Row] = []
     @Published var importing = false
@@ -201,6 +203,8 @@ struct Playing: Identifiable {
         let session = try await object(backend+"/auth/v1/token?grant_type=password",["email":email,"password":password])
         token = session.text("access_token")
         guard !token.isEmpty else { throw Failure("Sign-in failed.") }
+        let identity=(session["user"] as? Row)?.text("id") ?? ""
+        displayIdentity=UUID(uuidString:identity)?.uuidString ?? ""
         profiles = try await object(backend+"/api/account/profiles").rows("profiles")
         try? await loadIcons()
         if profiles.isEmpty { throw Failure("No profiles found. Create a profile in your RoosterTV account.") }
@@ -210,7 +214,7 @@ struct Playing: Identifiable {
         generation = UUID()
         localRequest = UUID(); localMatches = []; localArea = ""; localLoading = false
         library = []; libraryReady = false; libraryRevision = UUID()
-        token = ""; profiles = []; importing = false; icons = []; profile = 0; channels = []; local = []; sports = []; zip = ""; catalog = []
+        token = ""; displayIdentity = ""; profiles = []; importing = false; icons = []; profile = 0; channels = []; local = []; sports = []; zip = ""; catalog = []
         playing = nil; feedbackStatus = ""
         guest = false; needsSource = false; playlists = []; addons = []; addonProfile = 1
     }

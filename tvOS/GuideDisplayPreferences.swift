@@ -107,3 +107,11 @@ enum GuideDisplayPreferences {
 }
 
 enum GuideDisplayError: Error { case invalidValue }
+
+enum GuideDisplayClock {
+    static func text(_ date: Date,use24Hour: Bool,timeZone: TimeZone = .current) -> String {
+        let formatter=DateFormatter();formatter.locale=Locale(identifier:"en_US_POSIX")
+        formatter.timeZone=timeZone;formatter.dateFormat=use24Hour ? "HH:mm" : "h:mm a"
+        return formatter.string(from:date)
+    }
+}
