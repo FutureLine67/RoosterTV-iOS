@@ -182,7 +182,7 @@ private enum GuideSelection: Equatable {
                     ScrollView {
                         LazyVStack(spacing:10) {
                             TextField("Search channels",text:$query).textFieldStyle(.plain).font(.system(size:24))
-                                .padding(18).background(RoundedRectangle(cornerRadius:18).fill(Color(white:0.12)))
+                                .padding(18).background(RoundedRectangle(cornerRadius:18).fill(GuideAppearance.surface(display.text(.darkness))))
                             groupButton(.favorites,title:"Favorites",count:favoriteChannels.count)
                             groupButton(.recent,title:"Recently watched",count:recentChannels.count)
                             groupButton(.all,title:"All channels",count:channels.count)
@@ -201,11 +201,12 @@ private enum GuideSelection: Equatable {
                                 }
                             }
                         }.font(.system(size:18,weight:.semibold)).foregroundStyle(.secondary).frame(height:36)
+                            .background(RoundedRectangle(cornerRadius:8).fill(GuideAppearance.surface(display.text(.darkness))))
                         ScrollView {
                             LazyVStack(spacing:8) {
                                 ForEach(visibleChannels) { channel in
                                     GuideChannelRow(channel:channel,shows:schedule.scope == scope ? schedule.rows[channel.id] ?? [] : [],
-                                        message:schedule.scope == scope ? schedule.errors[channel.id] : nil,start:start,width:width,channelWidth:channelWidth,use24Hour:display.flag(.clock),showEpisodes:display.flag(.episodes),
+                                        message:schedule.scope == scope ? schedule.errors[channel.id] : nil,start:start,width:width,channelWidth:channelWidth,use24Hour:display.flag(.clock),showEpisodes:display.flag(.episodes),darkness:display.text(.darkness),
                                         onSelect:{ item,programme in selectedID=item.id; selectedShow=programme },
                                         onWatch:{ watch($0) },
                                         onFullscreen:{ preview.start($0,account:account,fullscreen:true) })
@@ -225,7 +226,8 @@ private enum GuideSelection: Equatable {
                 }
             }
         }.foregroundStyle(.white)
-            .background(LinearGradient(colors:display.text(.backdrop) == "auto" ? [.clear,.clear] : [GuideDisplayPalette.accent(display.text(.backdrop)).opacity(0.3),.black],startPoint:.topLeading,endPoint:.bottomTrailing))
+            .environment(\.guideSurface,GuideAppearance.surface(display.text(.darkness)))
+            .background(LinearGradient(colors:GuideDisplayPalette.normalized(display.text(.backdrop)) == "auto" ? [.clear,.clear] : [GuideDisplayPalette.accent(display.text(.backdrop)).opacity(0.3),.black],startPoint:.topLeading,endPoint:.bottomTrailing))
             .sheet(isPresented:$displayOpen) { GuideDisplayPanel(store:display).environmentObject(account) }
             .onChange(of:display.flag(.preview)) { _, enabled in if !enabled { preview.stop() } }
             .onDisappear { schedule.stop();preview.stop() }
@@ -308,7 +310,7 @@ private struct GuideProgrammeHeader: View {
             } else { Spacer() }
             if display.flag(.preview) { GuidePreviewPanel(preview:preview,compact:small) }
         }.padding(22).frame(height:display.flag(.info) ? (small ? 210 : 320) : (small ? 190 : 235))
-            .background(RoundedRectangle(cornerRadius:24).fill(Color(white:display.text(.darkness) == "solid" ? 0 : display.text(.darkness) == "standard" ? 0.15 : 0.07)))
+            .background(RoundedRectangle(cornerRadius:24).fill(GuideAppearance.info(display.text(.darkness))))
     }
 }
 
@@ -322,6 +324,7 @@ private struct GuideChannelRow: View {
     let channelWidth: CGFloat
     var use24Hour=false
     var showEpisodes=true
+    var darkness="darker"
     let onSelect: (Channel,TVProgramme?) -> Void
     let onWatch: (Channel) -> Void
     let onFullscreen: (Channel) -> Void
@@ -335,11 +338,11 @@ private struct GuideChannelRow: View {
                     if !channel.number.isEmpty { Text(channel.number).font(.system(size:18)).foregroundStyle(.secondary) }
                     Text(channel.name).font(.system(size:20,weight:.semibold)).lineLimit(2)
                 }.frame(width:max(1,channelWidth-16),height:68,alignment:.leading).padding(.horizontal,8)
-            }.buttonStyle(.plain).focused($channelFocused)
+            }.buttonStyle(.plain).background(RoundedRectangle(cornerRadius:8).fill(GuideAppearance.surface(darkness))).focused($channelFocused)
                 .onChange(of:channelFocused) { _, value in if value { onSelect(channel,nil) } }
             ZStack(alignment:.leading) {
                 ForEach(GuideTimeline.cells(shows,start:start)) { cell in
-                    GuideProgrammeCell(channel:channel,cell:cell,message:message,use24Hour:use24Hour,showEpisodes:showEpisodes,onSelect:onSelect,onWatch:onWatch,onFullscreen:onFullscreen)
+                    GuideProgrammeCell(channel:channel,cell:cell,message:message,use24Hour:use24Hour,showEpisodes:showEpisodes,darkness:darkness,onSelect:onSelect,onWatch:onWatch,onFullscreen:onFullscreen)
                         .frame(width:max(1,cell.stop.timeIntervalSince(cell.start)/GuideTimeline.span*width-4),height:68)
                         .offset(x:cell.start.timeIntervalSince(start)/GuideTimeline.span*width)
                 }
@@ -355,6 +358,7 @@ private struct GuideProgrammeCell: View {
     let message: String?
     var use24Hour=false
     var showEpisodes=true
+    var darkness="darker"
     let onSelect: (Channel,TVProgramme?) -> Void
     let onWatch: (Channel) -> Void
     let onFullscreen: (Channel) -> Void
@@ -389,7 +393,7 @@ private struct GuideProgrammeCell: View {
             if let show { Text(GuideDisplayClock.text(show.start,use24Hour:use24Hour)+" – "+GuideDisplayClock.text(show.stop,use24Hour:use24Hour)).font(.system(size:14)).lineLimit(1) }
         }.padding(.horizontal,12).frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.leading)
             .foregroundStyle(focused ? Color.black : Color.white)
-            .background(RoundedRectangle(cornerRadius:8).fill(focused ? Color.white : Color(white:0.12)))
+            .background(RoundedRectangle(cornerRadius:8).fill(focused ? Color.white : GuideAppearance.raised(darkness)))
             .overlay(RoundedRectangle(cornerRadius:8).stroke(focused ? Color.white : Color(white:0.25),lineWidth:2))
     }
 }

@@ -32,7 +32,7 @@ jobs:
           guide=pathlib.Path('tvOS/TVGuide.swift');s=guide.read_text();marker='    func programmes(_ channel: Channel) async throws -> [TVProgramme] {';assert s.count(marker)==1
           guide.write_text(s.replace(marker,marker+'\n        return GuideDisplayFixture.programmes(channel)'))
           with open('Guide.app/Info.plist','wb') as f:
-              plistlib.dump(dict(CFBundleIdentifier='cc.nolanslab.roostertv.guidedisplay',CFBundleDevelopmentRegion='en',CFBundleExecutable='Guide',CFBundleName='Guide',CFBundlePackageType='APPL',CFBundleVersion='211',CFBundleShortVersionString='1.1.0',MinimumOSVersion='17.0',CFBundleSupportedPlatforms=['AppleTVSimulator'],UIDeviceFamily=[3],UILaunchScreen={}),f)
+              plistlib.dump(dict(CFBundleIdentifier='cc.nolanslab.roostertv.guidedisplay',CFBundleDevelopmentRegion='en',CFBundleExecutable='Guide',CFBundleName='Guide',CFBundlePackageType='APPL',CFBundleVersion='212',CFBundleShortVersionString='1.1.0',MinimumOSVersion='17.0',CFBundleSupportedPlatforms=['AppleTVSimulator'],UIDeviceFamily=[3],UILaunchScreen={}),f)
           PY
           cp tvOS/*.json Guide.app/
           bundle=cc.nolanslab.roostertv.guidedisplay
@@ -41,7 +41,7 @@ jobs:
             codesign --force --sign - Guide.app
             xcrun simctl install "$DEVICE" Guide.app
             data=$(xcrun simctl get_app_container "$DEVICE" "$bundle" data)
-            for mode in default compact clock hidden preview-off panel; do
+            for mode in default compact clock hidden preview-off panel lightest standard darkest legacy-auto; do
               xcrun simctl terminate "$DEVICE" "$bundle" || true
               rm -f "$data/tmp/guide-display-ready.txt"
               SIMCTL_CHILD_GUIDE_DISPLAY_MODE="$mode" xcrun simctl launch "$DEVICE" "$bundle"

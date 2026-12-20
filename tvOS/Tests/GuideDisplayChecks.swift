@@ -47,6 +47,9 @@ import Foundation
         precondition(GuideDisplayField.darkness.decode(["v":false]) == .text("darker"))
         precondition(GuideDisplayPreferences.toggledPart("title",hidden:"title,future-part") == "future-part")
         precondition(GuideDisplayPreferences.toggledPart("progress",hidden:"title,future-part") == "future-part,progress,title")
+        precondition(GuideDarkness.surface("standard") == 0.50 && GuideDarkness.surface("darker") == 0.66 && GuideDarkness.surface("solid") == 0.94)
+        precondition(GuideDarkness.raised("standard") == 0.58 && GuideDarkness.raised("darker") == 0.72 && GuideDarkness.raised("solid") == 0.96)
+        precondition(GuideDarkness.info("standard") == 0.66 && GuideDarkness.info("darker") == 0.86 && GuideDarkness.info("solid") == 0.97)
         let midnight=ISO8601DateFormatter().date(from:"2026-12-20T00:05:00Z")!,zone=TimeZone(secondsFromGMT:0)!
         precondition(GuideDisplayClock.text(midnight,use24Hour:true,timeZone:zone) == "00:05")
         precondition(GuideDisplayClock.text(midnight,use24Hour:false,timeZone:zone) == "12:05 AM")

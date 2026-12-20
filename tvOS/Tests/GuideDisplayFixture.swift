@@ -33,6 +33,14 @@ import SwiftUI
             }
             precondition(store.loaded && (mode == "panel" || Self.requests>=3))
             switch mode {
+            case "lightest", "standard", "darkest":
+                let level = mode == "lightest" ? "standard" : mode == "darkest" ? "solid" : "darker"
+                await store.save(.backdrop,value:.text("arctic"),account:Self.account)
+                await store.save(.darkness,value:.text(level),account:Self.account)
+                precondition(store.text(.darkness) == level)
+            case "legacy-auto":
+                await store.save(.backdrop,value:.text("oled"),account:Self.account)
+                precondition(GuideDisplayPalette.normalized(store.text(.backdrop)) == "auto")
             case "compact":
                 await store.save(.small,value:.flag(true),account:Self.account)
                 await store.save(.backdrop,value:.text("arctic"),account:Self.account)

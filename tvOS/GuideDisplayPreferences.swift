@@ -115,3 +115,10 @@ enum GuideDisplayClock {
         return formatter.string(from:date)
     }
 }
+
+// Android GuideColors opacity levels; the raised surface keeps programme cells legible.
+enum GuideDarkness {
+    static func surface(_ value: String) -> Double { value == "solid" ? 0.94 : value == "standard" ? 0.50 : 0.66 }
+    static func raised(_ value: String) -> Double { value == "solid" ? 0.96 : value == "standard" ? 0.58 : 0.72 }
+    static func info(_ value: String) -> Double { value == "solid" ? 0.97 : value == "darker" ? 0.86 : 0.66 }
+}
