@@ -117,12 +117,12 @@ jobs:
         run: ./scripts/prepare-ios-dependencies.sh
 
       - name: Resolve pinned Xcode packages
-        run: xcodebuild -resolvePackageDependencies -project iosApp/iosApp.xcodeproj -scheme iosApp
+        run: xcodebuild -resolvePackageDependencies -project iosApp/RoosterTV-ios.xcodeproj -scheme iosApp
 
-      - name: Use a separate identifier for the restricted edition
-        if: matrix.edition == 'appstore'
+      - name: Use the full edition identifier
+        if: matrix.edition == 'full'
         run: |
-          sed -i '' 's/com\.nuvio\.iptv\.app/com.roostertv/g' iosApp/iosApp.xcodeproj/project.pbxproj iosApp/Configuration/Config.xcconfig
+          sed -i '' 's/com\.roostertv/com.nuvio.iptv.app/g' iosApp/RoosterTV-ios.xcodeproj/project.pbxproj iosApp/Configuration/Config.xcconfig
 
       - name: Build the ${{ matrix.edition }} iOS app without signing
         env:
@@ -178,7 +178,7 @@ jobs:
           fi
           xcodebuild -quiet \
             -jobs 2 \
-            -project iosApp/iosApp.xcodeproj \
+            -project iosApp/RoosterTV-ios.xcodeproj \
             -scheme iosApp \
             -configuration "$IOS_CONFIGURATION" \
             -sdk iphoneos \
@@ -226,7 +226,7 @@ jobs:
           IPA_BASENAME: ${{ steps.metadata.outputs.ipa_basename }}
         run: |
           set -euo pipefail
-          app="$RUNNER_TEMP/ios-derived-data/Build/Products/${IOS_CONFIGURATION}-iphoneos/Nuvio.app"
+          app="$RUNNER_TEMP/ios-derived-data/Build/Products/${IOS_CONFIGURATION}-iphoneos/RoosterTV.app"
           artifact_dir="$RUNNER_TEMP/unsigned-ios-artifact"
           ipa="$RUNNER_TEMP/$IPA_BASENAME.ipa"
           test -d "$app"
@@ -261,10 +261,10 @@ jobs:
             exit 1
           fi
           mkdir -p "$artifact_dir/Payload"
-          ditto "$app" "$artifact_dir/Payload/Nuvio.app"
+          ditto "$app" "$artifact_dir/Payload/RoosterTV.app"
           (cd "$artifact_dir" && ditto -c -k --sequesterRsrc --keepParent Payload "$ipa")
           unzip -tq "$ipa"
-          unzip -Z1 "$ipa" | grep -Fx 'Payload/Nuvio.app/Info.plist' >/dev/null
+          unzip -Z1 "$ipa" | grep -Fx 'Payload/RoosterTV.app/Info.plist' >/dev/null
           shasum -a 256 "$ipa" | awk '{print $1}' > "$RUNNER_TEMP/SHA256SUMS"
 
       - name: Write the job summary

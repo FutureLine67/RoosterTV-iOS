@@ -180,12 +180,7 @@ jobs:
 
       - name: Resolve pinned Xcode packages
         if: matrix.platform == 'iOS'
-        run: xcodebuild -resolvePackageDependencies -project iosApp/iosApp.xcodeproj -scheme iosApp
-
-      - name: Use a separate identifier for the restricted edition
-        if: matrix.platform == 'iOS'
-        run: |
-          sed -i '' 's/com\.nuvio\.iptv\.app/com.roostertv/g' iosApp/iosApp.xcodeproj/project.pbxproj iosApp/Configuration/Config.xcconfig
+        run: xcodebuild -resolvePackageDependencies -project iosApp/RoosterTV-ios.xcodeproj -scheme iosApp
 
       - name: Build the restricted iOS app without signing
         if: matrix.platform == 'iOS'
@@ -242,7 +237,7 @@ jobs:
           fi
           xcodebuild -quiet \
             -jobs 2 \
-            -project iosApp/iosApp.xcodeproj \
+            -project iosApp/RoosterTV-ios.xcodeproj \
             -scheme iosApp \
             -configuration "$IOS_CONFIGURATION" \
             -sdk iphoneos \
