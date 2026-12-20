@@ -73,7 +73,7 @@ struct MySportsTeams: View {
                 }
                 if !upcoming.isEmpty { gameRow("Live & Upcoming",key:"upcoming",games:upcoming) }
                 ForEach(Array(teams.dropFirst(teamPage*8).prefix(8))) { team in
-                    gameRow(team.name,key:team.id,games:events.filter { MySportsStore.matches($0,team:team) })
+                    MySportsSeasonRow(team:team,games:events.filter { MySportsStore.matches($0,team:team) },hideScores:hideScores,revision:revision)
                 }
                 HStack {
                     if teamPage>0 { SportsPill(title:"Previous teams") { teamPage -= 1 } }
@@ -88,8 +88,8 @@ struct MySportsTeams: View {
         return VStack(alignment:.leading,spacing:12) {
             HStack {
                 Text(title).font(.system(size:27,weight:.bold));Text("\(games.count) games").font(.system(size:20)).foregroundStyle(.secondary);Spacer()
-                if start>0 { SportsPill(title:"‹ Previous") { starts[key]=start-6 } }
-                if start+6<games.count { SportsPill(title:"Next ›") { starts[key]=start+6 } }
+                if start>0 { SportsPill(title:"â€¹ Previous") { starts[key]=start-6 } }
+                if start+6<games.count { SportsPill(title:"Next â€º") { starts[key]=start+6 } }
             }
             if games.isEmpty { Text("No games in the available schedule.").font(.system(size:20)).foregroundStyle(.secondary) }
             ScrollView(.horizontal) {
@@ -97,6 +97,64 @@ struct MySportsTeams: View {
                     ForEach(Array(games.dropFirst(start).prefix(6))) { event in MySportsTile(event:event,hideScores:hideScores).frame(width:420) }
                 }.padding(5)
             }
+        }
+    }
+}
+
+struct MySportsSeasonRow: View {
+    @EnvironmentObject private var account: Account
+    let team: CalendarTeam
+    let games: [SportsEvent]
+    let hideScores: Bool
+    var revision=0
+    @State private var expanded=false
+    @State private var requested=0
+    @State private var refresh=0
+    @State private var forcePending=false
+    @State private var page: CalendarSportsDates.SeasonPage?
+    @State private var pageScope=""
+    @State private var loading=false
+    @State private var warning=""
+    private var scope: String { CalendarFeedStore.key(account) }
+    private var saved: CalendarSportsDates.SeasonPage? { pageScope == scope ? page : nil }
+    private var start: Int { expanded ? saved?.start ?? 0 : min(requested,max(0,(games.count-1)/6*6)) }
+    private var total: Int { expanded ? saved?.total ?? games.count : games.count }
+    private var visible: [SportsEvent] { expanded && saved != nil ? saved!.events : Array(games.dropFirst(start).prefix(6)) }
+    var body: some View {
+        VStack(alignment:.leading,spacing:12) {
+            HStack {
+                Text(team.name).font(.system(size:27,weight:.bold))
+                Text("\(total) games").font(.system(size:20)).foregroundStyle(.secondary)
+                Spacer()
+                SportsPill(title:loading ? "Loadingâ€¦" : expanded ? "Refresh schedule" : "Full schedule") {
+                    expanded=true;requested=0;forcePending=true;refresh += 1
+                }.disabled(loading)
+                if start>0 { SportsPill(title:"â€¹ Previous") { requested=start-6 }.disabled(loading) }
+                if start+6<total { SportsPill(title:"Next â€º") { requested=start+6 }.disabled(loading) }
+            }
+            if !warning.isEmpty { Text(warning).font(.system(size:19)).foregroundStyle(.secondary) }
+            if visible.isEmpty && !loading { Text("No games in the available schedule.").font(.system(size:20)).foregroundStyle(.secondary) }
+            ScrollView(.horizontal) {
+                LazyHStack(spacing:20) {
+                    ForEach(visible) { event in MySportsTile(event:event,hideScores:hideScores).frame(width:420) }
+                }.padding(5)
+            }
+        }.task(id:team.id+scope+"|\(expanded)|\(requested)|\(refresh)|\(revision)") {
+            guard expanded else { return }
+            let owner=scope
+            let force=forcePending;forcePending=false
+            loading=true;warning=""
+            do {
+                let result=try await CalendarSportsDates.shared.seasonPage(team,account:account,start:requested,force:force)
+                try Task.checkCancellation()
+                guard owner == scope else { return }
+                page=result;pageScope=owner
+            } catch {
+                if !Task.isCancelled && owner == scope { warning="Full schedule could not load. Refresh to retry." }
+            }
+            if !Task.isCancelled && owner == scope { loading=false }
+        }.onChange(of:scope) { _ in
+            page=nil;pageScope="";expanded=false;requested=0;forcePending=false;loading=false;warning=""
         }
     }
 }
@@ -115,7 +173,7 @@ struct MySportsTile: View {
     var body: some View {
         NavigationLink { SportsEventDetail(event:event,hideScores:hideScores) } label: {
             VStack(alignment:.leading,spacing:0) {
-                Text(event.leagueName + (event.state == "in" ? " · LIVE" : event.state == "post" ? " · FINAL" : ""))
+                Text(event.leagueName + (event.state == "in" ? " Â· LIVE" : event.state == "post" ? " Â· FINAL" : ""))
                     .font(.system(size:large ? 23 : 18,weight:.bold)).padding(14)
                 if large {
                     HStack(spacing:0) { ForEach(Array(event.orderedSides.enumerated()),id:\.offset) { _,side in team(side,large:true) } }
@@ -158,7 +216,7 @@ private struct MySportsStandings: View {
             }
         }.task(id:event.id + account.generation.uuidString + String(account.profile) + ":" + String(revision)) {
             let generation=account.generation,profile=account.profile
-            groups=[];message="Loading standings…"
+            groups=[];message="Loading standingsâ€¦"
             do {
                 let suffix=["football/nfl","basketball/nba","hockey/nhl","baseball/mlb"].contains(event.leagueID) ? "?level=3" : ""
                 let data=try await account.object("https://site.api.espn.com/apis/v2/sports/"+event.leagueID+"/standings"+suffix)

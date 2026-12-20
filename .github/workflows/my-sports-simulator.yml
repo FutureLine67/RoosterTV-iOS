@@ -1,0 +1,82 @@
+name: Apple TV My Sports parity check
+on:
+  push:
+    branches: ['checks/tvos-season-20261220']
+    paths: ['tvOS/**', '.github/workflows/my-sports-simulator.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: macos-15-intel
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Launch simulator
+        run: |
+          set -euo pipefail
+          if ! xcrun simctl list runtimes available | grep -q '^tvOS '; then xcodebuild -downloadPlatform tvOS; fi
+          runtime=$(xcrun simctl list runtimes available | awk '/^tvOS / {id=$NF} END{print id}')
+          model=$(xcrun simctl list devicetypes | awk '/^Apple TV 4K/ {print $NF; exit}' | tr -d '()')
+          device=$(xcrun simctl create RoosterMySports "$model" "$runtime")
+          echo "DEVICE=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+      - name: Render production My Sports with fixture transport
+        run: |
+          set -euo pipefail
+          mkdir -p Sports.app
+          python3 - <<'PY'
+          import pathlib,plistlib
+          app=pathlib.Path('tvOS/App.swift');s=app.read_text();assert s.count('WindowGroup { Start() }')==1
+          app.write_text(s.replace('WindowGroup { Start() }','WindowGroup { MySportsFixture() }'))
+          pathlib.Path('tvOS/MySportsFixture.swift').write_text(pathlib.Path('tvOS/Tests/MySportsFixture.swift').read_text())
+          source=pathlib.Path('tvOS/CalendarSports.swift');s=source.read_text();assert s.count('static let shared=CalendarSportsDates()')==1
+          source.write_text(s.replace('static let shared=CalendarSportsDates()','static let shared=CalendarSportsDates(reader:{ path in if ProcessInfo.processInfo.environment["MY_SPORTS_MODE"] == "season" { return try await MySportsFixture.seasonFeed(path) }; return try await MySportsFixture.feed(path) })'))
+          account=pathlib.Path('tvOS/Account.swift');s=account.read_text()
+          marker='    func request(_ path: String, _ body: Row? = nil, method: String? = nil, emptyOnNotFound: Bool = false) async throws -> Any {'
+          assert s.count(marker)==1
+          account.write_text(s.replace(marker,marker+'\n        if path.contains("/standings") { return MySportsFixture.standings }; throw Failure("Unexpected fixture request: " + path)\n'))
+          hub=pathlib.Path('tvOS/SportsHub.swift');s=hub.read_text();marker='            await mySports.load(account:account,force:reload>0)';assert s.count(marker)==1
+          s=s.replace(marker,marker+'\n            precondition(mySports.events.count == 117)\n            try? Data("ready".utf8).write(to:FileManager.default.temporaryDirectory.appendingPathComponent("my-sports-ready.txt"))')
+          hub.write_text(s)
+          view=pathlib.Path('tvOS/MySports.swift');s=view.read_text()
+          s=s.replace('@State private var sport="all"','@State private var sport=ProcessInfo.processInfo.environment["MY_SPORTS_MODE"] == "hockey" ? "Hockey" : "all"')
+          s=s.replace('@State private var teamPage=0','@State private var teamPage=ProcessInfo.processInfo.environment["MY_SPORTS_MODE"] == "page2" ? 1 : 0')
+          s=s.replace('@State private var expanded=false','@State private var expanded=ProcessInfo.processInfo.environment["MY_SPORTS_MODE"] == "season"')
+          s=s.replace('@State private var requested=0','@State private var requested=ProcessInfo.processInfo.environment["MY_SPORTS_MODE"] == "season" ? 198 : 0')
+          s=s.replace('page=result;pageScope=owner','page=result;pageScope=owner\n                if ProcessInfo.processInfo.environment["MY_SPORTS_MODE"] == "season" { precondition(result.total == 200 && result.start == 198 && result.events.count == 2); try? Data("ready".utf8).write(to:FileManager.default.temporaryDirectory.appendingPathComponent("my-sports-ready.txt")) }')
+          view.write_text(s)
+          with open('Sports.app/Info.plist','wb') as f:
+              plistlib.dump(dict(CFBundleIdentifier='cc.nolanslab.roostertv.mysportssmoke',CFBundleDevelopmentRegion='en',CFBundleExecutable='Sports',CFBundleName='Sports',CFBundlePackageType='APPL',CFBundleVersion='209',CFBundleShortVersionString='1.1.0',MinimumOSVersion='17.0',CFBundleSupportedPlatforms=['AppleTVSimulator'],UIDeviceFamily=[3],UILaunchScreen={}),f)
+          PY
+          cp tvOS/*.json Sports.app/
+          bundle=cc.nolanslab.roostertv.mysportssmoke
+          for edition in FULL STORE; do
+            xcrun --sdk appletvsimulator swiftc -parse-as-library -swift-version 5 -target "$(uname -m)-apple-tvos17.0-simulator" -D "$edition" tvOS/*.swift iosApp/iosApp/RoosterOpening.swift -o Sports.app/Sports
+            codesign --force --sign - Sports.app
+            xcrun simctl install "$DEVICE" Sports.app
+            data=$(xcrun simctl get_app_container "$DEVICE" "$bundle" data)
+            for mode in all hockey page2 season; do
+              xcrun simctl terminate "$DEVICE" "$bundle" || true
+              rm -f "$data/tmp/my-sports-ready.txt"
+              SIMCTL_CHILD_MY_SPORTS_MODE="$mode" xcrun simctl launch "$DEVICE" "$bundle"
+              for i in {1..60}; do [ -f "$data/tmp/my-sports-ready.txt" ] && break; sleep 1; done
+              cat "$data/tmp/my-sports-ready.txt"
+              cp "$data/tmp/my-sports-models.txt" "$edition-$mode-models.txt"
+              sleep 3
+              xcrun simctl io "$DEVICE" screenshot "$edition-$mode.png"
+            done
+            xcrun simctl uninstall "$DEVICE" "$bundle"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Apple-TV-My-Sports-parity
+          path: |
+            FULL-*.png
+            STORE-*.png
+            *-models.txt
+          retention-days: 7

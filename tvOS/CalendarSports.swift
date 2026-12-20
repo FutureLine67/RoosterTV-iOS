@@ -26,6 +26,9 @@ struct CalendarTeam: Identifiable {
     private struct Cached { let at: Date; let events: [SportsEvent] }
     private var cache: [String:Cached] = [:]
     private var order: [String] = []
+    struct SeasonPage { let start, total: Int; let events: [SportsEvent] }
+    private var seasonPages: [String:(at:Date,page:SeasonPage)] = [:]
+    private var seasonOrder: [String] = []
     init(reader: Reader? = nil) { self.reader=reader }
     static func decode(_ data: Data) throws -> Row {
         guard data.count<=4*1024*1024 else { throw Failure("Team schedule unavailable.") }
@@ -40,6 +43,36 @@ struct CalendarTeam: Identifiable {
         let (data,response)=try await URLSession.shared.data(for:request)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw Failure("Team schedule unavailable.") }
         return try Self.decode(data)
+    }
+    func seasonPage(_ team: CalendarTeam, account: Account, start: Int = 0, now: Date = .now, force: Bool = false) async throws -> SeasonPage {
+        try Task.checkCancellation()
+        let requested=max(0,start/6*6),prefix=team.id+"|",key=prefix+String(requested)
+        if force {
+            seasonPages=seasonPages.filter { !$0.key.hasPrefix(prefix) }
+            seasonOrder.removeAll { $0.hasPrefix(prefix) }
+        }
+        if let saved=seasonPages[key],now.timeIntervalSince(saved.at)<600 {
+            seasonOrder.removeAll { $0 == key };seasonOrder.append(key)
+            return saved.page
+        }
+        guard let path=team.league.espnPath,path.range(of:"^[A-Za-z0-9.-]+/[A-Za-z0-9.-]+$",options:.regularExpression) != nil,
+              team.teamID.range(of:"^[A-Za-z0-9_-]{1,20}$",options:.regularExpression) != nil else { throw Failure("Team schedule unavailable.") }
+        var found: [String:SportsEvent] = [:]
+        for suffix in ["","?fixture=true"] {
+            let feed=try await read(path+"/teams/"+team.teamID+"/schedule"+suffix)
+            try Task.checkCancellation()
+            let cards=account.sportsCards(feed,league:team.league.id,followed:[team.teamID],matchSources:false)
+            for event in SportsEvent.parse(feed,league:team.league,cards:cards) {
+                if event.start != nil { found[event.id]=event }
+            }
+        }
+        let events=MySportsStore.ordered(Array(found.values))
+        let first=min(requested,max(0,(events.count-1)/6*6))
+        let page=SeasonPage(start:first,total:events.count,events:Array(events.dropFirst(first).prefix(6)))
+        try Task.checkCancellation()
+        seasonPages[key]=(now,page);seasonOrder.removeAll { $0 == key };seasonOrder.append(key)
+        while seasonOrder.count>16 { seasonPages.removeValue(forKey:seasonOrder.removeFirst()) }
+        return page
     }
     func events(_ team: CalendarTeam, account: Account, now: Date = .now, force: Bool = false) async throws -> (events: [SportsEvent], failed: Bool) {
         if !force,let saved=cache[team.id],now.timeIntervalSince(saved.at)<600 { return (saved.events,false) }
