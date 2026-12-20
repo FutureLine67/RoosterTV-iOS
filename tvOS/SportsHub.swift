@@ -95,10 +95,12 @@ struct SportsHub: View {
                 HStack {
                     NavigationLink("Follow Teams & Leagues") { SportsTeams(reload: $reload) }
                 }
-                if !mySports.warning.isEmpty { Text(mySports.warning) }
-                if mySports.loading { ProgressView() }
-                if !mySports.loading && mySports.teams.isEmpty { Text("Choose a team to see its games.") }
-                MySportsTeams(store:mySports,hideScores:hideScores)
+                if mySports.belongs(to:account) {
+                    if !mySports.warning.isEmpty { Text(mySports.warning) }
+                    if mySports.loading { ProgressView() }
+                    if !mySports.loading && mySports.teams.isEmpty { Text("Choose a team to see its games.") }
+                    MySportsTeams(store:mySports,hideScores:hideScores,revision:reload)
+                } else { ProgressView() }
             } else if tab == "all" {
                 SportsEvents(hideScores:$hideScores,revision:$allRevision)
             } else if tab == "tables" {
