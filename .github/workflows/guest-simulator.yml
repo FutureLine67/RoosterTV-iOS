@@ -76,6 +76,13 @@ jobs:
           path.write_text(view.replace(marker, '''.environmentObject(account)
                   .task {
                       do {
+                          #if STORE
+                          try await account.checkUpdates(automatic:true)
+                          precondition(account.updateNotice.isEmpty,"Store startup must not show sideload updates")
+                          try await account.checkUpdates()
+                          precondition(account.updateNotice == "Check the App Store on your Apple TV for updates.")
+                          account.updateNotice = ""
+                          #endif
                           precondition(UIImage(named:"rooster_happy") != nil)
                           account.icons = [["id":"avatar_rooster_happy","url":"https://api.roostertv.app/storage/v1/object/public/avatars/builtin_rooster_happy.png"]]
                           precondition(account.avatar(["avatarId":"avatar_rooster_happy"])?.lastPathComponent == "builtin_rooster_happy.png")

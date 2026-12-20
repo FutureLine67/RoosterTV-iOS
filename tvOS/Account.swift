@@ -141,12 +141,16 @@ struct Playing: Identifiable {
     @Published var importing = false
     @Published var updateNotice = ""
     func checkUpdates(automatic: Bool = false) async throws {
+        #if STORE
+        if !automatic { updateNotice = "Check the App Store on your Apple TV for updates." }
+        #else
         let listing = try await object(site+"/downloads/tvos/info")
         guard let version = listing["version"] as? String else { throw Failure("Could not check for updates.") }
         let installed = Bundle.main.object(forInfoDictionaryKey:"RoosterRelease") as? String ?? ""
         let newer = version.compare(installed,options:.numeric) == .orderedDescending
         if newer { updateNotice = "RoosterTV " + version + " is available at " + site + "/#downloads. Sign the Apple TV package before installation." }
         else if !automatic { updateNotice = "You are using the latest version." }
+        #endif
     }
     func request(_ path: String, _ body: Row? = nil, method: String? = nil, emptyOnNotFound: Bool = false) async throws -> Any {
         guard let url = URL(string:path), url.scheme == "https", url.user == nil, url.password == nil else { throw Failure("Invalid address.") }
