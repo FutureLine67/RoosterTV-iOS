@@ -67,28 +67,14 @@ extension Account {
         }
     }
 
-    func followedGames(_ teams: [Row]) async throws -> [Card] {
-        var games: [Card] = []
-        let byLeague = Dictionary(grouping: teams) { $0.text("l") }
-        for league in byLeague.keys.sorted() {
-            try Task.checkCancellation()
-            guard league.range(of: "^[a-zA-Z0-9.-]+/[a-zA-Z0-9.-]+$", options: .regularExpression) != nil else { continue }
-            let feed = try await object("https://site.api.espn.com/apis/site/v2/sports/" + league + "/scoreboard")
-            let ids = Set((byLeague[league] ?? []).map { $0.text("id") })
-            games.append(contentsOf:sportsCards(feed, league:league, followed:ids))
-        }
-        return games
-    }
+
 }
 
 struct SportsHub: View {
     @EnvironmentObject private var account: Account
-    @State private var teams: [Row] = []
-    @State private var games: [Card] = []
+    @StateObject private var mySports=MySportsStore()
     @State private var reload = 0
     @State private var hideScores = false
-    @State private var loading = true
-    @State private var error = ""
     @State private var tab = "my"
     @State private var allRevision = 0
     init(initialTab: String = "my") { _tab = State(initialValue:initialTab) }
@@ -109,12 +95,10 @@ struct SportsHub: View {
                 HStack {
                     NavigationLink("Follow Teams & Leagues") { SportsTeams(reload: $reload) }
                 }
-                if !error.isEmpty { Text(error) }
-                if loading { ProgressView() }
-                else if games.isEmpty {
-                    Text(teams.isEmpty ? "Choose a team to see its games." : "No games for your followed teams.")
-                }
-                Listings(cards:games, hideScores:hideScores)
+                if !mySports.warning.isEmpty { Text(mySports.warning) }
+                if mySports.loading { ProgressView() }
+                if !mySports.loading && mySports.teams.isEmpty { Text("Choose a team to see its games.") }
+                MySportsTeams(store:mySports,hideScores:hideScores)
             } else if tab == "all" {
                 SportsEvents(hideScores:$hideScores,revision:$allRevision)
             } else if tab == "tables" {
@@ -129,14 +113,7 @@ struct SportsHub: View {
         .task(id:"\(tab)-\(reload)-\(account.generation)-\(account.profile)") {
             hideScores = UserDefaults.standard.bool(forKey:"sportsHideScores-" + String(account.profile))
             guard tab == "my" else { return }
-            loading = true; error = ""
-            do {
-                let follows = try await account.followedTeams()
-                let rows = try await account.followedGames(follows)
-                try Task.checkCancellation()
-                teams = follows; games = rows
-            } catch { if !Task.isCancelled { self.error = error.localizedDescription } }
-            if !Task.isCancelled { loading = false }
+            await mySports.load(account:account,force:reload>0)
         }
     }
 }
