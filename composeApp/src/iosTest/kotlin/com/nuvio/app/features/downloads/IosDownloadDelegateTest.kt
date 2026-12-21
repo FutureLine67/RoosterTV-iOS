@@ -4,47 +4,63 @@ import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
-import kotlinx.coroutines.runBlocking
 import platform.Foundation.NSData
-import platform.Foundation.NSHTTPURLResponse
-import platform.Foundation.NSURL
-import platform.Foundation.NSURLSession
+import platform.Foundation.NSFileManager
+import platform.Foundation.NSHomeDirectory
+import platform.Foundation.NSUUID
 import platform.Foundation.create
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 @OptIn(BetaInteropApi::class, ExperimentalForeignApi::class)
 class IosDownloadDelegateTest {
     @Test
-    fun responseBodyDoesNotHideUnsatisfiedRangeStatus() = runBlocking {
-        val url = NSURL(string = "https://example.com/video.mp4")
-        val session = NSURLSession.sharedSession
-        val task = session.dataTaskWithURL(url)
-        val delegate = IosDownloadDelegate(
-            attemptedRangeRequest = true,
-            resumeFromBytes = 10,
-            tempPath = "/dev/null",
-            onProgress = { _, _ -> },
+    fun onlySuccessfulHttpResponsesCanBeSavedAsDownloads() {
+        assertTrue(isSuccessfulDownloadResponse(200))
+        assertTrue(isSuccessfulDownloadResponse(206))
+        assertFalse(isSuccessfulDownloadResponse(404))
+        assertFalse(isSuccessfulDownloadResponse(416))
+        assertFalse(isSuccessfulDownloadResponse(null))
+    }
+
+    @Test
+    fun restoresAFileCommittedBeforeRepositoryStateWasSaved() {
+        val id = NSUUID().UUIDString
+        val interrupted = DownloadItem(
+            id = id,
+            contentType = "movie",
+            parentMetaId = "movie",
+            parentMetaType = "movie",
+            videoId = "movie",
+            title = "Movie",
+            streamTitle = "Source",
+            providerName = "Provider",
+            sourceUrl = "https://example.com/video.mp4",
+            fileName = "$id.mp4",
+            status = DownloadStatus.Downloading,
+            downloadedBytes = 10,
+            totalBytes = 20,
+            createdAtEpochMs = 0,
+            updatedAtEpochMs = 0,
         )
-        val response = NSHTTPURLResponse(
-            uRL = url,
-            statusCode = 416,
-            HTTPVersion = "HTTP/1.1",
-            headerFields = mapOf("Content-Range" to "bytes */5"),
-        )
-        val bodyBytes = "Range not satisfiable".encodeToByteArray()
-        val body = bodyBytes.usePinned { pinned ->
-            NSData.create(bytes = pinned.addressOf(0), length = bodyBytes.size.toULong())
+        val path = "${NSHomeDirectory()}/Documents/nuvio_downloads/${interrupted.fileName}"
+        val files = NSFileManager.defaultManager
+        val paused = DownloadsPlatformDownloader.restoreItem(interrupted)
+        assertEquals(DownloadStatus.Paused, paused.status)
+        assertEquals(10L, paused.downloadedBytes)
+        val contents = byteArrayOf(1, 2, 3).usePinned {
+            NSData.create(bytes = it.addressOf(0), length = 3uL)
         }
-
+        assertTrue(files.createFileAtPath(path, contents = contents, attributes = null))
         try {
-            delegate.URLSession(session, task, response) {}
-            delegate.URLSession(session, task, body)
-            delegate.URLSession(session, task, didCompleteWithError = null)
-
-            assertEquals(416, delegate.awaitCompletion().statusCode)
+            val restored = DownloadsPlatformDownloader.restoreItem(paused)
+            assertEquals(DownloadStatus.Completed, restored.status)
+            assertTrue(restored.isPlayable)
+            assertEquals(3L, restored.downloadedBytes)
         } finally {
-            task.cancel()
+            files.removeItemAtPath(path, error = null)
         }
     }
 }

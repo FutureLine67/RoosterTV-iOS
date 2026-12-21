@@ -2,6 +2,7 @@ package com.nuvio.app.features.downloads
 
 internal data class DownloadPlatformRequest(
     val item: DownloadItem,
+    val restoring: Boolean = false,
 ) {
     val sourceUrl: String get() = item.sourceUrl
     val sourceHeaders: Map<String, String> get() = item.sourceHeaders
@@ -10,6 +11,7 @@ internal data class DownloadPlatformRequest(
 
 internal interface DownloadsTaskHandle {
     fun cancel()
+    fun pause() = cancel()
 }
 
 internal expect object DownloadsPlatformDownloader {

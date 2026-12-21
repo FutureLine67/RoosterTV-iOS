@@ -255,7 +255,7 @@ object DownloadsRepository {
         val item = _uiState.value.items.firstOrNull { it.id == downloadId } ?: return
         if (item.status != DownloadStatus.Downloading) return
 
-        activeHandles.remove(downloadId)?.cancel()
+        activeHandles.remove(downloadId)?.pause()
         mutateItem(downloadId) { current ->
             current.copy(
                 status = DownloadStatus.Paused,
@@ -358,7 +358,7 @@ object DownloadsRepository {
             persist()
         }
         normalized.filter { it.status == DownloadStatus.Downloading && it.id !in activeHandles }
-            .forEach(::startDownload)
+            .forEach { startDownload(it, restoring = true) }
     }
 
     /**
@@ -399,13 +399,13 @@ object DownloadsRepository {
         else -> 1
     }
 
-    private fun startDownload(item: DownloadItem) {
+    private fun startDownload(item: DownloadItem, restoring: Boolean = false) {
         if (item.playlistSource?.let { !playlistDownloadSourceAllowed(it) } == true) {
             mutateItem(item.id) { it.copy(status = DownloadStatus.Failed,
                 errorMessage = runBlocking { getString(Res.string.playlist_download_unavailable) }, updatedAtEpochMs = DownloadsClock.nowEpochMs()) }
             return
         }
-        val request = DownloadPlatformRequest(item)
+        val request = DownloadPlatformRequest(item, restoring = restoring)
 
         val handle = DownloadsPlatformDownloader.start(
             request = request,
