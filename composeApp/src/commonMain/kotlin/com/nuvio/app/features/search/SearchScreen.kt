@@ -1,8 +1,8 @@
 package com.nuvio.app.features.search
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
-import nuvio.composeapp.generated.resources.restricted_source_setup
 import com.nuvio.app.features.servers.ServerRepository
-import com.nuvio.app.features.livetv.ondemand.OnDemandRepository
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -29,13 +29,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.gestures.stopScroll
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.FocusRequester
@@ -57,8 +55,6 @@ import com.nuvio.app.core.ui.nuvioConsumePointerEvents
 import com.nuvio.app.core.ui.withDuplicateSafeLazyKeys
 import com.nuvio.app.core.ui.ScreenActivityEffect
 import com.nuvio.app.features.addons.AddonRepository
-import com.nuvio.app.features.addons.CINEMETA_MANIFEST_URL
-import com.nuvio.app.core.build.AppFeaturePolicy
 import com.nuvio.app.features.addons.firstEnabledManifestError
 import com.nuvio.app.features.addons.hasPendingEnabledManifests
 import com.nuvio.app.features.home.HomeCatalogSettingsRepository
@@ -133,11 +129,6 @@ fun SearchScreen(
         ServerRepository.uiState
     }.collectAsStateWithLifecycle()
     val addonsUiState by AddonRepository.uiState.collectAsStateWithLifecycle()
-    val hasIptvVod by OnDemandRepository.hasContent.collectAsStateWithLifecycle()
-    val cinemeta = addonsUiState.addons.firstOrNull { it.manifestUrl == CINEMETA_MANIFEST_URL }
-    val mySources = !AppFeaturePolicy.pluginsEnabled &&
-        (cinemeta?.enabled == false || (hasIptvVod && cinemeta?.manifest == null))
-    val mySourcesScope = if (mySources) observeMySourcesCatalogScope() else null
     val catalogScope = rememberCoroutineScope()
     val uiState by SearchRepository.uiState.collectAsStateWithLifecycle()
     val discoverUiState by SearchRepository.discoverUiState.collectAsStateWithLifecycle()
@@ -175,11 +166,10 @@ fun SearchScreen(
     val addonManifestsLoading = addonsUiState.addons.hasPendingEnabledManifests()
 
     suspend fun refreshCatalog(forceRefresh: Boolean = false) {
-        if (mySources) SearchRepository.refreshMySources(forceRefresh)
-        else SearchRepository.refreshDiscover(addonsUiState.addons, forceRefresh)
+        SearchRepository.refreshDiscover(addonsUiState.addons, forceRefresh)
     }
 
-    ScreenActivityEffect(serversUiState.revision, addonRefreshKey, homeCatalogSettingsUiState.hideUnreleasedContent, mySourcesScope) { screenActive ->
+    ScreenActivityEffect(serversUiState.revision, addonRefreshKey, homeCatalogSettingsUiState.hideUnreleasedContent) { screenActive ->
         if (!screenActive) return@ScreenActivityEffect
         refreshCatalog()
     }
@@ -224,7 +214,7 @@ fun SearchScreen(
         SearchHistoryRepository.recordSearch(normalizedQuery)
     }
 
-    ScreenActivityEffect(networkStatusUiState.condition, query, addonRefreshKey, mySources) { screenActive ->
+    ScreenActivityEffect(networkStatusUiState.condition, query, addonRefreshKey) { screenActive ->
         if (!screenActive) return@ScreenActivityEffect
         when (networkStatusUiState.condition) {
             NetworkCondition.NoInternet,
@@ -332,9 +322,8 @@ fun SearchScreen(
                 }
             }
                 discoverContent(
-                    state = discoverUiState.takeIf { it.isMySources == mySources }
-                        ?: DiscoverUiState(isLoading = true, isMySources = mySources),
-                    isSourceLoading = !mySources && addonManifestsLoading,
+                    state = discoverUiState,
+                    isSourceLoading = addonManifestsLoading,
                     columns = discoverColumns,
                     networkCondition = networkStatusUiState.condition,
                     onTypeSelected = SearchRepository::selectDiscoverType,
@@ -342,7 +331,7 @@ fun SearchScreen(
                     onGenreSelected = SearchRepository::selectDiscoverGenre,
                     onRetry = {
                         NetworkStatusRepository.requestRefresh(force = true)
-                        if (!mySources && addonsUiState.addons.firstEnabledManifestError() != null) {
+                        if (addonsUiState.addons.firstEnabledManifestError() != null) {
                             AddonRepository.refreshAll()
                         } else {
                             catalogScope.launch { refreshCatalog(forceRefresh = true) }

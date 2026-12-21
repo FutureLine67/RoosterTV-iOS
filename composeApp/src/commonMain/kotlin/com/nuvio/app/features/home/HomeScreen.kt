@@ -97,6 +97,8 @@ import com.nuvio.app.features.watchprogress.WatchProgressRepository
 import com.nuvio.app.features.watchprogress.WatchProgressSourceCoordinator
 import com.nuvio.app.features.watchprogress.buildContinueWatchingEpisodeSubtitle
 import com.nuvio.app.features.watchprogress.continueWatchingEntries
+import com.nuvio.app.features.watchprogress.catalogProgressContentId
+import com.nuvio.app.features.watchprogress.coalesceCatalogProgress
 import com.nuvio.app.features.watchprogress.toContinueWatchingItem
 import com.nuvio.app.features.watchprogress.watchProgressTitleOrNull
 import com.nuvio.app.features.watchprogress.toUpNextContinueWatchingItem
@@ -245,9 +247,13 @@ fun HomeScreen(
         watchProgressUiState.hiddenContentIds,
         continueWatchingCutoffEpochMs,
     ) {
+        val entries = watchProgressUiState.entries
+        val hiddenCatalogIds = watchProgressUiState.hiddenContentIds.mapTo(mutableSetOf()) { id ->
+            entries.catalogProgressContentId(id)
+        }
         val droppedShows = HashMap<String, Boolean>()
-        val visibleProviderEntries = watchProgressUiState.entries.filterNot { entry ->
-            entry.parentMetaId in watchProgressUiState.hiddenContentIds ||
+        val visibleProviderEntries = entries.coalesceCatalogProgress().filterNot { entry ->
+            entry.parentMetaId in hiddenCatalogIds ||
                 droppedShows.getOrPut(entry.parentMetaId) {
                     WatchProgressRepository.isDroppedShow(entry.parentMetaId)
                 }

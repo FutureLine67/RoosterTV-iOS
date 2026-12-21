@@ -1,5 +1,6 @@
 package com.nuvio.app.features.watchprogress
 
+import com.nuvio.app.features.tmdb.TmdbService
 import com.nuvio.app.features.watching.sync.ProgressDeltaEvent
 import com.nuvio.app.features.watching.sync.ProgressSyncRecord
 
@@ -113,8 +114,23 @@ internal fun Collection<WatchProgressEntry>.resolveIdentityForUpsert(
         .filter { entry -> entry.videoId == candidate.videoId }
         .maxWithOrNull(watchProgressEntryFreshnessComparator)
         ?: logicalMatches.maxWithOrNull(watchProgressEntryFreshnessComparator)
-    val progressKey = existing?.resolvedProgressKey() ?: candidate.resolvedProgressKey()
-    return candidate.copy(progressKey = progressKey)
+    val alias = if (existing == null) {
+        val catalogId = catalogProgressContentId(candidate.parentMetaId).verifiedProgressImdbId()
+        val type = TmdbService.normalizeMediaType(candidate.parentMetaType)
+        if (catalogId == null || (type != "movie" && type != "tv") ||
+            (type == "tv" && (candidate.seasonNumber == null || candidate.episodeNumber == null))
+        ) null else filter { entry ->
+            entry.catalogProgressContentId() == catalogId &&
+                TmdbService.normalizeMediaType(entry.parentMetaType) == type &&
+                entry.seasonNumber == candidate.seasonNumber && entry.episodeNumber == candidate.episodeNumber
+        }.maxWithOrNull(watchProgressEntryFreshnessComparator)
+    } else null
+    return candidate.copy(
+        parentMetaId = alias?.parentMetaId ?: candidate.parentMetaId,
+        videoId = alias?.videoId ?: candidate.videoId,
+        progressKey = (existing ?: alias)?.resolvedProgressKey() ?: candidate.resolvedProgressKey(),
+        catalogImdbId = (existing ?: alias)?.catalogImdbId ?: candidate.catalogImdbId,
+    )
 }
 
 internal fun Collection<WatchProgressEntry>.resolveProgressForVideo(

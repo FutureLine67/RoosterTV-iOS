@@ -20,7 +20,7 @@ class SubtitleSelectionModelTest {
             deviceLanguages = listOf("en-US"),
         )
 
-        assertEquals(listOf(SubtitleOffLanguageKey, "en", "fr"), items.map { it.key })
+        assertEquals(listOf("en", SubtitleOffLanguageKey, "fr"), items.map { it.key })
     }
 
     @Test

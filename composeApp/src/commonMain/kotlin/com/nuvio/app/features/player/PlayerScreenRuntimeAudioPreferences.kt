@@ -51,7 +51,7 @@ internal fun PlayerScreenRuntime.applyPreferredAudioTrack(targets: List<String>)
 }
 
 internal fun PlayerScreenRuntime.restorePersistedAudioPreference(preference: PersistedPlayerTrackPreference) {
-    if (audioTracks.isEmpty()) return
+    if (audioTracks.isEmpty() || DeviceLanguagePreferences.preferredLanguageCodes().isNotEmpty()) return
     val restoredIndex = findPersistedAudioTrackIndex(audioTracks, preference)
     if (restoredIndex < 0) return
     playerController?.selectAudioTrack(restoredIndex)

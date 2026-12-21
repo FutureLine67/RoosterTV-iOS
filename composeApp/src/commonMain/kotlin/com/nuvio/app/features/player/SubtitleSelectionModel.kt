@@ -96,8 +96,10 @@ internal fun buildSubtitleLanguageItems(
         ),
     )
 
-    return listOf(SubtitleLanguageItem(SubtitleOffLanguageKey, 0)) +
-        sortedEntries.map { SubtitleLanguageItem(it.key, it.value) }
+    val items = sortedEntries.map { SubtitleLanguageItem(it.key, it.value) }.toMutableList()
+    val deviceKeys = deviceLanguages.mapNotNull { it.toPreferredSubtitleKey() }
+    items.add(items.takeWhile { it.key in deviceKeys }.size, SubtitleLanguageItem(SubtitleOffLanguageKey, 0))
+    return items
 }
 
 internal fun buildSubtitleSelectionOptions(
