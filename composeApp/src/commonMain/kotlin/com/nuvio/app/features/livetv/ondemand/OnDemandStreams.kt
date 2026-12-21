@@ -75,9 +75,13 @@ internal object OnDemandStreams {
             ?: runCatching { MetaDetailsRepository.fetch(type, id) }.getOrNull()
         val title = meta?.name?.takeIf { it.isNotBlank() } ?: titleHints[id].orEmpty()
         val year = meta?.releaseInfo?.take(4)?.toIntOrNull()
-        val tmdbId = Regex("^tmdb:(\\d+)", RegexOption.IGNORE_CASE).find(id)?.groupValues?.get(1) ?: runCatching {
-            TmdbService.ensureTmdbId(parentMetaId ?: videoId, if (type.equals("movie", true)) "movie" else "series", meta?.imdbId)
-        }.getOrNull()
+        // Cinemeta supplies the shared ID even when this installation has no TMDB API key.
+        // Preserve it so every provider copy is found regardless of its decorated title.
+        val tmdbId = Regex("^tmdb:(\\d+)", RegexOption.IGNORE_CASE).find(id)?.groupValues?.get(1)
+            ?: meta?.tmdbId?.toString()
+            ?: runCatching {
+                TmdbService.ensureTmdbId(parentMetaId ?: videoId, if (type.equals("movie", true)) "movie" else "series", meta?.imdbId)
+            }.getOrNull()
         if (title.isBlank() && tmdbId == null) return emptyList()
         return OnDemandRepository.sourcesFor(type, tmdbId, title, year, season, episode).map { s ->
             val quality = qualityTag(s)

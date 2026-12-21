@@ -40,6 +40,8 @@ data class MetaDetails(
     val links: List<MetaLink> = emptyList(),
     val seasonPosters: Map<Int, String> = emptyMap(),
     val videos: List<MetaVideo> = emptyList(),
+    /** Shared title ID supplied by the catalog, including Cinemeta's moviedb_id. */
+    val tmdbId: Int? = null,
 )
 
 enum class MoreLikeThisSource {
