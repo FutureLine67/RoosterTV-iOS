@@ -46,7 +46,7 @@ fun rememberConnectController(): ConnectController {
     val scope = rememberCoroutineScope()
     return remember(scope) {
         ConnectController(
-            api = ConnectClient(createApiHttpClient()),
+            api = ConnectClient(createApiHttpClient(), platformConnectBaseUrl()),
             installations = ConnectInstallationStore(platformConnectKeyValueStore()),
             tokenProvider = { SupabaseProvider.client.auth.currentSessionOrNull()?.accessToken },
         )
