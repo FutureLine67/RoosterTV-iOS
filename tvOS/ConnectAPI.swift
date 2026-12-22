@@ -146,7 +146,7 @@ final class ConnectAPI {
             ?? UserDefaults.standard.string(forKey: "connectApiBase")
         self.base = Self.normalizedBase(configured)
         let configuration = URLSessionConfiguration.ephemeral
-        configuration.httpShouldHandleCookies = false
+        configuration.httpShouldSetCookies = false
         configuration.httpCookieAcceptPolicy = .never
         configuration.httpCookieStorage = nil
         configuration.urlCache = nil
