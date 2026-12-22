@@ -48,11 +48,12 @@ def executable(bundle):
     return path
 
 
-def static_ios_sources(root):
-    if not root.is_dir():
-        raise ValueError("Resolved Swift package artifact directory is missing")
+def static_ios_sources(roots):
+    roots = [root for root in roots if root.is_dir()]
+    if not roots:
+        raise ValueError("No Swift package artifact directories found")
     names = set()
-    for xcframework in root.rglob("*.xcframework"):
+    for xcframework in (path for root in roots for path in root.rglob("*.xcframework")):
         info = plistlib.loads((xcframework / "Info.plist").read_bytes())
         for library in info.get("AvailableLibraries", []):
             if library.get("SupportedPlatform") != "ios" or library.get("SupportedPlatformVariant"):
@@ -68,10 +69,10 @@ def loaded_frameworks(binary):
     return set(re.findall(r"/([^/\s]+\.framework)/", output))
 
 
-def prepare(app, artifacts, inspect=loaded_frameworks):
+def prepare(app, *artifact_roots, inspect=loaded_frameworks):
     app = app.resolve()
     frameworks = list((app / "Frameworks").glob("*.framework"))
-    sources = static_ios_sources(artifacts)
+    sources = static_ios_sources(artifact_roots)
     remove = [framework for framework in frameworks if framework.name in sources
               or static_archive(executable(framework).read_bytes())]
     keep = [framework for framework in frameworks if framework not in remove]
@@ -97,4 +98,4 @@ def prepare(app, artifacts, inspect=loaded_frameworks):
 
 
 if __name__ == "__main__":
-    prepare(Path(sys.argv[1]), Path(sys.argv[2]))
+    prepare(Path(sys.argv[1]), *(Path(root) for root in sys.argv[2:]))

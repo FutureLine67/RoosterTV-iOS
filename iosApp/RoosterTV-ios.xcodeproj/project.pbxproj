@@ -359,7 +359,7 @@
 			name = "Check Release Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "set -eu\nif [ \"$ACTION\" != install ] || [ \"$PLATFORM_NAME\" != iphoneos ]; then\n  exit 0\nfi\nartifact_root=\"$BUILD_DIR\"\nwhile [ \"$artifact_root\" != / ] && [ ! -d \"$artifact_root/SourcePackages/artifacts\" ]; do\n  artifact_root=\"$(dirname \"$artifact_root\")\"\ndone\n/usr/bin/python3 \"$SRCROOT/../.github/scripts/prepare-ios-embedded-frameworks.py\" \"$TARGET_BUILD_DIR/$WRAPPER_NAME\" \"$artifact_root/SourcePackages/artifacts\"\n";
+			shellScript = "set -eu\nif [ \"$ACTION\" != install ] || [ \"$PLATFORM_NAME\" != iphoneos ]; then\n  exit 0\nfi\nartifact_root=\"$BUILD_DIR\"\nwhile [ \"$artifact_root\" != / ] && [ ! -d \"$artifact_root/SourcePackages/artifacts\" ]; do\n  artifact_root=\"$(dirname \"$artifact_root\")\"\ndone\n/usr/bin/python3 \"$SRCROOT/../.github/scripts/prepare-ios-embedded-frameworks.py\" \"$TARGET_BUILD_DIR/$WRAPPER_NAME\" \"$artifact_root/SourcePackages/artifacts\" \"$SRCROOT/../build-dependencies\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

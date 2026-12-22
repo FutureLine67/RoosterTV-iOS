@@ -2,6 +2,7 @@ import datetime
 import os
 from pathlib import Path
 import plistlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -21,7 +22,8 @@ def verify(bundle, expected_id):
     assert info["CFBundleIdentifier"] == expected_id
     assert str(info["CFBundleVersion"]) == os.environ["BUILD"]
     assert info["CFBundleShortVersionString"] == os.environ["VERSION"]
-    run("codesign", "--verify", "--strict", str(bundle))
+    flags = ["--deep"] if platform == "iOS" else []
+    subprocess.run(["codesign", "--verify", "--strict", *flags, str(bundle)], check=True)
     signed = plistlib.loads(run("codesign", "-d", "--entitlements", ":-", "--xml", str(bundle)))
     profile_path = contents / ("embedded.provisionprofile" if mac else "embedded.mobileprovision")
     profile = plistlib.loads(run("security", "cms", "-D", "-i", str(profile_path)))
@@ -33,6 +35,28 @@ def verify(bundle, expected_id):
     assert not signed.get("get-task-allow") and not signed.get("com.apple.security.get-task-allow")
     if mac:
         assert signed.get("com.apple.security.app-sandbox") and signed.get("com.apple.security.network.client")
+
+
+def version_tuple(version):
+    return tuple(int(part) for part in (version.split(".") + ["0", "0"])[:3])
+
+
+def verify_ios_frameworks(app):
+    app_minimum = version_tuple(plistlib.loads((app / "Info.plist").read_bytes())["MinimumOSVersion"])
+    for framework in (app / "Frameworks").glob("*.framework"):
+        info = plistlib.loads((framework / "Info.plist").read_bytes())
+        binary = framework / info["CFBundleExecutable"]
+        build = run("xcrun", "vtool", "-show-build", str(binary)).decode()
+        # Legacy LC_VERSION_MIN_IPHONEOS commands use "version" for the OS field.
+        field = "minos" if "LC_BUILD_VERSION" in build else "version"
+        minimums = re.findall(rf"^\s+{field} (\d+(?:\.\d+){{0,2}})$", build, re.MULTILINE)
+        declared = info.get("MinimumOSVersion")
+        if not minimums or any(
+            version_tuple(value) > min(app_minimum, version_tuple(declared) if declared else app_minimum)
+            for value in minimums
+        ):
+            raise ValueError(f"{framework.name} has incompatible minimum OS metadata: {declared}, {minimums}")
+
 
 with tempfile.TemporaryDirectory(dir=root.parent) as work:
     extracted = Path(work) / "expanded"
@@ -47,4 +71,5 @@ with tempfile.TemporaryDirectory(dir=root.parent) as work:
     verify(apps[0], os.environ["APP_ID"])
     if platform == "iOS":
         verify(apps[0] / "PlugIns" / "DownloadsWidgetExtension.appex", os.environ["APP_ID"]+".DownloadsWidgetExtension")
+        verify_ios_frameworks(apps[0])
 print("Verified distribution signatures, identifiers, versions and embedded profiles.")

@@ -48,6 +48,16 @@ class FrameworkPackagingTest(unittest.TestCase):
             self.assertFalse(wrapper.exists())
             self.assertTrue(dynamic.exists())
 
+    def test_finds_static_source_in_local_package_directory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            app, local, wrapper, dynamic = self.setup_bundles(root)
+            resolved = root / "SourcePackages/artifacts"
+            resolved.mkdir(parents=True)
+            packaging.prepare(app, resolved, local, inspect=lambda _: {"Runtime.framework"})
+            self.assertFalse(wrapper.exists())
+            self.assertTrue(dynamic.exists())
+
     def test_runtime_dependency_prevents_removal(self):
         with tempfile.TemporaryDirectory() as directory:
             app, artifacts, wrapper, _ = self.setup_bundles(Path(directory))
