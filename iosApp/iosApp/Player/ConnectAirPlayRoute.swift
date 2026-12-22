@@ -85,7 +85,8 @@ final class AirPlayVideoRouteController: NSObject {
         statusObservation?.invalidate(); statusObservation = nil
         timeControlObservation?.invalidate(); timeControlObservation = nil
         externalPlaybackObservation?.invalidate(); externalPlaybackObservation = nil
-        if let endObserver { NotificationCenter.default.removeObserver(endObserver); endObserver = nil }
+        if let observer = endObserver { NotificationCenter.default.removeObserver(observer) }
+        endObserver = nil
         didStartObserving = false
         isSeekingStart = false
         player.pause()
