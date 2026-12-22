@@ -109,6 +109,7 @@ struct Watch: View {
     @State private var showSubs = false
     @State private var failed = false
     @State private var subtitleProblem = ""
+    @State private var connectAdapter: ConnectPlayerAdapter?
     func loadText(_ row:Row) async {
         guard let url = URL(string:row.text("url")), url.scheme == "https" else { return }
         do {
@@ -146,14 +147,32 @@ struct Watch: View {
         ZStack(alignment:.bottom) {
             VideoPlayer(player:player).ignoresSafeArea()
                 .onReceive(NotificationCenter.default.publisher(for:AVPlayerItem.failedToPlayToEndTimeNotification)) { note in
-                    if let playing = note.object as? AVPlayerItem, playing === player.currentItem { failed = true }
+                    if let playing = note.object as? AVPlayerItem, playing === player.currentItem {
+                        failed = true
+                        if let connectAdapter { Task { @MainActor in await connectAdapter.handleFailure("This stream stopped playing.") } }
+                    }
                 }
-                .onReceive(player.publisher(for:\.status)) { if $0 == .failed { failed = true } }
+                .onReceive(NotificationCenter.default.publisher(for:AVPlayerItem.didPlayToEndTimeNotification)) { note in
+                    if let playing = note.object as? AVPlayerItem, playing === player.currentItem, let connectAdapter {
+                        Task { @MainActor in await connectAdapter.handlePlaybackEnded() }
+                    }
+                }
+                .onReceive(player.publisher(for:\.status)) {
+                    if $0 == .failed {
+                        failed = true
+                        if let connectAdapter { Task { @MainActor in await connectAdapter.handleFailure("This stream stopped playing.") } }
+                    }
+                }
+                .onReceive(player.publisher(for:\.timeControlStatus)) { status in
+                    connectAdapter?.statusChanged(status)
+                }
                 .overlay {
                     if failed {
                         VStack {
                             Recovery(emotion:"shocked",message:"This stream stopped playing.")
-                            Button("Retry") { failed = false; player.replaceCurrentItem(with:AVPlayerItem(url:item.url)); player.play() }
+                            if item.connect == nil {
+                                Button("Retry") { failed = false; player.replaceCurrentItem(with:AVPlayerItem(url:item.url)); player.play() }
+                            }
                             Button("Back") { dismiss() }
                         }.padding(60).background(.black.opacity(0.9))
                     }
@@ -177,8 +196,36 @@ struct Watch: View {
                     }
                 }.padding(60).background(.black.opacity(0.96)).frame(width:700)
             }
+            if let connectAdapter {
+                ConnectPlayerOverlay(adapter: connectAdapter, dismiss: { dismiss() })
+            }
         }
         .task {
+            if let context = item.connect, let receiver = context.receiver {
+                let adapter = ConnectPlayerAdapter(context: context)
+                connectAdapter = adapter
+                adapter.attach(player)
+                receiver.activeAdapter = adapter
+                let asset = context.makePlayerItem(buffer: Double(buffer))
+                player.replaceCurrentItem(with: asset)
+                tick = player.addPeriodicTimeObserver(forInterval:CMTime(seconds:0.25,preferredTimescale:600),queue:.main) { time in
+                    let value = time.seconds
+                    let duration = player.currentItem?.duration.seconds ?? 0
+                    if value.isFinite {
+                        caption = cues.first { $0.0 <= value && value < $0.1 }?.2 ?? ""
+                    }
+                    Task { @MainActor in
+                        await adapter.tick(currentSeconds: value, durationSeconds: duration)
+                    }
+                }
+                if context.startPositionMs > 0 {
+                    _ = await player.seek(to: CMTime(seconds: Double(context.startPositionMs) / 1000, preferredTimescale: 600))
+                }
+                if Task.isCancelled { return }
+                player.play()
+                await adapter.loadTracks()
+                return
+            }
             let asset = AVPlayerItem(url:item.url)
             asset.preferredForwardBufferDuration = Double(buffer)
             player.replaceCurrentItem(with:asset)
@@ -190,8 +237,37 @@ struct Watch: View {
             player.play()
             await metadata()
         }
-        .onExitCommand { if showSubs { showSubs = false } else { dismiss() } }
+        .onExitCommand {
+            if let connectAdapter, connectAdapter.showInfo {
+                connectAdapter.showInfo = false
+            } else if let connectAdapter, connectAdapter.upNextTitle != nil {
+                connectAdapter.cancelNext()
+            } else if showSubs {
+                showSubs = false
+            } else {
+                dismiss()
+            }
+        }
         .onDisappear {
+            let position = player.currentTime().seconds
+            let duration = player.currentItem?.duration.seconds ?? 0
+            if let context = item.connect {
+                let ms = position.isFinite ? max(0, Int(position * 1000)) : context.lastPositionMs
+                let dms = duration.isFinite && duration > 0 ? Int(duration * 1000) : context.lastDurationMs
+                if let tick { player.removeTimeObserver(tick); self.tick = nil }
+                player.pause()
+                if let adapter = connectAdapter, context.receiver?.activeAdapter === adapter {
+                    context.receiver?.activeAdapter = nil
+                }
+                connectAdapter = nil
+                player.replaceCurrentItem(with:nil)
+                if !context.endedByServer && !context.finishSent && !context.ended {
+                    Task { @MainActor in
+                        await context.receiver?.finishPlayback(context: context, reason: "closed", positionMs: ms, durationMs: dms, state: "paused")
+                    }
+                }
+                return
+            }
             player.pause()
             if let tick { player.removeTimeObserver(tick); self.tick = nil }
             player.replaceCurrentItem(with:nil)
@@ -214,6 +290,7 @@ struct Settings: View {
             AccountLink()
             Button("Check for Updates") { account.run { try await account.checkUpdates() } }
             NavigationLink("Content & Discovery") { SourceSettings() }
+            NavigationLink("Rooster TV Connect") { ConnectSettingsView() }
             NavigationLink("About Me") {
                 List {
                     Section {
@@ -328,6 +405,7 @@ private enum TVDestination: String, CaseIterable {
 
 struct Home: View {
     @EnvironmentObject var account: Account
+    @EnvironmentObject var connect: ConnectReceiver
     @State private var zip = ""
     @State private var editingZip = false
     @State private var query = ""
@@ -358,6 +436,9 @@ struct Home: View {
             content.frame(maxWidth: .infinity, maxHeight: .infinity).focusSection()
         }.background(Color(white:0.04).ignoresSafeArea())
             .fullScreenCover(item:$account.playing) { item in Watch(item:item) }
+            .overlay { ConnectApprovalOverlay() }
+            .onChange(of: connect.navigationHomeToken) { _, _ in selection = .home }
+            .onChange(of: connect.backToken) { _, _ in if selection != .home { selection = .home } }
     }
 
     @ViewBuilder private var content: some View {
@@ -416,6 +497,8 @@ struct Home: View {
 
 struct Start: View {
     @StateObject private var account = Account()
+    @StateObject private var connect = ConnectReceiver()
+    @Environment(\.scenePhase) private var scenePhase
     @State private var intro = true
     @State private var email = ""
     @State private var password = ""
@@ -426,6 +509,8 @@ struct Start: View {
             Color(red:0.055,green:0.052,blue:0.08).ignoresSafeArea()
             if intro {
                 RoosterOpening(visible: $intro)
+            } else if connect.guestGate {
+                ConnectGuestGateView()
             } else if account.profile > 0 {
                 if account.needsSource {
                     NavigationStack { SourceSettings() }
@@ -466,8 +551,13 @@ struct Start: View {
         }
         .disabled(account.busy || account.importing)
         .preferredColorScheme(.dark).tint(.orange)
+        .overlay { ConnectApprovalOverlay() }
         .environmentObject(account)
+        .environmentObject(connect)
         .task(id:intro) { if !intro { try? await account.checkUpdates(automatic:true) } }
+        .task { connect.bind(account: account) }
+        .onChange(of: account.authRevision) { _, _ in connect.accountChanged() }
+        .onChange(of: scenePhase) { _, phase in connect.setForeground(phase == .active) }
         .alert("RoosterTV",isPresented:Binding(get:{!account.updateNotice.isEmpty},set:{ if !$0 { account.updateNotice = "" } })) { Button("OK") { account.updateNotice = "" } } message: { Text(account.updateNotice) }
         .fullScreenCover(isPresented:Binding(get:{!account.error.isEmpty},set:{ if !$0 { account.error = "" } })) {
             VStack {

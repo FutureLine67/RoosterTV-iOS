@@ -74,6 +74,7 @@ struct Playing: Identifiable {
     let id = UUID()
     let url: URL
     var episode = ""
+    var connect: ConnectPlaybackContext? = nil
 }
 @MainActor final class Account: ObservableObject {
     @Published var guest = false
@@ -107,7 +108,19 @@ struct Playing: Identifiable {
     @Published var busy = false
     @Published var feedbackStatus = ""
     private var token = ""
+    var connectSignedIn: Bool { !token.isEmpty && !guest }
+    func connectToken() -> String { token }
+    // Same-account handoff selects the verified phone profile on this TV only.
+    // It never writes the account-wide default and never loads channels.
+    @discardableResult
+    func connectActivateLocalProfile(_ id: Int) -> Bool {
+        guard !guest, id > 0, let row = profiles.first(where: { ConnectRules.integer($0["profileIndex"]) == id }) else { return false }
+        profile = id
+        addonProfile = row["usesPrimaryAddons"] as? Bool == true ? 1 : id
+        return true
+    }
     private(set) var generation = UUID()
+    @Published var authRevision = UUID()
     @Published var icons: [Row] = []
     @Published var importing = false
     @Published var updateNotice = ""
@@ -167,12 +180,14 @@ struct Playing: Identifiable {
     func signIn(_ email: String, _ password: String) async throws {
         let session = try await object(backend+"/auth/v1/token?grant_type=password",["email":email,"password":password])
         token = session.text("access_token")
+        authRevision = UUID()
         guard !token.isEmpty else { throw Failure("Sign-in failed.") }
         profiles = try await object(backend+"/api/account/profiles").rows("profiles")
         try? await loadIcons()
         if profiles.isEmpty { throw Failure("No profiles found. Create a profile in your RoosterTV account.") }
     }
     func signOut() {
+        authRevision = UUID()
         guideFavorites = []; guideRecents = []; guideSaving = false; guideLoaded = false; guidePreferenceOwner = ""
         generation = UUID()
         localRequest = UUID(); localMatches = []; localArea = ""; localLoading = false

@@ -18,6 +18,11 @@ jobs:
           set -euo pipefail
           swiftc tvOS/SportsNetworkRules.swift tvOS/SportsNetworkMatcher.swift tvOS/Tests/main.swift -o "$RUNNER_TEMP/sports-matching-tests"
           "$RUNNER_TEMP/sports-matching-tests"
+      - name: Check Connect pure rules
+        run: |
+          set -euo pipefail
+          swiftc -parse-as-library -swift-version 5 tvOS/ConnectRules.swift tvOS/Tests/ConnectRulesChecks.swift -o "$RUNNER_TEMP/connect-rules-tests"
+          "$RUNNER_TEMP/connect-rules-tests"
       - name: Launch a clean Apple TV simulator
         run: |
           set -euo pipefail
