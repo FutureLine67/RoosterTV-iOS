@@ -16,7 +16,9 @@ import platform.CoreFoundation.CFTypeRefVar
 import platform.CoreFoundation.kCFBooleanTrue
 import platform.CoreFoundation.kCFTypeDictionaryKeyCallBacks
 import platform.CoreFoundation.kCFTypeDictionaryValueCallBacks
+import platform.Foundation.NSBundle
 import platform.Foundation.NSData
+import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSString
 import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.NSUserDefaults
@@ -43,6 +45,16 @@ import platform.Security.kSecValueData
  */
 @OptIn(ExperimentalForeignApi::class)
 internal actual fun platformConnectKeyValueStore(): ConnectKeyValueStore = IosKeychainConnectStore()
+
+internal actual fun platformConnectBaseUrl(): String {
+    val environment = NSProcessInfo.processInfo.environment["NUVIO_CONNECT_API_BASE"] as? String
+    val plist = NSBundle.mainBundle.objectForInfoDictionaryKey("ConnectApiBaseUrl") as? String
+    for (candidate in listOf(environment, plist)) {
+        val clean = candidate?.trim()?.trimEnd('/') ?: continue
+        if (clean.isNotEmpty()) return clean
+    }
+    return CONNECT_DEFAULT_BASE_URL
+}
 
 @OptIn(ExperimentalForeignApi::class)
 private class IosKeychainConnectStore : ConnectKeyValueStore {
