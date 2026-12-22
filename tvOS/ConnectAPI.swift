@@ -122,10 +122,29 @@ private final class ConnectNoRedirect: NSObject, URLSessionTaskDelegate {
 // header or token is written to logs.
 final class ConnectAPI {
     static let shared = ConnectAPI()
-    private let base = "https://api.roostertv.app/api/connect/v1/"
+    private static let productionBase = "https://api.roostertv.app/api/connect/v1/"
+    private let base: String
     private let session: URLSession
 
-    init() {
+    /// Accepts an origin such as https://api.roostertv.app or http://127.0.0.1:8787.
+    /// Staging and local tests set NUVIO_CONNECT_API_BASE, the Info.plist key
+    /// ConnectApiBaseUrl, or the UserDefaults key connectApiBase.
+    static func normalizedBase(_ raw: String?) -> String {
+        guard let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else {
+            return productionBase
+        }
+        var value = trimmed
+        while value.hasSuffix("/") { value.removeLast() }
+        if !value.hasSuffix("/api/connect/v1") { value += "/api/connect/v1" }
+        return value + "/"
+    }
+
+    init(base: String? = nil) {
+        let configured = base
+            ?? ProcessInfo.processInfo.environment["NUVIO_CONNECT_API_BASE"]
+            ?? (Bundle.main.object(forInfoDictionaryKey: "ConnectApiBaseUrl") as? String)
+            ?? UserDefaults.standard.string(forKey: "connectApiBase")
+        self.base = Self.normalizedBase(configured)
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpShouldHandleCookies = false
         configuration.httpCookieAcceptPolicy = .never
@@ -137,7 +156,10 @@ final class ConnectAPI {
 
     func call(_ method: String, _ path: String, token: String? = nil, body: [String: Any]? = nil,
               timeout: TimeInterval = 35) async throws -> [String: Any] {
-        guard let url = URL(string: base + path), url.scheme == "https", url.host == "api.roostertv.app",
+        let scheme = URL(string: base + path)?.scheme?.lowercased()
+        let host = URL(string: base + path)?.host?.lowercased()
+        let secureScheme = scheme == "https" || (scheme == "http" && (host == "localhost" || host == "127.0.0.1"))
+        guard let url = URL(string: base + path), secureScheme,
               url.user == nil, url.password == nil else {
             throw ConnectAPIError(code: "INVALID_REQUEST", message: "The Connect service address is not valid.",
                                   status: 0, retryable: false, retryAfterMs: nil, operationId: nil)
