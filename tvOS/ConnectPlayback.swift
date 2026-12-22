@@ -221,8 +221,8 @@ enum ConnectLocalResolveError: LocalizedError {
     func loadTracks() async {
         guard let item = player?.currentItem else { return }
         let asset = item.asset
-        audioGroup = try? await asset.loadMediaSelectionGroup(forMediaCharacteristic: .audible)
-        subtitleGroup = try? await asset.loadMediaSelectionGroup(forMediaCharacteristic: .legible)
+        audioGroup = try? await asset.loadMediaSelectionGroup(for: .audible)
+        subtitleGroup = try? await asset.loadMediaSelectionGroup(for: .legible)
         audioOptions = audioGroup?.options ?? []
         subtitleOptions = subtitleGroup?.options ?? []
         trackRevision += 1
@@ -510,7 +510,7 @@ enum ConnectLocalResolveError: LocalizedError {
         if !context.nextOffered, context.next != nil, let duration {
             upNextCountdown = max(0, (duration - position + 999) / 1000)
         }
-        if let next = context.next,
+        if let next = context.next, let duration,
            ConnectNextRules.shouldOfferNext(positionMs: position, durationMs: duration,
                                             hasNext: true, alreadyOffered: context.nextOffered,
                                             dismissed: context.nextDismissed) {
