@@ -1,28 +1,32 @@
 package com.nuvio.app.connect
 
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
+import kotlinx.cinterop.cstr
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
+import kotlinx.cinterop.reinterpret
+import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
-import platform.CoreFoundation.CFBridgingRelease
-import platform.CoreFoundation.CFBridgingRetain
+import platform.CoreFoundation.CFDataCreate
+import platform.CoreFoundation.CFDataGetBytePtr
+import platform.CoreFoundation.CFDataGetLength
+import platform.CoreFoundation.CFDataRef
 import platform.CoreFoundation.CFDictionaryCreateMutable
 import platform.CoreFoundation.CFDictionarySetValue
 import platform.CoreFoundation.CFMutableDictionaryRef
 import platform.CoreFoundation.CFRelease
+import platform.CoreFoundation.CFStringCreateWithCString
 import platform.CoreFoundation.CFStringRef
 import platform.CoreFoundation.CFTypeRefVar
 import platform.CoreFoundation.kCFBooleanTrue
+import platform.CoreFoundation.kCFStringEncodingUTF8
 import platform.CoreFoundation.kCFTypeDictionaryKeyCallBacks
 import platform.CoreFoundation.kCFTypeDictionaryValueCallBacks
 import platform.Foundation.NSBundle
-import platform.Foundation.NSData
 import platform.Foundation.NSProcessInfo
-import platform.Foundation.NSString
-import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.NSUserDefaults
-import platform.Foundation.create
 import platform.Security.SecItemAdd
 import platform.Security.SecItemCopyMatching
 import platform.Security.SecItemDelete
@@ -123,10 +127,9 @@ private class IosKeychainConnectStore : ConnectKeyValueStore {
                 val result = alloc<CFTypeRefVar>()
                 val status = SecItemCopyMatching(query, result.ptr)
                 if (status == errSecSuccess) {
-                    val data = CFBridgingRelease(result.value) as? NSData
-                    if (data != null) {
-                        decoded = NSString.create(data = data, encoding = NSUTF8StringEncoding)?.toString()
-                    }
+                    val data: CFDataRef? = result.value?.reinterpret()
+                    decoded = decodeUtf8(data)
+                    result.value?.let { CFRelease(it) }
                 }
             }
             return decoded
@@ -150,7 +153,14 @@ private class IosKeychainConnectStore : ConnectKeyValueStore {
 
     private fun keychainPut(key: String, value: String): Boolean {
         val base = keychainBaseQuery(key) ?: return false
-        val dataRef = (value as NSString).dataUsingEncoding(NSUTF8StringEncoding)?.let { CFBridgingRetain(it) }
+        val bytes = value.encodeToByteArray()
+        val dataRef: CFDataRef? = if (bytes.isEmpty()) {
+            CFDataCreate(null, null, 0)
+        } else {
+            bytes.usePinned { pinned ->
+                CFDataCreate(null, pinned.addressOf(0).reinterpret(), bytes.size.toLong())
+            }
+        }
         if (dataRef == null) {
             CFRelease(base)
             return false
@@ -188,6 +198,17 @@ private class IosKeychainConnectStore : ConnectKeyValueStore {
         return ok
     }
 
-    private fun String.toCFString(): CFStringRef? =
-        CFBridgingRetain(this as NSString) as? CFStringRef
+    private fun decodeUtf8(data: CFDataRef?): String? {
+        if (data == null) return null
+        val length = CFDataGetLength(data).toInt()
+        if (length <= 0) return ""
+        val bytes = CFDataGetBytePtr(data) ?: return null
+        val decoded = ByteArray(length)
+        for (index in 0 until length) decoded[index] = bytes[index].toByte()
+        return decoded.decodeToString()
+    }
+
+    private fun String.toCFString(): CFStringRef? = memScoped {
+        CFStringCreateWithCString(null, this@toCFString.cstr.ptr, kCFStringEncodingUTF8)
+    }
 }
