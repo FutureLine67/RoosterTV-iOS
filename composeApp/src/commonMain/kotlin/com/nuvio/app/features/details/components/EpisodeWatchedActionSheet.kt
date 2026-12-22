@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PlaylistAddCheckCircle
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -66,6 +67,7 @@ fun EpisodeWatchedActionSheet(
     onToggleSeasonWatched: () -> Unit,
     showPlayManually: Boolean = false,
     onPlayManually: (() -> Unit)? = null,
+    onPlayOnTv: (() -> Unit)? = null,
     ratingMedia: TrackingMediaReference? = null,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -176,6 +178,16 @@ fun EpisodeWatchedActionSheet(
                                 title = stringResource(Res.string.play_manually),
                                 onClick = {
                                     onPlayManually()
+                                    dismiss()
+                                },
+                            )
+                        }
+                        if (onPlayOnTv != null) {
+                            NuvioBottomSheetActionRow(
+                                icon = Icons.Default.Share,
+                                title = "Play on TV",
+                                onClick = {
+                                    onPlayOnTv()
                                     dismiss()
                                 },
                             )

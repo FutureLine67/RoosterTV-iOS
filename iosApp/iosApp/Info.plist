@@ -56,10 +56,13 @@
 		</dict>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Rooster TV finds and connects to media servers and shared folders on your local network.</string>
+	<string>Rooster TV finds and connects to media servers, shared folders and nearby TVs on your local network.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Rooster TV uses the camera only when you choose to scan a TV pairing QR code. Manual code entry stays available.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_smb._tcp</string>
+		<string>_googlecast._tcp</string>
 	</array>
 	<key>NSAppTransportSecurity</key>
 	<dict>

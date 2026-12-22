@@ -266,6 +266,7 @@ internal fun MainAppContent(
 ) {
         val navBackStack = rememberNavBackStack(navigationSavedStateConfiguration, initialRoute)
         val coroutineScope = rememberCoroutineScope()
+        val connectController = com.nuvio.app.connect.rememberConnectController()
         val pendingLiveTvLaunch = remember(coroutineScope) { PendingLiveTvLaunch(coroutineScope) }
         val pendingRecordingLaunch = remember(coroutineScope) {
             com.nuvio.app.features.livetv.record.documents.RecordingPlaybackCommand(coroutineScope)
@@ -1789,6 +1790,7 @@ internal fun MainAppContent(
                 verticalBarPaddingForRoute(verticalBarPadding, drawsUnderVerticalBar)
             SharedTransitionLayout {
                 CompositionLocalProvider(
+                    com.nuvio.app.connect.LocalConnectController provides connectController,
                     LocalOpenMultiview provides ::openMultiviewWith,
                     LocalOpenNuvioTitle provides ::openNuvioTitleFromPlayer,
                     LocalPosterClickAnchor provides if (posterNavigationEnabled) posterNavigation::prepare else null,
@@ -2714,6 +2716,13 @@ internal fun MainAppContent(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .zIndex(15f),
+            )
+
+            com.nuvio.app.connect.ConnectGlobalHost(
+                controller = connectController,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .zIndex(19f),
             )
 
             NuvioToastHost(

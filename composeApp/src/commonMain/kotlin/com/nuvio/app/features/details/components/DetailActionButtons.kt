@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CheckCircleOutline
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -75,6 +76,9 @@ class DetailDownloadAction(
 )
 
 val LocalDetailDownloadAction = staticCompositionLocalOf<DetailDownloadAction?> { null }
+
+/** Opens the Rooster TV sheet for the currently selected title or episode; null hides the action. */
+val LocalDetailConnectAction = staticCompositionLocalOf<(() -> Unit)?> { null }
 
 data class DetailSecondaryAction(
     val label: String,
@@ -288,6 +292,7 @@ fun DetailActions(
     val bellTarget by CalendarBellHost.target.collectAsState()
     val bellFollows by CalendarRepository.follows.collectAsState()
     val downloadAction = LocalDetailDownloadAction.current
+    val connectAction = LocalDetailConnectAction.current
     val bellOn = bellTarget?.let { t -> bellFollows.any { it.id == t.id || it.imdbId == t.id || (t.imdb != null && (it.id == t.imdb || it.imdbId == t.imdb)) } } == true
     DetailActionButtons(
         playLabel = if (playEnabled) playLabel else stringResource(Res.string.playback_unavailable),
@@ -320,6 +325,15 @@ fun DetailActions(
                         ),
                         icon = Icons.Default.Download,
                         onClick = download.onClick,
+                    ),
+                )
+            }
+            connectAction?.let { openConnect ->
+                add(
+                    DetailSecondaryAction(
+                        label = "Play on TV",
+                        icon = Icons.Default.Share,
+                        onClick = openConnect,
                     ),
                 )
             }
