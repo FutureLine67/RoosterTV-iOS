@@ -89,7 +89,7 @@ object AddonRepository {
         val storedUrls = if (customAddons) dedupeManifestUrls(AddonStorage.loadInstalledAddonUrls(currentProfileId)) else builtInManifests
         val storedEnabledStates = loadLocalEnabledStates()
         val enabledByUrl = if (customAddons) storedEnabledStates
-            else storedEnabledStates.filterKeys { it == CINEMETA_MANIFEST_URL }
+            else mapOf(CINEMETA_MANIFEST_URL to true)
         log.d { "initialize() — local addon count: ${storedUrls.size}" }
         if (storedUrls.isEmpty()) return
 

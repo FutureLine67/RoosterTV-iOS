@@ -1,43 +1,42 @@
 package com.nuvio.app
 
-import com.nuvio.app.core.auth.AuthState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.build.AppFeaturePolicy
 import com.nuvio.app.features.addons.AddonRepository
+import com.nuvio.app.features.livetv.data.LiveTvPreferences
 import com.nuvio.app.features.plugins.PluginRepository
 import com.nuvio.app.features.servers.ServerRepository
 import com.nuvio.app.features.usenet.UsenetRepository
-import kotlinx.coroutines.CancellationException
-import com.nuvio.app.features.livetv.data.LiveTvPreferences
-import com.nuvio.app.features.livetv.sync.LiveTvCloudSync
-import kotlinx.coroutines.flow.first
 
-internal suspend fun shouldOpenAddSource(user: AuthState.Authenticated, profile: Int): Boolean {
-    UsenetRepository.ensureLoaded()
-    val usenet = UsenetRepository.uiState.value
-    if (usenet.sources.enabled &&
-        (usenet.sources.providers.any { it.enabled } || usenet.sources.indexers.any { it.enabled })
-    ) return false
-    ServerRepository.ensureLoaded()
-    if (ServerRepository.uiState.value.connections.any { it.enabled }) return false
-    AddonRepository.initialize()
-    if (AddonRepository.uiState.value.addons.any { it.enabled && hasMediaAddon(it.manifestUrl) }) return false
-    if (AppFeaturePolicy.pluginsEnabled) {
-        PluginRepository.initialize()
-        val plugins = PluginRepository.uiState.value
-        if (plugins.pluginsEnabled && plugins.repositories.isNotEmpty()) return false
+/** Configured sources count even when a provider is offline or its content is still importing. */
+@Composable
+internal fun observeConfiguredSources(profile: Int?): Boolean? {
+    var loaded by remember(profile) { mutableStateOf(false) }
+    val playlists by LiveTvPreferences.playlists.collectAsStateWithLifecycle()
+    val servers by ServerRepository.uiState.collectAsStateWithLifecycle()
+    val addons by AddonRepository.uiState.collectAsStateWithLifecycle()
+    val plugins by PluginRepository.uiState.collectAsStateWithLifecycle()
+    val usenet by UsenetRepository.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(profile) {
+        if (profile == null) return@LaunchedEffect
+        ServerRepository.ensureLoaded()
+        AddonRepository.initialize()
+        UsenetRepository.ensureLoaded()
+        if (AppFeaturePolicy.pluginsEnabled) PluginRepository.initialize()
+        loaded = true
     }
-    try {
-        if (!user.isAnonymous) {
-            LiveTvCloudSync.start()
-            if (LiveTvCloudSync.state.value.available) {
-                val cloud = LiveTvCloudSync.sourcePresence.first { it?.first == user.userId }
-                if (cloud?.second != false) return false
-            }
-        }
-        return sourceSetupNeeded(LiveTvPreferences.currentPlaylists().any { it.enabled })
-    } catch (error: CancellationException) {
-        throw error
-    } catch (_: Exception) {
-        return false // Failure to read an account is not evidence of an empty account.
-    }
+    if (!loaded || profile == null) return null
+    return playlists.any { it.enabled && (it.importLive || it.importVod) } ||
+        servers.connections.any { it.enabled } ||
+        addons.addons.any { it.enabled && hasMediaAddon(it.manifestUrl, it.manifest?.resources?.map { resource -> resource.name }) } ||
+        (AppFeaturePolicy.pluginsEnabled && plugins.pluginsEnabled && plugins.scrapers.any { it.enabled && it.manifestEnabled }) ||
+        (UsenetRepository.isSupported && usenet.sources.enabled &&
+            (usenet.sources.providers.any { it.enabled } || usenet.sources.indexers.any { it.enabled }))
 }

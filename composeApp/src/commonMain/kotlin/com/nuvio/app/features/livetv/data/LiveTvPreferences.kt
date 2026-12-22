@@ -240,6 +240,8 @@ internal object LiveTvKeys {
     const val showNowLine = "show_now_line"
     const val audioPassthrough = "audio_passthrough"
     const val showPosters = "show_posters"
+    const val vodCatalog = "vodCatalog"
+    const val cinemetaDetails = "cinemetaDetails"
     const val vodMergeDuplicates = "vod_merge_duplicates"
     const val vodHideNonEnglish = "vod_hide_non_english"
     const val backupGroupBy = "backup_group_by"
@@ -1439,6 +1441,8 @@ internal open class LiveTvPreferencesStore {
             showNowLine = p.bool(LiveTvKeys.showNowLine) ?: d.showNowLine,
             audioPassthrough = p.bool(LiveTvKeys.audioPassthrough) ?: d.audioPassthrough,
             showPosters = p.bool(LiveTvKeys.showPosters) ?: d.showPosters,
+            vodCatalog = p.bool(LiveTvKeys.vodCatalog) ?: d.vodCatalog,
+            cinemetaDetails = p.bool(LiveTvKeys.cinemetaDetails) ?: d.cinemetaDetails,
             vodMergeDuplicates = p.bool(LiveTvKeys.vodMergeDuplicates) ?: d.vodMergeDuplicates,
             vodHideNonEnglish = p.bool(LiveTvKeys.vodHideNonEnglish) ?: d.vodHideNonEnglish,
             backupGroupBy = p.str(LiveTvKeys.backupGroupBy) ?: d.backupGroupBy,
@@ -1832,6 +1836,8 @@ internal open class LiveTvPreferencesStore {
         p[LiveTvKeys.showNowLine] = s.showNowLine
         p[LiveTvKeys.audioPassthrough] = s.audioPassthrough
         p[LiveTvKeys.showPosters] = s.showPosters
+        p[LiveTvKeys.vodCatalog] = s.vodCatalog
+        p[LiveTvKeys.cinemetaDetails] = s.cinemetaDetails
         p[LiveTvKeys.vodMergeDuplicates] = s.vodMergeDuplicates
         p[LiveTvKeys.vodHideNonEnglish] = s.vodHideNonEnglish
         p[LiveTvKeys.backupGroupBy] = s.backupGroupBy

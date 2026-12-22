@@ -133,10 +133,8 @@ fun SearchScreen(
         ServerRepository.uiState
     }.collectAsStateWithLifecycle()
     val addonsUiState by AddonRepository.uiState.collectAsStateWithLifecycle()
-    val hasIptvVod by OnDemandRepository.hasContent.collectAsStateWithLifecycle()
-    val cinemeta = addonsUiState.addons.firstOrNull { it.manifestUrl == CINEMETA_MANIFEST_URL }
-    val mySources = !AppFeaturePolicy.pluginsEnabled &&
-        (cinemeta?.enabled == false || (hasIptvVod && cinemeta?.manifest == null))
+    val mySources = LiveTvPreferences.settings.collectAsStateWithLifecycle().value.vodCatalog || AppFeaturePolicy.sourceLibraryOnly
+    val catalogAddons = if (mySources) emptyList() else addonsUiState.addons
     val mySourcesScope = if (mySources) observeMySourcesCatalogScope() else null
     val catalogScope = rememberCoroutineScope()
     val uiState by SearchRepository.uiState.collectAsStateWithLifecycle()
@@ -169,14 +167,14 @@ fun SearchScreen(
         }
     }
 
-    val addonRefreshKey = remember(addonsUiState.addons) {
-        buildAddonCatalogRefreshSignature(addonsUiState.addons)
+    val addonRefreshKey = remember(catalogAddons) {
+        buildAddonCatalogRefreshSignature(catalogAddons)
     }
-    val addonManifestsLoading = addonsUiState.addons.hasPendingEnabledManifests()
+    val addonManifestsLoading = catalogAddons.hasPendingEnabledManifests()
 
     suspend fun refreshCatalog(forceRefresh: Boolean = false) {
         if (mySources) SearchRepository.refreshMySources(forceRefresh)
-        else SearchRepository.refreshDiscover(addonsUiState.addons, forceRefresh)
+        else SearchRepository.refreshDiscover(catalogAddons, forceRefresh)
     }
 
     ScreenActivityEffect(serversUiState.revision, addonRefreshKey, homeCatalogSettingsUiState.hideUnreleasedContent, mySourcesScope) { screenActive ->
@@ -195,7 +193,7 @@ fun SearchScreen(
             lastRequestedQuery = normalizedQuery
             SearchRepository.search(
                 query = normalizedQuery,
-                addons = addonsUiState.addons,
+                addons = catalogAddons,
             )
         }
     }
@@ -243,7 +241,7 @@ fun SearchScreen(
                 } else {
                     SearchRepository.search(
                         query = normalizedQuery,
-                        addons = addonsUiState.addons,
+                        addons = catalogAddons,
                         forceRefresh = true,
                     )
                 }
@@ -342,7 +340,7 @@ fun SearchScreen(
                     onGenreSelected = SearchRepository::selectDiscoverGenre,
                     onRetry = {
                         NetworkStatusRepository.requestRefresh(force = true)
-                        if (!mySources && addonsUiState.addons.firstEnabledManifestError() != null) {
+                        if (!mySources && catalogAddons.firstEnabledManifestError() != null) {
                             AddonRepository.refreshAll()
                         } else {
                             catalogScope.launch { refreshCatalog(forceRefresh = true) }
@@ -358,6 +356,7 @@ fun SearchScreen(
                 val isWaitingForSearch = normalizedQuery.isNotBlank() && lastRequestedQuery != normalizedQuery
                 liveTvSearchSections(normalizedQuery, liveTvSettings, beforeCatalog = true)
                 when {
+                    mySources && uiState.sections.isEmpty() -> Unit
                     isWaitingForSearch -> {
                         items(2) {
                             HomeSkeletonRow(
@@ -382,12 +381,12 @@ fun SearchScreen(
                                 onRetry = {
                                     if (normalizedQuery.isNotBlank()) {
                                         NetworkStatusRepository.requestRefresh(force = true)
-                                        if (addonsUiState.addons.firstEnabledManifestError() != null) {
+                                        if (catalogAddons.firstEnabledManifestError() != null) {
                                             AddonRepository.refreshAll()
                                         } else {
                                             SearchRepository.search(
                                                 query = normalizedQuery,
-                                                addons = addonsUiState.addons,
+                                                addons = catalogAddons,
                                                 forceRefresh = true,
                                             )
                                         }

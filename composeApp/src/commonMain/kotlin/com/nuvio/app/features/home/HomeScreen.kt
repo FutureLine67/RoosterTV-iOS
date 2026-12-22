@@ -97,6 +97,8 @@ import com.nuvio.app.features.watchprogress.WatchProgressRepository
 import com.nuvio.app.features.watchprogress.WatchProgressSourceCoordinator
 import com.nuvio.app.features.watchprogress.buildContinueWatchingEpisodeSubtitle
 import com.nuvio.app.features.watchprogress.continueWatchingEntries
+import com.nuvio.app.features.watchprogress.catalogProgressContentId
+import com.nuvio.app.features.watchprogress.coalesceCatalogProgress
 import com.nuvio.app.features.watchprogress.toContinueWatchingItem
 import com.nuvio.app.features.watchprogress.watchProgressTitleOrNull
 import com.nuvio.app.features.watchprogress.toUpNextContinueWatchingItem
@@ -245,9 +247,13 @@ fun HomeScreen(
         watchProgressUiState.hiddenContentIds,
         continueWatchingCutoffEpochMs,
     ) {
+        val entries = watchProgressUiState.entries
+        val hiddenCatalogIds = watchProgressUiState.hiddenContentIds.mapTo(mutableSetOf()) { id ->
+            entries.catalogProgressContentId(id)
+        }
         val droppedShows = HashMap<String, Boolean>()
-        val visibleProviderEntries = watchProgressUiState.entries.filterNot { entry ->
-            entry.parentMetaId in watchProgressUiState.hiddenContentIds ||
+        val visibleProviderEntries = entries.coalesceCatalogProgress().filterNot { entry ->
+            entry.parentMetaId in hiddenCatalogIds ||
                 droppedShows.getOrPut(entry.parentMetaId) {
                     WatchProgressRepository.isDroppedShow(entry.parentMetaId)
                 }
@@ -965,7 +971,7 @@ fun HomeScreen(
     val collectionsMap = remember(visibleCollections) {
         visibleCollections.associateBy { "collection_${it.id}" }
     }
-    val mySourcesScope = if (AppFeaturePolicy.sourceLibraryOnly) observeMySourcesCatalogScope() else null
+    val mySourcesScope = if (AppFeaturePolicy.sourceLibraryOnly || com.nuvio.app.features.livetv.data.LiveTvPreferences.settings.collectAsStateWithLifecycle().value.vodCatalog) observeMySourcesCatalogScope() else null
     val visibleSections = remember(homeUiState.sections, mySourcesScope) {
         homeUiState.sections.filter { section ->
             val target = section.target as? CatalogTarget.Iptv ?: return@filter true

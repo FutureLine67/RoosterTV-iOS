@@ -79,7 +79,8 @@ suspend fun buildHomeCatalogDefinitions(addons: List<ManagedAddon>): List<HomeCa
             }
     }.distinctBy(HomeCatalogDefinition::key)
     val serverDefinitions = ServerCatalog.homeDefinitions()
-    if (!AppFeaturePolicy.sourceLibraryOnly) {
+    val vodCatalog = com.nuvio.app.features.livetv.data.LiveTvPreferences.currentSettings().vodCatalog
+    if (!AppFeaturePolicy.sourceLibraryOnly && !vodCatalog) {
         return addonDefinitions + serverDefinitions
     }
     val scope = currentMySourcesCatalogScope()
@@ -99,7 +100,7 @@ suspend fun buildHomeCatalogDefinitions(addons: List<ManagedAddon>): List<HomeCa
             iptvTarget = CatalogTarget.Iptv(category, scope.profile),
         )
     }
-    return iptvDefinitions + serverDefinitions + addonDefinitions
+    return iptvDefinitions + serverDefinitions + (if (vodCatalog) emptyList() else addonDefinitions)
 }
 
 private fun buildHomeCatalogDescriptorSignature(

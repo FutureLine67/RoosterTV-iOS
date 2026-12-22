@@ -121,7 +121,7 @@ internal class OnDemandActions(
 )
 
 internal fun OnDemandActions.openVodTitle(item: VodItem, openProviderSheet: (VodItem) -> Unit) {
-    if (com.nuvio.app.core.build.AppFeaturePolicy.sourceLibraryOnly) onOpenCatalog(item.toCatalogPreview())
+    if (com.nuvio.app.core.build.AppFeaturePolicy.sourceLibraryOnly || LiveTvPreferences.currentSettings().cinemetaDetails) onOpenCatalog(item.toCatalogPreview())
     else openProviderSheet(item)
 }
 

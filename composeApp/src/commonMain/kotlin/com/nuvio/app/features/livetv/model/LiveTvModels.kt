@@ -613,6 +613,8 @@ data class LiveTvSettings(
     /** Show posters for what's on; off: just the channel logo (no poster lookups at all). */
     val showPosters: Boolean = true,
     /** On Demand: show each title once, even when the provider lists several copies. */
+    val vodCatalog: Boolean = false,
+    val cinemetaDetails: Boolean = true,
     val vodMergeDuplicates: Boolean = true,
     /** On Demand: leave out movies and series made in another language than English (TMDB's original language, or the provider's own language labels). */
     val vodHideNonEnglish: Boolean = false,

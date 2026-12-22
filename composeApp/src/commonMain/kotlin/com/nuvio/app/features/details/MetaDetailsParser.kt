@@ -35,6 +35,7 @@ internal object MetaDetailsParser {
             type = meta.requiredString("type"),
             name = meta.requiredString("name"),
             imdbId = meta.string("imdb_id"),
+            tmdbId = (meta["moviedb_id"] as? JsonPrimitive)?.intOrNull?.takeIf { it > 0 },
             poster = meta.string("poster"),
             background = meta.string("background") ?: meta.string("landscapePoster")?.takeIf(String::isNotBlank),
             logo = meta.string("logo"),

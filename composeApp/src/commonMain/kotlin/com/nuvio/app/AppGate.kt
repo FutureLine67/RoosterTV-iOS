@@ -121,6 +121,8 @@ internal fun AppGate(
     val authState by AuthRepository.state.collectAsStateWithLifecycle()
     val profileState by ProfileRepository.state.collectAsStateWithLifecycle()
     val profileAvatars by AvatarRepository.avatars.collectAsStateWithLifecycle()
+    val configuredSources = observeConfiguredSources(profileState.activeProfile?.profileIndex)
+    val sourceAccessAllowed = !sourceSetupNeeded(configuredSources)
     val networkStatusUiState by remember {
         NetworkStatusRepository.uiState
     }.collectAsStateWithLifecycle()
@@ -178,12 +180,13 @@ internal fun AppGate(
     }
 
     fun reportAppReady(ready: Boolean) {
-        appGateController?.reportAppReady(ready)
-        onAppReady?.invoke(ready)
+        val allowed = ready && sourceAccessAllowed
+        appGateController?.reportAppReady(allowed)
+        onAppReady?.invoke(allowed)
     }
 
-    LaunchedEffect(gateScreen, onAppReady) {
-        if (gateScreen != AppGateScreen.Main.name) {
+    LaunchedEffect(gateScreen, sourceAccessAllowed, onAppReady) {
+        if (gateScreen != AppGateScreen.Main.name || !sourceAccessAllowed) {
             reportAppReady(false)
         }
     }
@@ -247,11 +250,12 @@ internal fun AppGate(
         renderMainContent,
         gateScreen,
         externalMainContentReady,
+        sourceAccessAllowed,
         onMainContentVisibleChanged,
     ) {
         if (!renderMainContent) {
             onMainContentVisibleChanged?.invoke(
-                gateScreen == AppGateScreen.Main.name && externalMainContentReady,
+                gateScreen == AppGateScreen.Main.name && externalMainContentReady && sourceAccessAllowed,
             )
         }
     }
@@ -420,9 +424,11 @@ internal fun AppGate(
     }
 
     val mainContentReady = if (renderMainContent) renderedContentReady else externalMainContentReady
+    val showSourceSetup = gateScreen == AppGateScreen.Main.name && configuredSources == false
     val launchScreenVisible = when (gateScreen) {
         AppGateScreen.Loading.name, AppGateScreen.ProfileSelection.name -> true
-        AppGateScreen.Main.name -> profileSelectionLoading || !mainContentReady
+        AppGateScreen.Main.name -> !showSourceSetup &&
+            (configuredSources == null || profileSelectionLoading || !mainContentReady)
         else -> false
     }
     val launchScreenState = remember {
@@ -439,6 +445,7 @@ internal fun AppGate(
         renderMainContent,
         gateScreen,
         externalMainContentReady,
+        sourceAccessAllowed,
         profileSelectionLoading,
         launchScreenState.currentState,
         launchScreenState.isIdle,
@@ -519,7 +526,7 @@ internal fun AppGate(
                                 if (ready) {
                                     profileSelectionLoading = false
                                 }
-                                onAppReady?.invoke(
+                                reportAppReady(
                                     ready && gateScreen == AppGateScreen.Main.name,
                                 )
                             },
@@ -532,6 +539,16 @@ internal fun AppGate(
                         )
                     }
                 }
+            }
+        }
+
+        if (showSourceSetup) {
+            Box(Modifier.fillMaxSize().zIndex(NuvioTokens.Z.dialog + 1f)) {
+                SourceSetupScreen(
+                    onSignIn = if ((authState as? AuthState.Authenticated)?.isAnonymous == true) {
+                        { scope.launch { AuthRepository.signOut() }; Unit }
+                    } else null,
+                )
             }
         }
 

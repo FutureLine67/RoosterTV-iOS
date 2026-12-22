@@ -768,17 +768,23 @@ internal object OnDemandRepository {
         tmdbId?.takeIf { it.isNotBlank() }?.let { id ->
             runCatching { OnDemandStore.byTmdb(kind, id) }.getOrDefault(emptyList()).forEach { candidates[it.uid] = it }
         }
+        fun compatible(item: VodItem): Boolean {
+            val providerYear = VodTitles.releaseYearInName(item.name) ?: item.year
+            val providerId = item.tmdbId?.toLongOrNull()?.takeIf { it > 0 }
+            val catalogId = tmdbId?.toLongOrNull()?.takeIf { it > 0 }
+            if (year != null && providerYear != null && year != providerYear) return false
+            if (catalogId != null && providerId != null) return catalogId == providerId
+            return year != null && year == providerYear
+        }
         val core = VodTitles.coreKey(title)
-        if (core.isBlank()) return candidates.values.filter(::isAllowedDetailsItem)
+        if (core.isBlank()) return candidates.values.filter { compatible(it) && isAllowedDetailsItem(it) }
         val byName = runCatching {
             if (core.length >= 3) OnDemandStore.byTitleVariants(kind, core) else OnDemandStore.byTitle(kind, title)
         }.getOrDefault(emptyList())
         byName.filter { candidate ->
-            val candidateYear = candidate.year ?: VodTitles.releaseYearInName(candidate.name)
-            VodTitles.coreKey(candidate.name) == core &&
-                (year == null || candidateYear == null || kotlin.math.abs(candidateYear - year) <= 1)
+            VodTitles.coreKey(candidate.name) == core
         }.forEach { candidate -> candidates.getOrPut(candidate.uid) { candidate } }
-        return candidates.values.filter(::isAllowedDetailsItem)
+        return candidates.values.filter { compatible(it) && isAllowedDetailsItem(it) }
     }
 
     private fun isAllowedDetailsItem(item: VodItem): Boolean {

@@ -96,8 +96,8 @@ internal fun isWatchProgressComplete(
 )
 
 internal fun List<WatchProgressEntry>.resumeEntryForSeries(metaId: String): WatchProgressEntry? {
-    val candidates = newestByProgressKey().values.toList()
-    val normalizedMetaId = metaId.trim()
+    val candidates = newestByProgressKey().values.coalesceCatalogProgress()
+    val normalizedMetaId = catalogProgressContentId(metaId.trim())
     if (normalizedMetaId.isEmpty()) return null
     val contentCandidates = candidates.filter { entry ->
         entry.parentMetaId.trim() == normalizedMetaId
@@ -118,8 +118,10 @@ internal fun List<WatchProgressEntry>.resumeEntryForSeries(metaId: String): Watc
 
 internal fun List<WatchProgressEntry>.continueWatchingEntries(
     limit: Int = ContinueWatchingLimit,
+    resolveCatalogAliases: Boolean = true,
 ): List<WatchProgressEntry> {
-    val selectionEntries = filter { entry ->
+    val candidates = if (resolveCatalogAliases) coalesceCatalogProgress() else this
+    val selectionEntries = candidates.filter { entry ->
         !entry.isLiveTvEntry() &&
             (entry.isEffectivelyCompleted || entry.shouldTreatAsInProgressForContinueWatching())
     }.newestByProgressKey().values.toList()

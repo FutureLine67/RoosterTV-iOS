@@ -91,7 +91,7 @@ internal suspend fun resolveRestrictedCatalogId(type: String, sourceId: String):
             val item = OnDemandRepository.detailsItems(VodKind.of(kind.contentType), null, uid).firstOrNull()
                 ?: return@withTimeoutOrNull null
             name = item.displayTitle
-            year = item.year ?: VodTitles.yearInTitle(item.name)
+            year = VodTitles.releaseYearInName(item.name) ?: item.year
             val tmdb = item.tmdbId?.toLongOrNull()?.takeIf { it > 0 } ?:
                 withTimeoutOrNull(1_500) {
                     sourceOrEmpty { listOfNotNull(OnDemandRepository.match(item)?.tmdbId?.toLongOrNull()) }.firstOrNull()
@@ -105,6 +105,28 @@ internal suspend fun resolveRestrictedCatalogId(type: String, sourceId: String):
         withTimeoutOrNull(1_500) { sourceOrEmpty { listOfNotNull(TmdbService.tmdbToImdb(tmdb, type)) }.firstOrNull() }
     }
     convertedImdb ?: findCentralImdbId(kind.contentType, name, year) ?: ids.catalogIds().firstOrNull()
+}
+
+internal suspend fun resolveImdbForIptvTmdbId(
+    type: String,
+    tmdbId: Int,
+    knownTitle: String?,
+): String? {
+    val kind = ServerMediaKind.fromContentType(type) ?: return null
+    if (!OnDemandRepository.hasContent.value) return null
+    // A provider can supply TMDB IDs even on installations without a TMDB API key.
+    val matches = OnDemandRepository.detailsItems(VodKind.of(kind.contentType), tmdbId.toString(), null)
+    val identities = matches.mapNotNull { item ->
+        val year = item.year ?: VodTitles.yearInTitle(item.name) ?: return@mapNotNull null
+        item.displayTitle to year
+    }
+    val knownTitleKey = knownTitle?.let(VodTitles::coreKey)
+    // Language and quality variants share a TMDB ID but can have different display names.
+    val matchingTitle = identities.filter { (name, _) -> VodTitles.coreKey(name) == knownTitleKey }
+    val (name, year) = matchingTitle.ifEmpty { identities }
+        .distinctBy { (name, year) -> VodTitles.coreKey(name) to year }
+        .singleOrNull() ?: return null
+    return findCentralImdbId(kind.contentType, name, year)
 }
 
 private suspend fun findCentralImdbId(type: String, title: String?, year: Int?): String? = coroutineScope {

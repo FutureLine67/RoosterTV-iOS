@@ -5,6 +5,11 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import com.nuvio.app.features.livetv.data.LiveTvPreferences
+import com.nuvio.app.features.livetv.ondemand.*
+import com.nuvio.app.features.livetv.ui.OnDemandSearchBridge
+import com.nuvio.app.features.livetv.ui.OnDemandTitleSheet
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -58,8 +63,27 @@ internal typealias ContentPlayAction = (
 @Composable
 internal fun rememberOpenMeta(navController: NuvioNavigator): (MetaPreview) -> Unit {
     val scope = rememberCoroutineScope()
+    val sheet = remember(ProfileRepository.activeProfileId) { mutableStateOf<VodItem?>(null) }
+    val actions = OnDemandSearchBridge.actions
+    sheet.value?.let { item ->
+        if (actions != null) OnDemandTitleSheet(item, actions) { sheet.value = null }
+    }
+    val pending = remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     return { preview ->
-        scope.launch {
+        pending.value?.cancel()
+        pending.value = scope.launch {
+            if (!AppFeaturePolicy.sourceLibraryOnly && preview.id.startsWith("${OnDemandPlayback.PROVIDER_ID}:")) {
+                val profile = ProfileRepository.activeProfileId
+                val item = OnDemandRepository.detailsItems(VodKind.of(preview.type), null,
+                    preview.id.substringAfter(':')).firstOrNull() ?: return@launch
+                val id = if (LiveTvPreferences.currentSettings().cinemetaDetails)
+                    resolveRestrictedCatalogId(preview.type, preview.id) else null
+                if (profile != ProfileRepository.activeProfileId) return@launch
+                if (id != null && id.startsWith("tt")) {
+                    navController.navigate(DetailRoute(preview.type, id, preview.name, releaseInfo = preview.releaseInfo))
+                } else sheet.value = item
+                return@launch
+            }
             if (AppFeaturePolicy.sourceLibraryOnly && preview.type in setOf("movie", "series") &&
                 isRestrictedNativeTitle(preview.id)) {
                 val profile = ProfileRepository.activeProfileId

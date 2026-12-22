@@ -15,7 +15,7 @@ internal fun LazyListScope.liveTvSearchSections(query: String, settings: LiveTvS
             LiveTvSearchSource.LIVE -> item(key = "live_tv_search_row") {
                 LiveTvSearchRow(query = query, modifier = Modifier.padding(bottom = 12.dp))
             }
-            LiveTvSearchSource.ON_DEMAND -> item(key = "on_demand_search_rows") { OnDemandSearchRows(query = query) }
+            LiveTvSearchSource.ON_DEMAND -> if (settings.vodCatalog || com.nuvio.app.core.build.AppFeaturePolicy.sourceLibraryOnly) item(key = "on_demand_search_rows") { OnDemandSearchRows(query = query) }
             LiveTvSearchSource.CATALOG -> Unit
         }
     }

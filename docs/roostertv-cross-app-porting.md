@@ -2,6 +2,16 @@
 
 This is the working record for bringing the iOS changes to the other RoosterTV apps. Desktop and Android TV are also behavior references. Check what each target already does, reuse its native navigation and storage, and apply the relevant shared Kotlin changes first.
 
+Current iOS direction as of build 4604: browsing uses the full Cinemeta catalog again. The optional My Sources catalog below records the earlier experiment. Device language remains the first choice for audio and captions.
+
+### Keep the catalog's shared ID for provider stream lookup
+
+Cinemeta metadata supplies `moviedb_id` alongside the IMDb ID. Preserve that positive numeric ID in `MetaDetails.tmdbId` and use it in `OnDemandStreams` before attempting an external IMDb-to-TMDB lookup. Accept numeric strings too, while ignoring malformed, zero, or negative IDs. Keep the original IMDb ID for navigation and watch history.
+
+This fixes providers being omitted when their title wording differs and no TMDB API key is configured. The reproduced case was **Legends of Tomorrow**, S2 E8. Cinemeta supplied `moviedb_id: 62643`, but the parser discarded it. Title-only lookup found two eagle4k1 copies and omitted tivi1b's **DC's Legends of Tomorrow (2016)**. All 13 imported copies across both providers returned that exact episode. The existing indexed lookup by TMDB ID already supports every provider and applies visibility/category restrictions.
+
+Port the model, parser, and stream lookup changes together. `MetaDetailsParserTest` covers the reported series, a movie, numeric-string IDs, and invalid IDs. The rebuilt iPhone 15 simulator opened the shared S2 E8 page and displayed both eagle4k1 and the previously omitted tivi1b. Verification stopped at the stream picker and did not start playback or add test watch history. All 20 metadata parser tests passed in the focused JVM harness, and the Kotlin framework and Xcode simulator builds succeeded.
+
 ## 1. Let the profile choose its catalog
 
 In **Content & Discovery → Browse catalog**, offer **Cinemeta catalog** and **My Sources**. The iOS implementation reuses the effective profile's existing Cinemeta enabled preference, which preserves earlier choices and keeps Cinemeta as the default for new profiles. My Sources shows movies and series from the profile's enabled IPTV imports and selected media-server libraries in Discover. The choice controls browsing. Shared metadata can still enrich a title the user opens from an available source.

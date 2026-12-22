@@ -472,7 +472,7 @@ internal fun MainAppContent(
     }.collectMappedAsState { it.revision }
 
     // Profile changes reset HomeCatalogSettingsRepository even when the effective add-on list is unchanged.
-    val homeMySourcesScope = if (AppFeaturePolicy.sourceLibraryOnly) observeMySourcesCatalogScope() else null
+    val homeMySourcesScope = if (AppFeaturePolicy.sourceLibraryOnly || liveTvSettings.vodCatalog) observeMySourcesCatalogScope() else null
     LaunchedEffect(appContentGeneration, serversRevision, activeProfileIndex, homeMySourcesScope) {
         if (!ownsAppRuntime) return@LaunchedEffect
         AddonRepository.uiState
@@ -603,29 +603,6 @@ internal fun MainAppContent(
     var profileSwitchLoading by remember { mutableStateOf(false) }
 
     val rootContentReady = !ownsAppRuntime || (initialHomeReady && !profileSwitchLoading)
-
-    val addSourceTitle = stringResource(Res.string.collections_editor_add_source)
-    var checkedSources by rememberSaveable((authState as? AuthState.Authenticated)?.userId, activeProfileIndex) {
-        mutableStateOf(false)
-    }
-    LaunchedEffect(authState, activeProfileIndex, rootContentReady, currentRoute, selectedTab) {
-        if (!ownsAppRuntime || !rootContentReady || checkedSources) return@LaunchedEffect
-        val user = authState as? AuthState.Authenticated ?: return@LaunchedEffect
-        val profile = activeProfileIndex ?: return@LaunchedEffect
-        if (currentRoute !is TabsRoute || selectedTab != AppScreenTab.Home) {
-            checkedSources = true // Never interrupt a deep link or an explicit tab choice.
-            return@LaunchedEffect
-        }
-        if (!user.isAnonymous) {
-            SyncManager.loadedSourceOwner.first { it == (user.userId to profile) }
-        }
-        if (shouldOpenAddSource(user, profile) && ProfileRepository.activeProfileId == profile &&
-            AuthRepository.state.value == user && navController.currentRoute is TabsRoute
-        ) {
-            navController.navigate(SettingsPageRoute(pageName = "ContentDiscovery", title = addSourceTitle))
-        }
-        checkedSources = true
-    }
 
     LaunchedEffect(
         rootContentReady,
@@ -1105,7 +1082,14 @@ internal fun MainAppContent(
                 navController.navigate(StreamRoute(launchId = id, title = launch.title))
             },
             onOpenCatalog = openCatalogPreview,
-            onOpenDetails = { type, tmdbId, title -> navController.navigate(DetailRoute(type = type, id = "tmdb:$tmdbId", title = title)) },
+            onOpenDetails = { type, tmdbId, title ->
+                coroutineScope.launch {
+                    val imdb = tmdbId.toIntOrNull()?.let {
+                        com.nuvio.app.features.details.resolveImdbForIptvTmdbId(type, it, title)
+                    }
+                    navController.navigate(DetailRoute(type = type, id = imdb ?: "tmdb:$tmdbId", title = title))
+                }
+            },
             onSeeAll = { kind, categoryUid, title -> navController.navigate(LiveTvOnDemandSeeAllRoute(kind = kind.key, categoryUid = categoryUid, title = title)) },
         )
 

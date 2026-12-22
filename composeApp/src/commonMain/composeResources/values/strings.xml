@@ -239,6 +239,8 @@
     <string name="collections_editor_tmdb_presets">Presets</string>
     <string name="collections_editor_tmdb_search">Search</string>
     <string name="collections_editor_add_source">Add Source</string>
+    <string name="source_setup_title">Add Sources</string>
+    <string name="source_setup_description">Add at least one source to start watching. Your saved sources will appear here when they sync.</string>
     <string name="collections_editor_add_trakt_source">Add Trakt List</string>
     <string name="collections_editor_edit_trakt_source">Edit Trakt List</string>
     <string name="collections_editor_trakt_sources">Trakt Lists</string>

@@ -17,6 +17,34 @@ import kotlin.test.assertTrue
 
 class MetaDetailsParserTest {
     @Test
+    fun `Cinemeta identity survives parsing when provider titles differ`() {
+        val result = MetaDetailsParser.parse(
+            """{"meta":{"id":"tt4532368","imdb_id":"tt4532368","type":"series","name":"Legends of Tomorrow","moviedb_id":62643,"releaseInfo":"2016–2022"}}""",
+        )
+        assertEquals(62643, result.tmdbId)
+        assertEquals("tt4532368", result.imdbId)
+    }
+
+    @Test
+    fun `catalog TMDB identity accepts numeric strings and rejects malformed IDs`() {
+        for (value in listOf("62643", "\"62643\"")) {
+            val result = MetaDetailsParser.parse("""{"id":"tt4532368","type":"series","name":"Show","moviedb_id":$value}""")
+            assertEquals(62643, result.tmdbId)
+        }
+        for (value in listOf("null", "0", "-1", "2.5", "\"unknown\"", "{}", "[]")) {
+            val result = MetaDetailsParser.parse("""{"id":"tt4532368","type":"series","name":"Show","moviedb_id":$value}""")
+            assertNull(result.tmdbId)
+        }
+    }
+
+    @Test
+    fun `movie metadata retains its own TMDB identity`() {
+        val result = MetaDetailsParser.parse("""{"meta":{"id":"tt0103064","type":"movie","name":"Terminator 2","moviedb_id":"280"}}""")
+        assertEquals(280, result.tmdbId)
+        assertEquals("movie", result.type)
+    }
+
+    @Test
     fun `parse preserves addon cast IDs through duplicate entries`() {
         val result = MetaDetailsParser.parse(
             """

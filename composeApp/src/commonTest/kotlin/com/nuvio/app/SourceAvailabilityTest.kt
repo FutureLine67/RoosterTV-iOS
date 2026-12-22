@@ -15,9 +15,27 @@ class SourceAvailabilityTest {
     }
 
     @Test
-    fun opensOnlyForConfirmedEmptySources() {
+    fun keepsBrowsingLockedUntilSourcesAreLoadedAndPresent() {
         assertTrue(sourceSetupNeeded(false))
         assertFalse(sourceSetupNeeded(true))
-        assertFalse(sourceSetupNeeded(null))
+        assertTrue(sourceSetupNeeded(null))
+    }
+
+    @Test
+    fun catalogOnlyAddonsCannotUnlockBrowsing() {
+        assertFalse(hasMediaAddon("https://provider.example/manifest.json", listOf("catalog", "meta", "subtitles")))
+        assertTrue(hasMediaAddon("https://provider.example/manifest.json", listOf("catalog", "stream")))
+    }
+
+    @Test
+    fun configuredAddonStillCountsWhileItsManifestIsTemporarilyUnavailable() {
+        assertTrue(hasMediaAddon("https://provider.example/manifest.json", null))
+    }
+
+    @Test
+    fun removingTheLastSourceLocksBrowsingAgain() {
+        assertFalse(sourceSetupNeeded(true))
+        assertTrue(sourceSetupNeeded(false))
+        assertFalse(sourceSetupNeeded(true))
     }
 }
