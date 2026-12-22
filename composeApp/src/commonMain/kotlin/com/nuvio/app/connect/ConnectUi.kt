@@ -182,7 +182,7 @@ fun ConnectGlobalHost(
                 }
             } else {
                 Text("TVs on this account")
-                if (state.devices.isEmpty() && !state.busy) {
+                if (state.devices.isEmpty() && !state.busy && state.phase is ConnectPhase.DevicesReady) {
                     Text("No TVs found. Open Rooster TV on the TV and try again.")
                 }
                 state.devices.forEach { device ->
