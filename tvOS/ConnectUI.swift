@@ -138,7 +138,7 @@ struct ConnectGuestGateView: View {
                     Button("Sign in") {
                         account.run {
                             defer { password = "" }
-                            try await account.signIn(email, password: password)
+                            try await account.signIn(email, password)
                             connect.accountChanged()
                         }
                     }
