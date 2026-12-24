@@ -854,6 +854,8 @@ fun MetaDetailsScreen(
                 }
                 val localConnectController = com.nuvio.app.connect.LocalConnectController.current
                 val connectViewer = com.nuvio.app.connect.rememberConnectViewerContext()
+                // Detail staging carries no resolved phone stream yet, so the sheet offers only
+                // "Play using TV" here; "Send this stream" needs the player's resolved source.
                 val connectStageAction: (() -> Unit)? = if (localConnectController != null && connectViewer != null) {
                     {
                         val episodeAction = (meta.type == "series" || hasEpisodes) && seriesAction != null

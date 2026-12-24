@@ -1,17 +1,38 @@
 package com.nuvio.app.connect
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.FastForward
+import androidx.compose.material.icons.rounded.FastRewind
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -29,9 +50,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nuvio.app.core.auth.AuthRepository
+import com.nuvio.app.core.auth.AuthState
 import com.nuvio.app.core.network.SupabaseProvider
 import com.nuvio.app.core.network.createApiHttpClient
 import io.github.jan.supabase.auth.auth
@@ -44,13 +71,23 @@ import kotlinx.serialization.json.buildJsonObject
 @Composable
 fun rememberConnectController(): ConnectController {
     val scope = rememberCoroutineScope()
-    return remember(scope) {
+    val controller = remember(scope) {
         ConnectController(
             api = ConnectClient(createApiHttpClient(), platformConnectBaseUrl()),
             installations = ConnectInstallationStore(platformConnectKeyValueStore()),
             tokenProvider = { SupabaseProvider.client.auth.currentSessionOrNull()?.accessToken },
         )
     }
+    // Sign-out or an account switch drops guest grants, staged items and leases held for the old account.
+    val authState by AuthRepository.state.collectAsStateWithLifecycle()
+    val accountUserId = (authState as? AuthState.Authenticated)?.userId
+    var lastAccountUserId by remember(controller) { mutableStateOf<String?>(accountUserId) }
+    LaunchedEffect(controller, accountUserId) {
+        val previous = lastAccountUserId
+        lastAccountUserId = accountUserId
+        if (previous != null && previous != accountUserId) controller.onAccountChanged()
+    }
+    return controller
 }
 
 /**
@@ -293,19 +330,49 @@ private fun ConnectRemoteControls(
     val current = state.snapshot?.current
     val activeViewer = controller.activeViewerOrNull() ?: viewer
     var scrubFraction by remember(current?.sessionId, current?.itemId) { mutableStateOf<Float?>(null) }
-
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        listOf("up", "down", "left", "right").forEach { dir ->
-            TextButton(onClick = { scope.launch { controller.navigate(dir, activeViewer) } }) {
-                Text(dir.replaceFirstChar { it.uppercase() })
+    fun remote(key: String) {
+        val latest = controller.state.value.snapshot?.current
+        scope.launch {
+            when (key) {
+                "play" -> controller.setPlaying(true, activeViewer)
+                "pause" -> controller.setPlaying(false, activeViewer)
+                "rewind" -> controller.seekTo(((latest?.positionMs ?: 0L) - 10_000L).coerceAtLeast(0L), activeViewer)
+                "forward" -> controller.seekTo((latest?.positionMs ?: 0L) + 10_000L, activeViewer)
+                "stop" -> controller.stopPlayback(activeViewer)
+                "info" -> controller.showInfo(activeViewer)
+                "infoOff" -> controller.dismissInfo(activeViewer)
+                "live" -> controller.goLive(activeViewer)
+                else -> controller.navigate(key, activeViewer)
             }
         }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        listOf("select" to "Select", "back" to "Back", "appHome" to "Home").forEach { (key, label) ->
-            TextButton(onClick = { scope.launch { controller.navigate(key, activeViewer) } }) { Text(label) }
-        }
+
+    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        RemoteDpad(onKey = { key -> remote(key) })
     }
+    Spacer(Modifier.height(10.dp))
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+    ) {
+        RemoteIconButton(Icons.Rounded.ArrowBack, "Back", "Back") { remote("back") }
+        RemoteIconButton(Icons.Rounded.Home, "Home", "Home") { remote("appHome") }
+        RemoteIconButton(Icons.Rounded.Info, "Info", "Info") { remote("info") }
+        RemoteIconButton(Icons.Rounded.Close, "Close info", "Hide info") { remote("infoOff") }
+    }
+    Spacer(Modifier.height(10.dp))
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.Top,
+    ) {
+        RemoteIconButton(Icons.Rounded.FastRewind, "Back 10 seconds", "-10s") { remote("rewind") }
+        RemoteIconButton(Icons.Rounded.PlayArrow, "Play", "Play", filled = true, size = 54.dp) { remote("play") }
+        RemoteIconButton(Icons.Rounded.Pause, "Pause", "Pause", filled = true, size = 54.dp) { remote("pause") }
+        RemoteIconButton(Icons.Rounded.Stop, "Stop", "Stop", filled = true, size = 54.dp) { remote("stop") }
+        RemoteIconButton(Icons.Rounded.FastForward, "Forward 10 seconds", "+10s") { remote("forward") }
+    }
+    Spacer(Modifier.height(8.dp))
 
     if (current == null) return
 
@@ -326,23 +393,9 @@ private fun ConnectRemoteControls(
     }
 
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        OutlinedButton(onClick = {
-            scope.launch { controller.setPlaying(current.state != "playing", activeViewer) }
-        }) { Text(if (current.state == "playing") "Pause" else "Play") }
-        OutlinedButton(onClick = {
-            scope.launch { controller.seekTo((current.positionMs - 10_000).coerceAtLeast(0), activeViewer) }
-        }) { Text("-10s") }
-        OutlinedButton(onClick = {
-            scope.launch { controller.seekTo(current.positionMs + 10_000, activeViewer) }
-        }) { Text("+10s") }
-        OutlinedButton(onClick = { scope.launch { controller.stopPlayback(activeViewer) } }) { Text("Stop") }
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if (current.contentKind == "live" || current.contentKind == "catchup") {
-            OutlinedButton(onClick = { scope.launch { controller.goLive(activeViewer) } }) { Text("Go live") }
+            OutlinedButton(onClick = { remote("live") }) { Text("Go live") }
         }
-        OutlinedButton(onClick = { scope.launch { controller.showInfo(activeViewer) } }) { Text("Info") }
-        OutlinedButton(onClick = { scope.launch { controller.dismissInfo(activeViewer) } }) { Text("Hide info") }
         if (current.nextOffered) {
             OutlinedButton(onClick = { scope.launch { controller.cancelNext(activeViewer) } }) { Text("Cancel next") }
         }
@@ -427,6 +480,89 @@ private fun connectApprovalLabel(purpose: String): String = when (purpose) {
     "profileUnlock" -> "Unlock the TV profile"
     "transferControl" -> "Transfer remote control"
     else -> purpose
+}
+
+/** A round D-pad: arrow keys around a center OK key, as on a physical TV remote. */
+@Composable
+private fun RemoteDpad(onKey: (String) -> Unit) {
+    Box(modifier = Modifier.size(204.dp)) {
+        Box(
+            modifier = Modifier
+                .size(204.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+        )
+        DpadKey(Icons.Rounded.KeyboardArrowUp, "Up", Modifier.align(Alignment.TopCenter)) { onKey("up") }
+        DpadKey(Icons.Rounded.KeyboardArrowDown, "Down", Modifier.align(Alignment.BottomCenter)) { onKey("down") }
+        DpadKey(Icons.Rounded.KeyboardArrowLeft, "Left", Modifier.align(Alignment.CenterStart)) { onKey("left") }
+        DpadKey(Icons.Rounded.KeyboardArrowRight, "Right", Modifier.align(Alignment.CenterEnd)) { onKey("right") }
+        Box(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .size(70.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary)
+                .clickable { onKey("select") },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                "OK",
+                color = MaterialTheme.colorScheme.onPrimary,
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DpadKey(icon: ImageVector, description: String, modifier: Modifier, onClick: () -> Unit) {
+    Box(
+        modifier = modifier
+            .size(54.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surface)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = description,
+            tint = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(30.dp),
+        )
+    }
+}
+
+/** A round remote key with an icon and a short caption below it. */
+@Composable
+private fun RemoteIconButton(
+    icon: ImageVector,
+    description: String,
+    label: String,
+    filled: Boolean = false,
+    size: Dp = 46.dp,
+    onClick: () -> Unit,
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            modifier = Modifier
+                .size(size)
+                .clip(CircleShape)
+                .background(
+                    if (filled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+                )
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = description,
+                tint = if (filled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(size * 0.52f),
+            )
+        }
+        Text(label, style = MaterialTheme.typography.labelSmall)
+    }
 }
 
 private fun formatConnectTime(ms: Long): String {

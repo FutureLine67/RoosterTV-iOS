@@ -1,8 +1,14 @@
 package com.nuvio.app.connect
 
 import com.nuvio.app.features.watchprogress.WatchProgressClock
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.JsonNull
@@ -21,6 +27,10 @@ class ConnectController(
     private val tokenProvider: suspend () -> String?,
     private val clock: () -> Long = { WatchProgressClock.nowEpochMs() },
     private val localPlaybackGate: ConnectLocalCutoverGate = ConnectLocalPlaybackGate,
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+    // Slow TVs and software decoders can take 20 s or more to show the first frame.
+    private val confirmTimeoutMs: Long = 45_000L,
+    private val observeIntervalMs: Long = OBSERVE_INTERVAL_MS,
 ) {
     private val _state = MutableStateFlow(ConnectUiState())
     val state: StateFlow<ConnectUiState> = _state.asStateFlow()
@@ -42,6 +52,11 @@ class ConnectController(
     private var stagedViewer: ConnectViewerContext? = null
     private var stagedItem: ConnectTransferItem? = null
     private var cutoverSessionId: String? = null
+    /** Session that the TV must confirm; the phone stops it when confirmation does not arrive. */
+    private var confirmingSessionId: String? = null
+    /** TV that the snapshot in [ConnectUiState] belongs to. */
+    private var snapshotReceiverId: String? = null
+    private var observeJob: Job? = null
 
     private data class PendingTransfer(
         val item: ConnectTransferItem? = null,
@@ -54,15 +69,61 @@ class ConnectController(
 
     fun openHost() {
         _state.value = _state.value.copy(hostOpen = true)
+        startObserving()
     }
 
     fun closeHost() {
         _state.value = _state.value.copy(hostOpen = false)
+        stopObserving()
     }
 
     suspend fun openHostAndLoadDevices() {
         _state.value = _state.value.copy(hostOpen = true)
+        startObserving()
         loadDevices()
+    }
+
+    /**
+     * One bounded observer while the Connect sheet is visible. It renews the remote lease before
+     * it expires and refreshes the TV snapshot, so approval prompts, the TV's first frame and
+     * remote state arrive without a manual tap. A lease or network error is left for the next
+     * tick or the next explicit action; it never drops a guest grant or stops the observer.
+     */
+    fun startObserving() {
+        if (observeJob?.isActive == true) return
+        observeJob = scope.launch {
+            while (_state.value.hostOpen) {
+                delay(observeIntervalMs.coerceAtLeast(1L))
+                if (!_state.value.hostOpen) break
+                observeOnce()
+            }
+        }
+    }
+
+    private fun stopObserving() {
+        observeJob?.cancel()
+        observeJob = null
+    }
+
+    private suspend fun observeOnce() {
+        if (_state.value.busy) return
+        val target = _state.value.selectedReceiverId ?: return
+        val context = pendingViewer ?: activeViewer ?: return
+        if (!context.valid) return
+        if (lease != null) {
+            try {
+                renewLeaseIfNeeded(context, reportErrors = false)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                // The lease was dropped; the next explicit action acquires a new one.
+            }
+        }
+        if (_state.value.pendingId != null) {
+            refreshPending(context, reportErrors = false)
+        } else {
+            refreshSnapshot(context, target, reportErrors = false)
+        }
     }
 
     /** Keep a verified item and viewer for the host sheet so the user can pick a TV, then send or cast. */
@@ -81,6 +142,7 @@ class ConnectController(
             errorCode = null,
             phase = ConnectPhase.Idle,
         )
+        startObserving()
         if (!_state.value.isGuest) loadDevices()
     }
 
@@ -200,7 +262,7 @@ class ConnectController(
         }
         _state.value = _state.value.copy(busy = true, phase = ConnectPhase.Loading, error = null, errorCode = null)
         try {
-            val snapshot = api.getState(token, target, controllerId)
+            val snapshot = snapshotFor(api.getState(token, target, controllerId), target)
             if (snapshot.generation.isBlank()) throw ConnectException("STALE_STATE", ConnectJson.errorMessage("STALE_STATE"), 409)
             generation = snapshot.generation
             val acquired = api.acquireControl(token, target, snapshot.generation, controllerId)
@@ -222,8 +284,8 @@ class ConnectController(
                 return
             }
             rememberLease(acquired.lease, target, snapshot.generation, token)
-            // Keep a previous control/viewer only when requestControl was called without a viewer argument.
-            activeViewer = activeViewer ?: context
+            // The new lease belongs to this viewer; the remote session uses it from here on.
+            activeViewer = context
             pendingKind = null
             pendingViewer = null
             pendingReceiverId = null
@@ -238,7 +300,7 @@ class ConnectController(
                 errorCode = null,
             )
         } catch (error: Throwable) {
-            activeViewer = null
+            // A failed re-acquire must not wipe a remote session that is already connected.
             failFrom(error)
         }
     }
@@ -268,18 +330,50 @@ class ConnectController(
         }
         _state.value = _state.value.copy(busy = true, phase = ConnectPhase.Loading, error = null, errorCode = null)
         try {
-            val snapshot = api.getState(token, target, controllerId)
-            if (snapshot.generation.isBlank()) throw ConnectException("STALE_STATE", ConnectJson.errorMessage("STALE_STATE"), 409)
-            generation = snapshot.generation
+            prepareAndCommitTransfer(token, target, viewer, transfer)
+        } catch (error: Throwable) {
             activeViewer = null
-            val acquired = api.acquireControl(token, target, snapshot.generation, controllerId)
-            if (acquired.status == "pending_local_decision" || acquired.lease == null) {
+            failFrom(error)
+        }
+    }
+
+    /**
+     * Prepares and commits the transfer with a fresh snapshot per attempt. The TV and its observers
+     * change state while a request waits, and older servers answered a commit with STALE_STATE
+     * ("The TV state changed. Ask again.") for any state revision bump. The phone cannot avoid
+     * that, so prepare and commit are tried up to [TRANSFER_ATTEMPTS] times. A retry drops the old
+     * pending request, takes a fresh snapshot and prepares again with the TV's occupancy revision.
+     */
+    private suspend fun prepareAndCommitTransfer(
+        token: String,
+        target: String,
+        viewer: ConnectViewerContext,
+        transfer: PendingTransfer,
+        startAttempt: Int = 1,
+    ) {
+        var attempt = startAttempt - 1
+        var ready = transfer
+        activeViewer = null
+        while (attempt < TRANSFER_ATTEMPTS) {
+            attempt += 1
+            val snapshot = snapshotFor(api.getState(token, target, controllerId), target)
+            if (snapshot.generation.isBlank()) {
+                throw ConnectException("STALE_STATE", ConnectJson.errorMessage("STALE_STATE"), 409)
+            }
+            generation = snapshot.generation
+            val leaseCheck = ensureInteractiveLease(token, target, snapshot.generation)
+            val newLease = leaseCheck.lease
+            if (newLease == null) {
+                // The TV must approve control first.
+                val acquired = leaseCheck.pending
+                    ?: throw ConnectException("STALE_STATE", ConnectJson.errorMessage("STALE_STATE"), 409)
                 pendingKind = "acquire"
                 pendingViewer = viewer
                 pendingReceiverId = target
                 pendingGeneration = snapshot.generation
-                pendingTransfer = transfer
-                pendingPositionMs = transfer.item?.positionMs
+                pendingTransfer = ready
+                pendingPositionMs = ready.item?.positionMs
+                prepareRequestId = null
                 _state.value = _state.value.copy(
                     busy = false,
                     selectedReceiverId = target,
@@ -288,39 +382,81 @@ class ConnectController(
                     pendingPurpose = acquired.requiredApprovals.firstOrNull(),
                     phase = ConnectPhase.WaitingForApproval(acquired.pendingId ?: "", acquired.requiredApprovals),
                     remote = _state.value.remote.copy(pendingApprovals = acquired.requiredApprovals),
+                    error = null,
+                    errorCode = null,
                 )
                 return
             }
-            val newLease = acquired.lease
             rememberLease(newLease, target, snapshot.generation, token)
-            val resolvedTransfer = ensureTransferMediaRef(token, target, snapshot.generation, viewer, transfer)
-            pendingTransfer = resolvedTransfer
-            pendingPositionMs = resolvedTransfer.item?.positionMs
-            val prepared = prepareTransfer(token, target, snapshot.generation, snapshot, viewer, newLease.leaseId, resolvedTransfer)
+            ready = ensureTransferMediaRef(token, target, snapshot.generation, viewer, ready)
+            pendingTransfer = ready
+            pendingPositionMs = ready.item?.positionMs
+            val prepared = try {
+                prepareTransfer(token, target, snapshot.generation, snapshot, viewer, newLease.leaseId, ready)
+            } catch (error: Throwable) {
+                if (isStaleState(error) && attempt < TRANSFER_ATTEMPTS) {
+                    runCatching { refreshSnapshot(viewer, target) }
+                    continue
+                }
+                throw error
+            }
             pendingViewer = viewer
             pendingReceiverId = target
             pendingGeneration = snapshot.generation
             prepareRequestId = null
             if (prepared.status == "prepared") {
-                finishPreparedTransfer(token, target, snapshot.generation, snapshot, viewer, newLease.leaseId, prepared)
-            } else {
-                pendingKind = "item"
-                _state.value = _state.value.copy(
-                    busy = false,
-                    selectedReceiverId = target,
-                    pendingId = prepared.pendingId,
-                    pendingPurpose = prepared.requiredApprovals.firstOrNull(),
-                    phase = ConnectPhase.WaitingForApproval(prepared.pendingId, prepared.requiredApprovals),
-                    remote = _state.value.remote.copy(pendingApprovals = prepared.requiredApprovals),
-                    error = null,
-                    errorCode = null,
-                )
+                try {
+                    finishPreparedTransfer(token, target, snapshot.generation, snapshot, viewer, newLease.leaseId, prepared)
+                    return
+                } catch (error: Throwable) {
+                    if (isStaleState(error) && attempt < TRANSFER_ATTEMPTS) {
+                        // The prepared request was replaced or the occupancy changed. Drop it and retry.
+                        runCatching {
+                            api.cancelSession(token, target, snapshot.generation, controllerId, newLease.leaseId, prepared.pendingId)
+                        }
+                        pendingPlayerSetup()
+                        runCatching { refreshSnapshot(viewer, target) }
+                        continue
+                    }
+                    throw error
+                }
             }
-        } catch (error: Throwable) {
-            activeViewer = null
-            failFrom(error)
+            pendingKind = "item"
+            _state.value = _state.value.copy(
+                busy = false,
+                selectedReceiverId = target,
+                snapshot = snapshot,
+                pendingId = prepared.pendingId,
+                pendingPurpose = prepared.requiredApprovals.firstOrNull(),
+                phase = ConnectPhase.WaitingForApproval(prepared.pendingId, prepared.requiredApprovals),
+                remote = _state.value.remote.copy(pendingApprovals = prepared.requiredApprovals),
+                error = null,
+                errorCode = null,
+            )
+            return
         }
     }
+
+    /**
+     * Returns the usable interactive lease, or the acquire result when the TV must approve control
+     * first. A lease that is still valid is reused without another request.
+     */
+    private suspend fun ensureInteractiveLease(token: String, target: String, generationValue: String): LeaseCheck {
+        val existing = lease
+        if (existing != null && existing.kind == "interactive" && existing.expiresAtMs > clock() + 2_000L &&
+            leaseReceiverId == target && leaseGeneration == generationValue && leaseToken == token
+        ) {
+            return LeaseCheck(existing)
+        }
+        val acquired = api.acquireControl(token, target, generationValue, controllerId)
+        val granted = acquired.lease?.takeIf { acquired.status != "pending_local_decision" }
+        return if (granted != null) LeaseCheck(granted) else LeaseCheck(null, acquired)
+    }
+
+    private fun isStaleState(error: Throwable): Boolean =
+        error is ConnectException && error.code == "STALE_STATE"
+
+    private data class LeaseCheck(val lease: ConnectLease?, val pending: ConnectAcquireResult? = null)
 
     private suspend fun ensureTransferMediaRef(
         token: String,
@@ -402,6 +538,7 @@ class ConnectController(
         commitWithCutover(
             token = token,
             target = target,
+            viewer = viewer,
             generationValue = generationValue,
             leaseId = leaseId,
             pendingId = prepared.pendingId,
@@ -438,6 +575,7 @@ class ConnectController(
     private suspend fun commitWithCutover(
         token: String,
         target: String,
+        viewer: ConnectViewerContext,
         generationValue: String,
         leaseId: String,
         pendingId: String,
@@ -460,9 +598,23 @@ class ConnectController(
             if (released) localPlaybackGate.restoreAfterFailure()
             throw error
         }
+        val sessionId = committed.string("sessionId")
         if (released) {
-            cutoverSessionId = committed.string("sessionId")
+            cutoverSessionId = sessionId
             _state.value = _state.value.copy(localCutoverActive = true)
+        }
+        if (!sessionId.isNullOrBlank()) {
+            // Every committed open must be confirmed by the TV or stopped, with or without a local player.
+            confirmingSessionId = sessionId
+            launchCutoverTimeout(
+                token = token,
+                target = target,
+                viewer = viewer,
+                generationValue = generationValue,
+                leaseId = leaseId,
+                sessionId = sessionId,
+                itemId = committed.string("itemId").orEmpty(),
+            )
         }
         return committed
     }
@@ -474,10 +626,199 @@ class ConnectController(
     }
 
     /**
+     * Limits how long a committed transfer may stay unconfirmed. When the TV has not confirmed the
+     * session within [confirmTimeoutMs], the TV did not play the item: the phone sends a stop for
+     * it, restores local playback and keeps sending the stop until the TV ends the session.
+     */
+    private fun launchCutoverTimeout(
+        token: String,
+        target: String,
+        viewer: ConnectViewerContext,
+        generationValue: String,
+        leaseId: String,
+        sessionId: String,
+        itemId: String,
+    ) {
+        scope.launch {
+            delay(confirmTimeoutMs.coerceAtLeast(1L))
+            if (confirmingSessionId != sessionId) return@launch
+            // A confirmation can arrive while the screen does not poll. Check the TV before
+            // stopping. A failed check is retried briefly and never stops a session the TV may
+            // already be playing.
+            var snapshot: ConnectStateSnapshot? = null
+            for (attempt in 0 until CONFIRM_SNAPSHOT_ATTEMPTS) {
+                snapshot = fetchSnapshot(token, target)
+                if (snapshot != null) break
+                if (attempt < CONFIRM_SNAPSHOT_ATTEMPTS - 1) delay(CONFIRM_SNAPSHOT_RETRY_MS)
+            }
+            if (snapshot != null) applySnapshot(snapshot, target)
+            if (confirmingSessionId != sessionId) return@launch
+            if (snapshot == null) {
+                val message = "Could not check the TV. Playback was not stopped."
+                _state.value = _state.value.copy(
+                    phase = ConnectPhase.Failed(message, "UNAVAILABLE"),
+                    error = message,
+                    errorCode = "UNAVAILABLE",
+                )
+                return@launch
+            }
+            handleUnconfirmedTransfer(token, target, viewer, generationValue, leaseId, sessionId, itemId)
+        }
+    }
+
+    private suspend fun fetchSnapshot(token: String, target: String): ConnectStateSnapshot? =
+        try {
+            api.getState(token, target, controllerId)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            null
+        }
+
+    /** The TV did not confirm playback in time: stop the unconfirmed item and restore the phone player. */
+    private suspend fun handleUnconfirmedTransfer(
+        token: String,
+        target: String,
+        viewer: ConnectViewerContext,
+        generationValue: String,
+        leaseId: String,
+        sessionId: String,
+        itemId: String,
+    ) {
+        if (confirmingSessionId != sessionId) return
+        val activeLease = usableLeaseId(leaseId)
+        val stopGeneration = leaseGeneration?.takeIf { it.isNotBlank() } ?: generationValue
+        runCatching { sendStopCommand(token, target, stopGeneration, activeLease, sessionId, itemId) }
+        confirmingSessionId = null
+        val restored = restoreLocalCutover()
+        val message = if (restored) {
+            "The TV did not confirm playback. Local playback was restored."
+        } else {
+            "The TV did not confirm playback. Pick the item again."
+        }
+        _state.value = _state.value.copy(
+            phase = ConnectPhase.Failed(message, "UNAVAILABLE"),
+            error = message,
+            errorCode = "UNAVAILABLE",
+            localCutoverActive = localPlaybackGate.isReleasedForTv,
+        )
+        launchStopRetries(token, target, viewer, stopGeneration, activeLease, sessionId, itemId)
+    }
+
+    /**
+     * A stop command lives 5 s on the server. A slow TV can be between inbox polls when the first
+     * stop is sent, so the stop is sent again with a new command until the TV ends the session,
+     * the service says the session is stale or gone, or the retry window closes.
+     */
+    private fun launchStopRetries(
+        token: String,
+        target: String,
+        viewer: ConnectViewerContext,
+        generationValue: String,
+        leaseId: String,
+        sessionId: String,
+        itemId: String,
+    ) {
+        scope.launch {
+            val deadline = clock() + STOP_RETRY_WINDOW_MS
+            while (clock() < deadline) {
+                delay(STOP_RETRY_DELAY_MS)
+                if (!isActiveConnectToken(viewer, token)) return@launch
+                val stopGeneration = leaseGeneration?.takeIf { it.isNotBlank() } ?: generationValue
+                val result = runCatching {
+                    sendStopCommand(token, target, stopGeneration, usableLeaseId(leaseId), sessionId, itemId)
+                }
+                val failure = result.exceptionOrNull()
+                if (failure is ConnectException && failure.code in stopRetryStopCodes) {
+                    return@launch
+                }
+                if (failure == null) {
+                    val ended = try {
+                        val wait = api.waitState(
+                            token = token,
+                            receiverId = target,
+                            lastRevision = _state.value.snapshot?.revision ?: 0L,
+                            waitMs = STOP_RETRY_WAIT_MS,
+                            controllerId = controllerId,
+                        )
+                        if (!isOlderSnapshot(wait, target)) {
+                            if (wait.generation.isNotBlank()) generation = wait.generation
+                            snapshotReceiverId = target
+                            _state.value = _state.value.copy(snapshot = wait)
+                        }
+                        val current = (_state.value.snapshot ?: wait).current
+                        current == null || current.sessionId != sessionId || current.itemId != itemId || current.state == "ended"
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: ConnectException) {
+                        if (error.code in stopRetryStopCodes) return@launch
+                        false
+                    } catch (_: Throwable) {
+                        false
+                    }
+                    if (ended) return@launch
+                }
+            }
+        }
+    }
+
+    private suspend fun sendStopCommand(
+        token: String,
+        target: String,
+        generationValue: String,
+        leaseId: String,
+        sessionId: String,
+        itemId: String,
+    ) {
+        api.sendCommand(
+            token = token,
+            receiverId = target,
+            generation = generationValue,
+            controllerId = controllerId,
+            leaseId = leaseId,
+            action = "stop",
+            args = buildJsonObject { },
+            expectedSessionId = sessionId,
+            expectedItemId = itemId,
+        )
+    }
+
+    /** Uses the current lease while it is still valid, or the lease that started the transfer. */
+    private fun usableLeaseId(fallback: String): String {
+        val current = lease ?: return fallback
+        return if (current.kind == "interactive" && current.expiresAtMs > clock() + 1_000L) current.leaseId else fallback
+    }
+
+    private suspend fun isActiveConnectToken(viewer: ConnectViewerContext, token: String): Boolean =
+        if (viewer.isGuest) {
+            val guest = _state.value.guest ?: viewer.guest
+            guest?.grantToken == token
+        } else {
+            tokenProvider() == token
+        }
+
+    /** True when a snapshot of the same TV generation is older than the one already shown for that TV. */
+    private fun isOlderSnapshot(snapshot: ConnectStateSnapshot, target: String): Boolean {
+        val previous = _state.value.snapshot ?: return false
+        if (snapshotReceiverId != target) return false
+        return previous.generation == snapshot.generation && snapshot.revision < previous.revision
+    }
+
+    /** A late response must not replace a newer snapshot of the same TV; records the snapshot's TV. */
+    private fun snapshotFor(snapshot: ConnectStateSnapshot, target: String): ConnectStateSnapshot {
+        if (isOlderSnapshot(snapshot, target)) return _state.value.snapshot ?: snapshot
+        snapshotReceiverId = target
+        return snapshot
+    }
+
+    /**
      * Call when the TV may have decided (or on a visible-screen tick). Commits only a prepared pending
      * request with a fresh stateRevision. Declined, expired or replaced requests clear the local pending.
      */
-    suspend fun refreshPending(viewer: ConnectViewerContext? = pendingViewer ?: activeViewer) {
+    suspend fun refreshPending(
+        viewer: ConnectViewerContext? = pendingViewer ?: activeViewer,
+        reportErrors: Boolean = true,
+    ) {
         val pendingId = _state.value.pendingId ?: return
         val target = pendingReceiverId ?: _state.value.selectedReceiverId ?: return
         val context = viewer ?: return
@@ -487,6 +828,9 @@ class ConnectController(
         try {
             val snapshot = api.getState(token, target, controllerId)
             if (snapshot.generation.isNotBlank()) generation = snapshot.generation
+            // A late response can carry an older snapshot than the one already shown.
+            if (isOlderSnapshot(snapshot, target)) return
+            snapshotReceiverId = target
             val kind = pendingKind
             if (snapshot.pendingId == pendingId && snapshot.pendingStatus == "prepared") {
                 if (kind == "acquire" || kind == "control") {
@@ -525,31 +869,13 @@ class ConnectController(
                                 pendingPlayerSetup()
                                 _state.value = _state.value.copy(pendingId = null, pendingPurpose = null, phase = ConnectPhase.Idle)
                             } else {
-                                val generationValue = snapshot.generation.ifBlank { pendingGeneration ?: requireGeneration() }
-                                val resolvedTransfer = ensureTransferMediaRef(
-                                    token, target, generationValue, context, transfer,
-                                )
-                                pendingTransfer = resolvedTransfer
-                                pendingPositionMs = resolvedTransfer.item?.positionMs
-                                val prepared = prepareTransfer(
-                                    token, target, generationValue, snapshot, context, newLease.leaseId, resolvedTransfer,
-                                )
+                                // Control is granted. Prepare and commit with fresh state; a stale
+                                // answer starts over with a new prepare.
+                                pendingKind = null
                                 pendingViewer = context
                                 pendingReceiverId = target
-                                pendingGeneration = generationValue
-                                if (prepared.status == "prepared") {
-                                    finishPreparedTransfer(
-                                        token, target, generationValue, snapshot, context, newLease.leaseId, prepared,
-                                    )
-                                } else {
-                                    pendingKind = "item"
-                                    _state.value = _state.value.copy(
-                                        pendingId = prepared.pendingId,
-                                        pendingPurpose = prepared.requiredApprovals.firstOrNull(),
-                                        phase = ConnectPhase.WaitingForApproval(prepared.pendingId, prepared.requiredApprovals),
-                                        remote = _state.value.remote.copy(pendingApprovals = prepared.requiredApprovals),
-                                    )
-                                }
+                                pendingGeneration = snapshot.generation.ifBlank { pendingGeneration ?: requireGeneration() }
+                                prepareAndCommitTransfer(token, target, context, transfer)
                             }
                         }
                         return
@@ -558,15 +884,33 @@ class ConnectController(
                     return
                 }
                 val activeLease = requireLease()
-                commitWithCutover(
-                    token = token,
-                    target = target,
-                    generationValue = snapshot.generation.ifBlank { requireGeneration() },
-                    leaseId = activeLease.leaseId,
-                    pendingId = pendingId,
-                    stateRevision = snapshot.revision,
-                    positionMs = pendingPositionMs,
-                )
+                val generationValue = snapshot.generation.ifBlank { requireGeneration() }
+                try {
+                    commitWithCutover(
+                        token = token,
+                        target = target,
+                        viewer = context,
+                        generationValue = generationValue,
+                        leaseId = activeLease.leaseId,
+                        pendingId = pendingId,
+                        stateRevision = snapshot.revision,
+                        positionMs = pendingPositionMs,
+                    )
+                } catch (error: Throwable) {
+                    val transfer = pendingTransfer
+                    if (isStaleState(error) && transfer != null) {
+                        // The prepared request was replaced or the occupancy changed: drop it and retry.
+                        runCatching {
+                            api.cancelSession(token, target, generationValue, controllerId, activeLease.leaseId, pendingId)
+                        }
+                        pendingKind = null
+                        pendingPlayerSetup()
+                        _state.value = _state.value.copy(pendingId = null, pendingPurpose = null)
+                        prepareAndCommitTransfer(token, target, context, transfer, startAttempt = 2)
+                        return
+                    }
+                    throw error
+                }
                 pendingKind = null
                 pendingPlayerSetup()
                 activeViewer = context
@@ -604,8 +948,10 @@ class ConnectController(
                     activeViewer = null
                 }
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (error: Throwable) {
-            failFrom(error)
+            if (reportErrors) failFrom(error)
         }
     }
 
@@ -617,52 +963,73 @@ class ConnectController(
         pendingPositionMs = null
     }
 
-    suspend fun refreshSnapshot(viewer: ConnectViewerContext? = activeViewer, receiverId: String? = _state.value.selectedReceiverId) {
+    suspend fun refreshSnapshot(
+        viewer: ConnectViewerContext? = activeViewer,
+        receiverId: String? = _state.value.selectedReceiverId,
+        reportErrors: Boolean = true,
+    ) {
         val target = receiverId ?: return
         val context = viewer ?: return
         val token = tokenFor(context) ?: return
         try {
             val snapshot = api.getState(token, target, controllerId)
-            if (snapshot.generation.isNotBlank()) generation = snapshot.generation
-            val current = snapshot.current
-            if (localPlaybackGate.isReleasedForTv) {
-                val ownsCutover = cutoverSessionId == null || current?.sessionId == cutoverSessionId
-                if (current?.watchConfirmed == true && ownsCutover) {
-                    localPlaybackGate.finishTvOwnership()
-                    cutoverSessionId = null
-                } else if (cutoverSessionId != null && (current == null || current.sessionId != cutoverSessionId)) {
-                    val restored = restoreLocalCutover()
-                    val message = if (restored) {
-                        "The TV did not start playback. Local playback was restored."
-                    } else {
-                        "The TV did not start playback. Pick the item again."
-                    }
-                    _state.value = _state.value.copy(
-                        snapshot = snapshot,
-                        selectedReceiverId = target,
-                        phase = ConnectPhase.Failed(message, "STALE_STATE"),
-                        error = message,
-                        errorCode = "STALE_STATE",
-                        localCutoverActive = false,
-                    )
-                    return
-                }
-            }
-            val phase = when {
-                _state.value.pendingId != null && snapshot.pendingId == _state.value.pendingId -> _state.value.phase
-                snapshot.current != null -> ConnectPhase.Playing
-                snapshot.guestGate -> ConnectPhase.GuestGate
-                else -> ConnectPhase.Idle
-            }
-            _state.value = _state.value.copy(
-                snapshot = snapshot,
-                selectedReceiverId = target,
-                phase = phase,
-                localCutoverActive = localPlaybackGate.isReleasedForTv,
-            )
+            applySnapshot(snapshot, target)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (error: Throwable) {
-            failFrom(error)
+            if (reportErrors) failFrom(error)
         }
+    }
+
+    /** Applies one loaded snapshot with the order guard and the confirmation / cutover handling. */
+    private fun applySnapshot(snapshot: ConnectStateSnapshot, target: String) {
+        if (snapshot.generation.isNotBlank()) generation = snapshot.generation
+        // A late response can carry an older snapshot than the one already shown.
+        if (isOlderSnapshot(snapshot, target)) return
+        snapshotReceiverId = target
+        val current = snapshot.current
+        if (confirmingSessionId != null) {
+            val key = confirmingSessionId
+            val stillOpening = current != null && current.sessionId == key &&
+                !current.watchConfirmed &&
+                current.state != "playing" && current.state != "paused" && current.state != "buffering"
+            if (!stillOpening) confirmingSessionId = null
+        }
+        if (localPlaybackGate.isReleasedForTv) {
+            val ownsCutover = cutoverSessionId == null || current?.sessionId == cutoverSessionId
+            if (current?.watchConfirmed == true && ownsCutover) {
+                localPlaybackGate.finishTvOwnership()
+                cutoverSessionId = null
+            } else if (cutoverSessionId != null && (current == null || current.sessionId != cutoverSessionId)) {
+                val restored = restoreLocalCutover()
+                val message = if (restored) {
+                    "The TV did not start playback. Local playback was restored."
+                } else {
+                    "The TV did not start playback. Pick the item again."
+                }
+                _state.value = _state.value.copy(
+                    snapshot = snapshot,
+                    selectedReceiverId = target,
+                    phase = ConnectPhase.Failed(message, "STALE_STATE"),
+                    error = message,
+                    errorCode = "STALE_STATE",
+                    localCutoverActive = false,
+                )
+                return
+            }
+        }
+        val phase = when {
+            _state.value.pendingId != null && snapshot.pendingId == _state.value.pendingId -> _state.value.phase
+            snapshot.current != null -> ConnectPhase.Playing
+            snapshot.guestGate -> ConnectPhase.GuestGate
+            else -> ConnectPhase.Idle
+        }
+        _state.value = _state.value.copy(
+            snapshot = snapshot,
+            selectedReceiverId = target,
+            phase = phase,
+            localCutoverActive = localPlaybackGate.isReleasedForTv,
+        )
     }
 
     /** Poll target used while a committed handoff is waiting for the TV's first frame. */
@@ -671,7 +1038,7 @@ class ConnectController(
         refreshSnapshot(viewer, _state.value.selectedReceiverId)
     }
 
-    suspend fun renewLeaseIfNeeded(viewer: ConnectViewerContext? = activeViewer) {
+    suspend fun renewLeaseIfNeeded(viewer: ConnectViewerContext? = activeViewer, reportErrors: Boolean = true) {
         val current = lease ?: return
         val now = clock()
         if (current.expiresAtMs - now > current.renewAfterMs) return
@@ -686,13 +1053,20 @@ class ConnectController(
                 controllerId = leaseControllerId ?: controllerId,
                 leaseId = current.leaseId,
             )
-            result.lease?.let { lease = it }
+            result.lease?.let { renewed ->
+                lease = renewed
+                _state.value = _state.value.copy(
+                    remote = _state.value.remote.copy(leaseExpiresAtMs = renewed.expiresAtMs),
+                )
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (error: Throwable) {
             if (error is ConnectException && (error.code == "STALE_STATE" || error.code == "EXPIRED" || error.code == "AUTH_REQUIRED")) {
                 lease = null
                 _state.value = _state.value.copy(remote = _state.value.remote.copy(leaseId = null, leaseExpiresAtMs = null))
             }
-            failFrom(error)
+            if (reportErrors) failFrom(error)
         }
     }
 
@@ -940,6 +1314,7 @@ class ConnectController(
     /** Drops all temporary guest authority and private state from the phone. */
     fun clearGuest() {
         restoreLocalCutover()
+        confirmingSessionId = null
         clearLease()
         activeViewer = null
         pendingKind = null
@@ -1006,6 +1381,7 @@ class ConnectController(
 
     private companion object {
         val connectLeaseLossCodes = setOf("STALE_STATE", "EXPIRED", "OCCUPIED", "AUTH_REQUIRED")
+        val stopRetryStopCodes = setOf("STALE_STATE", "EXPIRED", "NOT_ALLOWED", "AUTH_REQUIRED")
     }
 
     private fun failFrom(error: Throwable) {
@@ -1018,3 +1394,11 @@ class ConnectController(
         )
     }
 }
+
+private const val TRANSFER_ATTEMPTS = 3
+private const val STOP_RETRY_WINDOW_MS = 30_000L
+private const val STOP_RETRY_DELAY_MS = 2_000L
+private const val STOP_RETRY_WAIT_MS = 1_500L
+private const val OBSERVE_INTERVAL_MS = 2_000L
+private const val CONFIRM_SNAPSHOT_ATTEMPTS = 3
+private const val CONFIRM_SNAPSHOT_RETRY_MS = 750L

@@ -8,6 +8,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.contentType
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -53,6 +54,8 @@ class ConnectHttp(
                         setBody(body.toString())
                     }
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Throwable) {
                 val error = ConnectException("UNAVAILABLE", "The TV did not answer. Check the TV and try again.", 0, retryable = true)
                 last = error
@@ -63,12 +66,16 @@ class ConnectHttp(
             val status = response.status.value
             val text = try {
                 response.bodyAsText()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Throwable) {
                 ""
             }
             val retryAfterHeader = response.headers[HttpHeaders.RetryAfter]?.toLongOrNull()?.times(1000L)
             val envelope: JsonObject? = try {
                 ConnectJson.parse(text) as? JsonObject
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Throwable) {
                 null
             }
@@ -347,6 +354,24 @@ class ConnectClient(
         return http.call(HttpMethod.Get, "state/${encodePath(receiverId)}$query", token) { result ->
             parseSnapshot(result)
         }
+    }
+
+    /** Waits up to [waitMs] for the TV state to change after [lastRevision]. */
+    suspend fun waitState(
+        token: String,
+        receiverId: String,
+        lastRevision: Long,
+        waitMs: Long,
+        controllerId: String? = null,
+    ): ConnectStateSnapshot {
+        val rid = requestId("statewait")
+        val body = buildConnectBody(rid) {
+            put("receiverId", receiverId)
+            put("lastRevision", lastRevision)
+            put("waitMs", waitMs.coerceIn(0L, 20_000L))
+            if (!controllerId.isNullOrBlank()) put("controllerId", controllerId)
+        }
+        return http.call(HttpMethod.Post, "state/wait", token, body, rid) { result -> parseSnapshot(result) }
     }
 
     suspend fun getOperation(token: String, requestId: String, controllerId: String? = null): ConnectOperation {

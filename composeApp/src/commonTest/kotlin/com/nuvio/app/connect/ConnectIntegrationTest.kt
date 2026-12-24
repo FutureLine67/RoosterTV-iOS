@@ -568,4 +568,78 @@ class ConnectIntegrationTest {
         assertTrue(phase is ConnectPhase.Failed)
         assertTrue(phase.message.contains("restored"))
     }
+
+    @Test
+    fun olderSnapshotDoesNotReplaceNewerState() = runTest {
+        val server = ConnectTestServer()
+        var staleSnapshot = false
+        val olderSnapshot = PLAYING_SNAPSHOT.replace("\"revision\":12", "\"revision\":10")
+        server.responder = { call ->
+            when {
+                call.method == "GET" && call.path.endsWith("/state/$TV_ID") ->
+                    HttpStatusCode.OK to okEnvelope(if (staleSnapshot) olderSnapshot else PLAYING_SNAPSHOT)
+                call.path.endsWith("/control/acquire") -> HttpStatusCode.OK to okEnvelope(
+                    """{"status":"granted","lease":{"leaseId":"ls_1","kind":"interactive","issuedAtMs":1800000000000,"expiresAtMs":1800000045000,"renewAfterMs":15000},"occupancyRevision":3,"stateRevision":12}""",
+                )
+                else -> HttpStatusCode.NotFound to "{}"
+            }
+        }
+        val controller = newController(server)
+        controller.selectReceiver(TV_ID)
+        val context = viewer()
+        controller.requestControl(context)
+        assertEquals(12L, controller.state.value.snapshot?.revision)
+
+        staleSnapshot = true
+        controller.refreshSnapshot(context, TV_ID)
+        assertEquals(12L, controller.state.value.snapshot?.revision)
+        assertEquals("s_1", controller.state.value.snapshot?.current?.sessionId)
+    }
+
+    @Test
+    fun staleCommitRetriesPrepareWithFreshSnapshot() = runTest {
+        val server = ConnectTestServer()
+        var commits = 0
+        server.responder = { call ->
+            when {
+                call.method == "GET" && call.path.endsWith("/state/$TV_ID") -> HttpStatusCode.OK to okEnvelope(PLAYING_SNAPSHOT)
+                call.path.endsWith("/control/acquire") -> HttpStatusCode.OK to okEnvelope(
+                    """{"status":"granted","lease":{"leaseId":"ls_1","kind":"interactive","issuedAtMs":1800000000000,"expiresAtMs":1800000045000,"renewAfterMs":15000},"occupancyRevision":3,"stateRevision":12}""",
+                )
+                call.path.endsWith("/media/reference") -> HttpStatusCode.OK to okEnvelope(
+                    """{"mediaRef":"mref_1","expiresAtMs":1800000600000,"serverTimeMs":1800000000000}""",
+                )
+                call.path.endsWith("/sessions/prepare") -> HttpStatusCode.OK to okEnvelope(
+                    """{"pendingId":"pnd_1","status":"prepared","requiredApprovals":[],"expiresAtMs":1800000120000,"decisionDeadlineMs":null,"preparedExpiresAtMs":1800000030000,"occupancyRevision":3,"stateRevision":13,"viewerRef":"vr_1","leaseKind":"interactive"}""",
+                )
+                call.path.endsWith("/sessions/commit") -> {
+                    commits += 1
+                    if (commits == 1) {
+                        HttpStatusCode.Conflict to errorEnvelope("STALE_STATE", "The TV state changed. Ask again.")
+                    } else {
+                        HttpStatusCode.OK to okEnvelope(
+                            """{"status":"committed","sessionId":"s_1","itemId":"itm_1","mode":"handoff","state":"opening","revision":14,"occupancyRevision":3,"stateRevision":14,"transferExpiresAtMs":1800000060000,"guestGate":false}""",
+                        )
+                    }
+                }
+                call.path.endsWith("/sessions/cancel") -> HttpStatusCode.OK to okEnvelope("{}")
+                else -> HttpStatusCode.NotFound to "{}"
+            }
+        }
+        val controller = newController(server)
+        controller.selectReceiver(TV_ID)
+        controller.sendHandoff(
+            viewer = viewer(),
+            item = ConnectTransferItem(
+                content = ConnectTransferContent(kind = "movie", catalogId = "movie:1", videoId = "movie:1"),
+                mediaSource = ConnectMediaSource(url = "https://cdn.example.test/master.m3u8", kind = "hls"),
+                positionMs = 5000,
+            ),
+        )
+        assertEquals(2, server.countPath("/sessions/prepare"))
+        assertEquals(2, server.countPath("/sessions/commit"))
+        assertEquals(1, server.countPath("/sessions/cancel"))
+        assertEquals(ConnectPhase.Playing, controller.state.value.phase)
+        assertNull(controller.state.value.errorCode)
+    }
 }
