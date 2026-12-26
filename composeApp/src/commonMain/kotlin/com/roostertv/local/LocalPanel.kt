@@ -42,14 +42,9 @@ internal fun decodeMarket(body: String): Market {
     val stations = buildList {
         for (element in root["stations"]?.jsonArray.orEmpty()) {
             val s = element.jsonObject
-            val main = Station(s.text("callsign"), s.text("channel"), s.text("network"), s.text("location"), s.text("distance"))
-            add(main)
-            for (entry in s["subchannels"]?.jsonArray.orEmpty()) {
-                val sub = entry.jsonObject
-                val number = sub.text("channel")
-                val network = sub.text("network")
-                if (network.isNotBlank() && number.isNotBlank() && network != main.network)
-                    add(main.copy(number = number, network = network, sub = true))
+            val callsign = s.text("callsign")
+            if (callsign.isNotBlank()) {
+                add(Station(callsign, s.text("channel"), s.text("network"), s.text("location"), s.text("distance")))
             }
         }
     }
@@ -142,7 +137,7 @@ internal fun <T> LocalPanel(
             Column(Modifier.weight(1f)) {
                 Label(selected?.let { it.call + "  " + it.network } ?: "Local", 26, bold = true)
                 Label(if (selected != null) "Choose a channel from your lineup" else
-                    market?.area?.takeIf { it.isNotBlank() } ?: "Find nearby stations by US ZIP code", 14, muted)
+                    market?.area?.takeIf { it.isNotBlank() } ?: "Starred local channels for your US ZIP code", 14, muted)
             }
         }
         if (selected == null) {
@@ -174,9 +169,9 @@ internal fun <T> LocalPanel(
             if (market != null && list.isNotEmpty()) {
                 if (feeds.isNotEmpty() && matches.size != list.size) {
                     Label("Searching your channels…", 13, accent)
-                } else Label("${matches.values.count { it.isNotEmpty() }} matched  •  ${list.size} stations and subchannels", 13, muted)
+                } else Label("${matches.values.count { it.isNotEmpty() }} matched  •  ${list.size} starred channel${if (list.size == 1) "" else "s"}", 13, muted)
                 if (feeds.isEmpty()) Label("Add a Live TV source to watch these stations.", 14, accent)
-            } else if (!busy && !market?.zip.isNullOrEmpty()) Label("No stations found for this ZIP.", 14, muted)
+            } else if (!busy && !market?.zip.isNullOrEmpty()) Label("No starred channels for this ZIP. Star channels in the account dashboard.", 14, muted)
         } else {
             Entry(query, "Search all my channels", Modifier.fillMaxWidth().focusRequester(focus)) { query = it }
             if (results.isEmpty()) Label("No match yet. Search by call sign, network or city.", 14, muted)
