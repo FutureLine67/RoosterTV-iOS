@@ -3,7 +3,6 @@ package com.nuvio.app.connect
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
-import kotlinx.cinterop.cstr
 import kotlinx.cinterop.get
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
@@ -209,7 +208,6 @@ private class IosKeychainConnectStore : ConnectKeyValueStore {
         return decoded.decodeToString()
     }
 
-    private fun String.toCFString(): CFStringRef? = memScoped {
-        CFStringCreateWithCString(null, this@toCFString.cstr.ptr, kCFStringEncodingUTF8)
-    }
+    private fun String.toCFString(): CFStringRef? =
+        CFStringCreateWithCString(null, this, kCFStringEncodingUTF8)
 }
