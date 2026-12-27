@@ -1,6 +1,7 @@
 package com.nuvio.app.features.catalog
 
 import com.nuvio.app.features.library.LibrarySortOption
+import com.nuvio.app.features.livetv.ondemand.VodCategory
 import kotlinx.serialization.Serializable
 
 sealed interface CatalogTarget {
@@ -29,6 +30,11 @@ sealed interface CatalogTarget {
         override val contentType: String,
         val collectionId: String? = null,
     ) : CatalogTarget {
+        override val supportsPagination: Boolean = true
+    }
+
+    data class Iptv(val category: VodCategory, val profile: Int) : CatalogTarget {
+        override val contentType: String get() = category.kind.key
         override val supportsPagination: Boolean = true
     }
 

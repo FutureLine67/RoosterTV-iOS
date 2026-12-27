@@ -151,7 +151,7 @@ internal fun StreamDestination(
         val metaType = launch.parentMetaType ?: launch.type
         val metaId = launch.parentMetaId ?: launch.videoId
         // Home can open a movie without first caching metadata and its embedded streams in Details.
-        val meta = runCatching {
+        val meta = MetaDetailsRepository.peek(metaType, metaId) ?: runCatching {
             MetaDetailsRepository.fetch(metaType, metaId)
         }.onFailure { if (it is CancellationException) throw it }
             .getOrNull()

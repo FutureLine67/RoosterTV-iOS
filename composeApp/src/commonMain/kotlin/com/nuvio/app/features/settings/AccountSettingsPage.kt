@@ -33,6 +33,7 @@ import com.nuvio.app.core.ui.NuvioStatusModal
 import com.nuvio.app.core.ui.NuvioSurfaceCard
 import com.nuvio.app.core.ui.NuvioTokens
 import com.nuvio.app.core.ui.nuvio
+import com.nuvio.app.features.profiles.NuvioProfile
 import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.action_cancel
@@ -61,25 +62,28 @@ internal fun LazyListScope.accountSettingsContent(
 }
 
 @Composable
+internal fun ActiveProfileEditorDialog(profile: NuvioProfile, onClose: () -> Unit) {
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onClose,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        androidx.compose.material3.Surface {
+            com.nuvio.app.features.profiles.ProfileEditScreen(
+                profile = profile, onBack = onClose, onSaved = onClose,
+            )
+        }
+    }
+}
+
+@Composable
 private fun AccountSettingsBody(
     isTablet: Boolean,
 ) {
     val authState by AuthRepository.state.collectAsStateWithLifecycle()
     val profiles by com.nuvio.app.features.profiles.ProfileRepository.state.collectAsStateWithLifecycle()
-    var editProfile by remember { mutableStateOf(false) }
+    var editProfile by remember(profiles.activeProfile?.profileIndex) { mutableStateOf(false) }
     profiles.activeProfile?.let { active ->
-        if (editProfile) {
-            androidx.compose.ui.window.Dialog(
-                onDismissRequest = { editProfile = false },
-                properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
-            ) {
-                androidx.compose.material3.Surface {
-                    com.nuvio.app.features.profiles.ProfileEditScreen(
-                        profile = active, onBack = { editProfile = false }, onSaved = { editProfile = false },
-                    )
-                }
-            }
-        }
+        if (editProfile) ActiveProfileEditorDialog(active) { editProfile = false }
     }
     val scope = rememberCoroutineScope()
     var showSignOutConfirm by remember { mutableStateOf(false) }

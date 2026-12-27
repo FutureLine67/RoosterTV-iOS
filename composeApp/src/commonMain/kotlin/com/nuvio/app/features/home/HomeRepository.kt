@@ -4,7 +4,10 @@ import com.nuvio.app.features.addons.ManagedAddon
 import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.features.addons.enabledAddons
 import com.nuvio.app.features.catalog.CatalogTarget
+import com.nuvio.app.features.catalog.CatalogPage
 import com.nuvio.app.features.catalog.fetchCatalogPage
+import com.nuvio.app.features.search.currentMySourcesCatalogScope
+import com.nuvio.app.features.search.discoverPage
 import com.nuvio.app.core.poster.CustomPosterUrlRepository
 import com.nuvio.app.core.poster.reapplyCustomPosterUrls
 import com.nuvio.app.core.poster.withCustomPosterUrls
@@ -282,6 +285,21 @@ object HomeRepository {
 
     private suspend fun HomeCatalogDefinition.toSection(forceRefresh: Boolean): HomeCatalogSection {
         serverConnectionId?.let { connectionId -> return toServerSection(connectionId) }
+        iptvTarget?.let { target ->
+            val scope = currentMySourcesCatalogScope()
+            val page = if (scope.profile == target.profile) scope.discoverPage(target.category, offset = 0)
+            else CatalogPage(emptyList(), 0, null)
+            return HomeCatalogSection(
+                key = key,
+                title = defaultTitle,
+                subtitle = addonName,
+                addonName = addonName,
+                target = target,
+                items = page.items,
+                availableItemCount = page.rawItemCount,
+                hasMore = page.nextSkip != null,
+            )
+        }
         CustomPosterUrlRepository.ensureLoaded()
         val pattern = CustomPosterUrlRepository.patternForScreen(com.nuvio.app.core.poster.CustomPosterScreen.HOME)
         val page = fetchCatalogPage(

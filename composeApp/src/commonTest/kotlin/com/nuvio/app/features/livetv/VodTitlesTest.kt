@@ -24,6 +24,19 @@ class VodTitlesTest {
     }
 
     @Test
+    fun regionalAndLanguageVariantsShareATitleAndKeepTheirAudioTag() {
+        assertEquals("arrow", VodTitles.coreKey("[FR] Arrow (2012) 4K"))
+        assertEquals("arrow", VodTitles.coreKey("Arrow UK 4K (2012)"))
+        assertEquals("fr", VodTitles.variantLanguage("[FR] Arrow (2012) 4K"))
+        assertEquals("en", VodTitles.variantLanguage("Arrow UK 4K (2012)"))
+        assertEquals("es-419", VodTitles.variantLanguage("LATAM - Arrow"))
+        assertNull(VodTitles.variantLanguage("The English Patient"))
+        assertEquals(listOf("Arrow UK", "Arrow"), VodTitles.catalogLookupNames("Arrow UK 4K (2012)"))
+        assertEquals(listOf("Arrow BR", "Arrow"), VodTitles.catalogLookupNames("Arrow BR (2012)"))
+        assertEquals(listOf("1917"), VodTitles.catalogLookupNames("1917"))
+    }
+
+    @Test
     fun regionalIndicatorsAreRemovedWithoutRemovingOtherEmoji() {
         assertEquals("plainshow", VodTitles.normalize("Plain Show"))
         assertEquals("Planet Earth 🌍", VodTitles.displayTitle("🇬🇧 Planet Earth 🌍"))

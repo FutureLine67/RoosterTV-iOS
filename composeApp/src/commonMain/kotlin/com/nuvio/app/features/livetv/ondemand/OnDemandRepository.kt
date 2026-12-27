@@ -26,6 +26,8 @@ import com.nuvio.app.features.tmdb.TmdbSettingsRepository
 import com.nuvio.app.features.watchprogress.WatchProgressRepository
 import com.nuvio.app.features.tmdb.buildTmdbUrl
 import io.ktor.http.encodeURLParameter
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -70,6 +72,7 @@ internal object OnDemandRepository {
     /** Each playlist's last import problem (by id), so one login's success doesn't hide another's failure. */
     private val problemByPlaylist = HashMap<String, String>()
     private val infoCache = HashMap<String, VodInfo>()
+    private val infoCacheLock = SynchronizedObject()
     private var started = false
 
     /** Playlists whose movies and series are imported. */
@@ -136,7 +139,7 @@ internal object OnDemandRepository {
 
     /** Config changes invalidate metadata and make the next catalog import immediately due. */
     fun sourceChanged(playlistId: String) {
-        infoCache.keys.removeAll { it.substringAfter(':').substringBefore(':') == playlistId }
+        clearProviderInfo(playlistId)
         prefs.setOnDemandImportTime(playlistId, 0L)
         scope.launch {
             mutex.withLock {
@@ -327,7 +330,7 @@ internal object OnDemandRepository {
             withContext(Dispatchers.Default) { OnDemandStore.replace(pl.id, kind, categories, items, publication = { commit -> prefs.withCurrentPlaylist(pl, commit) }) }
             com.nuvio.app.features.livetv.model.LiveTvLoadReport.add("On Demand \"${pl.name}\": ${raw.size} series, ${categories.size} categories from the portal")
         }
-        infoCache.keys.removeAll { it.substringAfter(':').substringBefore(':') == pl.id }
+        clearProviderInfo(pl.id)
     }
 
     private suspend fun importXtream(pl: PlaylistSource, kind: VodKind): Int {
@@ -381,7 +384,7 @@ internal object OnDemandRepository {
                     (fromProvider.exceptionOrNull()?.let { " (${it.message ?: it::class.simpleName})" } ?: "") +
                     "; reading them from the playlist"
             )
-            infoCache.keys.removeAll { it.substringAfter(':').substringBefore(':') == pl.id }
+            clearProviderInfo(pl.id)
         }
         importFromPlaylist(pl, kind, what)
     }
@@ -479,7 +482,7 @@ internal object OnDemandRepository {
         _status.value = OnDemandStatus(true, "Storing ${shows.size} series from ${pl.name}…", silent = quietImport)
         OnDemandStore.replace(pl.id, VodKind.SERIES, categories.entries.map { it.key to it.value }, shows.values.asSequence())
         com.nuvio.app.features.livetv.model.LiveTvLoadReport.add("On Demand \"${pl.name}\": ${shows.size} series (${lines.size} episodes) from the playlist, ${categories.size} categories")
-        infoCache.keys.removeAll { it.substringAfter(':').substringBefore(':') == pl.id }
+        clearProviderInfo(pl.id)
     }
 
     /** A series read from an M3U playlist's own entries: its episodes come from the saved episode file. */
@@ -731,10 +734,7 @@ internal object OnDemandRepository {
             if (!_hasContent.value) return@withContext emptyList()
             val allowed = matchingDetailsItems(kind, tmdbId, title, year)
             val out = ArrayList<OnDemandSource>()
-            // Highest quality first (4K, Full HD, HD, SD, from the provider's name for each copy;
-            // the full name, since the shown title drops tags like "4K-D+ - "). Copies with no
-            // hint keep their order, last. Sorted before the limit so a 4K copy isn't cut.
-            for (item in allowed.sortedByDescending { qualityRank(VodTitles.qualityOf(it.name).orEmpty()) }.take(6)) {
+            for (item in allowed.sortedByDescending { qualityRank(VodTitles.qualityOf(it.name).orEmpty()) }) {
                 val pl = playlist(item.playlistId)?.takeIf { it.enabled && it.importVod } ?: continue
                 val headers = headersFor(item)
                 if (kind == VodKind.MOVIE) {
@@ -768,26 +768,16 @@ internal object OnDemandRepository {
         tmdbId?.takeIf { it.isNotBlank() }?.let { id ->
             runCatching { OnDemandStore.byTmdb(kind, id) }.getOrDefault(emptyList()).forEach { candidates[it.uid] = it }
         }
-        // Same name (and year within one), as on the TV: catches titles whose provider TMDB id is missing or wrong.
-        if (title.isNotBlank()) {
-            runCatching { OnDemandStore.byTitle(kind, title) }.getOrDefault(emptyList())
-                .filter { year == null || it.year == null || kotlin.math.abs(it.year - year) <= 1 }
-                .forEach { candidate -> candidates.getOrPut(candidate.uid) { candidate } }
-        }
         val core = VodTitles.coreKey(title)
-        if (candidates.isEmpty() && title.isNotBlank() && core.length >= 3) {
-            val found = runCatching { OnDemandStore.search(kind, VodTitles.displayTitle(title), emptySet(), 80, VodSort.DEFAULT, false) }
-                .getOrDefault(emptyList())
-                .filter { VodTitles.coreKey(it.name) == core }
-            val withYears = found.map { it to (it.year ?: VodTitles.yearInTitle(it.name)) }
-            val picked = when {
-                year == null -> withYears.map { it.first }
-                withYears.any { it.second != null && kotlin.math.abs(it.second!! - year) <= 1 } ->
-                    withYears.filter { it.second != null && kotlin.math.abs(it.second!! - year) <= 1 }.map { it.first }
-                else -> withYears.filter { it.second == null }.map { it.first }
-            }
-            picked.forEach { candidate -> candidates.getOrPut(candidate.uid) { candidate } }
-        }
+        if (core.isBlank()) return candidates.values.filter(::isAllowedDetailsItem)
+        val byName = runCatching {
+            if (core.length >= 3) OnDemandStore.byTitleVariants(kind, core) else OnDemandStore.byTitle(kind, title)
+        }.getOrDefault(emptyList())
+        byName.filter { candidate ->
+            val candidateYear = candidate.year ?: VodTitles.releaseYearInName(candidate.name)
+            VodTitles.coreKey(candidate.name) == core &&
+                (year == null || candidateYear == null || kotlin.math.abs(candidateYear - year) <= 1)
+        }.forEach { candidate -> candidates.getOrPut(candidate.uid) { candidate } }
         return candidates.values.filter(::isAllowedDetailsItem)
     }
 
@@ -858,14 +848,27 @@ internal object OnDemandRepository {
 
     private fun enc(s: String) = s.trim().encodeURLParameter()
 
-    internal fun cachedMovieSizeEstimate(item: VodItem): Long? = infoCache[item.uid]?.estimatedBytes
+    private fun clearProviderInfo(playlistId: String) {
+        synchronized(infoCacheLock) {
+            infoCache.keys.removeAll { it.substringAfter(':').substringBefore(':') == playlistId }
+        }
+    }
+
+    internal fun cachedMovieSizeEstimate(item: VodItem): Long? =
+        synchronized(infoCacheLock) { infoCache[item.uid]?.estimatedBytes }
 
     /** Provider details for a movie or series (series include every episode). Cached. */
     suspend fun info(item: VodItem, forceRefresh: Boolean = false): VodInfo? = withContext(Dispatchers.Default) {
         val pl = playlist(item.playlistId) ?: return@withContext null
-        if (!forceRefresh) infoCache[item.uid]?.let { return@withContext it }
-        if (pl.isStalker) return@withContext stalkerInfo(pl, item).also { infoCache[item.uid] = it }
-        if (item.id.startsWith(M3U_ID)) return@withContext m3uInfo(item, pl).also { infoCache[item.uid] = it }
+        if (!forceRefresh) synchronized(infoCacheLock) { infoCache[item.uid] }?.let { return@withContext it }
+        fun remember(details: VodInfo): VodInfo {
+            synchronized(infoCacheLock) {
+                if (playlist(item.playlistId) == pl) infoCache[item.uid] = details
+            }
+            return details
+        }
+        if (pl.isStalker) return@withContext remember(stalkerInfo(pl, item))
+        if (item.id.startsWith(M3U_ID)) return@withContext remember(m3uInfo(item, pl))
         if (item.url != null || !pl.isXtream) return@withContext null
         val json = runCatching { xtream.vodInfo(pl, item.kind == VodKind.SERIES, item.id) }.getOrNull() ?: return@withContext null
         val info = json.optJSONObject("info") ?: JsonObject(emptyMap())
@@ -906,8 +909,7 @@ internal object OnDemandRepository {
             episodes = episodes.sortedWith(compareBy({ it.season }, { it.episode })),
             estimatedBytes = info.estimatedFileSize(),
         )
-        infoCache[item.uid] = result
-        result
+        remember(result)
     }
 
     private fun JsonObject.estimatedFileSize(): Long? = com.nuvio.app.features.downloads.estimatePlaylistDownloadBytes(

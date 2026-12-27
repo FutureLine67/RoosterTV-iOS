@@ -19,6 +19,7 @@ import io.mockk.every
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -50,7 +51,7 @@ class OnDemandSelectionTest {
 
     @After fun cleanup() { unmockkObject(StalkerGateway, WatchProgressRepository, ProfileRepository, OnDemandRepository, LiveTvPreferences) }
 
-    @Test fun selectedEpisodeOpensManualSourceSelectionWithoutResolvingTheProvider() {
+    @Test fun selectedEpisodeOpensManualSourceSelectionWithoutResolvingTheProvider() = runBlocking {
         val episode = VodEpisode(2, 3, "episode", "mkv", "Episode title", null, null, "stalker://not-opened")
         val launch = requireNotNull(OnDemandPlayback.streamSelection(item, episode, VodMatch("poster", "Matched show", "42", 1), 1))
         assertEquals("series", launch.type)
@@ -63,7 +64,7 @@ class OnDemandSelectionTest {
         coVerify(exactly = 0) { StalkerGateway.resolve(any(), any(), any()) }
     }
 
-    @Test fun staleProfilesDisabledProvidersAndHiddenOrLockedTitlesDoNotOpenSelection() {
+    @Test fun staleProfilesDisabledProvidersAndHiddenOrLockedTitlesDoNotOpenSelection() = runBlocking {
         profile.value = 2
         assertNull(OnDemandPlayback.streamSelection(item, null, null, 1))
         profile.value = 1

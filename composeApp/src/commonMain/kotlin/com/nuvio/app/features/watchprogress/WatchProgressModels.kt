@@ -70,6 +70,8 @@ data class WatchProgressEntry(
     /** Stable server/storage identity. [videoId] remains the playback identity. */
     val progressKey: String? = null,
     val excludedNextUpSeasons: Set<Int> = emptySet(),
+    /** IMDb alias verified for a TMDB title. Stored locally with the original sync identity. */
+    val catalogImdbId: String? = null,
 ) : TrackingAttributedItem {
     override val trackingContentId: String
         get() = parentMetaId
@@ -159,18 +161,23 @@ data class WatchProgressUiState(
             }
             .toMap()
 
-    fun byVideoIdForContent(parentMetaId: String): Map<String, WatchProgressEntry> =
-        entries
-            .filter { entry -> entry.parentMetaId == parentMetaId }
-            .groupBy(WatchProgressEntry::videoId)
+    fun byVideoIdForContent(parentMetaId: String): Map<String, WatchProgressEntry> {
+        val catalogId = entries.catalogProgressContentId(parentMetaId)
+        return entries
+            .filter { it.catalogProgressContentId() == catalogId }
+            .coalesceCatalogProgress()
+            .groupBy { entry ->
+                catalogVideoId(entry.videoId, catalogId, parentMetaId, entry.seasonNumber, entry.episodeNumber)
+            }
             .mapValues { (_, candidates) -> candidates.maxWith(watchProgressEntryFreshnessComparator) }
+    }
 
     fun progressForVideo(
         videoId: String,
         parentMetaId: String? = null,
         seasonNumber: Int? = null,
         episodeNumber: Int? = null,
-    ): WatchProgressEntry? = entries.resolveProgressForVideo(
+    ): WatchProgressEntry? = entries.resolveCatalogProgressForVideo(
         videoId = videoId,
         parentMetaId = parentMetaId,
         seasonNumber = seasonNumber,

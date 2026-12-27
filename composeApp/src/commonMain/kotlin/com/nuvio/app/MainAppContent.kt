@@ -104,6 +104,8 @@ import com.nuvio.app.features.addons.AddAddonResult
 import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.features.addons.enabledAddons
 import com.nuvio.app.features.addons.isWaitingForFirstEnabledManifest
+import com.nuvio.app.features.home.canSupplyHomeCatalog
+import com.nuvio.app.features.search.observeMySourcesCatalogScope
 import com.nuvio.app.features.catalog.CatalogTarget
 import com.nuvio.app.features.cloud.CloudLibraryContentType
 import com.nuvio.app.features.cloud.CloudLibraryFile
@@ -340,7 +342,7 @@ internal fun MainAppContent(
         }
         LaunchedEffect(posterNavigation.active?.to) {
             posterNavigation.active?.to?.let { route ->
-                MetaDetailsRepository.load(route.type, route.id)
+                MetaDetailsRepository.load(route.type, route.id, sourceId = route.sourceId)
             }
         }
         DisposableEffect(posterNavigation) {
@@ -478,7 +480,8 @@ internal fun MainAppContent(
     }.collectMappedAsState { it.revision }
 
     // Profile changes reset HomeCatalogSettingsRepository even when the effective add-on list is unchanged.
-    LaunchedEffect(appContentGeneration, serversRevision, activeProfileIndex) {
+    val homeMySourcesScope = if (AppFeaturePolicy.sourceLibraryOnly) observeMySourcesCatalogScope() else null
+    LaunchedEffect(appContentGeneration, serversRevision, activeProfileIndex, homeMySourcesScope) {
         if (!ownsAppRuntime) return@LaunchedEffect
         AddonRepository.uiState
             .map { state -> buildAddonCatalogRefreshSignature(state.addons) }
@@ -487,7 +490,10 @@ internal fun MainAppContent(
             .debounce(250)
             .collectLatest {
                 val enabledAddons = AddonRepository.uiState.value.addons.enabledAddons()
-                if (enabledAddons.isWaitingForFirstEnabledManifest()) return@collectLatest
+                if (homeMySourcesScope == null &&
+                    enabledAddons.filter { it.canSupplyHomeCatalog() }.isWaitingForFirstEnabledManifest()) {
+                    return@collectLatest
+                }
                 val definitions = withContext(Dispatchers.Default) {
                     buildHomeCatalogDefinitions(enabledAddons)
                 }
@@ -1045,6 +1051,10 @@ internal fun MainAppContent(
             }
         }
 
+        fun shouldOpenDownloadExternally(): Boolean =
+            playerSettingsUiState.externalPlayerEnabled &&
+                !com.nuvio.app.features.watchstats.WatchStatsRepository.trackingEnabled.value
+
         fun openDownloadedItem(item: DownloadItem) {
             val sourceUrl = DownloadsRepository.playableLocalFileUri(item)
             if (sourceUrl == null) {
@@ -1084,7 +1094,7 @@ internal fun MainAppContent(
                 initialPositionMs = resumeEntry?.lastPositionMs?.takeIf { it > 0L } ?: 0L,
                 initialProgressFraction = resumeEntry?.progressFraction?.takeIf { it > 0f },
             )
-            if (playerSettingsUiState.externalPlayerEnabled) {
+            if (shouldOpenDownloadExternally()) {
                 coroutineScope.launch { openExternalPlayback(playerLaunch) }
                 return
             }
@@ -1119,13 +1129,14 @@ internal fun MainAppContent(
             navController.navigate(PlayerRoute(launchId = launchId, title = playerLaunch.title))
         }
 
+        val openCatalogPreview = rememberOpenMeta(navController)
         val onDemandActions = OnDemandActions(
             onPlay = ::openOnDemandLaunch,
             onOpenStreams = { launch ->
                 val id = StreamLaunchStore.put(launch)
                 navController.navigate(StreamRoute(launchId = id, title = launch.title))
             },
-            onOpenCatalog = { meta -> navController.navigate(DetailRoute(type = meta.type, id = meta.id, title = meta.name)) },
+            onOpenCatalog = openCatalogPreview,
             onOpenDetails = { type, tmdbId, title -> navController.navigate(DetailRoute(type = type, id = "tmdb:$tmdbId", title = title)) },
             onSeeAll = { kind, categoryUid, title -> navController.navigate(LiveTvOnDemandSeeAllRoute(kind = kind.key, categoryUid = categoryUid, title = title)) },
         )
@@ -1415,7 +1426,7 @@ internal fun MainAppContent(
                         initialPositionMs = targetResumePositionMs,
                         initialProgressFraction = targetResumeProgressFraction,
                     )
-                    if (playerSettingsUiState.externalPlayerEnabled) {
+                    if (shouldOpenDownloadExternally()) {
                         coroutineScope.launch { openExternalPlayback(playerLaunch) }
                         return
                     }
@@ -1916,7 +1927,7 @@ internal fun MainAppContent(
                         actions = { isTabletLayout ->
                             AppTabActions(
                                 onCatalogClick = onCatalogClick,
-                                onPosterClick = navController::openPreview,
+                                onPosterClick = openCatalogPreview,
                                 onPosterLongClick = { meta ->
                                     openPosterActions(
                                         PosterActionTarget(

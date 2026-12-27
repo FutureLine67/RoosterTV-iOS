@@ -1,6 +1,5 @@
 package com.nuvio.app.features.home
 
-import com.nuvio.app.core.build.AppFeaturePolicy
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.MutatePriority
@@ -25,6 +24,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.auth.AuthRepository
+import com.nuvio.app.core.build.AppFeaturePolicy
+import com.nuvio.app.features.catalog.CatalogTarget
 import com.nuvio.app.core.auth.AuthState
 import com.nuvio.app.core.network.NetworkCondition
 import com.nuvio.app.core.network.NetworkStatusRepository
@@ -44,6 +45,7 @@ import com.nuvio.app.features.addons.ManagedAddon
 import com.nuvio.app.features.addons.enabledAddons
 import com.nuvio.app.features.servers.ServerRepository
 import com.nuvio.app.features.addons.firstEnabledManifestError
+import com.nuvio.app.features.search.observeMySourcesCatalogScope
 import com.nuvio.app.features.calendar.CalendarRepository
 import com.nuvio.app.features.cloud.CloudLibraryContentType
 import com.nuvio.app.features.cloud.CloudLibraryRepository
@@ -95,7 +97,10 @@ import com.nuvio.app.features.watchprogress.WatchProgressRepository
 import com.nuvio.app.features.watchprogress.WatchProgressSourceCoordinator
 import com.nuvio.app.features.watchprogress.buildContinueWatchingEpisodeSubtitle
 import com.nuvio.app.features.watchprogress.continueWatchingEntries
+import com.nuvio.app.features.watchprogress.catalogProgressContentId
+import com.nuvio.app.features.watchprogress.coalesceCatalogProgress
 import com.nuvio.app.features.watchprogress.toContinueWatchingItem
+import com.nuvio.app.features.watchprogress.watchProgressTitleOrNull
 import com.nuvio.app.features.watchprogress.toUpNextContinueWatchingItem
 import com.nuvio.app.core.ui.DisintegrationRequest
 import com.nuvio.app.core.poster.withCustomPosterUrls
@@ -242,9 +247,13 @@ fun HomeScreen(
         watchProgressUiState.hiddenContentIds,
         continueWatchingCutoffEpochMs,
     ) {
+        val entries = watchProgressUiState.entries
+        val hiddenCatalogIds = watchProgressUiState.hiddenContentIds.mapTo(mutableSetOf()) { id ->
+            entries.catalogProgressContentId(id)
+        }
         val droppedShows = HashMap<String, Boolean>()
-        val visibleProviderEntries = watchProgressUiState.entries.filterNot { entry ->
-            entry.parentMetaId in watchProgressUiState.hiddenContentIds ||
+        val visibleProviderEntries = entries.coalesceCatalogProgress().filterNot { entry ->
+            entry.parentMetaId in hiddenCatalogIds ||
                 droppedShows.getOrPut(entry.parentMetaId) {
                     WatchProgressRepository.isDroppedShow(entry.parentMetaId)
                 }
@@ -625,13 +634,12 @@ fun HomeScreen(
     val shuffledContinueWatchingItems = remember(rawShuffledContinueWatchingItems, cwPosterPattern) {
         rawShuffledContinueWatchingItems.withCustomPosterUrls(cwPosterPattern)
     }
-    val availableProgress = playableProgress(shuffledContinueWatchingItems, activeProfileId)
     val (continueWatchingItems, upcomingItems) = remember(
-        availableProgress,
+        shuffledContinueWatchingItems,
         continueWatchingPreferences.sortMode,
     ) {
         splitUpcomingItems(
-            items = availableProgress,
+            items = shuffledContinueWatchingItems,
             mode = continueWatchingPreferences.sortMode,
         )
     }
@@ -963,9 +971,14 @@ fun HomeScreen(
     val collectionsMap = remember(visibleCollections) {
         visibleCollections.associateBy { "collection_${it.id}" }
     }
-    val sectionsMap = remember(homeUiState.sections) {
-        homeUiState.sections.associateBy(HomeCatalogSection::key)
+    val mySourcesScope = if (AppFeaturePolicy.sourceLibraryOnly) observeMySourcesCatalogScope() else null
+    val visibleSections = remember(homeUiState.sections, mySourcesScope) {
+        homeUiState.sections.filter { section ->
+            val target = section.target as? CatalogTarget.Iptv ?: return@filter true
+            mySourcesScope?.let { it.profile == target.profile && it.allows(target.category) } == true
+        }
     }
+    val sectionsMap = remember(visibleSections) { visibleSections.associateBy(HomeCatalogSection::key) }
     val enabledHomeItems = remember(homeSettingsUiState.items) {
         homeSettingsUiState.items.filter { it.enabled }
     }
@@ -1135,7 +1148,8 @@ fun HomeScreen(
                     }
                 }
 
-                !hasActiveAddons && !hasServerLibraries && !hasRenderableCollectionRows -> {
+                !hasActiveAddons && !hasServerLibraries && !hasRenderableCollectionRows &&
+                    visibleSections.isEmpty() && !homeUiState.isLoading -> {
                     homeContinueWatchingSections(
                         preferences = continueWatchingPreferences,
                         continueWatchingItems = continueWatchingItems,
@@ -1166,7 +1180,7 @@ fun HomeScreen(
                                 HomeEmptyStateCard(
                                     modifier = Modifier.padding(horizontal = 16.dp),
                                     title = stringResource(Res.string.home_load_failed_title),
-                                    message = addonManifestErrorMessage,
+                                    message = stringResource(Res.string.details_check_connection),
                                     actionLabel = stringResource(Res.string.action_retry),
                                     onActionClick = {
                                         NetworkStatusRepository.requestRefresh(force = true)
@@ -1179,14 +1193,14 @@ fun HomeScreen(
                                 HomeEmptyStateCard(
                                     modifier = Modifier.padding(horizontal = 16.dp),
                                     title = stringResource(Res.string.home_empty_no_sources_title),
-                                    message = stringResource(if (AppFeaturePolicy.sourceLibraryOnly) Res.string.restricted_source_setup else Res.string.home_empty_no_sources_message),
+                                    message = stringResource(Res.string.home_empty_no_sources_message),
                                 )
                             }
                         }
                     }
                 }
 
-                homeUiState.sections.isEmpty() && homeUiState.heroItems.isEmpty() &&
+                visibleSections.isEmpty() && homeUiState.heroItems.isEmpty() &&
                     (!continueWatchingPreferences.isVisible || !hasContinueWatchingRows) &&
                     !hasRenderableCollectionRows -> {
                     item(key = "home_empty", contentType = "empty") {
@@ -1210,8 +1224,10 @@ fun HomeScreen(
                                         Res.string.home_empty_no_rows_title
                                     },
                                 ),
-                                message = homeUiState.errorMessage
-                                    ?: stringResource(Res.string.home_empty_no_rows_message),
+                                message = stringResource(
+                                    if (loadFailed) Res.string.details_check_connection
+                                    else Res.string.home_empty_no_rows_message,
+                                ),
                                 actionLabel = if (loadFailed) stringResource(Res.string.action_retry) else null,
                                 onActionClick = if (loadFailed) {
                                     {
@@ -1676,6 +1692,10 @@ internal fun buildHomeContinueWatchingItems(
             .filter(String::isNotBlank)
             .toSet()
 
+    val knownTitles = cachedInProgressByProgressKey.values
+        .mapNotNull { item -> item.title.watchProgressTitleOrNull(item.parentMetaId, item.videoId)
+            ?.let { (item.parentMetaType to item.parentMetaId) to it } }
+        .toMap()
     val candidates = buildList {
         addAll(
             visibleEntries.map { entry ->
@@ -1687,7 +1707,12 @@ internal fun buildHomeContinueWatchingItems(
                             fallback = cachedInProgressByProgressKey[entry.resolvedProgressKey()],
                             preserveFallbackPlaybackIdentity = true,
                         )
-                        .withCloudLibraryMetadata(cloudLibraryUiState),
+                        .withCloudLibraryMetadata(cloudLibraryUiState)
+                        .let { item ->
+                            val knownTitle = knownTitles[item.parentMetaType to item.parentMetaId]
+                            if (knownTitle != null && item.hasPlaceholderHomeTitle()) item.copy(title = knownTitle)
+                            else item
+                        },
                     isProgressEntry = true,
                 )
             },
@@ -2051,14 +2076,10 @@ private fun ContinueWatchingItem.withFallbackMetadata(
     fallback: ContinueWatchingItem?,
     preserveFallbackPlaybackIdentity: Boolean = false,
 ): ContinueWatchingItem {
-    val nonBlankFallbackTitle = fallback?.title?.takeIf { it.isNotBlank() }
-    val fallbackHasPlaceholderTitle = fallback?.hasPlaceholderHomeTitle() == true
-    val fallbackTitle = nonBlankFallbackTitle
-        ?.takeUnless { fallbackHasPlaceholderTitle }
+    val fallbackTitle = fallback?.let { it.title.watchProgressTitleOrNull(it.parentMetaId, it.videoId) }
 
     return copy(
         title = when {
-            title.isBlank() && nonBlankFallbackTitle != null -> nonBlankFallbackTitle
             hasPlaceholderHomeTitle() && fallbackTitle != null -> fallbackTitle
             else -> title
         },
@@ -2106,11 +2127,8 @@ private fun ContinueWatchingItem.withCloudLibraryMetadata(
     )
 }
 
-private fun ContinueWatchingItem.hasPlaceholderHomeTitle(): Boolean {
-    val normalizedTitle = title.trim()
-    return normalizedTitle.equals(parentMetaId, ignoreCase = true) ||
-        (isCloudLibraryContinueWatchingItem() && normalizedTitle.equals(videoId, ignoreCase = true))
-}
+private fun ContinueWatchingItem.hasPlaceholderHomeTitle(): Boolean =
+    title.watchProgressTitleOrNull(parentMetaId, videoId) == null
 
 private fun ContinueWatchingItem.isCloudLibraryContinueWatchingItem(): Boolean =
     parentMetaType.equals(CloudLibraryContentType, ignoreCase = true)
@@ -2137,7 +2155,7 @@ private fun List<ManagedAddon>.toHomeAddonSignals(): HomeAddonSignals =
             .joinToString(separator = "|") { addon ->
                 "${addon.manifestUrl}:${addon.manifest != null}:${addon.isRefreshing}:${addon.errorMessage.orEmpty()}"
             },
-        hasActiveAddons = !AppFeaturePolicy.sourceLibraryOnly && any { it.manifest != null },
-        manifestsLoading = any { it.isRefreshing },
-        manifestErrorMessage = if (AppFeaturePolicy.sourceLibraryOnly) null else firstEnabledManifestError(),
+        hasActiveAddons = any { it.manifest != null && it.canSupplyHomeCatalog() },
+        manifestsLoading = any { it.isRefreshing && it.canSupplyHomeCatalog() },
+        manifestErrorMessage = filter { it.canSupplyHomeCatalog() }.firstEnabledManifestError(),
     )

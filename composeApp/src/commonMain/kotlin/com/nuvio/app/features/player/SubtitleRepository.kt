@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.compose_player_no_subtitles_found
 import org.jetbrains.compose.resources.getString
@@ -35,11 +36,12 @@ object SubtitleRepository {
         type: String,
         videoId: String,
         extras: SubtitleRequestExtras? = null,
+        imdbVideoId: String? = null,
     ) {
         activeFetchJob?.cancel()
         _loadingProgress.value = null
         activeFetchJob = scope.launch {
-            executeSubtitleFetch(type, videoId, extras)
+            executeSubtitleFetch(type, videoId, extras, imdbVideoId)
         }
     }
 
@@ -53,6 +55,7 @@ object SubtitleRepository {
         extras: SubtitleRequestExtras?,
         sourceUrl: String,
         sourceHeaders: Map<String, String>,
+        imdbVideoId: String? = null,
         onExtrasUpdated: (SubtitleRequestExtras) -> Unit,
     ) {
         activeFetchJob?.cancel()
@@ -63,7 +66,7 @@ object SubtitleRepository {
             _addonSubtitles.value = emptyList()
 
             val enrichedExtras = try {
-                val hashResult = computeVideoHash(sourceUrl, sourceHeaders)
+                val hashResult = withTimeoutOrNull(2_500) { computeVideoHash(sourceUrl, sourceHeaders) }
                 if (hashResult != null) {
                     val (hash, fileSize) = hashResult
                     val updated = (extras ?: SubtitleRequestExtras()).copy(
@@ -79,7 +82,7 @@ object SubtitleRepository {
                 extras
             }
 
-            executeSubtitleLoad(type, videoId, enrichedExtras)
+            executeSubtitleLoad(type, videoId, enrichedExtras, imdbVideoId)
         }
     }
 
@@ -95,19 +98,21 @@ object SubtitleRepository {
         type: String,
         videoId: String,
         extras: SubtitleRequestExtras?,
+        imdbVideoId: String?,
     ) {
         _isLoading.value = true
         _error.value = null
         _addonSubtitles.value = emptyList()
-        executeSubtitleLoad(type, videoId, extras)
+        executeSubtitleLoad(type, videoId, extras, imdbVideoId)
     }
 
     private suspend fun executeSubtitleLoad(
         type: String,
         videoId: String,
         extras: SubtitleRequestExtras?,
+        imdbVideoId: String?,
     ) {
-        val requests = addonSubtitleRequests(type, videoId, extras)
+        val requests = addonSubtitleRequests(type, videoId, extras, imdbVideoId)
         if (requests.isEmpty()) {
             _isLoading.value = false
             return

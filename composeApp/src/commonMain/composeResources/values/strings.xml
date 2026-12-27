@@ -901,6 +901,13 @@
     <string name="settings_content_discovery_section_search">SEARCH</string>
     <string name="settings_content_discovery_recent_searches">Recent Searches</string>
     <string name="settings_content_discovery_recent_searches_description">Save recent searches and show them when the search bar is focused.</string>
+    <string name="settings_content_discovery_cinemeta">Cinemeta catalog</string>
+    <string name="settings_content_discovery_cinemeta_description">Use Cinemeta for catalog rows, discovery, and search.</string>
+    <string name="settings_content_discovery_catalog">Browse catalog</string>
+    <string name="settings_content_discovery_my_sources">My Sources</string>
+    <string name="settings_content_discovery_my_sources_description">Browse movies and series from your IPTV and media-server libraries.</string>
+    <string name="settings_edit_current_profile">Edit Current Profile</string>
+    <string name="details_download_episode_number">Download episode %1$d</string>
     <string name="settings_content_discovery_addons_description">Install, remove, refresh, and sort your content sources.</string>
     <string name="settings_content_discovery_addons_description_appstore">Add and manage the addons you use with Rooster TV.</string>
     <string name="settings_content_discovery_plugins_description">Install JavaScript scraper repositories and test providers internally.</string>

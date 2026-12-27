@@ -8,12 +8,14 @@ import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import com.nuvio.app.features.addons.AddonManifest
 import com.nuvio.app.features.addons.AddonRepository
+import com.nuvio.app.features.addons.CINEMETA_MANIFEST_URL
 import com.nuvio.app.features.addons.buildAddonResourceUrl
 import com.nuvio.app.features.addons.enabledAddons
 import com.nuvio.app.features.addons.fetchAddonResponseText
 import com.nuvio.app.core.poster.withCustomPosterUrls
 import com.nuvio.app.features.addons.supportsResource
 import com.nuvio.app.features.home.HomeCatalogSettingsRepository
+import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.filterReleasedItems
 import com.nuvio.app.features.mdblist.MdbListMetadataService
 import com.nuvio.app.features.mdblist.MdbListSettingsRepository
@@ -59,6 +61,7 @@ object MetaDetailsRepository {
     val uiState: StateFlow<MetaDetailsUiState> = _uiState.asStateFlow()
     private var activeRequestKey: String? = null
     private var restrictedScope: List<Any?>? = null
+    private var restrictedResult: RestrictedMetaResult? = null
     private var restrictedGeneration = 0L
     // Background lookups can complete off the main thread while iOS is trimming caches.
     private object MetadataCache {
@@ -82,9 +85,9 @@ object MetaDetailsRepository {
     // Keep the currently displayed detail and its request alive.
     internal fun trimInactiveMetadata() = MetadataCache.clear()
 
-    fun load(type: String, id: String, force: Boolean = false) {
+    fun load(type: String, id: String, force: Boolean = false, sourceId: String? = null, preview: MetaPreview? = null) {
         if (AppFeaturePolicy.sourceLibraryOnly) {
-            loadRestrictedMeta(type, id, force)
+            loadRestrictedMeta(type, id, force, sourceId, preview)
             return
         }
         log.d { "load() called — type=$type id=$id" }
@@ -238,15 +241,23 @@ object MetaDetailsRepository {
     fun clear() {
         restrictedGeneration++
         restrictedScope = null
+        restrictedResult = null
         activeRequestKey = null
         MetadataCache.clear()
         _uiState.value = MetaDetailsUiState()
     }
 
-    suspend fun fetch(type: String, id: String, cacheResult: Boolean = true): MetaDetails? {
+    suspend fun fetch(
+        type: String,
+        id: String,
+        cacheResult: Boolean = true,
+        sourceId: String? = null,
+        preview: MetaPreview? = null,
+    ): MetaDetails? {
         if (AppFeaturePolicy.sourceLibraryOnly) {
             val sourceScope = restrictedMediaScope()
-            val result = resolveRestrictedMeta(type, id)?.meta
+            val result = resolveRestrictedMeta(type, id, sourceId, preview)?.let { presentRestrictedMeta(it) }
+                ?: id.takeUnless(::isRestrictedNativeTitle)?.let { fetchRestrictedCatalogPresentation(type, it) }
             return result.takeIf { sourceScope == restrictedMediaScope() }
         }
         val requestKey = "$type:$id"
@@ -264,6 +275,14 @@ object MetaDetailsRepository {
                 ?.also { if (cacheResult) MetadataCache[requestKey] = CachedMetaEntry(baseMeta = it) }
         }
 
+        return fetchCatalogMeta(type, id)?.also { result ->
+            if (cacheResult) {
+                MetadataCache[requestKey] = CachedMetaEntry(baseMeta = result)
+            }
+        }
+    }
+
+    private suspend fun fetchCatalogMeta(type: String, id: String): MetaDetails? {
         val metaLookupId = resolveMetaLookupId(itemId = id, itemType = type)
         val manifests = findReadyMetaManifests(type = type, id = metaLookupId)
 
@@ -273,14 +292,36 @@ object MetaDetailsRepository {
             }
         }
 
-        return (meta ?: tryFetchTmdbFallbackMeta(type = type, id = id))?.also { result ->
-            if (cacheResult) {
-                MetadataCache[requestKey] = CachedMetaEntry(baseMeta = result)
-            }
-        }
+        return meta ?: tryFetchTmdbFallbackMeta(type = type, id = id)
     }
 
-    private fun loadRestrictedMeta(type: String, id: String, force: Boolean) {
+    private fun MetaDetails.withoutEmbeddedStreams(): MetaDetails =
+        copy(videos = videos.map { it.copy(streams = emptyList()) })
+
+    private suspend fun presentRestrictedMeta(result: RestrictedMetaResult): MetaDetails {
+        val catalogId = result.catalogId ?: return result.meta
+        val catalog = result.catalogMeta ?: fetchRestrictedCatalogPresentation(result.meta.type, catalogId)
+            ?: return result.meta
+        return result.meta.withCatalogPresentation(catalog)
+    }
+
+    internal suspend fun fetchRestrictedCatalogPresentation(type: String, catalogId: String): MetaDetails? {
+        val key = "restricted-presentation:$type:$catalogId"
+        MetadataCache[key]?.let { return it.baseMeta }
+        return withTimeoutOrNull(FETCH_TIMEOUT_MS) {
+            val direct = if (catalogId.startsWith("tt")) {
+                runCatching {
+                    val url = buildAddonResourceUrl(CINEMETA_MANIFEST_URL, "meta", type, catalogId)
+                    withTimeoutOrNull(2_500) { MetaDetailsParser.parse(fetchAddonResponseText(url)) }
+                }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+            } else null
+            direct ?: runCatching { fetchCatalogMeta(type, catalogId) }
+                .onFailure { if (it is CancellationException) throw it }
+                .getOrNull()
+        }?.withoutEmbeddedStreams()?.also { MetadataCache[key] = CachedMetaEntry(baseMeta = it) }
+    }
+
+    private fun loadRestrictedMeta(type: String, id: String, force: Boolean, sourceId: String?, preview: MetaPreview?) {
         val requestKey = "$type:$id"
         val sourceScope = restrictedMediaScope()
         if (!force && activeRequestKey == requestKey && restrictedScope == sourceScope &&
@@ -288,16 +329,27 @@ object MetaDetailsRepository {
         val generation = ++restrictedGeneration
         activeRequestKey = requestKey
         restrictedScope = sourceScope
+        restrictedResult = null
         _uiState.value = MetaDetailsUiState(isLoading = true)
         // Resolve Main when launching: a native test may replace it after this singleton is initialized.
         scope.launch(Dispatchers.Main) {
-            val result = runCatching { resolveRestrictedMeta(type, id) }
+            val result = runCatching { resolveRestrictedMeta(type, id, sourceId, preview) }
             result.exceptionOrNull()?.let { if (it is CancellationException) throw it }
             if (generation != restrictedGeneration || activeRequestKey != requestKey) return@launch
             val resolved = result.getOrNull()?.takeIf { sourceScope == restrictedMediaScope() }
+            val catalogMeta = if (resolved == null && !isRestrictedNativeTitle(id)) {
+                fetchRestrictedCatalogPresentation(type, id)
+            } else null
+            val meta = resolved?.let { presentRestrictedMeta(it) } ?: catalogMeta?.copy(id = id, type = type)
+            if (generation != restrictedGeneration || activeRequestKey != requestKey) return@launch
+            if (sourceScope != restrictedMediaScope()) {
+                _uiState.value = MetaDetailsUiState()
+                return@launch
+            }
+            restrictedResult = resolved
             resolved?.serverDetails?.forEach(ServerUserStateProjection::apply)
-            _uiState.value = if (resolved != null) MetaDetailsUiState(meta = resolved.meta)
-                else MetaDetailsUiState(errorMessage = getString(Res.string.restricted_source_setup))
+            _uiState.value = if (meta != null) MetaDetailsUiState(meta = meta.withUnreleasedFilter())
+                else MetaDetailsUiState(errorMessage = getString(Res.string.details_check_connection))
         }
     }
 
@@ -541,7 +593,7 @@ object MetaDetailsRepository {
             }.getOrDefault(emptyList())
 
             return meta.copy(
-                moreLikeThis = ServerCatalog.playablePreviews(items),
+                moreLikeThis = items,
                 moreLikeThisSource = MoreLikeThisSource.SIMKL.takeIf { items.isNotEmpty() },
             )
         }
@@ -564,7 +616,7 @@ object MetaDetailsRepository {
             }.getOrDefault(emptyList())
 
             return meta.copy(
-                moreLikeThis = ServerCatalog.playablePreviews(items),
+                moreLikeThis = items,
                 moreLikeThisSource = MoreLikeThisSource.TRAKT.takeIf { items.isNotEmpty() },
             )
         }
@@ -575,7 +627,6 @@ object MetaDetailsRepository {
         }
 
         return meta.copy(
-            moreLikeThis = ServerCatalog.playablePreviews(meta.moreLikeThis),
             moreLikeThisSource = MoreLikeThisSource.TMDB.takeIf { meta.moreLikeThis.isNotEmpty() },
         )
     }
@@ -697,6 +748,23 @@ object MetaDetailsRepository {
     }
 
    
+    internal fun restrictedServerPlaybackRefs(videoId: String): List<ServerItemRef>? {
+        if (!AppFeaturePolicy.sourceLibraryOnly || restrictedScope != restrictedMediaScope()) return null
+        val result = restrictedResult ?: return null
+        val meta = result.meta
+        val video = meta.videos.firstOrNull { it.id == videoId }
+        if (meta.id != videoId && video == null) return null
+        return result.serverDetails.flatMap { details ->
+            if (video?.season != null && video.episode != null) {
+                details.meta.videos
+                    .filter { it.season == video.season && it.episode == video.episode }
+                    .mapNotNull { ServerItemRef.parse(it.id) }
+            } else if (meta.type == "movie") {
+                listOfNotNull(ServerItemRef.parse(details.meta.id))
+            } else emptyList()
+        }.distinct()
+    }
+
     fun findEmbeddedStreams(videoId: String): List<com.nuvio.app.features.streams.StreamItem> {
         if (AppFeaturePolicy.sourceLibraryOnly && restrictedScope != restrictedMediaScope()) return emptyList()
         val meta = _uiState.value.meta ?: return emptyList()
@@ -707,7 +775,7 @@ object MetaDetailsRepository {
         if (directMatch != null) return directMatch.streams
 
         val parts = videoId.split(":")
-        if (parts.size >= 3) {
+        if (parts.size >= 3 && parts.dropLast(2).joinToString(":") == meta.id) {
             val season = parts[parts.size - 2].toIntOrNull()
             val episode = parts[parts.size - 1].toIntOrNull()
             if (season != null && episode != null) {

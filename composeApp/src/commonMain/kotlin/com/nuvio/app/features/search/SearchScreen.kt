@@ -1,8 +1,8 @@
 package com.nuvio.app.features.search
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
-import nuvio.composeapp.generated.resources.restricted_source_setup
 import com.nuvio.app.features.servers.ServerRepository
-import com.nuvio.app.core.build.AppFeaturePolicy
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -29,12 +29,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.gestures.stopScroll
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.FocusRequester
@@ -70,6 +69,7 @@ import com.nuvio.app.features.livetv.data.LiveTvPreferences
 import com.nuvio.app.features.livetv.ui.liveTvSearchSections
 import com.nuvio.app.features.watched.WatchedRepository
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
@@ -129,6 +129,7 @@ fun SearchScreen(
         ServerRepository.uiState
     }.collectAsStateWithLifecycle()
     val addonsUiState by AddonRepository.uiState.collectAsStateWithLifecycle()
+    val catalogScope = rememberCoroutineScope()
     val uiState by SearchRepository.uiState.collectAsStateWithLifecycle()
     val discoverUiState by SearchRepository.discoverUiState.collectAsStateWithLifecycle()
     val homeCatalogSettingsUiState by remember {
@@ -164,9 +165,13 @@ fun SearchScreen(
     }
     val addonManifestsLoading = addonsUiState.addons.hasPendingEnabledManifests()
 
+    suspend fun refreshCatalog(forceRefresh: Boolean = false) {
+        SearchRepository.refreshDiscover(addonsUiState.addons, forceRefresh)
+    }
+
     ScreenActivityEffect(serversUiState.revision, addonRefreshKey, homeCatalogSettingsUiState.hideUnreleasedContent) { screenActive ->
         if (!screenActive) return@ScreenActivityEffect
-        SearchRepository.refreshDiscover(addonsUiState.addons)
+        refreshCatalog()
     }
 
     ScreenActivityEffect(query, serversUiState.revision, addonRefreshKey, homeCatalogSettingsUiState.hideUnreleasedContent) { screenActive ->
@@ -224,10 +229,7 @@ fun SearchScreen(
 
                 val normalizedQuery = query.trim()
                 if (normalizedQuery.isBlank()) {
-                    SearchRepository.refreshDiscover(
-                        addons = addonsUiState.addons,
-                        forceRefresh = true,
-                    )
+                    refreshCatalog(forceRefresh = true)
                 } else {
                     SearchRepository.search(
                         query = normalizedQuery,
@@ -332,10 +334,7 @@ fun SearchScreen(
                         if (addonsUiState.addons.firstEnabledManifestError() != null) {
                             AddonRepository.refreshAll()
                         } else {
-                            SearchRepository.refreshDiscover(
-                                addons = addonsUiState.addons,
-                                forceRefresh = true,
-                            )
+                            catalogScope.launch { refreshCatalog(forceRefresh = true) }
                         }
                     },
                     watchedKeys = watchedUiState.watchedKeys,
@@ -368,7 +367,6 @@ fun SearchScreen(
                         item {
                             SearchEmptyStateCard(
                                 reason = uiState.emptyStateReason,
-                                errorMessage = uiState.errorMessage,
                                 networkCondition = networkStatusUiState.condition,
                                 onRetry = {
                                     if (normalizedQuery.isNotBlank()) {
@@ -422,7 +420,6 @@ fun SearchScreen(
 @Composable
 private fun SearchEmptyStateCard(
     reason: SearchEmptyStateReason?,
-    errorMessage: String?,
     networkCondition: NetworkCondition,
     onRetry: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -445,7 +442,7 @@ private fun SearchEmptyStateCard(
     when (reason) {
         SearchEmptyStateReason.NoActiveAddons -> {
             title = stringResource(Res.string.home_empty_no_sources_title)
-            message = stringResource(if (AppFeaturePolicy.sourceLibraryOnly) Res.string.restricted_source_setup else Res.string.search_empty_no_sources_message)
+            message = stringResource(Res.string.search_empty_no_sources_message)
         }
 
         SearchEmptyStateReason.NoSearchCatalogs -> {
@@ -455,7 +452,7 @@ private fun SearchEmptyStateCard(
 
         SearchEmptyStateReason.RequestFailed -> {
             title = stringResource(Res.string.compose_search_empty_failed_title)
-            message = errorMessage ?: stringResource(Res.string.compose_search_empty_failed_message)
+            message = stringResource(Res.string.compose_search_empty_failed_message)
         }
 
         SearchEmptyStateReason.NoResults, null -> {

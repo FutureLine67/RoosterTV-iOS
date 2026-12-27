@@ -48,33 +48,6 @@ private suspend fun ServerProvider.hasPlaybackCandidate(session: ServerSession, 
         false
     }
 
-private suspend fun List<ServerTitle>.visibleItems(connection: ServerConnection): List<MetaPreview> {
-    val present = connection.presenter()
-    if (!AppFeaturePolicy.sourceLibraryOnly) return map(present)
-    return ServerRepository.call(connection.id) { provider, session ->
-        filter { title ->
-            val item = ServerItemRef.parse(title.preview.id) ?: return@filter false
-            when (title.preview.type) {
-                ServerMediaKind.MOVIE.contentType -> provider.hasPlaybackCandidate(session, item.itemId)
-                ServerMediaKind.SERIES.contentType -> {
-                    val episodes = try {
-                        provider.details(session, item.itemId).meta.videos
-                    } catch (error: ServerException) {
-                        if (error.failure != ServerFailure.NOT_FOUND) throw error
-                        emptyList()
-                    }
-                    episodes.any { video ->
-                        val ref = ServerItemRef.parse(video.id)
-                        ref != null && provider.hasPlaybackCandidate(session, ref.itemId)
-                    }
-                }
-                ServerMediaKind.COLLECTION.contentType -> true
-                else -> false
-            }
-        }.map(present)
-    }
-}
-
 internal data class ServerLibraryRef(
     val connection: ServerConnection,
     val library: ServerLibrary,
@@ -180,7 +153,7 @@ internal object ServerCatalog {
                 emptyList()
             } else {
                 ServerRepository.call(target.connectionId) { provider, session -> provider.resumeItems(session, limit) }
-            }.visibleItems(connection)
+            }.map(connection.presenter())
             return CatalogPage(items = items, rawItemCount = items.size, nextSkip = null)
         }
         val library = connection.libraries.firstOrNull { it.id == target.libraryId }
@@ -202,7 +175,7 @@ internal object ServerCatalog {
         val loaded = skip + page.items.size
         val hasMore = page.items.isNotEmpty() && (page.totalCount?.let { loaded < it } ?: (page.items.size >= limit))
         return CatalogPage(
-            items = page.items.visibleItems(connection),
+            items = page.items.map(connection.presenter()),
             rawItemCount = page.items.size,
             nextSkip = loaded.takeIf { hasMore },
         )
@@ -227,7 +200,7 @@ internal object ServerCatalog {
         ServerRepository.call(ref.connection.id) { provider, session ->
             if (!provider.supports(ServerCapability.SEARCH)) throw ServerException(ServerFailure.UNSUPPORTED)
             provider.search(session, ref.kind, ref.connection.selectedLibraries(ref.kind), query, SERVER_SEARCH_LIMIT)
-        }.visibleItems(ref.connection)
+        }.map(ref.connection.presenter())
 
     suspend fun searchSection(ref: ServerSearchRef, query: String): HomeCatalogSection {
         val items = search(ref, query)
@@ -262,11 +235,6 @@ internal object ServerCatalog {
                 details
             }
         }
-
-    suspend fun playablePreviews(previews: List<MetaPreview>): List<MetaPreview> {
-        if (!AppFeaturePolicy.sourceLibraryOnly) return previews
-        return com.nuvio.app.features.details.restrictedPlayablePreviews(previews)
-    }
 
     private fun homeKey(connectionId: String, libraryId: String) = "$HOME_KEY_PREFIX$connectionId:$libraryId"
 

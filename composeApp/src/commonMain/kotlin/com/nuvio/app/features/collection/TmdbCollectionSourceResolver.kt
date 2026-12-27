@@ -1,6 +1,5 @@
 package com.nuvio.app.features.collection
 
-import com.nuvio.app.features.servers.ServerCatalog
 import co.touchlab.kermit.Logger
 import com.nuvio.app.features.addons.httpGetText
 import com.nuvio.app.features.catalog.CatalogPage
@@ -39,7 +38,7 @@ object TmdbCollectionSourceResolver {
         val language = normalizeTmdbLanguage(settings.language)
         val sourceType = source.tmdbType()
 
-        val result = when (sourceType) {
+        when (sourceType) {
             TmdbCollectionSourceType.LIST -> resolveList(source, apiKey, language, page)
             TmdbCollectionSourceType.COLLECTION -> resolveCollection(source, apiKey, language)
             TmdbCollectionSourceType.PERSON,
@@ -48,7 +47,6 @@ object TmdbCollectionSourceResolver {
             TmdbCollectionSourceType.NETWORK,
             TmdbCollectionSourceType.DISCOVER -> resolveDiscover(source, apiKey, language, page)
         }
-        result.copy(items = ServerCatalog.playablePreviews(result.items))
     }
 
     suspend fun importMetadata(sourceType: TmdbCollectionSourceType, id: Int): TmdbSourceImportMetadata =

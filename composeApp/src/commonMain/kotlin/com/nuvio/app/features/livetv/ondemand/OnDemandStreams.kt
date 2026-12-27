@@ -86,6 +86,7 @@ internal object OnDemandStreams {
                 description = describe(s, quality),
                 url = s.url,
                 sourceName = s.providerName,
+                audioLanguageHints = listOfNotNull(VodTitles.variantLanguage(s.providerTitle)),
                 addonName = GROUP_NAME,
                 addonId = GROUP_ID,
                 stalkerSourceId = s.stalkerSourceId,
@@ -114,7 +115,7 @@ internal object OnDemandStreams {
     }
 
     private fun describe(s: OnDemandRepository.OnDemandSource, quality: String?): String {
-        val head = "🎬 " + s.title + (s.year?.let { " ($it)" } ?: "") + (s.episodeTag?.let { " · $it" } ?: "")
+        val head = "🎬 " + s.providerTitle.ifBlank { s.title } + (s.episodeTag?.let { " · $it" } ?: "")
         val line2 = listOf("📡 ${s.providerName}", s.ext.uppercase()).joinToString(" | ")
         val line3 = quality?.let { "🎞 " + it.replace(" HEVC", " · HEVC") }
         return listOfNotNull(head, line2, line3).joinToString("\n")

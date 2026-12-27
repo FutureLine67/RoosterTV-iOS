@@ -196,6 +196,8 @@ fun MetaDetailsScreen(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
     modifier: Modifier = Modifier,
+    sourceId: String? = null,
+    preview: MetaPreview? = null,
 ) {
     val playbackAvailability = rememberPlaybackAvailability()
     val shuffleProfile by remember {
@@ -214,8 +216,11 @@ fun MetaDetailsScreen(
     val restrictedSourceScope = observeRestrictedMediaScope()
     val displayedMeta = if (AppFeaturePolicy.sourceLibraryOnly) MetaDetailsRepository.peek(type, id)
         else uiState.meta?.takeIf { it.type == type && it.id == id } ?: MetaDetailsRepository.peek(type, id)
-    ScreenActivityEffect(type, id, restrictedSourceScope) { active ->
-        if (active && AppFeaturePolicy.sourceLibraryOnly) MetaDetailsRepository.load(type, id, force = true)
+    fun loadDetails(force: Boolean = false) {
+        MetaDetailsRepository.load(type, id, force, sourceId, preview)
+    }
+    ScreenActivityEffect(type, id, restrictedSourceScope, sourceId, preview) { active ->
+        if (active && AppFeaturePolicy.sourceLibraryOnly) loadDetails(force = true)
     }
     val metaScreenSettingsUiState by remember {
         MetaScreenSettingsRepository.ensureLoaded()
@@ -416,7 +421,7 @@ fun MetaDetailsScreen(
     LaunchedEffect(type, id, displayedMeta, uiState.isLoading, autoLoadAttempted) {
         if (!autoLoadAttempted && displayedMeta == null && !uiState.isLoading) {
             autoLoadAttempted = true
-            MetaDetailsRepository.load(type, id)
+            loadDetails()
         }
     }
 
@@ -433,7 +438,7 @@ fun MetaDetailsScreen(
         mdbListSettings,
     ) {
         if (!AppFeaturePolicy.sourceLibraryOnly && displayedMeta != null && !uiState.isLoading) {
-            MetaDetailsRepository.load(type, id)
+            loadDetails()
         }
     }
 
@@ -449,7 +454,7 @@ fun MetaDetailsScreen(
                 if (!observedOfflineState) return@LaunchedEffect
                 observedOfflineState = false
                 if (displayedMeta == null && !uiState.isLoading) {
-                    MetaDetailsRepository.load(type, id)
+                    loadDetails()
                 }
             }
 
@@ -509,7 +514,7 @@ fun MetaDetailsScreen(
                     Button(
                         onClick = {
                             NetworkStatusRepository.requestRefresh(force = true)
-                            MetaDetailsRepository.load(type, id)
+                            loadDetails(force = true)
                         },
                     ) {
                         Text(stringResource(Res.string.action_retry))

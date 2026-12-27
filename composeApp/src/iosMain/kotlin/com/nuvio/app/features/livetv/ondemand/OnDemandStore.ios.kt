@@ -270,6 +270,11 @@ internal actual object OnDemandStore {
         else query(db, "SELECT * FROM items WHERE kind = ? AND norm = ?", listOf(kind.key, normalized))
     }
 
+    actual fun byTitleVariants(kind: VodKind, normalizedTitle: String): List<VodItem> = database.access { db ->
+        ensureSchema(db)
+        query(db, "SELECT * FROM items WHERE kind = ? AND norm LIKE ?", listOf(kind.key, "%$normalizedTitle%"))
+    }
+
     actual fun tidyInOrder(
         kind: VodKind,
         picks: List<OnDemandTidyPick>,

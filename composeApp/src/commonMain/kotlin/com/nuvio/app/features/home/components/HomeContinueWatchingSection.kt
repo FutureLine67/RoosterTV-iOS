@@ -1,5 +1,7 @@
 package com.nuvio.app.features.home.components
 
+import com.nuvio.app.core.i18n.localizedMediaTypeLabel
+import com.nuvio.app.features.watchprogress.watchProgressTitleOrNull
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -739,7 +741,7 @@ private fun ContinueWatchingCard(
             )
             AsyncImage(
                 model = cwImageModel,
-                contentDescription = item.title,
+                contentDescription = item.displayTitle,
                 modifier = Modifier
                     .fillMaxSize()
                     .then(if (shouldBlurArtwork) Modifier.blur(18.dp) else Modifier)
@@ -786,7 +788,7 @@ private fun ContinueWatchingCard(
                 )
             }
             Text(
-                text = item.title,
+                text = item.displayTitle,
                 style = MaterialTheme.typography.titleSmall.copy(
                     fontSize = cardMetrics.titleTextSize,
                     fontWeight = FontWeight.SemiBold,
@@ -949,7 +951,7 @@ private fun ContinueWatchingWideCard(
                     verticalAlignment = Alignment.Top,
                 ) {
                     Text(
-                        text = item.title,
+                        text = item.displayTitle,
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontSize = layout.wideTitleSize,
@@ -1074,7 +1076,7 @@ private fun ContinueWatchingPosterCard(
                 )
                 AsyncImage(
                     model = cwImageModel,
-                    contentDescription = item.title,
+                    contentDescription = item.displayTitle,
                     modifier = Modifier
                         .fillMaxSize()
                         .then(if (shouldBlurArtwork) Modifier.blur(18.dp) else Modifier),
@@ -1138,7 +1140,7 @@ private fun ContinueWatchingPosterCard(
                     .height(layout.posterTitleBlockHeight),
             ) {
                 Text(
-                    text = item.title,
+                    text = item.displayTitle,
                     modifier = Modifier.fillMaxWidth(),
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontSize = layout.posterTitleSize,
@@ -1334,3 +1336,7 @@ internal fun rememberContinueWatchingLayout(
         )
     }
 }
+
+
+private val ContinueWatchingItem.displayTitle: String
+    get() = title.watchProgressTitleOrNull(parentMetaId, videoId) ?: localizedMediaTypeLabel(parentMetaType)

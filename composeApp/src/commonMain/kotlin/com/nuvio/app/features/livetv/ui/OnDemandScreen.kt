@@ -1,5 +1,6 @@
 package com.nuvio.app.features.livetv.ui
 
+import com.nuvio.app.features.livetv.ondemand.toCatalogPreview
 import kotlinx.coroutines.ensureActive
 import com.nuvio.app.features.livetv.ondemand.vodHidden
 import androidx.compose.animation.AnimatedVisibility
@@ -118,6 +119,11 @@ internal class OnDemandActions(
     val onOpenStreams: (StreamLaunch) -> Unit,
     val onOpenCatalog: (MetaPreview) -> Unit,
 )
+
+internal fun OnDemandActions.openVodTitle(item: VodItem, openProviderSheet: (VodItem) -> Unit) {
+    if (com.nuvio.app.core.build.AppFeaturePolicy.sourceLibraryOnly) onOpenCatalog(item.toCatalogPreview())
+    else openProviderSheet(item)
+}
 
 /**
  * On Demand: your providers' movies and series, a row per group (See all opens the whole group),
@@ -243,7 +249,7 @@ internal fun OnDemandScreen(
             searching && query.isNotBlank() -> VodGrid(
                 items = results,
                 emptyText = if (searchProviders) stringResource(Res.string.livetv_no_results) else "",
-                onItem = { selected = it },
+                onItem = { item -> actions.openVodTitle(item) { selected = it } },
                 modifier = Modifier.fillMaxSize(),
                 headerContent = if (searchBeforeProviders.isNotEmpty()) ({ InlineSearchSources(query, vodKind, actions, searchSources, beforeProviders = true) }) else null,
                 footerContent = if (searchAfterProviders.isNotEmpty()) ({ InlineSearchSources(query, vodKind, actions, searchSources, beforeProviders = false) }) else null,
@@ -258,7 +264,7 @@ internal fun OnDemandScreen(
                         hidden = hiddenOrLocked, merge = settings.vodMergeDuplicates, version = version,
                         lookupMetadata = !user.vodTidy,
                         onSeeAll = { actions.onSeeAll(vodKind, null, it) },
-                        onItem = { selected = it },
+                        onItem = { item -> actions.openVodTitle(item) { selected = it } },
                     )
                 }
                 items(visible.size, key = { visible[it].uid }) { i ->
@@ -270,7 +276,7 @@ internal fun OnDemandScreen(
                         hidden = hiddenOrLocked, merge = settings.vodMergeDuplicates, version = version,
                         lookupMetadata = !user.vodTidy,
                         onSeeAll = { actions.onSeeAll(vodKind, c.uid, it) },
-                        onItem = { selected = it },
+                        onItem = { item -> actions.openVodTitle(item) { selected = it } },
                     )
                 }
                 items(lockedShown.size, key = { "locked:" + lockedShown[it].uid }) { i ->
@@ -286,7 +292,7 @@ internal fun OnDemandScreen(
                 }
                 }
                 if (user.vodTidy) {
-                    OnDemandTidyContent(vodKind, playlistId, onItem = { selected = it },
+                    OnDemandTidyContent(vodKind, playlistId, onItem = { item -> actions.openVodTitle(item) { selected = it } },
                         folder = tidyFolder, onFolder = { tidyFolder = it }, modifier = Modifier.fillMaxSize())
                 } else LazyColumn(
                     state = listState,
@@ -462,7 +468,7 @@ internal fun OnDemandSeeAllScreen(
         VodGrid(
             items = items,
             emptyText = if (loading) "" else stringResource(Res.string.livetv_no_results),
-            onItem = { selected = it },
+            onItem = { item -> actions.openVodTitle(item) { selected = it } },
             modifier = Modifier.fillMaxSize(),
             state = gridState,
             loadingMore = loading,

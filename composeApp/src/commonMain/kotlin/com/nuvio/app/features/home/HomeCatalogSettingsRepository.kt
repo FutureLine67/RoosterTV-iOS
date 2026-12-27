@@ -169,7 +169,7 @@ object HomeCatalogSettingsRepository {
         ensureLoaded()
         val collections = CollectionRepository.collections.value
         val syncInput = CatalogSyncInput(addons, collections, Locale.current.toLanguageTag(), ServerRepository.uiState.value.revision)
-        if (lastCatalogSync == syncInput) return
+        if (lastCatalogSync == syncInput && (catalogDefinitions == null || definitions == catalogDefinitions)) return
         definitions = catalogDefinitions ?: withContext(Dispatchers.Default) {
             buildHomeCatalogDefinitions(addons)
         }

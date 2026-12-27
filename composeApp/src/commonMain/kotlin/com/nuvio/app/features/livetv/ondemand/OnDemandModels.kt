@@ -1,5 +1,6 @@
 package com.nuvio.app.features.livetv.ondemand
 
+import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.stalker.StalkerStreamRef
 import com.nuvio.app.features.livetv.data.CivilTime
 import com.nuvio.app.features.livetv.model.LiveTvClock
@@ -92,6 +93,15 @@ data class VodItem(
     /** The name without the provider's decorations. */
     val displayTitle: String get() = VodTitles.displayTitle(name)
 }
+
+internal fun VodItem.toCatalogPreview() = MetaPreview(
+    id = "${OnDemandPlayback.PROVIDER_ID}:$uid",
+    type = kind.key,
+    name = displayTitle,
+    poster = icon,
+    description = plot,
+    releaseInfo = year?.toString(),
+)
 
 data class VodCategory(
     val playlistId: String,
@@ -188,9 +198,12 @@ object VodTitles {
         RegexOption.IGNORE_CASE
     )
     private val TRAILING_LANG_TAG = Regex("""\s+(?:FR|EN|DE|ES|PT|NL|PL|TR|AR|RU|LAT|SUB|DUB|MULTI)$""")
+    private val VARIANT_BRACKET_TAG = Regex("""\[[^\]]+\]|\|[^|]+\|""")
+    private val VARIANT_LANGUAGE_TAIL = Regex("""(?:[\[\(]|\s)(EN|FR|DE|ES|PT|NL|PL|TR|AR|RU|LAT|LATAM|US|UK|GB|BR|AU|NZ)[\]\)]?$""")
+    private val LANGUAGE_CODE = Regex("[a-z]{2}(-[a-z0-9]{2,3})?")
     private val MULTI_SPACE = Regex("""\s{2,}""")
     private val TRAILING_YEAR = Regex("""(?:^|[\s\-|:,.])((?:19|20)\d{2})\s*$""")
-    private val TRAILING_EXTRA = setOf("uk", "us", "usa", "au", "aus", "ca", "nz", "ie", "gb", "de", "fr", "es", "it", "nl")
+    private val TRAILING_EXTRA = setOf("uk", "us", "usa", "au", "aus", "ca", "nz", "ie", "gb", "de", "fr", "es", "it", "nl", "br", "mx", "latam")
 
     /** Lower case, letters and digits only, with years and quality tags taken out. */
     fun normalize(s: String): String = normalizeWords(s).joinToString("")
@@ -324,6 +337,38 @@ object VodTitles {
             if (last in TRAILING_EXTRA || YEAR_WORD.matches(last)) words.removeAt(words.lastIndex) else break
         }
         return words.joinToString("")
+    }
+
+    internal fun catalogLookupNames(name: String): List<String> {
+        val display = displayTitle(name)
+        var core = display
+        while (' ' in core) {
+            val suffix = core.substringAfterLast(' ').lowercase()
+            if (suffix !in TRAILING_EXTRA && !YEAR_WORD.matches(suffix)) break
+            core = core.substringBeforeLast(' ').trimEnd(' ', '-', '–', '—', '|', ':')
+        }
+        return listOf(display, core).filter { it.isNotBlank() }.distinct()
+    }
+
+    /** Read a language only from a provider tag, never from the words of the title itself. */
+    internal fun variantLanguage(name: String, category: String = ""): String? {
+        fun code(tag: String): String? {
+            val text = tag.trim().trim('[', ']', '(', ')', '|').lowercase()
+            return when (text) {
+                "us", "usa", "uk", "gb", "au", "nz" -> "en"
+                "br", "bra" -> "pt-br"
+                "lat", "latam", "mx" -> "es-419"
+                else -> com.nuvio.app.features.player.normalizeLanguageCode(text)
+                    ?.takeIf(LANGUAGE_CODE::matches)
+            }
+        }
+        val bracketPrefix = PREFIX.find(name.trim())?.value
+        val stem = name.replace(YEAR_IN_BRACKETS_TRAIL, "").replace(QUALITY_AT_END, "").trim()
+        val titleLanguage = bracketPrefix?.let { prefix ->
+            VARIANT_BRACKET_TAG.findAll(prefix).firstNotNullOfOrNull { code(it.value) }
+        } ?: leadingSegment(name)?.let(::code)
+            ?: VARIANT_LANGUAGE_TAIL.find(stem)?.groupValues?.get(1)?.let(::code)
+        return titleLanguage ?: leadingSegment(category)?.let(::code)
     }
 
     /** A title's key for its original language: the same for every copy (as Merge duplicates, [VOD_DUP_KEY]). */

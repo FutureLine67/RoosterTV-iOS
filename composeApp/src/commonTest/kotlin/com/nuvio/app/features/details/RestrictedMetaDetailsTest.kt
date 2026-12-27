@@ -6,6 +6,7 @@ import com.nuvio.app.features.servers.ServerItemRef
 import com.nuvio.app.features.servers.ServerRepository
 import com.nuvio.app.features.servers.installFakeServer
 import com.nuvio.app.features.servers.removeFakeServer
+import com.nuvio.app.features.streams.StreamItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -13,14 +14,11 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.withTimeout
-import com.nuvio.app.features.home.MetaPreview
-import com.nuvio.app.features.servers.ServerCatalog
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class RestrictedMetaDetailsTest {
     @AfterTest
@@ -30,11 +28,11 @@ class RestrictedMetaDetailsTest {
     }
 
     @Test
-    fun noSourceDoesNotProduceMetadata() = runBlocking {
+    fun missingNativeSourceDoesNotProduceMetadata() = runBlocking {
         if (!AppFeaturePolicy.sourceLibraryOnly) return@runBlocking
         removeFakeServer()
-        assertNull(MetaDetailsRepository.fetch("movie", "tmdb:999999999"))
-        assertNull(MetaDetailsRepository.peek("movie", "tmdb:999999999"))
+        assertNull(MetaDetailsRepository.fetch("movie", ServerItemRef("missing", "0").encode()))
+        assertNull(MetaDetailsRepository.peek("movie", ServerItemRef("missing", "0").encode()))
     }
 
     @Test
@@ -79,18 +77,6 @@ class RestrictedMetaDetailsTest {
     }
 
     @Test
-    fun savedPreviewsRequireCurrentPlaybackAvailability() = runBlocking {
-        if (!AppFeaturePolicy.sourceLibraryOnly) return@runBlocking
-        val provider = FakeServerProvider()
-        val connection = installFakeServer(provider)
-        val id = ServerItemRef(connection.id, "0").encode()
-        val saved = listOf(MetaPreview(id, "movie", "Saved movie"))
-        assertEquals(listOf(id), ServerCatalog.playablePreviews(saved).map { it.id })
-        provider.unavailableItems += "0"
-        assertTrue(ServerCatalog.playablePreviews(saved).isEmpty())
-    }
-
-    @Test
     fun configuredMovieRetainsRequestedIdentity() {
         val source = MetaDetails("srv1:source:movie", "movie", "Available movie", description = "Provider metadata")
         val result = assertNotNull(mergeRestrictedDetails("movie", "tmdb:42", listOf(source)))
@@ -108,7 +94,7 @@ class RestrictedMetaDetailsTest {
             MetaVideo("b:1:1", "Duplicate", season = 1, episode = 1),
             MetaVideo("download:1:2", "Downloaded", season = 1, episode = 2)))
         val result = assertNotNull(mergeRestrictedDetails("series", "tmdb:84", listOf(first, second)))
-        assertEquals(listOf("a:1:1", "download:1:2"), result.videos.map { it.id })
+        assertEquals(listOf("tmdb:84:1:1", "tmdb:84:1:2"), result.videos.map { it.id })
         assertEquals(setOf(1), result.seasonPosters.keys)
         assertTrue(!result.hasScheduledVideos)
     }
@@ -118,5 +104,27 @@ class RestrictedMetaDetailsTest {
         assertNull(mergeRestrictedDetails("series", "tmdb:84", emptyList()))
         assertNull(mergeRestrictedDetails("series", "tmdb:84", listOf(MetaDetails("a", "series", "Empty"))))
         assertNull(mergeRestrictedDetails("series", "tmdb:84", listOf(MetaDetails("a", "movie", "Wrong kind"))))
+    }
+
+    @Test
+    fun sharedEpisodeMetadataKeepsBothSourcesAndOnlyPlayableEpisodes() {
+        val firstStream = StreamItem(addonName = "First", addonId = "first")
+        val secondStream = StreamItem(addonName = "Second", addonId = "second")
+        val first = MetaDetails("first:show", "series", "Provider title", videos = listOf(
+            MetaVideo("first:1:1", "Provider episode", season = 1, episode = 1, streams = listOf(firstStream)),
+        ))
+        val second = first.copy(id = "second:show", videos = listOf(
+            first.videos.single().copy(id = "second:1:1", streams = listOf(secondStream)),
+        ))
+        val catalog = MetaDetails("tmdb:42", "series", "Shared title", videos = listOf(
+            MetaVideo("tmdb:42:1:1", "Shared episode", season = 1, episode = 1),
+            MetaVideo("tmdb:42:1:2", "Unavailable episode", season = 1, episode = 2),
+        ))
+        val result = assertNotNull(mergeRestrictedDetails("series", "tmdb:42", listOf(first, second)))
+            .withCatalogPresentation(catalog)
+        assertEquals("Shared title", result.name)
+        assertEquals("Shared episode", result.videos.single().title)
+        assertEquals("tmdb:42:1:1", result.videos.single().id)
+        assertEquals(listOf(firstStream, secondStream), result.videos.single().streams)
     }
 }

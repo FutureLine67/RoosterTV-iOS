@@ -8,6 +8,20 @@ import kotlin.test.assertNull
 class PlayerTrackSelectionTest {
 
     @Test
+    fun builtInOpenSubtitlesDoesNotNeedAnAddonManifest() {
+        assertNotNull(buildAddonSubtitleFetchKey(emptyList(), "series", "tmdb:1412:5:9"))
+        val episode = openSubtitlesVideoId("tv", "tt2193021", season = 5, episode = 9)
+        assertEquals("tt2193021:5:9", episode)
+        val request = assertNotNull(openSubtitlesRequest("series", assertNotNull(episode), extras = null))
+        assertEquals(
+            "https://opensubtitles-v3.strem.io/subtitles/series/tt2193021%3A5%3A9.json",
+            request.url,
+        )
+        assertNull(openSubtitlesVideoId("series", "tt2193021", season = 5, episode = null))
+        assertNull(openSubtitlesRequest("series", "nuvio-iptv:series:40", extras = null))
+    }
+
+    @Test
     fun forcedSelectionUsesPrimaryPreferredLanguageInsteadOfTrackOrder() {
         val tracks = listOf(
             subtitleTrack(index = 0, language = "ja", isForced = true),

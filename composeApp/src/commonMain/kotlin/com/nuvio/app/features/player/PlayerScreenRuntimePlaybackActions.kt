@@ -373,16 +373,20 @@ internal fun PlayerScreenRuntime.tryShowParentalGuide() {
     }
 }
 
-internal suspend fun PlayerScreenRuntime.resolveParentalGuideImdbId(): String? {
-    val candidates = listOf(parentMetaId, activeVideoId)
-    candidates.firstNotNullOfOrNull(::extractParentalGuideImdbId)?.let { return it }
-    // Fallback: use imdb_id from addon meta response
-    val metaImdbId = (metaUiState.meta ?: playerMeta)
-        ?.takeIf { it.id == parentMetaId }
-        ?.imdbId
-        ?.takeIf { it.startsWith("tt") }
-    if (metaImdbId != null) return metaImdbId
-    val tmdbId = candidates.firstNotNullOfOrNull(::extractParentalGuideTmdbId) ?: return null
+internal val PlayerScreenRuntime.knownPlaybackImdbId: String?
+    get() = listOf(parentMetaId, activeVideoId).firstNotNullOfOrNull(::extractParentalGuideImdbId)
+        ?: listOfNotNull(metaUiState.meta, playerMeta).firstNotNullOfOrNull { meta ->
+            meta.takeIf { it.id == parentMetaId }?.imdbId?.let(::extractParentalGuideImdbId)
+        }
+
+internal suspend fun PlayerScreenRuntime.resolvePlaybackImdbId(): String? {
+    knownPlaybackImdbId?.let { return it }
+    val type = contentType ?: parentMetaType
+    val catalogId = parentMetaId.takeIf { com.nuvio.app.features.details.isRestrictedNativeTitle(it) }
+        ?.let { com.nuvio.app.features.details.resolveRestrictedCatalogId(type, it) }
+    extractParentalGuideImdbId(catalogId)?.let { return it }
+    val tmdbId = listOf(parentMetaId, activeVideoId, catalogId)
+        .firstNotNullOfOrNull(::extractParentalGuideTmdbId) ?: return null
     return TmdbService.tmdbToImdb(
         tmdbId = tmdbId,
         mediaType = contentType ?: parentMetaType,

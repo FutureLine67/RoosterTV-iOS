@@ -67,6 +67,7 @@ internal fun buildSubtitleLanguageItems(
     preferredLanguages: List<String>,
     showOnlyPreferredLanguages: Boolean,
     selectedLanguageKey: String,
+    deviceLanguages: List<String> = emptyList(),
 ): List<SubtitleLanguageItem> {
     val counts = linkedMapOf<String, Int>()
     subtitleTracks.forEach { track ->
@@ -79,7 +80,8 @@ internal fun buildSubtitleLanguageItems(
     }
 
     val preferredOrder = preferredLanguages.mapNotNull { it.toPreferredSubtitleKey() }.distinct()
-    val preferredKeys = preferredOrder.toSet()
+    val displayOrder = (deviceLanguages.mapNotNull { it.toPreferredSubtitleKey() } + preferredOrder).distinct()
+    val preferredKeys = displayOrder.toSet()
     val visibleEntries = counts.entries.filter { entry ->
         !showOnlyPreferredLanguages ||
             preferredKeys.isEmpty() ||
@@ -89,13 +91,15 @@ internal fun buildSubtitleLanguageItems(
     }
     val sortedEntries = visibleEntries.sortedWith(
         compareBy<Map.Entry<String, Int>>(
-            { entry -> preferredOrder.indexOf(entry.key).takeIf { it >= 0 } ?: Int.MAX_VALUE },
+            { entry -> displayOrder.indexOf(entry.key).takeIf { it >= 0 } ?: Int.MAX_VALUE },
             { entry -> if (entry.key == SubtitleUnknownLanguageKey) "\uFFFF" else entry.key },
         ),
     )
 
-    return listOf(SubtitleLanguageItem(SubtitleOffLanguageKey, 0)) +
-        sortedEntries.map { SubtitleLanguageItem(it.key, it.value) }
+    val items = sortedEntries.map { SubtitleLanguageItem(it.key, it.value) }.toMutableList()
+    val deviceKeys = deviceLanguages.mapNotNull { it.toPreferredSubtitleKey() }
+    items.add(items.takeWhile { it.key in deviceKeys }.size, SubtitleLanguageItem(SubtitleOffLanguageKey, 0))
+    return items
 }
 
 internal fun buildSubtitleSelectionOptions(

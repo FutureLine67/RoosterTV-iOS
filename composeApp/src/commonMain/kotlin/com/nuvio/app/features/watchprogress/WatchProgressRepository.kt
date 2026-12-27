@@ -2,6 +2,7 @@ package com.nuvio.app.features.watchprogress
 
 
 import co.touchlab.kermit.Logger
+import com.nuvio.app.core.build.AppFeaturePolicy
 import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthState
 import com.nuvio.app.core.tracking.ensureTrackingProvidersRegistered
@@ -11,10 +12,16 @@ import com.nuvio.app.features.addons.AddonsUiState
 import com.nuvio.app.features.addons.enabledAddons
 import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.features.details.MetaDetailsRepository
+import com.nuvio.app.features.details.resolveImdbForIptvTmdbId
+import com.nuvio.app.features.livetv.ondemand.OnDemandRepository
+import com.nuvio.app.features.tmdb.TmdbService
+import com.nuvio.app.features.tmdb.TmdbSettingsRepository
 import com.nuvio.app.features.player.PlayerPlaybackSnapshot
 import com.nuvio.app.features.profiles.ProfilePreload
 import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.servers.ServerItemRef
+import com.nuvio.app.features.servers.catalogIds
+import com.nuvio.app.features.tracking.parseTrackingExternalIds
 import com.nuvio.app.features.tracking.TrackingProgressProvider
 import com.nuvio.app.features.tracking.TrackingProgressSnapshot
 import com.nuvio.app.features.tracking.TrackingProviderId
@@ -43,6 +50,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.sync.Mutex
@@ -64,6 +72,7 @@ private data class RemoteMetadataResolutionResult(
     val key: WatchProgressMetadataKey,
     val entries: List<WatchProgressEntry>,
     val meta: MetaDetails?,
+    val catalogImdbId: String?,
 )
 
 /**
@@ -303,7 +312,11 @@ object WatchProgressRepository {
                 retryMetadataResolutionWhenAddonMetaProvidersReady(state)
             }
         }
-
+        syncScope.launch {
+            OnDemandRepository.hasContent.collectLatest { hasContent ->
+                if (hasLoaded && hasContent) resolveRemoteMetadata()
+            }
+        }
     }
 
     fun ensureLoaded() {
@@ -945,6 +958,7 @@ object WatchProgressRepository {
             lastSourceUrl = cached?.lastSourceUrl,
             isCompleted = isWatchProgressComplete(position, duration, false),
             progressKey = resolvedProgressKey(),
+            catalogImdbId = cached?.takeIf { it.parentMetaId == contentId }?.catalogImdbId,
         )
 
     private fun ProgressDeltaEvent.toProgressSyncRecord(): ProgressSyncRecord =
@@ -1046,13 +1060,28 @@ object WatchProgressRepository {
         val targetProfileId = currentProfileId
         val targetGeneration = profileGeneration
         val targetSource = activeSource
-        val missingMetadataEntries = currentEntries()
+        val entries = currentEntries()
+        val knownTitles = entries.mapNotNull { entry ->
+            entry.title.watchProgressTitleOrNull(entry.parentMetaId, entry.videoId)
+                ?.let { entry.metadataKey() to it }
+        }.toMap()
+        val missingMetadataEntries = entries
             .filter(WatchProgressEntry::needsRemoteMetadataEnrichment)
             .filterNot { entry -> isMetadataEnrichmentBackedOff(entry) }
         val entriesToResolve = missingMetadataEntries.continueWatchingEntries(
             limit = WATCH_PROGRESS_METADATA_RESOLUTION_LIMIT,
+            resolveCatalogAliases = false,
         )
-        val needsResolution = entriesToResolve
+        val unresolvedAliases = entries.asSequence()
+            .filter { it.parentMetaId.progressTmdbId() != null && it.catalogImdbId == null }
+            .filterNot { entry -> isMetadataEnrichmentBackedOff(entry) }
+            .sortedByDescending(WatchProgressEntry::lastUpdatedEpochMs)
+            .distinctBy(WatchProgressEntry::metadataKey)
+            .take(WATCH_PROGRESS_METADATA_RESOLUTION_LIMIT)
+            .toList()
+        val entriesByMetadataKey = entries.groupBy(WatchProgressEntry::metadataKey)
+        val needsResolution = (entriesToResolve + unresolvedAliases)
+            .distinctBy(WatchProgressEntry::resolvedProgressKey)
             .groupBy(WatchProgressEntry::metadataKey)
 
         if (needsResolution.isEmpty()) return
@@ -1078,7 +1107,7 @@ object WatchProgressRepository {
                 needsResolution.forEach { (key, entries) ->
                     launch {
                         val result = semaphore.withPermit {
-                            fetchRemoteMetadataGroup(key = key, entries = entries)
+                            fetchRemoteMetadataGroup(key = key, entries = entries, knownTitle = knownTitles[key])
                         }
                         resolutionResults.send(result)
                     }
@@ -1089,24 +1118,29 @@ object WatchProgressRepository {
                     val result = resolutionResults.receive()
                     ensureActive()
                     if (!isActiveMetadataTarget(targetProfileId, targetGeneration, targetSource)) return@launch
+                    val alias = result.catalogImdbId
                     val meta = result.meta
-                    if (meta == null) {
+                    if ((alias == null && result.key.metaId.progressTmdbId() != null &&
+                            result.entries.any { it.catalogImdbId == null }) || (meta == null && alias == null)
+                    ) {
                         recordMetadataEnrichmentFailure(result.entries)
-                        return@repeat
+                    } else {
+                        recordMetadataEnrichmentSuccess(result.entries)
                     }
-                    recordMetadataEnrichmentSuccess(result.entries)
 
                     val appliedEntries = if (targetSource.providerId == null) {
                         var appliedLocalEntries = 0
-                        for (entry in result.entries) {
+                        val targets = if (alias == null) result.entries else entriesByMetadataKey[result.key].orEmpty()
+                        for (entry in targets) {
                             val current = localEntry(entry.resolvedProgressKey()) ?: continue
-                            val enriched = enrichWatchProgressEntry(current = current, meta = meta)
+                            val enriched = if (meta == null) current.copy(catalogImdbId = alias ?: current.catalogImdbId)
+                            else enrichWatchProgressEntry(current = current, meta = meta, catalogImdbId = alias)
                             if (enriched == current) continue
                             upsertLocalEntry(enriched)
                             appliedLocalEntries += 1
                         }
                         appliedLocalEntries
-                    } else if (providerMetadataOverlay.put(targetSource, result.key, meta)) {
+                    } else if (meta != null && providerMetadataOverlay.put(targetSource, result.key, meta, alias)) {
                         result.entries.size
                     } else {
                         0
@@ -1144,7 +1178,21 @@ object WatchProgressRepository {
     private suspend fun fetchRemoteMetadataGroup(
         key: WatchProgressMetadataKey,
         entries: List<WatchProgressEntry>,
+        knownTitle: String?,
     ): RemoteMetadataResolutionResult {
+        val tmdbId = key.metaId.progressTmdbId()
+        val alias = entries.firstNotNullOfOrNull { it.catalogImdbId.verifiedProgressImdbId() }
+            ?: tmdbId?.let { id ->
+                val fromTmdb = if (TmdbSettingsRepository.effectiveApiKey().isNotBlank()) {
+                    withTimeoutOrNull(2_500) { TmdbService.tmdbToImdb(id, key.metaType) }
+                } else null
+                fromTmdb.verifiedProgressImdbId() ?: withTimeoutOrNull(5_000) {
+                    resolveImdbForIptvTmdbId(key.metaType, id, knownTitle)
+                }.verifiedProgressImdbId()
+            }
+        val catalogId = alias ?: if (AppFeaturePolicy.sourceLibraryOnly) {
+            parseTrackingExternalIds(key.metaId).catalogIds().firstOrNull()
+        } else null
         var meta: MetaDetails? = null
         for (attempt in 1..WATCH_PROGRESS_METADATA_FETCH_ATTEMPTS) {
             if (attempt > 1) {
@@ -1153,7 +1201,8 @@ object WatchProgressRepository {
                 delay(retryDelayMs)
             }
             meta = try {
-                MetaDetailsRepository.fetch(key.metaType, key.metaId)
+                val catalog = catalogId?.let { MetaDetailsRepository.fetchRestrictedCatalogPresentation(key.metaType, it) }
+                catalog ?: MetaDetailsRepository.fetch(key.metaType, key.metaId)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
@@ -1164,7 +1213,9 @@ object WatchProgressRepository {
         return RemoteMetadataResolutionResult(
             key = key,
             entries = entries,
-            meta = meta,
+            meta = meta ?: knownTitle?.let { MetaDetails(key.metaId, key.metaType, it) },
+            catalogImdbId = alias ?: if (tmdbId != null) meta?.imdbId.verifiedProgressImdbId()
+                ?: meta?.id.verifiedProgressImdbId() else null,
         )
     }
 
@@ -1214,10 +1265,7 @@ object WatchProgressRepository {
         if (videoIds.isEmpty()) return
 
         activeProgressProvider()?.let { provider ->
-            val entriesToRemove = currentEntries().filter { entry ->
-                entry.videoId in videoIds &&
-                    (parentMetaId == null || entry.parentMetaId == parentMetaId)
-            }
+            val entriesToRemove = currentEntries().entriesForCatalogVideoRemoval(videoIds, parentMetaId)
             val locallyRemovedEntries = removeStoredLocalEntries(entriesToRemove)
             provider.applyOptimisticRemoval(entriesToRemove)
             if (locallyRemovedEntries.isNotEmpty()) persist()
@@ -1230,10 +1278,7 @@ object WatchProgressRepository {
             return
         }
 
-        val removedEntries = removeLocalEntriesForVideoIds(
-            videoIds = videoIds,
-            parentMetaId = parentMetaId,
-        )
+        val removedEntries = removeStoredLocalEntries(currentEntries().entriesForCatalogVideoRemoval(videoIds, parentMetaId))
         if (removedEntries.isNotEmpty()) {
             publish()
             persist()
@@ -1250,8 +1295,10 @@ object WatchProgressRepository {
         val normalizedContentId = contentId.trim()
         if (normalizedContentId.isBlank()) return
 
-        val entriesToRemove = currentEntries().filter { entry ->
-            if (entry.parentMetaId != normalizedContentId) {
+        val current = currentEntries()
+        val catalogId = current.catalogProgressContentId(normalizedContentId)
+        val entriesToRemove = current.filter { entry ->
+            if (entry.catalogProgressContentId() != catalogId) {
                 false
             } else if (seasonNumber != null && episodeNumber != null) {
                 entry.seasonNumber == seasonNumber && entry.episodeNumber == episodeNumber
@@ -1312,7 +1359,7 @@ object WatchProgressRepository {
         episodeNumber: Int? = null,
     ): WatchProgressEntry? {
         ensureLoaded()
-        return currentEntries().resolveProgressForVideo(
+        return currentEntries().resolveCatalogProgressForVideo(
             videoId = videoId,
             parentMetaId = parentMetaId,
             seasonNumber = seasonNumber,
@@ -1803,7 +1850,12 @@ object WatchProgressRepository {
     private fun upsertLocalEntry(entry: WatchProgressEntry) {
         synchronized(entriesLock) {
             val resolvedEntry = entry.withResolvedProgressKey()
-            entriesByProgressKey[resolvedEntry.resolvedProgressKey()] = resolvedEntry
+            val key = resolvedEntry.resolvedProgressKey()
+            val existing = entriesByProgressKey[key]
+            val savedTitle = existing?.title?.watchProgressTitleOrNull(resolvedEntry.parentMetaId, resolvedEntry.videoId)
+            entriesByProgressKey[key] = if (savedTitle != null && existing?.parentMetaId == resolvedEntry.parentMetaId &&
+                resolvedEntry.title.watchProgressTitleOrNull(resolvedEntry.parentMetaId, resolvedEntry.videoId) == null
+            ) resolvedEntry.copy(title = savedTitle) else resolvedEntry
         }
     }
 
@@ -1811,24 +1863,6 @@ object WatchProgressRepository {
         synchronized(entriesLock) {
             dirtyProgressKeys -= progressKey
             entriesByProgressKey.remove(progressKey)
-        }
-
-    private fun removeLocalEntriesForVideoIds(
-        videoIds: Collection<String>,
-        parentMetaId: String?,
-    ): List<WatchProgressEntry> =
-        synchronized(entriesLock) {
-            if (videoIds.isEmpty()) return@synchronized emptyList()
-            val ids = videoIds.toSet()
-            val keysToRemove = entriesByProgressKey
-                .filterValues { entry ->
-                    entry.videoId in ids &&
-                        (parentMetaId == null || entry.parentMetaId == parentMetaId)
-                }
-                .keys
-                .toList()
-            dirtyProgressKeys.removeAll(keysToRemove.toSet())
-            keysToRemove.mapNotNull(entriesByProgressKey::remove)
         }
 
     fun isDroppedShow(contentId: String): Boolean {

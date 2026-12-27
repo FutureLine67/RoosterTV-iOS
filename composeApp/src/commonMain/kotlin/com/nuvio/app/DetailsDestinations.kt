@@ -10,6 +10,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import com.nuvio.app.features.details.EpisodeDownloadPicker
+import com.nuvio.app.features.details.MetaVideo
+import com.nuvio.app.features.details.MetaDetails
+import com.nuvio.app.features.details.isRestrictedNativeTitle
+import com.nuvio.app.features.details.resolveRestrictedCatalogId
+import com.nuvio.app.core.build.AppFeaturePolicy
+import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.details.MetaDetailsRepository
 import com.nuvio.app.features.details.components.DetailDownloadAction
 import com.nuvio.app.features.details.components.LocalDetailDownloadAction
@@ -54,6 +60,16 @@ internal fun rememberOpenMeta(navController: NuvioNavigator): (MetaPreview) -> U
     val scope = rememberCoroutineScope()
     return { preview ->
         scope.launch {
+            if (AppFeaturePolicy.sourceLibraryOnly && preview.type in setOf("movie", "series") &&
+                isRestrictedNativeTitle(preview.id)) {
+                val profile = ProfileRepository.activeProfileId
+                val sharedId = resolveRestrictedCatalogId(preview.type, preview.id)
+                if (profile != ProfileRepository.activeProfileId) return@launch
+                if (sharedId != null) {
+                    navController.navigate(DetailRoute(preview.type, sharedId, preview.name, sourceId = preview.id, releaseInfo = preview.releaseInfo))
+                    return@launch
+                }
+            }
             val resolvedId = if (preview.id.startsWith("tmdb:")) {
                 val tmdbId = preview.id.removePrefix("tmdb:").toIntOrNull()
                 val resolved = tmdbId?.let {
@@ -84,22 +100,23 @@ internal fun DetailsDestination(
     onDownloadEpisode: ContentPlayAction? = null,
 ) {
     val onBack = rememberGuardedPopBackStack(navController, route)
+    fun downloadEpisode(meta: MetaDetails, episode: MetaVideo) {
+        val videoId = episode.id.ifBlank { buildPlaybackVideoId(meta.id, episode.season, episode.episode) }
+        onDownloadEpisode?.invoke(
+            meta.type, videoId, meta.id, meta.type, meta.name, meta.logo, meta.poster,
+            meta.background, episode.season, episode.episode, episode.title, episode.thumbnail,
+            episode.overview, null,
+        )
+    }
     if (route.chooseDownloadEpisode && onDownloadEpisode != null) {
         EpisodeDownloadPicker(
             type = route.type,
             id = route.id,
             title = route.title,
+            sourceId = route.sourceId,
+            releaseInfo = route.releaseInfo,
             onBack = onBack,
-            onChoose = { meta, episode ->
-                val videoId = episode.id.ifBlank {
-                    buildPlaybackVideoId(meta.id, episode.season, episode.episode)
-                }
-                onDownloadEpisode(
-                    meta.type, videoId, meta.id, meta.type, meta.name, meta.logo, meta.poster,
-                    meta.background, episode.season, episode.episode, episode.title, episode.thumbnail,
-                    episode.overview, null,
-                )
-            },
+            onChoose = ::downloadEpisode,
         )
         return
     }
@@ -116,7 +133,9 @@ internal fun DetailsDestination(
         ) {
             null
         } else {
-            DetailDownloadAction(isSeries = isSeries) {
+            DetailDownloadAction(isSeries = isSeries, onEpisodeClick = if (isSeries) { episode ->
+                MetaDetailsRepository.peek(route.type, route.id)?.let { downloadEpisode(it, episode) }
+            } else null) {
                 val meta = MetaDetailsRepository.peek(route.type, route.id)
                 if (isSeries) {
                     navController.navigate(
@@ -125,6 +144,8 @@ internal fun DetailsDestination(
                             id = route.id,
                             title = meta?.name ?: route.title,
                             chooseDownloadEpisode = true,
+                            sourceId = route.sourceId,
+                            releaseInfo = meta?.releaseInfo ?: route.releaseInfo,
                         ),
                     )
                 } else {
@@ -142,6 +163,10 @@ internal fun DetailsDestination(
         MetaDetailsScreen(
             type = route.type,
             id = route.id,
+            sourceId = route.sourceId,
+            preview = route.title?.takeIf(String::isNotBlank)?.let {
+                com.nuvio.app.features.home.MetaPreview(route.id, route.type, it, releaseInfo = route.releaseInfo)
+            },
             onBack = onBack,
             onPlay = onPlay,
             onPlayManually = onPlayManually,

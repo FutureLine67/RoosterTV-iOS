@@ -18,6 +18,7 @@ internal fun WatchProgressEntry.metadataKey(): WatchProgressMetadataKey = WatchP
 internal fun enrichWatchProgressEntry(
     current: WatchProgressEntry,
     meta: MetaDetails,
+    catalogImdbId: String? = null,
 ): WatchProgressEntry {
     val episodeVideo = if (current.seasonNumber != null && current.episodeNumber != null) {
         meta.videos.firstOrNull { video ->
@@ -32,7 +33,8 @@ internal fun enrichWatchProgressEntry(
         } else {
             current.videoId
         },
-        title = meta.name.takeIf(String::isNotBlank) ?: current.title,
+        catalogImdbId = catalogImdbId ?: current.catalogImdbId,
+        title = meta.name.watchProgressTitleOrNull(current.parentMetaId, current.videoId) ?: current.title,
         poster = meta.poster?.takeIf(String::isNotBlank) ?: current.poster,
         background = meta.background?.takeIf(String::isNotBlank) ?: current.background,
         logo = meta.logo?.takeIf(String::isNotBlank) ?: current.logo,
@@ -44,16 +46,23 @@ internal fun enrichWatchProgressEntry(
     )
 }
 
+internal fun String.watchProgressTitleOrNull(parentMetaId: String, videoId: String): String? =
+    trim().takeIf { title ->
+        title.isNotEmpty() && !title.equals(parentMetaId, ignoreCase = true) &&
+            !title.equals(videoId, ignoreCase = true) &&
+            (parentMetaId.isEmpty() || !title.startsWith("$parentMetaId:", ignoreCase = true))
+    }
+
 internal fun WatchProgressEntry.needsRemoteMetadataEnrichment(): Boolean =
-    title.isBlank() ||
-        title.equals(parentMetaId, ignoreCase = true) ||
+    title.watchProgressTitleOrNull(parentMetaId, videoId) == null ||
         poster.isNullOrBlank() ||
         background.isNullOrBlank()
 
 internal class ProviderProgressMetadataOverlay {
     private val lock = SynchronizedObject()
     private var source: WatchProgressSource? = null
-    private val metadataByKey = mutableMapOf<WatchProgressMetadataKey, MetaDetails>()
+    private data class Metadata(val meta: MetaDetails, val catalogImdbId: String?)
+    private val metadataByKey = mutableMapOf<WatchProgressMetadataKey, Metadata>()
 
     fun clear() {
         synchronized(lock) {
@@ -66,13 +75,14 @@ internal class ProviderProgressMetadataOverlay {
         source: WatchProgressSource,
         key: WatchProgressMetadataKey,
         metadata: MetaDetails,
+        catalogImdbId: String? = null,
     ): Boolean = synchronized(lock) {
         if (this.source != source) {
             this.source = source
             metadataByKey.clear()
         }
-        val previous = metadataByKey.put(key, metadata)
-        previous != metadata
+        val resolved = Metadata(metadata, catalogImdbId)
+        metadataByKey.put(key, resolved) != resolved
     }
 
     fun project(
@@ -85,7 +95,9 @@ internal class ProviderProgressMetadataOverlay {
         if (metadata.isEmpty()) return entries.toList()
         return entries.map { entry ->
             metadata[entry.metadataKey()]
-                ?.let { meta -> enrichWatchProgressEntry(current = entry, meta = meta) }
+                ?.let { result ->
+                    enrichWatchProgressEntry(current = entry, meta = result.meta, catalogImdbId = result.catalogImdbId)
+                }
                 ?: entry
         }
     }

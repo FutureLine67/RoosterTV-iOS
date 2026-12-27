@@ -3,9 +3,16 @@ package com.nuvio.app.features.settings
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.NetworkCheck
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nuvio.app.features.profiles.ProfileRepository
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -18,6 +25,35 @@ internal fun LazyListScope.settingsRootContent(
     onWatchPartyClick: (() -> Unit)? = null,
     category: SettingsCategory? = null,
 ) {
+    item(key = "active-profile-actions") {
+        val profiles by ProfileRepository.state.collectAsStateWithLifecycle()
+        val active = profiles.activeProfile
+        var editing by remember(active?.profileIndex) { mutableStateOf(false) }
+        if (active != null || onSwitchProfileClick != null) {
+            SettingsGroup(isTablet = isTablet) {
+                active?.let { profile ->
+                    SettingsNavigationRow(
+                        title = stringResource(Res.string.settings_edit_current_profile),
+                        description = profile.name,
+                        icon = Icons.Default.Edit,
+                        isTablet = isTablet,
+                        onClick = { editing = true },
+                    )
+                }
+                if (onSwitchProfileClick != null) {
+                    if (active != null) SettingsGroupDivider(isTablet = isTablet)
+                    SettingsNavigationRow(
+                        title = stringResource(Res.string.compose_settings_root_switch_profile_title),
+                        description = stringResource(Res.string.compose_settings_root_switch_profile_description),
+                        icon = Icons.Default.People,
+                        isTablet = isTablet,
+                        onClick = onSwitchProfileClick,
+                    )
+                }
+            }
+            if (editing && active != null) ActiveProfileEditorDialog(active) { editing = false }
+        }
+    }
     SettingsCategory.entries.filter { category == null || it == category }.forEach { group ->
         item(key = group.name) {
             SettingsGroup(isTablet = isTablet) {
@@ -32,16 +68,6 @@ internal fun LazyListScope.settingsRootContent(
                         if(com.nuvio.app.features.sharing.SharingPlatform.available) {
                             SettingsGroupDivider(isTablet=isTablet)
                             SettingsPageRow(page=SettingsPage.Sharing,description=Res.string.settings_sharing_description,isTablet=isTablet,onPageClick=onPageClick)
-                        }
-                        if (onSwitchProfileClick != null) {
-                            SettingsGroupDivider(isTablet = isTablet)
-                            SettingsNavigationRow(
-                                title = stringResource(Res.string.compose_settings_root_switch_profile_title),
-                                description = stringResource(Res.string.compose_settings_root_switch_profile_description),
-                                icon = Icons.Default.People,
-                                isTablet = isTablet,
-                                onClick = onSwitchProfileClick,
-                            )
                         }
                         if (onWatchPartyClick != null) {
                             SettingsGroupDivider(isTablet = isTablet)

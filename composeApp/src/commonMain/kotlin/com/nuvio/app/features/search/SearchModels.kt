@@ -3,6 +3,7 @@ package com.nuvio.app.features.search
 import com.nuvio.app.features.catalog.CatalogTarget
 import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.HomeCatalogSection
+import com.nuvio.app.features.livetv.ondemand.VodCategory
 
 enum class SearchEmptyStateReason {
     NoActiveAddons,
@@ -36,6 +37,7 @@ data class DiscoverCatalogOption(
     val genreRequired: Boolean = false,
     val supportsPagination: Boolean = false,
     val server: CatalogTarget.Server? = null,
+    val iptvCategory: VodCategory? = null,
 )
 
 data class DiscoverUiState(
@@ -50,6 +52,7 @@ data class DiscoverUiState(
     val consecutiveDuplicatePages: Int = 0,
     val emptyStateReason: DiscoverEmptyStateReason? = null,
     val errorMessage: String? = null,
+    val isMySources: Boolean = false,
 ) {
     val selectedCatalog: DiscoverCatalogOption?
         get() = catalogOptions.firstOrNull { it.key == selectedCatalogKey }
