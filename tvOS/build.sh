@@ -12,7 +12,7 @@ python3 - <<'PY'
 import os,plistlib
 from pathlib import Path
 config = dict(line.strip().split('=', 1) for line in
-              Path('iosApp/Configuration/Version.xcconfig').read_text().splitlines()
+              Path('tvOS/Version.xcconfig').read_text().splitlines()
               if '=' in line and not line.startswith('//'))
 marketing = config['MARKETING_VERSION'].split('-')[0]
 build = config['CURRENT_PROJECT_VERSION']
@@ -28,7 +28,7 @@ if [[ "$EDITION" = appstore ]]; then
 python3 - <<'PYVERIFY'
 from pathlib import Path
 binary = Path("Payload/RoosterTV.app/RoosterTV").read_bytes()
-for marker in [b"/api/account/addons", b"/manifest.json", b"HTTPS manifest URL", b"Invalid manifest.", b"strem.io", b"/subtitles/"]:
+for marker in [b"/api/account/addons", b"/manifest.json", b"HTTPS manifest URL", b"Invalid manifest.", b"strem.io", b"/subtitles/", b"/downloads/tvos/info", b"Sign the Apple TV package"]:
     if marker in binary:
         raise SystemExit("Store build contains add-on capability marker: " + marker.decode())
 print("Store executable excludes add-on installation and provider endpoints.")

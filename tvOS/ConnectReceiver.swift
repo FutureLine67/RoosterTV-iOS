@@ -430,6 +430,16 @@ struct ConnectPairing: Identifiable, Equatable {
         snapshotOccupiedByGuest = (snapshot["occupiedBy"] as? String) == "guest"
         snapshotCurrent = snapshot["current"] as? [String: Any]
         if let current = snapshotCurrent, let context = activeContext,
+           current["itemId"] as? String == context.itemId {
+            if let next = current["next"] as? [String: Any] {
+                context.next = ConnectNextItem(object: next)
+            }
+            if current["autoplaySuspended"] as? Bool == true {
+                context.nextDismissed = true
+                activeAdapter?.upNextCountdown = nil
+            }
+        }
+        if let current = snapshotCurrent, let context = activeContext,
            let currentSession = current["sessionId"] as? String, currentSession == context.sessionId,
            let tracks = current["tracks"] as? [String: Any] {
             context.snapshotTracks = tracks

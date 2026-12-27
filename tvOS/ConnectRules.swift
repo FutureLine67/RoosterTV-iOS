@@ -184,6 +184,16 @@ struct ConnectCommand {
 enum ConnectNextRules {
     static let offerWindowMs = 60_000
 
+    static func confirmedAutomaticIntent(
+        currentItemId: String, snapshotItemId: String?, suspended: Bool,
+        expectedIntentId: String, confirmedIntentId: String?,
+        confirmed: Bool, expiresAtMs: Int, nowMs: Int
+    ) -> Bool {
+        !suspended && snapshotItemId == currentItemId &&
+            !expectedIntentId.isEmpty && confirmedIntentId == expectedIntentId &&
+            confirmed && expiresAtMs > nowMs
+    }
+
     // Up Next is offered once near the end when a prepared successor exists.
     static func shouldOfferNext(positionMs: Int, durationMs: Int?, hasNext: Bool,
                                alreadyOffered: Bool, dismissed: Bool) -> Bool {
@@ -192,11 +202,10 @@ enum ConnectNextRules {
         return remaining <= offerWindowMs || Double(positionMs) >= Double(durationMs) * 0.9
     }
 
-    // Guest and host-source sessions always need a fresh local TV confirmation
-    // before the next item opens. A same-account member may advance after local
-    // input or its allowed autoplay path.
+    // Host-source guests need local consent. A guest sending their own stream
+    // may use the same fresh designated-controller confirmation as a member.
     static func requiresLocalConsent(ownerKind: String, sourceMode: String) -> Bool {
-        ownerKind == "guest" || sourceMode == "host"
+        sourceMode == "host" || (ownerKind == "guest" && sourceMode != "phone")
     }
 
     static func canAdvance(localInput: Bool, ownerKind: String, sourceMode: String) -> Bool {
@@ -260,7 +269,7 @@ enum ConnectMediaFailure: LocalizedError {
 
 enum ConnectMediaPolicy {
     static let allowedKinds: Set<String> = ["hls", "file"]
-    static let credentialHeaders: Set<String> = ["Authorization", "Referer", "User-Agent"]
+    static let credentialHeaders: Set<String> = ["Authorization", "Referer"]
 
     static func validate(_ object: [String: Any], guest: Bool) throws -> ConnectMediaDescriptor {
         guard let kind = ConnectRules.string(object["kind"]), allowedKinds.contains(kind),

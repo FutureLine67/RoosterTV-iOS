@@ -234,7 +234,7 @@ struct ConnectSettingsView: View {
 
                 Divider()
 
-                Text("Pair a guest").font(.title2).bold()
+                Text("Connect a phone or remote").font(.title2).bold()
                 if let pairing = connect.pairing {
                     Text(pairing.groups.joined(separator: " "))
                         .font(.system(size: 62, weight: .bold, design: .monospaced))
@@ -257,9 +257,9 @@ struct ConnectSettingsView: View {
                         Button("Cancel code") { Task { await connect.cancelPairingCode() } }
                     }
                 } else {
-                    Button("Pair a guest") { Task { await connect.issuePairingCode() } }
+                    Button("Show pairing code") { Task { await connect.issuePairingCode() } }
                         .disabled(connect.phase != .ready)
-                    Text("The guest enters this one-time code on their phone. A code never signs anyone into this TV.")
+                    Text("Enter this one-time code on the phone or remote the first time it connects to this TV. A code never signs anyone into this TV.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
 
@@ -306,6 +306,11 @@ struct ConnectSettingsView: View {
             if !loadedName {
                 name = ConnectDeviceStore.shared.alias
                 loadedName = true
+            }
+            // Show a fresh 8-digit code as soon as this screen opens, so a phone or remote that
+            // connects for the first time can read the code on the TV.
+            if connect.pairing == nil && connect.phase == .ready {
+                Task { await connect.issuePairingCode() }
             }
         }
     }

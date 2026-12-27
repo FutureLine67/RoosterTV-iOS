@@ -378,7 +378,70 @@ extension ConnectReceiver {
         }
     }
 
-    func advance(context: ConnectPlaybackContext, next: ConnectNextItem, localConsent: Bool = false) async {
+    // The sender approves a fresh one-use intent at the actual end. Cached next
+    // metadata and the receiver heartbeat never authorize automatic playback.
+    func advanceAfterNaturalEnd(context: ConnectPlaybackContext) async -> Bool {
+        guard context.content["kind"] as? String == "episode", !context.nextDismissed,
+              !ConnectNextRules.requiresLocalConsent(ownerKind: context.ownerKind, sourceMode: context.sourceMode),
+              let credentials = currentCredentials() else { return false }
+        do {
+            for seconds in stride(from: 15, through: 1, by: -1) {
+                guard activeContext === context, isForeground, !context.nextDismissed,
+                      !context.endedByServer, !Task.isCancelled else { return false }
+                let encoded = credentials.receiverId.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? credentials.receiverId
+                let result = try await api.call("GET", "state/" + encoded, token: credentials.token, timeout: 4)
+                let snapshot = result["snapshot"] as? [String: Any] ?? result
+                applySnapshot(snapshot)
+                guard let current = snapshot["current"] as? [String: Any],
+                      current["itemId"] as? String == context.itemId,
+                      current["naturalEnded"] as? Bool == true,
+                      current["autoplaySuspended"] as? Bool != true else { return false }
+                activeAdapter?.upNextCountdown = seconds
+                try await Task.sleep(nanoseconds: 1_000_000_000)
+            }
+            guard let next = context.next else {
+                notice = "No next stream is ready. Reconnect your phone or choose an episode."
+                return false
+            }
+            let body: [String: Any] = [
+                "v": ConnectRules.protocolVersion, "requestId": ConnectRules.requestId("advance-intent"),
+                "receiverId": credentials.receiverId, "generation": credentials.generation,
+                "sessionId": context.sessionId, "itemId": context.itemId, "nextRef": next.ref
+            ]
+            let intent = try await api.call("POST", "sessions/advance-intent", token: credentials.token, body: body, timeout: 4)
+            guard let intentId = intent["intentId"] as? String,
+                  let expiry = ConnectRules.integer(intent["expiresAtMs"]) else { return false }
+            while nowMs() < expiry {
+                guard activeContext === context, isForeground, !context.nextDismissed,
+                      !context.endedByServer, !Task.isCancelled else { return false }
+                let encoded = credentials.receiverId.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? credentials.receiverId
+                let result = try await api.call("GET", "state/" + encoded, token: credentials.token, timeout: 4)
+                let snapshot = result["snapshot"] as? [String: Any] ?? result
+                applySnapshot(snapshot)
+                guard let current = snapshot["current"] as? [String: Any],
+                      current["itemId"] as? String == context.itemId,
+                      current["naturalEnded"] as? Bool == true,
+                      current["autoplaySuspended"] as? Bool != true else { return false }
+                if let confirmed = current["advanceIntent"] as? [String: Any],
+                   ConnectNextRules.confirmedAutomaticIntent(
+                       currentItemId: context.itemId, snapshotItemId: current["itemId"] as? String,
+                       suspended: current["autoplaySuspended"] as? Bool == true,
+                       expectedIntentId: intentId, confirmedIntentId: confirmed["intentId"] as? String,
+                       confirmed: confirmed["confirmed"] as? Bool == true,
+                       expiresAtMs: expiry, nowMs: nowMs()) {
+                    await advance(context: context, next: next, intentId: intentId)
+                    return activeContext !== context
+                }
+                try await Task.sleep(nanoseconds: 200_000_000)
+            }
+        } catch {
+            notice = "Autoplay paused. Reconnect your phone or choose Play next."
+        }
+        activeAdapter?.upNextCountdown = nil
+        return false
+    }
+
+    func advance(context: ConnectPlaybackContext, next: ConnectNextItem, localConsent: Bool = false, intentId: String? = nil) async {
         guard activeContext === context, !context.finishSent, let credentials = currentCredentials() else { return }
         guard ConnectNextRules.canAdvance(localInput: localConsent, ownerKind: context.ownerKind, sourceMode: context.sourceMode) else {
             notice = "Confirm Play next on the TV first."
@@ -393,6 +456,10 @@ extension ConnectReceiver {
             "nextRef": next.ref, "successor": successor
         ]
         if localConsent { body["localConsent"] = true }
+        else {
+            guard let intentId, !intentId.isEmpty else { return }
+            body["intentId"] = intentId
+        }
         var advanced = false
         do {
             let result = try await api.call("POST", "sessions/advance", token: credentials.token, body: body, timeout: 15)

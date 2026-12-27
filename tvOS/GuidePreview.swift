@@ -35,7 +35,6 @@ import UIKit
                 guard let self,self.request == token else { return }
                 guard account.guideOwner == scope else { self.stop();return }
                 self.item=result
-                account.rememberGuideChannel(channel)
                 if self.expandWhenReady { self.fullscreen(account:account);return }
                 let asset=AVPlayerItem(url:result.url)
                 asset.preferredForwardBufferDuration=3
@@ -101,6 +100,7 @@ private struct GuidePlayerSurface:UIViewRepresentable {
 struct GuidePreviewPanel:View {
     @EnvironmentObject private var account:Account
     @ObservedObject var preview:GuidePreview
+    var compact=false
     var body:some View {
         ZStack {
             Color.black
@@ -115,7 +115,7 @@ struct GuidePreviewPanel:View {
                     Button("Try again") { if let channel=preview.channel { preview.start(channel,account:account) } }.font(.system(size:18))
                 }
             }
-        }.frame(width:340,height:191).clipShape(RoundedRectangle(cornerRadius:18))
+        }.frame(width:compact ? 260 : 340,height:compact ? 146 : 191).clipShape(RoundedRectangle(cornerRadius:18))
             .accessibilityLabel(preview.phase == .playing ? "Live channel preview" : "Channel preview")
     }
 }

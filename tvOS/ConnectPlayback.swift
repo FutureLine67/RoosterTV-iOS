@@ -26,7 +26,7 @@ struct ConnectNextItem {
     let profileId: Int?
     let content: [String: Any]
     let preview: [String: Any]?
-    let next: ConnectNextItem?
+    var next: ConnectNextItem?
     let startPositionMs: Int
     let isGuest: Bool
     weak var receiver: ConnectReceiver?
@@ -578,7 +578,10 @@ enum ConnectLocalResolveError: LocalizedError {
             seekable: seekable(), trackRevision: trackRevision,
             audioTrackId: context.lastAudioTrackId, subtitleTrackId: context.lastSubtitleTrackId
         )
-        if accepted { context.ended = true }
+        if accepted {
+            context.ended = true
+            if await context.receiver?.advanceAfterNaturalEnd(context: context) == true { return }
+        }
         await context.receiver?.finishPlayback(
             context: context, reason: "ended", positionMs: position,
             durationMs: duration, state: "ended"

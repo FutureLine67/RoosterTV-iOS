@@ -1,0 +1,50 @@
+name: Release Connect Apple TV preview
+on:
+  push:
+    branches:
+      - "release/connect-tvos-*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: connect-tvos-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-tv:
+    uses: ./.github/workflows/tvos.yml
+
+  publish-preview:
+    needs: build-tv
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download Apple TV packages
+        uses: actions/download-artifact@v4
+        with:
+          pattern: RoosterTV-tvos-*-unsigned
+          merge-multiple: true
+          path: artifacts
+      - name: Verify packages and publish unsigned preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s artifacts/RoosterTV-tvos-full-unsigned.ipa
+          test -s artifacts/RoosterTV-tvos-appstore-unsigned.ipa
+          unzip -tq artifacts/RoosterTV-tvos-full-unsigned.ipa
+          unzip -tq artifacts/RoosterTV-tvos-appstore-unsigned.ipa
+          sha256sum artifacts/*.ipa > artifacts/SHA256SUMS.txt
+          cat > release-notes.md <<'NOTES'
+          Apple TV Connect preview, version 1.1.0-beta.10 build 213, containing full and restricted packages.
+
+          These IPA files are unsigned. They require Apple TV signing and provisioning before installation. The restricted package is not an App Store or TestFlight release.
+
+          This workflow builds and publishes tvOS only. No iOS app is built or released. Device playback, account isolation and disconnect behavior still require verification on the target Apple TV before production rollout.
+          NOTES
+          tag="tvos-connect-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$tag" artifacts/*.ipa artifacts/SHA256SUMS.txt             --target "$GITHUB_SHA" --prerelease             --title "RoosterTV Apple TV Connect build 213 unsigned preview"             --notes-file release-notes.md

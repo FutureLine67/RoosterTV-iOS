@@ -72,6 +72,7 @@ import Foundation
                                                 hasNext: true, alreadyOffered: false, dismissed: true), "dismissed offer stays hidden")
         expect(ConnectNextRules.requiresLocalConsent(ownerKind: "guest", sourceMode: "tv"), "guest advance needs local consent")
         expect(ConnectNextRules.requiresLocalConsent(ownerKind: "member", sourceMode: "host"), "host source advance needs local consent")
+        expect(!ConnectNextRules.requiresLocalConsent(ownerKind: "guest", sourceMode: "phone"), "guest personal-source handoff uses fresh sender confirmation")
         expect(!ConnectNextRules.requiresLocalConsent(ownerKind: "member", sourceMode: "phone"), "member handoff does not require host source consent")
         expect(!ConnectNextRules.canAdvance(localInput: false, ownerKind: "guest", sourceMode: "tv"), "guest cannot auto advance remotely")
         expect(ConnectNextRules.canAdvance(localInput: true, ownerKind: "guest", sourceMode: "tv"), "guest local advance")
@@ -154,6 +155,22 @@ import Foundation
                "member local playback keeps the TV profile")
         expect(ConnectProfileRules.activationProfileId(ownerKind: "guest", mode: "handoff", profileId: 2, confirmed: true) == nil,
                "guest never activates a host profile")
+        expect(ConnectNextRules.confirmedAutomaticIntent(
+            currentItemId: "item", snapshotItemId: "item", suspended: false,
+            expectedIntentId: "intent", confirmedIntentId: "intent", confirmed: true,
+            expiresAtMs: 5000, nowMs: 1000), "fresh confirmed intent")
+        expect(!ConnectNextRules.confirmedAutomaticIntent(
+            currentItemId: "item", snapshotItemId: "item", suspended: true,
+            expectedIntentId: "intent", confirmedIntentId: "intent", confirmed: true,
+            expiresAtMs: 5000, nowMs: 1000), "disconnect defeats prepared intent")
+        expect(!ConnectNextRules.confirmedAutomaticIntent(
+            currentItemId: "item", snapshotItemId: "new", suspended: false,
+            expectedIntentId: "intent", confirmedIntentId: "intent", confirmed: true,
+            expiresAtMs: 5000, nowMs: 1000), "changed item defeats intent")
+        expect(!ConnectNextRules.confirmedAutomaticIntent(
+            currentItemId: "item", snapshotItemId: "item", suspended: false,
+            expectedIntentId: "intent", confirmedIntentId: "intent", confirmed: true,
+            expiresAtMs: 1000, nowMs: 1000), "expired intent")
         print("Connect rules checks passed")
     }
 }

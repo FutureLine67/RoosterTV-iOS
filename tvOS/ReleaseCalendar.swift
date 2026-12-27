@@ -383,23 +383,35 @@ struct CalendarPlaybackChoice: Identifiable {
 extension Account {
     func calendarSources(_ entry: CalendarRelease) async throws -> [CalendarPlaybackChoice] {
         guard entry.type == "episode",let season=entry.season,let episode=entry.episode,season>0,episode>0,!entry.name.isEmpty else { return [] }
+        let scope = generation, id = profile
+        let show = Show(id: entry.contentID, type: "series", name: entry.name,
+                        poster: "", background: "", description: "")
+        let match = await progressShow(show)
+        guard generation == scope, profile == id else { return [] }
+        let found: [Playing]
         #if STORE
-        let scope=generation,id=profile
-        let candidates=try await storeCatalog("series",entry.name)
-        var result: [CalendarPlaybackChoice] = []
-        for show in candidates.prefix(5) {
-            let episodes=try await storeEpisodes(show.id)
-            guard generation == scope,profile == id else { return [] }
-            if let row=episodes.first(where:{Int($0.text("season")) == season && Int($0.text("episode")) == episode}) {
-                let sources=try await storeOptions("series",row.text("id"))
-                guard generation == scope,profile == id else { return [] }
-                result += sources.map { CalendarPlaybackChoice(label:show.name+" · S\(season) E\(episode)",item:$0) }
+        if let match {
+            found = try await storeResumeOptions(CatalogProgress(show: match, season: season, episode: episode, position: 0))
+        } else {
+            var sources: [Playing] = []
+            for candidate in try await storeCatalog("series", entry.name).prefix(5) {
+                let episodes = try await storeEpisodes(candidate.id)
+                guard generation == scope, profile == id else { return [] }
+                if let row = episodes.first(where: { Int($0.text("season")) == season && Int($0.text("episode")) == episode }) {
+                    sources += try await storeOptions("series", row.text("id"))
+                }
             }
+            found = sources
         }
-        return result
         #else
-        let sources=try await options("series","\(entry.contentID):\(season):\(episode)",name:entry.name)
-        return sources.enumerated().map { CalendarPlaybackChoice(label:"Play source \($0.offset+1)",item:$0.element) }
+        found = try await options("series", "\(entry.contentID):\(season):\(episode)", name: entry.name)
         #endif
+        guard generation == scope, profile == id else { return [] }
+        return found.enumerated().map { index, source in
+            let progress = match.map { CatalogProgress(show: $0, season: season, episode: episode, position: 0) }
+            let item = progress.map { source.tracking($0, profile: id, session: scope) } ?? source
+            let label = source.provider.flatMap { $0.isEmpty ? nil : $0 } ?? "Play source \(index + 1)"
+            return CalendarPlaybackChoice(label: label, item: item)
+        }
     }
 }

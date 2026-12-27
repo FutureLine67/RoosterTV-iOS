@@ -42,7 +42,8 @@ func escape(_ value: String) -> String {
 }
 struct Failure: LocalizedError {
     let errorDescription: String?
-    init(_ message: String) { errorDescription = message }
+    let statusCode: Int?
+    init(_ message: String, statusCode: Int? = nil) { errorDescription = message; self.statusCode = statusCode }
 }
 final class NoRedirect: NSObject, URLSessionTaskDelegate {
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
@@ -70,11 +71,37 @@ struct Show: Identifiable, Codable {
     let id, type, name, poster: String
     let background, description: String
 }
+struct CatalogProgress: Identifiable {
+    let show: Show
+    let season: Int?
+    let episode: Int?
+    let position: Double
+    var id: String { show.id }
+    var video: String {
+        if let season, let episode { return "\(id):\(season):\(episode)" }
+        return id
+    }
+}
+
 struct Playing: Identifiable {
     let id = UUID()
     let url: URL
     var episode = ""
+    var provider: String?
+    var progress: CatalogProgress?
+    var progressProfile: Int?
+    var progressSession: UUID?
+    var liveHistory: LivePlaybackHistory?
     var connect: ConnectPlaybackContext? = nil
+
+    func tracking(_ progress: CatalogProgress, profile: Int, session: UUID) -> Playing {
+        var item = self
+        item.episode = progress.video
+        item.progress = progress
+        item.progressProfile = profile
+        item.progressSession = session
+        return item
+    }
 }
 @MainActor final class Account: ObservableObject {
     @Published var guest = false
@@ -90,6 +117,7 @@ struct Playing: Identifiable {
     @Published var guideSaving = false
     @Published var guideLoaded = false
     var guidePreferenceOwner = ""
+    var guideHistoryWork: Task<Void,Error>?
     var guideURLs: [String: URL] = [:]
     var cachedGuide: (url: URL, expires: Date, channels: [String: [TVProgramme]])?
     @Published var local: [Card] = []
@@ -104,10 +132,13 @@ struct Playing: Identifiable {
     var libraryRevision = UUID()
     @Published var zip = ""
     @Published var playing: Playing?
+    @Published var catalogProgressRevision = UUID()
     @Published var error = ""
     @Published var busy = false
     @Published var feedbackStatus = ""
     private var token = ""
+    private var displayIdentity = ""
+    var displayStorageOwner: String { guest ? "guest" : displayIdentity.isEmpty ? generation.uuidString : displayIdentity }
     var connectSignedIn: Bool { !token.isEmpty && !guest }
     func connectToken() -> String { token }
     // Same-account handoff selects the verified phone profile on this TV only.
@@ -125,12 +156,16 @@ struct Playing: Identifiable {
     @Published var importing = false
     @Published var updateNotice = ""
     func checkUpdates(automatic: Bool = false) async throws {
+        #if STORE
+        if !automatic { updateNotice = "Check the App Store on your Apple TV for updates." }
+        #else
         let listing = try await object(site+"/downloads/tvos/info")
         guard let version = listing["version"] as? String else { throw Failure("Could not check for updates.") }
         let installed = Bundle.main.object(forInfoDictionaryKey:"RoosterRelease") as? String ?? ""
         let newer = version.compare(installed,options:.numeric) == .orderedDescending
         if newer { updateNotice = "RoosterTV " + version + " is available at " + site + "/#downloads. Sign the Apple TV package before installation." }
         else if !automatic { updateNotice = "You are using the latest version." }
+        #endif
     }
     func request(_ path: String, _ body: Row? = nil, method: String? = nil, emptyOnNotFound: Bool = false) async throws -> Any {
         guard let url = URL(string:path), url.scheme == "https", url.user == nil, url.password == nil else { throw Failure("Invalid address.") }
@@ -159,7 +194,7 @@ struct Playing: Identifiable {
         guard (200..<300).contains(code) else {
             if code == 503 { throw Failure("Service under maintenance. Please try again later.") }
             if code == 401 { throw Failure("Your session expired or the sign-in details are incorrect.") }
-            if code == 409 { throw Failure("The source already exists or the setup changed. Refresh your sources and try again.") }
+            if code == 409 { throw Failure("The source already exists or the setup changed. Refresh your sources and try again.",statusCode:409) }
             if code == 429 { throw Failure("Please wait and try again later.") }
             throw Failure("Request failed (\(code)). Check your settings and try again.")
         }
@@ -182,6 +217,8 @@ struct Playing: Identifiable {
         token = session.text("access_token")
         authRevision = UUID()
         guard !token.isEmpty else { throw Failure("Sign-in failed.") }
+        let identity=(session["user"] as? Row)?.text("id") ?? ""
+        displayIdentity=UUID(uuidString:identity)?.uuidString ?? ""
         profiles = try await object(backend+"/api/account/profiles").rows("profiles")
         try? await loadIcons()
         if profiles.isEmpty { throw Failure("No profiles found. Create a profile in your RoosterTV account.") }
@@ -192,7 +229,7 @@ struct Playing: Identifiable {
         generation = UUID()
         localRequest = UUID(); localMatches = []; localArea = ""; localLoading = false
         library = []; libraryReady = false; libraryRevision = UUID()
-        token = ""; profiles = []; importing = false; icons = []; profile = 0; channels = []; local = []; sports = []; zip = ""; catalog = []
+        token = ""; displayIdentity = ""; profiles = []; importing = false; icons = []; profile = 0; channels = []; local = []; sports = []; zip = ""; catalog = []
         playing = nil; feedbackStatus = ""
         guest = false; needsSource = false; playlists = []; addons = []; addonProfile = 1
     }
@@ -304,19 +341,20 @@ struct Playing: Identifiable {
         try? await loadSports()
     }
     func channelPlayback(_ channel: Channel) async throws -> Playing {
-        if let url = channel.direct { return Playing(url:url) }
         let owner = guideOwner
+        let history = LivePlaybackHistory(key:channel.calendarKey,profile:profile,session:generation,
+            addToRecent:GuideHistory.includesInRecent(name:channel.name,group:channel.group))
+        if let url = channel.direct { return Playing(url:url,liveHistory:history) }
         let query = cloud+"/stream-ticket?kind=live&ext=m3u8&playlistId="+escape(channel.playlist)+"&id="+escape(channel.stream)
         let ticket = try await object(query).text("ticket")
         guard !ticket.isEmpty, let url = URL(string:backend+"/api/livetv/hls?ticket="+escape(ticket)) else { throw Failure("No playable stream was found.") }
         guard guideOwner == owner else { throw CancellationError() }
-        return Playing(url:url)
+        return Playing(url:url,liveHistory:history)
     }
     func play(_ channel: Channel) async throws {
         let owner=guideOwner
         let item=try await channelPlayback(channel)
         guard guideOwner == owner else { throw CancellationError() }
-        rememberGuideChannel(channel)
         playing=item
     }
     func loadLocal(_ newZip: String?) async throws {
@@ -350,6 +388,107 @@ struct Playing: Identifiable {
             }
         }
     }
+    static func catalogTitle(_ value: String) -> String {
+        value.lowercased()
+            .replacingOccurrences(of: #"^([a-z]{2,4}\s*[-|:]\s*)+"#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: #"\s+(multi|fr|en|eng|fra|es|de|it|pl|4k|1080p)$"#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: #"\s*\(?(19|20)\d{2}\)?$"#, with: "", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    func progressShow(_ show: Show) async -> Show? {
+        if show.id.range(of: #"^tt[0-9]+$"#, options: .regularExpression) != nil { return show }
+        #if STORE
+        guard let parts = StoreCatalog.parts(show.id), storePlaylist(parts[0]) else { return nil }
+        return show
+        #else
+        guard show.id.hasPrefix("provider:") else { return nil }
+        let title = Self.catalogTitle(show.name)
+        guard !title.isEmpty,
+              let found = try? await object(cinema + "/catalog/" + show.type + "/top/search=" + escape(title) + ".json") else { return nil }
+        let year = show.name.range(of: #"(?<![0-9])(19|20)[0-9]{2}(?![0-9])"#, options: .regularExpression)
+            .map { String(show.name[$0]) }
+        let matches = found.rows("metas").filter { row in
+            Self.catalogTitle(row.text("name")) == title &&
+                row.text("id").range(of: #"^tt[0-9]+$"#, options: .regularExpression) != nil &&
+                (year == nil || row.text("releaseInfo").hasPrefix(year ?? ""))
+        }
+        guard matches.count == 1, let row = matches.first else { return nil }
+        return Show(id: row.text("id"), type: show.type, name: row.text("name"),
+                    poster: row.text("poster"), background: row.text("background"), description: row.text("description"))
+        #endif
+    }
+
+    func saveCatalogProgress(_ item: Playing, position: Double, duration: Double) async {
+        guard let progress = item.progress, item.progressSession == generation,
+              item.progressProfile == profile, !guest, profile > 0,
+              position.isFinite, duration.isFinite, duration > 0, position >= 5 else { return }
+        let session = generation
+        let key: String
+        if let season = progress.season, let episode = progress.episode {
+            key = "\(progress.id)_s\(season)e\(episode)"
+        } else {
+            key = progress.id
+        }
+        var row: Row = [
+            "content_id": progress.id, "content_type": progress.show.type, "video_id": progress.video,
+            "position": Int64(min(position, duration) * 1000), "duration": Int64(duration * 1000),
+            "last_watched": Int64(Date().timeIntervalSince1970 * 1000), "progress_key": key
+        ]
+        if let season = progress.season, let episode = progress.episode {
+            row["season"] = season
+            row["episode"] = episode
+        }
+        if (try? await request(backend + "/rest/v1/rpc/sync_push_watch_progress",
+                               ["p_profile_id": profile, "p_entries": [row]])) != nil, generation == session {
+            catalogProgressRevision = UUID()
+        }
+    }
+
+    func loadCatalogProgress() async -> [CatalogProgress] {
+        guard !guest, profile > 0 else { return [] }
+        let session = generation, selected = profile
+        guard let result = try? await request(backend + "/rest/v1/rpc/sync_pull_watch_progress",
+                                              ["p_profile_id": selected]),
+              let rows = result as? [Row], generation == session, profile == selected else { return [] }
+        let available = rows.filter {
+            $0.text("profile_id").isEmpty || $0.text("profile_id") == String(selected)
+        }.sorted {
+            (Int64($0.text("last_watched")) ?? 0) > (Int64($1.text("last_watched")) ?? 0)
+        }
+        var used = Set<String>()
+        var resultRows: [CatalogProgress] = []
+        for row in available {
+            if resultRows.count >= 12 || Task.isCancelled { break }
+            let id = row.text("content_id")
+            let type = row.text("content_type")
+            let season = Int(row.text("season")), episode = Int(row.text("episode"))
+            #if STORE
+            let validID = StoreCatalog.parts(id) != nil || id.range(of: #"^tt[0-9]+$"#, options: .regularExpression) != nil
+            #else
+            let validID = id.range(of: #"^tt[0-9]+$"#, options: .regularExpression) != nil
+            #endif
+            guard validID,
+                  type == "movie" || (type == "series" && (season ?? -1) >= 0 && (episode ?? 0) > 0),
+                  used.insert(id).inserted,
+                  let position = Double(row.text("position")), let duration = Double(row.text("duration")),
+                  position.isFinite, duration.isFinite,
+                  position >= 5000, duration > 0, position < duration * 0.95 else { continue }
+            #if STORE
+            guard let show = try? await storeProgressMetadata(id, type: type) else { continue }
+            #else
+            guard let reply = try? await object(cinema + "/meta/" + type + "/" + id + ".json"),
+                  let metadata = reply["meta"] as? Row, !metadata.text("name").isEmpty else { continue }
+            guard generation == session, profile == selected else { return [] }
+            let show = Show(id: id, type: type, name: metadata.text("name"), poster: metadata.text("poster"),
+                            background: metadata.text("background"), description: metadata.text("description"))
+            #endif
+            guard generation == session, profile == selected else { return [] }
+            resultRows.append(CatalogProgress(show: show, season: season, episode: episode, position: position / 1000))
+        }
+        return generation == session && profile == selected ? resultRows : []
+    }
+
     func catalogEntries(_ type:String,_ search:String) async throws -> [Show] {
         #if FULL
         let suffix = search.isEmpty ? "" : "/search="+escape(search)
@@ -381,7 +520,7 @@ struct Playing: Identifiable {
             guard let manifest = mediaManifest(addon.text("url")) else { continue }
             let result = (try? await object(manifest+"/stream/"+type+"/"+video+".json")) ?? [:]
             for row in result.rows("streams") where row.text("url").hasPrefix("https://") {
-                if let url = URL(string:row.text("url")) { sources.append(Playing(url:url,episode:video)) }
+                if let url = URL(string:row.text("url")) { sources.append(Playing(url:url,episode:video,provider:addon.text("name"))) }
             }
         }
         #endif
@@ -401,7 +540,7 @@ struct Playing: Identifiable {
                     let ext = row.text("container_extension").isEmpty ? "mp4" : row.text("container_extension")
                     let query = cloud+"/stream-ticket?playlistId="+id+"&kind=series&id="+escape(row.text("id"))+"&ext="+escape(ext)
                     if let ticket = try? await object(query).text("ticket"), !ticket.isEmpty, let url = URL(string:cloud+"/stream?ticket="+escape(ticket)) {
-                        sources.append(Playing(url:url,episode:video))
+                        sources.append(Playing(url:url,episode:video,provider:list.text("name")))
                     }
                 }
             }
@@ -414,7 +553,7 @@ struct Playing: Identifiable {
                 for row in rows where row.text("name").localizedCaseInsensitiveContains(name) {
                     let path = cloud+"/stream-ticket?playlistId="+id+"&kind=vod&id="+escape(row.text("stream_id"))+"&ext="+escape(row.text("container_extension"))
                     if let ticket = try? await object(path).text("ticket"), !ticket.isEmpty, let url = URL(string:cloud+"/stream?ticket="+escape(ticket)) {
-                        sources.append(Playing(url:url,episode:video))
+                        sources.append(Playing(url:url,episode:video,provider:list.text("name")))
                     }
                     if sources.count >= 6 { break }
                 }
