@@ -10,11 +10,21 @@ expect object ConnectCastPlatform {
     fun disconnect()
 }
 
-/**
- * Platform bridge to the native AirPlay route picker. Android has no AirPlay sender, so the
- * option tells the user that AirPlay needs an iPhone or iPad.
- */
+/** The active stream stays in process memory for the lifetime of the native player. */
+class ConnectAirPlayRequest internal constructor(
+    val source: ConnectMediaSource,
+    val title: String,
+    val positionMs: Long,
+    val isLive: Boolean,
+    val playing: Boolean,
+)
+
+class ConnectAirPlaySession internal constructor(private val onFinish: (Long) -> Unit) {
+    /** A negative position means local playback should return to its saved position. */
+    fun finish(positionMs: Long) = onFinish(positionMs)
+}
+
 expect object ConnectAirPlayPlatform {
     fun isAvailable(): Boolean
-    fun present(title: String): Boolean
+    fun present(request: ConnectAirPlayRequest, session: ConnectAirPlaySession): Boolean
 }

@@ -715,6 +715,12 @@ final class AppNavigationCoordinator: ObservableObject {
         isMainContentVisible = visible
     }
 
+    func presentProfileSwitcher() -> Bool {
+        guard isAppReady else { return false }
+        isProfileSwitcherPresented = true
+        return true
+    }
+
     func openProfileManagement() {
         isProfileSwitcherPresented = false
         profileSwitcherController.requestManageProfiles()
@@ -1499,10 +1505,9 @@ struct NativeNavContentView: View {
         .simultaneousGesture(
             LongPressGesture(minimumDuration: 0.45)
                 .onEnded { _ in
-                    guard appCoordinator.isAppReady else { return }
+                    guard appCoordinator.presentProfileSwitcher() else { return }
                     suppressProfileTabSelection = true
                     UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                    appCoordinator.isProfileSwitcherPresented = true
                 }
         )
         .sheet(isPresented: $appCoordinator.isProfileSwitcherPresented) {

@@ -463,15 +463,15 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
 
     DisposableEffect(Unit) {
         val release: suspend () -> Unit = { releaseForConnectCutover() }
-        val restore: suspend () -> Unit = { restoreAfterFailedConnectCutover() }
+        val restore: suspend (Long?) -> Unit = { positionMs -> restoreLocalConnectPlayback(positionMs) }
         val committed: () -> Unit = { scope.launch { connectTransferExitRequested = true } }
         com.nuvio.app.connect.ConnectLocalPlaybackGate.releaseForCutover = release
-        com.nuvio.app.connect.ConnectLocalPlaybackGate.restoreAfterFailedCutover = restore
+        com.nuvio.app.connect.ConnectLocalPlaybackGate.restoreLocalPlayback = restore
         com.nuvio.app.connect.ConnectLocalPlaybackGate.onTransferCommitted = committed
         onDispose {
             val gate = com.nuvio.app.connect.ConnectLocalPlaybackGate
             if (gate.releaseForCutover === release) gate.releaseForCutover = null
-            if (gate.restoreAfterFailedCutover === restore) gate.restoreAfterFailedCutover = null
+            if (gate.restoreLocalPlayback === restore) gate.restoreLocalPlayback = null
             if (gate.onTransferCommitted === committed) gate.onTransferCommitted = null
         }
     }

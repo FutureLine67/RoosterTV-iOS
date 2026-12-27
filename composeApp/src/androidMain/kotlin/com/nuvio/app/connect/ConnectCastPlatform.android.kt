@@ -35,5 +35,5 @@ actual object ConnectCastPlatform {
 
 actual object ConnectAirPlayPlatform {
     actual fun isAvailable(): Boolean = false
-    actual fun present(title: String): Boolean = false
+    actual fun present(request: ConnectAirPlayRequest, session: ConnectAirPlaySession): Boolean = false
 }

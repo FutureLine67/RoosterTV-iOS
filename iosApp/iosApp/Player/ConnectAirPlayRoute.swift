@@ -2,6 +2,8 @@ import Foundation
 import AVFoundation
 import AVKit
 import SwiftUI
+import UIKit
+import ComposeApp
 
 /// Real system AirPlay route picker for video-capable destinations. Google Cast must not use this view.
 struct ConnectAirPlayRoutePicker: UIViewRepresentable {
@@ -13,6 +15,7 @@ struct ConnectAirPlayRoutePicker: UIViewRepresentable {
         picker.tintColor = .label
         picker.activeTintColor = .systemBlue
         picker.backgroundColor = .clear
+        picker.accessibilityLabel = "Choose an AirPlay device"
         return picker
     }
 
@@ -21,12 +24,12 @@ struct ConnectAirPlayRoutePicker: UIViewRepresentable {
     }
 }
 
-/// Independent AVFoundation route for permitted media on AirPlay. It never uses MPV.
+/// AVFoundation owns playback and routes the original stream or an HLS conversion.
 /// Watch tracking stays on the phone; the TV app's Connect overlay and remote do not apply.
 @MainActor
-final class AirPlayVideoRouteController: NSObject {
+final class AirPlayVideoRouteController: NSObject, ObservableObject {
     enum RouteState: String {
-        case idle, preparing, local, routed, playing, paused, ended, failed
+        case idle, preparing, converting, local, routed, playing, paused, ended, failed
     }
 
     let player = AVPlayer()
@@ -39,30 +42,111 @@ final class AirPlayVideoRouteController: NSObject {
     private var pendingStartMs: Int64 = 0
     private var pendingAutoplay = true
     private var isSeekingStart = false
-    private(set) var state: RouteState = .idle
+    private var ownsAudioSession = false
+    private var conversion: AirPlayStreamConversion?
+    private var conversionTask: Task<Void, Never>?
+    private var convertedStartMs: Int64 = 0
+    private var startAtFirstSegment = false
+    @Published private(set) var failureMessage = "This stream couldn’t play through AirPlay."
+    @Published private(set) var state: RouteState = .idle
 
-    var onStateChange: ((RouteState, Bool) -> Void)?
+    static func mediaURL(_ value: String) -> URL? {
+        guard let url = URL(string: value),
+              let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
+              let host = url.host, !host.isEmpty, url.user == nil, url.password == nil else { return nil }
+        return url
+    }
 
-    /// Prepares one independently playable item. Headers are passed only to AVURLAsset for this item.
-    /// Returns false for unsupported schemes or local paths so the phone can offer another stream.
-    @discardableResult
-    func load(url: URL, headers: [String: String] = [:], startPositionMs: Int64 = 0, autoplay: Bool = true) -> Bool {
-        guard url.scheme?.lowercased() == "https", url.host != nil, url.user == nil, url.password == nil else {
-            update(.failed)
-            return false
-        }
+    var resumePositionMs: Int64 {
+        let seconds = player.currentTime().seconds
+        guard item?.status == .readyToPlay, !isSeekingStart, seconds.isFinite, seconds >= 0,
+              let millis = Int64(exactly: (seconds * 1000).rounded(.down)) else { return -1 }
+        let origin = startAtFirstSegment ? item?.seekableTimeRanges.first?.timeRangeValue.start.seconds ?? 0 : 0
+        guard origin.isFinite else { return -1 }
+        let elapsed = max(0, millis - (Int64(exactly: (origin * 1000).rounded(.down)) ?? 0))
+        let (position, overflow) = convertedStartMs.addingReportingOverflow(elapsed)
+        return overflow ? -1 : position
+    }
+
+    func load(url: URL, headers: [String: String], startPositionMs: Int64, autoplay: Bool, isLive: Bool) {
         teardown()
-        pendingStartMs = max(0, startPositionMs)
         pendingAutoplay = autoplay
         player.allowsExternalPlayback = true
         player.automaticallyWaitsToMinimizeStalling = true
+        loadItem(url: url, headers: headers, startPositionMs: startPositionMs) { [weak self] error in
+            guard let self else { return }
+            if Self.canConvert(after: error) {
+                self.convert(url: url, headers: headers, positionMs: startPositionMs, isLive: isLive)
+            } else {
+                self.update(.failed)
+            }
+        }
+    }
+
+    private func loadItem(url: URL, headers: [String: String], startPositionMs: Int64,
+                          onFailure: @escaping (Error?) -> Void) {
+        clearItem()
+        pendingStartMs = max(0, startPositionMs)
         state = .preparing
-        let asset = AVURLAsset(url: url, options: ["AVURLAssetHTTPHeaderFieldsKey": headers])
+        let asset = AVURLAsset(url: url, options: headers.isEmpty ? nil : ["AVURLAssetHTTPHeaderFieldsKey": headers])
         let newItem = AVPlayerItem(asset: asset)
         item = newItem
-        observe(newItem)
+        observe(newItem, onFailure: onFailure)
         player.replaceCurrentItem(with: newItem)
-        return true
+    }
+
+    private static func canConvert(after error: Error?) -> Bool {
+        guard let error = error as NSError?, error.domain == AVFoundationErrorDomain else { return false }
+        switch AVError.Code(rawValue: error.code) {
+        case .fileFormatNotRecognized, .fileFailedToParse, .decoderNotFound, .decodeFailed, .invalidSourceMedia,
+             .incompatibleAsset, .undecodableMediaData:
+            return true
+        default:
+            return false
+        }
+    }
+
+    private func convert(url: URL, headers: [String: String], positionMs: Int64, isLive: Bool) {
+        clearItem()
+        state = .converting
+        conversionTask = Task { [weak self] in
+            guard let self else { return }
+            do {
+                let conversion = try AirPlayStreamConversion(isLive: isLive)
+                self.conversion = conversion
+                let playlist = try await conversion.prepare(source: url, headers: headers, positionMs: positionMs)
+                try Task.checkCancellation()
+                self.convertedStartMs = isLive ? 0 : max(0, positionMs)
+                self.startAtFirstSegment = !isLive
+                self.loadItem(url: playlist, headers: [:], startPositionMs: 0) { [weak self] _ in
+                    self?.conversionFailed("AirPlay couldn’t play the converted stream.")
+                }
+
+                while !Task.isCancelled {
+                    try await Task.sleep(for: .seconds(1))
+                    if conversion.hasFailed {
+                        self.conversionFailed("Stream conversion stopped before playback finished.")
+                        return
+                    }
+                }
+            } catch is CancellationError {
+                // Closing the sheet tears down the encoder and server.
+            } catch AirPlayStreamConversion.Failure.networkUnavailable {
+                self.conversionFailed("Connect to Wi-Fi and allow Rooster TV to access the local network.")
+            } catch {
+                self.conversionFailed("Rooster TV couldn’t convert this stream for AirPlay.")
+            }
+        }
+    }
+
+    private func conversionFailed(_ message: String) {
+        clearItem()
+        conversion?.stop()
+        conversion = nil
+        conversionTask?.cancel()
+        conversionTask = nil
+        failureMessage = message
+        update(.failed)
     }
 
     func play() {
@@ -73,7 +157,7 @@ final class AirPlayVideoRouteController: NSObject {
 
     func pause() {
         player.pause()
-        update(player.isExternalPlaybackActive ? .paused : .paused)
+        update(.paused)
     }
 
     var isExternalVideoActive: Bool {
@@ -82,6 +166,21 @@ final class AirPlayVideoRouteController: NSObject {
 
     /// Releases the item, observations and local audio session. A route drop pauses before local audio can play.
     func teardown() {
+        clearItem()
+        conversionTask?.cancel()
+        conversionTask = nil
+        conversion?.stop()
+        conversion = nil
+        convertedStartMs = 0
+        startAtFirstSegment = false
+        state = .idle
+        if ownsAudioSession {
+            try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
+            ownsAudioSession = false
+        }
+    }
+
+    private func clearItem() {
         statusObservation?.invalidate(); statusObservation = nil
         timeControlObservation?.invalidate(); timeControlObservation = nil
         externalPlaybackObservation?.invalidate(); externalPlaybackObservation = nil
@@ -92,11 +191,9 @@ final class AirPlayVideoRouteController: NSObject {
         player.pause()
         player.replaceCurrentItem(with: nil)
         item = nil
-        state = .idle
-        try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
     }
 
-    private func observe(_ item: AVPlayerItem) {
+    private func observe(_ item: AVPlayerItem, onFailure: @escaping (Error?) -> Void) {
         guard !didStartObserving else { return }
         didStartObserving = true
         statusObservation = item.observe(\.status, options: [.new]) { [weak self] item, _ in
@@ -106,7 +203,7 @@ final class AirPlayVideoRouteController: NSObject {
                 case .readyToPlay:
                     self.applyPendingStartIfNeeded(item)
                 case .failed:
-                    self.update(.failed)
+                    onFailure(item.error)
                 default:
                     break
                 }
@@ -114,7 +211,7 @@ final class AirPlayVideoRouteController: NSObject {
         }
         timeControlObservation = player.observe(\.timeControlStatus, options: [.new]) { [weak self] player, _ in
             Task { @MainActor [weak self] in
-                guard let self else { return }
+                guard let self, self.item != nil else { return }
                 switch player.timeControlStatus {
                 case .playing:
                     self.update(player.isExternalPlaybackActive ? .routed : .playing)
@@ -127,7 +224,7 @@ final class AirPlayVideoRouteController: NSObject {
         }
         externalPlaybackObservation = player.observe(\.isExternalPlaybackActive, options: [.new]) { [weak self] player, _ in
             Task { @MainActor [weak self] in
-                guard let self else { return }
+                guard let self, self.item != nil else { return }
                 if !player.isExternalPlaybackActive {
                     // Route dropped: pause before unexpectedly playing aloud on the phone.
                     player.pause()
@@ -146,22 +243,34 @@ final class AirPlayVideoRouteController: NSObject {
 
     private func applyPendingStartIfNeeded(_ item: AVPlayerItem) {
         guard !isSeekingStart else { return }
+        let audioSession = AVAudioSession.sharedInstance()
+        do {
+            try audioSession.setCategory(.playback, mode: .moviePlayback, policy: .longFormVideo)
+            try audioSession.setActive(true)
+            ownsAudioSession = true
+        } catch {
+            // AVPlayer can still make the route available under the active audio session.
+        }
+        guard pendingStartMs > 0 || startAtFirstSegment else {
+            if pendingAutoplay { player.play() }
+            return
+        }
         isSeekingStart = true
         let target = CMTime(value: CMTimeValue(pendingStartMs), timescale: 1000)
         let seekRange = item.seekableTimeRanges.last?.timeRangeValue
         let clamped: CMTime
-        if let seekRange, CMTIME_IS_NUMERIC(seekRange.duration), seekRange.duration.seconds > 0 {
+        if startAtFirstSegment {
+            clamped = item.seekableTimeRanges.first?.timeRangeValue.start ?? .zero
+        } else if let seekRange, CMTIME_IS_NUMERIC(seekRange.duration), seekRange.duration.seconds > 0 {
             let maxSeconds = seekRange.start.seconds + seekRange.duration.seconds
             let wantedSeconds = min(max(0, Double(pendingStartMs) / 1000.0), maxSeconds)
             clamped = CMTime(seconds: wantedSeconds, preferredTimescale: 1000)
         } else {
             clamped = target
         }
-        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
-        try? AVAudioSession.sharedInstance().setActive(true)
-        item.seek(to: clamped, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] _ in
-            Task { @MainActor [weak self] in
-                guard let self else { return }
+        item.seek(to: clamped, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self, weak item] _ in
+            Task { @MainActor [weak self, weak item] in
+                guard let self, let item, self.item === item else { return }
                 self.isSeekingStart = false
                 if self.pendingAutoplay { self.player.play() }
             }
@@ -170,6 +279,105 @@ final class AirPlayVideoRouteController: NSObject {
 
     private func update(_ next: RouteState) {
         state = next
-        onStateChange?(next, player.isExternalPlaybackActive)
+    }
+}
+
+@MainActor
+final class ConnectAirPlayPresenterImpl: NSObject, @preconcurrency ConnectAirPlayPresenter, UIAdaptivePresentationControllerDelegate {
+    static let shared = ConnectAirPlayPresenterImpl()
+
+    private var route: AirPlayVideoRouteController?
+    private var session: ConnectAirPlaySession?
+    private weak var sheet: UIViewController?
+    private var isLive = false
+
+    func present(request: ConnectAirPlayRequest, session: ConnectAirPlaySession) -> Bool {
+        guard route == nil, let url = AirPlayVideoRouteController.mediaURL(request.source.url),
+              let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
+                  .first(where: { $0.activationState == .foregroundActive && $0.keyWindow != nil }),
+              var presenter = scene.keyWindow?.rootViewController else { return false }
+        while let presented = presenter.presentedViewController { presenter = presented }
+        guard !presenter.isBeingDismissed, !presenter.isBeingPresented else { return false }
+
+        let route = AirPlayVideoRouteController()
+        let sheet = UIHostingController(rootView: ConnectAirPlaySheet(route: route, title: request.title) { [weak self] in
+            self?.dismiss()
+        })
+        sheet.modalPresentationStyle = .pageSheet
+        sheet.presentationController?.delegate = self
+        self.route = route
+        self.session = session
+        self.sheet = sheet
+        isLive = request.isLive
+        presenter.present(sheet, animated: true) { [weak self] in
+            guard self?.route === route else { return }
+            route.load(
+                url: url,
+                headers: request.source.headers,
+                startPositionMs: request.isLive ? 0 : request.positionMs,
+                autoplay: request.playing,
+                isLive: request.isLive
+            )
+        }
+        return true
+    }
+
+    func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+        finish()
+    }
+
+    private func dismiss() {
+        sheet?.dismiss(animated: true) { [weak self] in self?.finish() }
+    }
+
+    private func finish() {
+        guard let route, let session else { return }
+        let positionMs = isLive ? -1 : route.resumePositionMs
+        route.teardown()
+        self.route = nil
+        self.session = nil
+        sheet = nil
+        session.finish(positionMs: positionMs)
+    }
+}
+
+private struct ConnectAirPlaySheet: View {
+    @ObservedObject var route: AirPlayVideoRouteController
+    let title: String
+    let onClose: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 16) {
+                HStack {
+                    Text("Choose an AirPlay device")
+                    Spacer()
+                    ConnectAirPlayRoutePicker()
+                        .frame(width: 44, height: 44)
+                }
+                if route.state == .failed {
+                    Text(route.failureMessage)
+                        .foregroundStyle(.secondary)
+                } else if route.state == .converting {
+                    ProgressView("Converting stream for AirPlay…")
+                } else {
+                    VideoPlayer(player: route.player)
+                        .aspectRatio(16 / 9.0, contentMode: .fit)
+                }
+                if !title.isEmpty {
+                    Text(title)
+                        .font(.headline)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding()
+            .navigationTitle("AirPlay")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done", action: onClose)
+                }
+            }
+        }
     }
 }

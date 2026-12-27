@@ -154,7 +154,7 @@ final class ProfileRootNavigationTests: XCTestCase {
         let coordinator = AppNavigationCoordinator()
         coordinator.updateAppReady(true)
         coordinator.settingsCoordinator.push(
-            SettingsPageRoute(pageName: "Account", title: "Account"),
+            SettingsPageRoute(pageName: "Account", title: "Account", settingTitle: nil),
             launchSingleTop: false
         )
 
@@ -167,7 +167,7 @@ final class ProfileRootNavigationTests: XCTestCase {
         )
 
         coordinator.settingsCoordinator.push(
-            SettingsPageRoute(pageName: "Account", title: "Account"),
+            SettingsPageRoute(pageName: "Account", title: "Account", settingTitle: nil),
             launchSingleTop: false
         )
         XCTAssertEqual(coordinator.settingsCoordinator.path.count, 1)
@@ -220,10 +220,18 @@ final class AddonSubtitleBeforeFileLoadTests: XCTestCase {
 @available(iOS 16.0, *)
 @MainActor
 final class NativeRootTabTests: XCTestCase {
-    func testProfileSwitcherLongPressCanOpenOnSupportedPhones() {
-        XCTAssertTrue(shouldPresentNativeProfileSwitcher(for: .profile, appReady: true))
-        XCTAssertFalse(shouldPresentNativeProfileSwitcher(for: .profile, appReady: false))
-        XCTAssertFalse(shouldPresentNativeProfileSwitcher(for: .home, appReady: true))
+    func testProfileSwitcherOpensWhenReadyAndClosesWhenReadinessIsLost() {
+        let coordinator = AppNavigationCoordinator()
+        XCTAssertFalse(coordinator.presentProfileSwitcher())
+        XCTAssertFalse(coordinator.isProfileSwitcherPresented)
+
+        coordinator.updateAppReady(true)
+        XCTAssertTrue(coordinator.presentProfileSwitcher())
+        XCTAssertTrue(coordinator.isProfileSwitcherPresented)
+        XCTAssertEqual(coordinator.selectedTab, .home)
+
+        coordinator.updateAppReady(false)
+        XCTAssertFalse(coordinator.isProfileSwitcherPresented)
     }
 
     func testLiveTvAndSportsNamesMapToNativeRootTabs() {
@@ -332,7 +340,7 @@ final class NativeRootTabTests: XCTestCase {
         let coordinator = AppNavigationCoordinator()
         coordinator.updateAppReady(true)
         coordinator.sportsCoordinator.push(
-            SettingsPageRoute(pageName: "Account", title: "Account"),
+            SettingsPageRoute(pageName: "Account", title: "Account", settingTitle: nil),
             launchSingleTop: false
         )
 
@@ -346,7 +354,7 @@ final class NativeRootTabTests: XCTestCase {
         let coordinator = AppNavigationCoordinator()
         coordinator.updateAppReady(true)
         coordinator.settingsCoordinator.push(
-            SettingsPageRoute(pageName: "Account", title: "Account"),
+            SettingsPageRoute(pageName: "Account", title: "Account", settingTitle: nil),
             launchSingleTop: false
         )
 

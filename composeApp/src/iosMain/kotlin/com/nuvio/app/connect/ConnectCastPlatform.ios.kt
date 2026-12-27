@@ -6,8 +6,19 @@ actual object ConnectCastPlatform {
     actual fun disconnect() {}
 }
 
-// The iOS app in this repo does not compile an AVRoutePickerView bridge yet.
+interface ConnectAirPlayPresenter {
+    fun present(request: ConnectAirPlayRequest, session: ConnectAirPlaySession): Boolean
+}
+
 actual object ConnectAirPlayPlatform {
-    actual fun isAvailable(): Boolean = false
-    actual fun present(title: String): Boolean = false
+    private var presenter: ConnectAirPlayPresenter? = null
+
+    fun install(presenter: ConnectAirPlayPresenter) {
+        this.presenter = presenter
+    }
+
+    actual fun isAvailable(): Boolean = presenter != null
+
+    actual fun present(request: ConnectAirPlayRequest, session: ConnectAirPlaySession): Boolean =
+        presenter?.present(request, session) == true
 }

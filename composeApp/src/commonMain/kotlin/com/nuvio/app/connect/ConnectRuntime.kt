@@ -7,27 +7,29 @@ import com.nuvio.app.core.network.createApiHttpClient
 import com.nuvio.app.core.ui.NuvioToastController
 import com.nuvio.app.features.profiles.ProfileRepository
 import io.github.jan.supabase.auth.auth
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Optional gate the local player registers with. It is called only after the receiver has a
- * prepared, locally approved item and immediately before the commit that opens the stream.
- * The player snapshots its final position, flushes eligible local progress once and releases its
- * provider connection. It is never called while a request is waiting for TV approval.
+ * The local player uses this gate to save its position and release its provider connection before
+ * an approved Connect handoff or native AirPlay playback. A canceled handoff or a closed AirPlay
+ * session can restore the same phone player.
  */
 object ConnectLocalPlaybackGate {
     var releaseForCutover: (suspend () -> Unit)? = null
-    var restoreAfterFailedCutover: (suspend () -> Unit)? = null
+    var restoreLocalPlayback: (suspend (Long?) -> Unit)? = null
     var onTransferCommitted: (() -> Unit)? = null
 }
 
 /** Process-wide phone controller used by the Compose host. */
 object ConnectRuntime {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var airPlaySessionActive = false
 
     val controller: ConnectController by lazy {
         ConnectController(
@@ -46,7 +48,7 @@ object ConnectRuntime {
             localPlayback = { ConnectPlaybackBridge.snapshot() },
             mediaSource = { ConnectPlaybackBridge.mediaSource() },
             onCutover = { ConnectLocalPlaybackGate.releaseForCutover?.invoke() },
-            onCutoverFailed = { ConnectLocalPlaybackGate.restoreAfterFailedCutover?.invoke() },
+            onCutoverFailed = { ConnectLocalPlaybackGate.restoreLocalPlayback?.invoke(null) },
             onCutoverCommitted = { ConnectLocalPlaybackGate.onTransferCommitted?.invoke() },
         )
     }
@@ -109,21 +111,58 @@ object ConnectRuntime {
         )
     }
 
-    /** Runs the AirPlay option in the Connect sheet. Android has no AirPlay sender. */
-    fun airPlayFromSheet(): Boolean {
-        if (!ConnectAirPlayPlatform.isAvailable()) {
-            val message = "AirPlay is only available on iPhone and iPad. Use Chromecast or Rooster TV Connect on this phone."
-            NuvioToastController.show(message)
-            controller.reportError(message)
-            return false
+    fun airPlayFromSheet() {
+        if (!airPlayAvailable()) {
+            reportAirPlayError("AirPlay is only available on iPhone and iPad. Use Chromecast or Rooster TV Connect on this phone.")
+            return
         }
-        val started = ConnectAirPlayPlatform.present(ConnectPlaybackBridge.snapshot().title.orEmpty())
-        if (!started) {
-            val message = "AirPlay is not available for this stream."
-            NuvioToastController.show(message)
-            controller.reportError(message)
+        if (airPlaySessionActive) return
+
+        val playback = ConnectPlaybackBridge.snapshot()
+        val source = ConnectPlaybackBridge.mediaSource()
+        val release = ConnectLocalPlaybackGate.releaseForCutover
+        val restore = ConnectLocalPlaybackGate.restoreLocalPlayback
+        if (playback.staged || source == null || release == null || restore == null) {
+            reportAirPlayError("Start a stream on this device before using AirPlay.")
+            return
         }
-        return started
+        val request = ConnectAirPlayRequest(
+            source = source,
+            title = playback.title.orEmpty(),
+            positionMs = playback.positionMs,
+            isLive = playback.content?.kind == "live",
+            playing = playback.playing,
+        )
+        airPlaySessionActive = true
+        suspend fun finish(positionMs: Long?) {
+            try {
+                if (ConnectLocalPlaybackGate.restoreLocalPlayback === restore) restore(positionMs)
+            } finally {
+                airPlaySessionActive = false
+            }
+        }
+        scope.launch(Dispatchers.Main.immediate) {
+            var presented = false
+            try {
+                release()
+                val session = ConnectAirPlaySession { positionMs ->
+                    scope.launch(Dispatchers.Main.immediate) { finish(positionMs.takeIf { it >= 0 }) }
+                }
+                presented = ConnectAirPlayPlatform.present(request, session)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Report the same safe message as a native presentation failure.
+            } finally {
+                if (!presented) finish(null)
+            }
+            if (!presented) reportAirPlayError("AirPlay couldn’t open for this stream.")
+        }
+    }
+
+    private fun reportAirPlayError(message: String) {
+        NuvioToastController.show(message)
+        controller.reportError(message)
     }
 
     /** Opens Cast or loads the active stream into the current Cast session. */

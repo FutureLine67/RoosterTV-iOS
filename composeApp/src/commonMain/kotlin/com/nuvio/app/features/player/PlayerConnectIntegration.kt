@@ -330,13 +330,13 @@ internal suspend fun PlayerScreenRuntime.releaseForConnectCutover() = withContex
     publishConnectPlayback()
 }
 
-internal suspend fun PlayerScreenRuntime.restoreAfterFailedConnectCutover() = withContext(Dispatchers.Main.immediate) {
+internal suspend fun PlayerScreenRuntime.restoreLocalConnectPlayback(positionMs: Long?) = withContext(Dispatchers.Main.immediate) {
     if (!connectCutoverReleased) return@withContext
     connectCutoverReleased = false
-    val resumePositionMs = connectResumePositionMs
+    val resumePositionMs = positionMs ?: connectResumePositionMs
     connectResumePositionMs = 0L
     // Live TV has no position to keep; VOD reopens where it stopped.
-    if (resumePositionMs > 0L && !isLiveTv && !isContinuousLivePlayback) {
+    if ((resumePositionMs > 0L || positionMs != null) && !isLiveTv && !isContinuousLivePlayback) {
         activeInitialPositionMs = resumePositionMs
         activeInitialProgressFraction = null
         initialSeekApplied = false
