@@ -17,5 +17,6 @@ actual fun appIconPainter(icon: AppIconResource): Painter =
             AppIconResource.PlayerSource -> R.drawable.ic_player_source
             AppIconResource.PlayerEpisodes -> R.drawable.ic_player_episodes
             AppIconResource.LibraryAddPlus -> R.drawable.library_add_plus
+            AppIconResource.RoosterConnect -> R.drawable.rooster_connect_logo
         }
     )

@@ -1,1020 +1,1352 @@
 package com.nuvio.app.connect
 
-import com.nuvio.app.features.watchprogress.WatchProgressClock
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlin.math.max
 
 /**
- * Phone-side Connect controller. One instance lives at the app root, outside screens.
- * It owns the current target, lease, pending request and remote command identity.
- * Guest grants, media URLs and tokens stay in memory and never enter navigation state or logs.
+ * Phone-side Connect controller. One instance owns the device directory, guest grant, control
+ * lease, pending request and remote state for the current app process.
+ *
+ * Security rules enforced here:
+ * - Guest grant tokens live only in memory and never enter [ConnectUiState] or storage.
+ * - A guest context never calls the account directory and never receives host profile IDs.
+ * - PINs never cross the remote protocol; locks are resolved by the TV or the account flow.
+ * - No media URL, header or token is written to logs or persisted state.
  */
 class ConnectController(
-    private val api: ConnectClient,
-    private val installations: ConnectInstallationStore,
-    private val tokenProvider: suspend () -> String?,
-    private val clock: () -> Long = { WatchProgressClock.nowEpochMs() },
-    private val localPlaybackGate: ConnectLocalCutoverGate = ConnectLocalPlaybackGate,
+    private val api: ConnectApi,
+    private val scope: CoroutineScope,
+    private val accountToken: () -> String?,
+    private val signedIn: () -> Boolean,
+    private val activeProfileId: () -> Int,
+    /** Name of the phone's active profile, when it has one. Shown on the TV as who is connected. */
+    private val profileLabel: () -> String? = { null },
+    controllerId: String = ConnectInstallationStorage.loadOrCreateControllerId(),
+    installationId: String = ConnectInstallationStorage.loadOrCreateInstallationId(),
+    private val installationSecret: String = ConnectInstallationStorage.loadOrCreateInstallationSecret(),
+    private val nowMs: () -> Long = { connectNowMs() },
+    private val localPlayback: () -> ConnectLocalPlayback = { ConnectPlaybackBridge.snapshot() },
+    private val mediaSource: () -> ConnectMediaSource? = { ConnectPlaybackBridge.mediaSource() },
+    private val onCutover: suspend () -> Unit = {},
+    private val onCutoverFailed: suspend () -> Unit = {},
+    private val onCutoverCommitted: () -> Unit = {},
+    // Slow TVs and software decoders can take 20 s or more to show the first frame.
+    private val confirmTimeoutMs: Long = 45_000L,
+    private val confirmPollMs: Long = 250L,
 ) {
-    private val _state = MutableStateFlow(ConnectUiState())
-    val state: StateFlow<ConnectUiState> = _state.asStateFlow()
+    val controllerId: String = controllerId
+    val installationId: String = installationId
 
-    private var generation: String? = null
-    private var activeViewer: ConnectViewerContext? = null
-    private var prepareRequestId: String? = null
-    private var pendingViewer: ConnectViewerContext? = null
-    private var pendingReceiverId: String? = null
-    private var pendingPositionMs: Long? = null
-    private var lease: ConnectLease? = null
-    private var leaseReceiverId: String? = null
-    private var leaseGeneration: String? = null
-    private var leaseToken: String? = null
-    private var leaseControllerId: String? = null
-    private var pendingKind: String? = null
-    private var pendingGeneration: String? = null
-    private var pendingTransfer: PendingTransfer? = null
-    private var stagedViewer: ConnectViewerContext? = null
-    private var stagedItem: ConnectTransferItem? = null
-    private var cutoverSessionId: String? = null
+    private val _ui = MutableStateFlow(ConnectUiState())
+    val ui: StateFlow<ConnectUiState> = _ui.asStateFlow()
 
-    private data class PendingTransfer(
-        val item: ConnectTransferItem? = null,
-        val localContent: ConnectTransferContent? = null,
-        val previewTitle: String? = null,
-        val viewerRef: String? = null,
-    )
+    private var guestToken: String? = null
+    private var guestSignedIn: Boolean = false
+    private var observeJob: Job? = null
+    private val remoteMutex = Mutex()
 
-    private val controllerId: String get() = installations.loadOrCreate().controllerId
+    fun snapshot(): ConnectUiState = _ui.value
 
-    fun openHost() {
-        _state.value = _state.value.copy(hostOpen = true)
+    /** Shows a safe message without changing the selected TV or active request. */
+    fun reportError(message: String) {
+        _ui.update { it.copy(error = message) }
     }
 
-    fun closeHost() {
-        _state.value = _state.value.copy(hostOpen = false)
-    }
-
-    suspend fun openHostAndLoadDevices() {
-        _state.value = _state.value.copy(hostOpen = true)
-        loadDevices()
-    }
-
-    /** Keep a verified item and viewer for the host sheet so the user can pick a TV, then send or cast. */
-    suspend fun stageTransfer(viewer: ConnectViewerContext, item: ConnectTransferItem) {
-        if (!viewer.valid) {
-            fail("NOT_ALLOWED", "Profile is not verified.")
-            return
-        }
-        stagedViewer = viewer
-        stagedItem = item
-        _state.value = _state.value.copy(
-            hostOpen = true,
-            stagedTitle = item.previewTitle ?: "Selected item",
-            stagedCanHandoff = item.mediaRef != null || item.mediaSource != null,
-            error = null,
-            errorCode = null,
-            phase = ConnectPhase.Idle,
-        )
-        if (!_state.value.isGuest) loadDevices()
-    }
-
-    fun clearStaged() {
-        stagedViewer = null
-        stagedItem = null
-        _state.value = _state.value.copy(stagedTitle = null, stagedCanHandoff = false)
-    }
-
-    suspend fun sendStagedHandoff() {
-        val viewer = stagedViewer ?: return
-        val item = stagedItem ?: return
-        sendHandoff(viewer, item)
-        if (_state.value.phase !is ConnectPhase.Failed) clearStaged()
-    }
-
-    suspend fun playStagedUsingTv() {
-        val viewer = stagedViewer ?: return
-        val item = stagedItem ?: return
-        playUsingTv(viewer, item.content, item.previewTitle, viewerRef = item.mediaRef?.takeIf { viewer.isGuest })
-        if (_state.value.phase !is ConnectPhase.Failed) clearStaged()
-    }
-
-    suspend fun loadDevices() {
-        val token = tokenProvider()
-        if (token.isNullOrBlank()) {
-            fail("AUTH_REQUIRED", CONNECT_AUTH_REQUIRED_MESSAGE)
-            return
-        }
-        _state.value = _state.value.copy(phase = ConnectPhase.Loading, busy = true, error = null, errorCode = null)
+    /** Runs a controller action and maps errors into visible state. */
+    fun launch(block: suspend ConnectController.() -> Unit): Job = scope.launch {
+        _ui.update { it.copy(busy = true, error = null) }
         try {
-            val devices = api.listReceivers(token, controllerId)
-                .sortedWith(compareBy<ConnectDevice> { if (it.available) 0 else 1 }.thenBy { it.name.lowercase() })
-            val selected = _state.value.selectedReceiverId?.takeIf { id -> devices.any { it.receiverId == id } }
-            _state.value = _state.value.copy(
-                devices = devices,
-                selectedReceiverId = selected,
-                phase = if (_state.value.isGuest) ConnectPhase.Idle else ConnectPhase.DevicesReady,
-                busy = false,
-                error = null,
-                errorCode = null,
-            )
-        } catch (error: Throwable) {
-            failFrom(error)
-        }
-    }
-
-    fun selectReceiver(receiverId: String) {
-        _state.value = _state.value.copy(selectedReceiverId = receiverId, error = null, errorCode = null)
-    }
-
-    /** Claims a TV code. The returned grant is kept only in memory. */
-    suspend fun pairAsGuest(rawCode: String, visitorAccountToken: String? = null) {
-        val code = normalizeGuestCode(rawCode)
-        if (code == null) {
-            fail("EXPIRED", CONNECT_GENERIC_CODE_ERROR)
-            return
-        }
-        _state.value = _state.value.copy(busy = true, phase = ConnectPhase.Loading, error = null, errorCode = null)
-        try {
-            val token = visitorAccountToken ?: tokenProvider()
-            val grant = api.claimGuestCode(token, installations.loadOrCreate(), code)
-            generation = grant.generation
-            _state.value = _state.value.copy(
-                guest = grant,
-                selectedReceiverId = grant.receiverId,
-                busy = false,
-                phase = ConnectPhase.Idle,
-                devices = emptyList(),
-                error = null,
-                errorCode = null,
-            )
-        } catch (error: Throwable) {
-            failFrom(error)
-        }
-    }
-
-    /** Member Send this stream. Starts or prepares one item under the verified phone profile. */
-    suspend fun sendHandoff(viewer: ConnectViewerContext, item: ConnectTransferItem, receiverId: String? = null) {
-        beginTransfer(viewer, receiverId, PendingTransfer(item = item))
-    }
-
-    /** Member or guest Play using TV. Members keep the TV profile; a guest needs local host source approval. */
-    suspend fun playUsingTv(
-        viewer: ConnectViewerContext,
-        content: ConnectTransferContent,
-        previewTitle: String? = null,
-        receiverId: String? = null,
-        viewerRef: String? = null,
-    ) {
-        beginTransfer(
-            viewer,
-            receiverId,
-            PendingTransfer(localContent = content, previewTitle = previewTitle, viewerRef = viewerRef),
-        )
-    }
-
-    /** Member asks to take remote control of a TV that already has a playback owner. */
-    suspend fun requestControl(
-        viewer: ConnectViewerContext? = null,
-        receiverId: String? = null,
-    ) {
-        val context = viewer ?: activeViewer ?: stagedViewer ?: return
-        if (!context.valid) {
-            fail("NOT_ALLOWED", "Profile is not verified.")
-            return
-        }
-        val target = receiverId ?: _state.value.selectedReceiverId
-        if (target.isNullOrBlank()) {
-            fail("NO_EXACT_MATCH", "Choose a TV first.")
-            return
-        }
-        val token = tokenFor(context)
-        if (token.isNullOrBlank()) {
-            fail("AUTH_REQUIRED", CONNECT_AUTH_REQUIRED_MESSAGE)
-            return
-        }
-        _state.value = _state.value.copy(busy = true, phase = ConnectPhase.Loading, error = null, errorCode = null)
-        try {
-            val snapshot = api.getState(token, target, controllerId)
-            if (snapshot.generation.isBlank()) throw ConnectException("STALE_STATE", ConnectJson.errorMessage("STALE_STATE"), 409)
-            generation = snapshot.generation
-            val acquired = api.acquireControl(token, target, snapshot.generation, controllerId)
-            if (acquired.status == "pending_local_decision" || acquired.lease == null) {
-                pendingKind = "control"
-                pendingViewer = context
-                pendingReceiverId = target
-                pendingGeneration = snapshot.generation
-                pendingTransfer = null
-                _state.value = _state.value.copy(
-                    busy = false,
-                    selectedReceiverId = target,
-                    pendingId = acquired.pendingId,
-                    snapshot = snapshot,
-                    pendingPurpose = acquired.requiredApprovals.firstOrNull(),
-                    phase = ConnectPhase.WaitingForApproval(acquired.pendingId ?: "", acquired.requiredApprovals),
-                    remote = _state.value.remote.copy(pendingApprovals = acquired.requiredApprovals),
-                )
-                return
-            }
-            rememberLease(acquired.lease, target, snapshot.generation, token)
-            // Keep a previous control/viewer only when requestControl was called without a viewer argument.
-            activeViewer = activeViewer ?: context
-            pendingKind = null
-            pendingViewer = null
-            pendingReceiverId = null
-            _state.value = _state.value.copy(
-                busy = false,
-                selectedReceiverId = target,
-                snapshot = snapshot,
-                pendingId = null,
-                pendingPurpose = null,
-                phase = if (snapshot.current != null) ConnectPhase.Playing else ConnectPhase.Idle,
-                error = null,
-                errorCode = null,
-            )
-        } catch (error: Throwable) {
-            activeViewer = null
-            failFrom(error)
-        }
-    }
-
-    private suspend fun beginTransfer(
-        viewer: ConnectViewerContext,
-        requestedReceiverId: String?,
-        transfer: PendingTransfer,
-    ) {
-        if (!viewer.valid) {
-            fail("NOT_ALLOWED", "Profile is not verified.")
-            return
-        }
-        val target = requestedReceiverId ?: _state.value.selectedReceiverId
-        if (target.isNullOrBlank()) {
-            fail("NO_EXACT_MATCH", "Choose a TV first.")
-            return
-        }
-        val token = tokenFor(viewer)
-        if (token.isNullOrBlank()) {
-            fail("AUTH_REQUIRED", CONNECT_AUTH_REQUIRED_MESSAGE)
-            return
-        }
-        if (localPlaybackGate.isReleasedForTv) {
-            restoreLocalCutover()
-            _state.value = _state.value.copy(localCutoverActive = false)
-        }
-        _state.value = _state.value.copy(busy = true, phase = ConnectPhase.Loading, error = null, errorCode = null)
-        try {
-            val snapshot = api.getState(token, target, controllerId)
-            if (snapshot.generation.isBlank()) throw ConnectException("STALE_STATE", ConnectJson.errorMessage("STALE_STATE"), 409)
-            generation = snapshot.generation
-            activeViewer = null
-            val acquired = api.acquireControl(token, target, snapshot.generation, controllerId)
-            if (acquired.status == "pending_local_decision" || acquired.lease == null) {
-                pendingKind = "acquire"
-                pendingViewer = viewer
-                pendingReceiverId = target
-                pendingGeneration = snapshot.generation
-                pendingTransfer = transfer
-                pendingPositionMs = transfer.item?.positionMs
-                _state.value = _state.value.copy(
-                    busy = false,
-                    selectedReceiverId = target,
-                    snapshot = snapshot,
-                    pendingId = acquired.pendingId,
-                    pendingPurpose = acquired.requiredApprovals.firstOrNull(),
-                    phase = ConnectPhase.WaitingForApproval(acquired.pendingId ?: "", acquired.requiredApprovals),
-                    remote = _state.value.remote.copy(pendingApprovals = acquired.requiredApprovals),
-                )
-                return
-            }
-            val newLease = acquired.lease
-            rememberLease(newLease, target, snapshot.generation, token)
-            val resolvedTransfer = ensureTransferMediaRef(token, target, snapshot.generation, viewer, transfer)
-            pendingTransfer = resolvedTransfer
-            pendingPositionMs = resolvedTransfer.item?.positionMs
-            val prepared = prepareTransfer(token, target, snapshot.generation, snapshot, viewer, newLease.leaseId, resolvedTransfer)
-            pendingViewer = viewer
-            pendingReceiverId = target
-            pendingGeneration = snapshot.generation
-            prepareRequestId = null
-            if (prepared.status == "prepared") {
-                finishPreparedTransfer(token, target, snapshot.generation, snapshot, viewer, newLease.leaseId, prepared)
-            } else {
-                pendingKind = "item"
-                _state.value = _state.value.copy(
-                    busy = false,
-                    selectedReceiverId = target,
-                    pendingId = prepared.pendingId,
-                    pendingPurpose = prepared.requiredApprovals.firstOrNull(),
-                    phase = ConnectPhase.WaitingForApproval(prepared.pendingId, prepared.requiredApprovals),
-                    remote = _state.value.remote.copy(pendingApprovals = prepared.requiredApprovals),
-                    error = null,
-                    errorCode = null,
+            block()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: ConnectApiException) {
+            _ui.update { state ->
+                state.copy(
+                    error = error.message,
+                    waitingForApproval = false,
+                    pendingStatus = null,
                 )
             }
-        } catch (error: Throwable) {
-            activeViewer = null
-            failFrom(error)
+        } catch (_: Throwable) {
+            _ui.update { it.copy(error = "The action could not be completed. Try again.", waitingForApproval = false) }
+        } finally {
+            _ui.update { state -> state.copy(busy = false, localPlayback = localPlayback()) }
         }
     }
 
-    private suspend fun ensureTransferMediaRef(
-        token: String,
-        target: String,
-        generationValue: String,
-        viewer: ConnectViewerContext,
-        transfer: PendingTransfer,
-    ): PendingTransfer {
-        val item = transfer.item ?: return transfer
-        val existing = item.mediaRef?.takeIf { it.isNotBlank() }
-        val source = item.mediaSource
-        if (existing != null) return transfer
-        if (source == null) {
-            throw ConnectException(
-                "INVALID_REQUEST",
-                "Pick a stream on the phone first, then send it to the TV.",
-                400,
+    suspend fun openSheet() {
+        _ui.update {
+            it.copy(
+                sheetVisible = true,
+                error = null,
+                notice = null,
+                localPlayback = localPlayback(),
             )
         }
-        val reference = api.registerMediaReference(
-            token = token,
-            receiverId = target,
-            generation = generationValue,
+        if (_ui.value.mode == ConnectMode.Account) refreshDirectory()
+    }
+
+    fun closeSheet() {
+        ConnectPlaybackBridge.clearIfStaged()
+        _ui.update {
+            it.copy(
+                sheetVisible = false,
+                remoteVisible = false,
+                error = null,
+                notice = null,
+                localPlayback = localPlayback(),
+            )
+        }
+    }
+
+    fun showRemote() {
+        // Opening the remote sends no media request. It only shows devices and controls.
+        _ui.update { it.copy(sheetVisible = true, remoteVisible = true, error = null, notice = null, localPlayback = localPlayback()) }
+    }
+
+    fun closeRemote() {
+        _ui.update { it.copy(remoteVisible = false, error = null) }
+    }
+
+    suspend fun refreshDirectory() {
+        if (_ui.value.mode == ConnectMode.Guest) {
+            // Guests never read the host account directory.
+            _ui.update { it.copy(directory = emptyList()) }
+            return
+        }
+        val token = accountToken()
+        if (!signedIn() || token.isNullOrBlank()) {
+            _ui.update { it.copy(signedIn = false, directory = emptyList()) }
+            return
+        }
+        val result = api.directory(token, controllerId)
+        _ui.update { state ->
+            val receivers = collapseDuplicateReceivers(result.receivers, state.selectedReceiver?.receiverId)
+            val selected = state.selectedReceiver?.let { current ->
+                receivers.firstOrNull { it.receiverId == current.receiverId } ?: current
+            }
+            state.copy(
+                signedIn = true,
+                mode = if (state.mode == ConnectMode.Guest) state.mode else ConnectMode.Account,
+                directory = receivers,
+                selectedReceiver = selected,
+            )
+        }
+    }
+
+    /**
+     * Account TVs (signed in to the same account) connect directly, without a code.
+     * A guest TV is not in this list; use "Connect with code" for it.
+     */
+    suspend fun selectReceiver(receiver: ReceiverSummary) {
+        if (_ui.value.mode == ConnectMode.Guest) clearGuestState()
+        if (receiver.blocked) {
+            throw ConnectApiException("NOT_ALLOWED", "This TV is blocked on this phone.")
+        }
+        _ui.update {
+            it.copy(
+                mode = ConnectMode.Account,
+                selectedReceiver = receiver,
+                generation = null,
+                lease = null,
+                pendingStatus = null,
+                waitingForApproval = false,
+                snapshot = null,
+                activeSession = null,
+                error = null,
+                notice = null,
+                controllerBlocked = receiver.blocked,
+                guestLabel = null,
+                guestExpiresAtMs = null,
+                // Connecting a TV turns on full handoff: every new play goes to the TV.
+                handoffEnabled = !receiver.blocked,
+            )
+        }
+        val token = activeToken() ?: return
+        val snapshot = api.state(token, receiver.receiverId, controllerId)
+        applySnapshot(snapshot)
+        // A previous auth failure stops the observer; selecting a TV again restarts it.
+        startObserving()
+    }
+
+    suspend fun pairGuest(codeInput: String) {
+        val digits = codeInput.filter { it.isDigit() }
+        if (digits.length != 8) {
+            throw ConnectApiException("INVALID_REQUEST", "Enter the 8-digit code shown on the TV.")
+        }
+        val signedToken = if (signedIn()) accountToken() else null
+        val body = ConnectBodies.guestClaim(
             controllerId = controllerId,
-            content = item.content,
-            source = source,
-            isGuest = viewer.isGuest,
+            installationSecret = installationSecret,
+            code = digits,
+            profileName = profileLabel()?.takeIf { it.isNotBlank() },
         )
-        return transfer.copy(item = item.copy(mediaRef = reference.mediaRef, mediaSource = null))
-    }
-
-    private suspend fun prepareTransfer(
-        token: String,
-        target: String,
-        generationValue: String,
-        snapshot: ConnectStateSnapshot,
-        viewer: ConnectViewerContext,
-        leaseId: String,
-        transfer: PendingTransfer,
-    ): ConnectPrepareResult {
-        val item = transfer.item
-        return if (item != null) {
-            api.prepareHandoff(
-                token = token,
-                receiverId = target,
-                generation = generationValue,
-                controllerId = controllerId,
-                leaseId = leaseId,
-                viewer = viewer,
-                occupancyRevision = snapshot.occupancyRevision,
-                item = item,
-            )
-        } else {
-            api.prepareLocal(
-                token = token,
-                receiverId = target,
-                generation = generationValue,
-                controllerId = controllerId,
-                leaseId = leaseId,
-                viewer = viewer,
-                occupancyRevision = snapshot.occupancyRevision,
-                content = transfer.localContent ?: ConnectTransferContent(kind = "movie"),
-                previewTitle = transfer.previewTitle,
-                viewerRef = transfer.viewerRef,
+        val grant = api.claimGuest(signedToken, body)
+        guestToken = grant.grantToken
+        guestSignedIn = signedToken != null
+        _ui.update {
+            it.copy(
+                mode = ConnectMode.Guest,
+                directory = emptyList(),
+                selectedReceiver = ReceiverSummary(
+                    receiverId = grant.receiverId,
+                    name = grant.receiverName,
+                    status = "available",
+                    presence = "online",
+                ),
+                generation = grant.generation,
+                guestLabel = grant.guestLabel,
+                guestExpiresAtMs = grant.maxExpiresAtMs,
+                lease = null,
+                pendingStatus = null,
+                waitingForApproval = false,
+                snapshot = null,
+                activeSession = null,
+                error = null,
+                notice = "Connected to ${grant.receiverName.ifBlank { "the TV" }}.",
+                controllerBlocked = false,
+                // A fresh code pairing is connected: every new play goes to the TV.
+                handoffEnabled = true,
             )
         }
-    }
-
-    private suspend fun finishPreparedTransfer(
-        token: String,
-        target: String,
-        generationValue: String,
-        snapshot: ConnectStateSnapshot,
-        viewer: ConnectViewerContext,
-        leaseId: String,
-        prepared: ConnectPrepareResult,
-    ) {
-        val revision = prepared.stateRevision
-        commitWithCutover(
-            token = token,
-            target = target,
-            generationValue = generationValue,
-            leaseId = leaseId,
-            pendingId = prepared.pendingId,
-            stateRevision = revision,
-            positionMs = pendingPositionMs,
-        )
-        pendingKind = null
-        pendingViewer = null
-        pendingReceiverId = null
-        pendingTransfer = null
-        pendingGeneration = null
-        pendingPositionMs = null
-        activeViewer = viewer
-        _state.value = _state.value.copy(
-            busy = false,
-            selectedReceiverId = target,
-            pendingId = null,
-            pendingPurpose = null,
-            snapshot = snapshot.copy(revision = revision),
-            phase = ConnectPhase.Playing,
-            remote = _state.value.remote.copy(pendingApprovals = emptyList()),
-            error = null,
-            errorCode = null,
-            localCutoverActive = localPlaybackGate.isReleasedForTv,
-        )
-        refreshSnapshot(viewer, target)
-    }
-
-    /**
-     * Stops local playback only at the commit boundary. If the commit call fails, local playback
-     * resumes immediately. If the TV later ends the session before first frame, [refreshSnapshot]
-     * restores it too.
-     */
-    private suspend fun commitWithCutover(
-        token: String,
-        target: String,
-        generationValue: String,
-        leaseId: String,
-        pendingId: String,
-        stateRevision: Long,
-        positionMs: Long?,
-    ): JsonObject {
-        val released = localPlaybackGate.releaseForCutover()
-        val committed = try {
-            api.commitSession(
-                token = token,
-                receiverId = target,
-                generation = generationValue,
-                controllerId = controllerId,
-                leaseId = leaseId,
-                pendingId = pendingId,
-                stateRevision = stateRevision,
-                positionMs = positionMs,
-            )
-        } catch (error: Throwable) {
-            if (released) localPlaybackGate.restoreAfterFailure()
-            throw error
-        }
-        if (released) {
-            cutoverSessionId = committed.string("sessionId")
-            _state.value = _state.value.copy(localCutoverActive = true)
-        }
-        return committed
-    }
-
-    private fun restoreLocalCutover(): Boolean {
-        if (!localPlaybackGate.isReleasedForTv) return false
-        cutoverSessionId = null
-        return localPlaybackGate.restoreAfterFailure()
-    }
-
-    /**
-     * Call when the TV may have decided (or on a visible-screen tick). Commits only a prepared pending
-     * request with a fresh stateRevision. Declined, expired or replaced requests clear the local pending.
-     */
-    suspend fun refreshPending(viewer: ConnectViewerContext? = pendingViewer ?: activeViewer) {
-        val pendingId = _state.value.pendingId ?: return
-        val target = pendingReceiverId ?: _state.value.selectedReceiverId ?: return
-        val context = viewer ?: return
-        if (!context.valid) return
-        if (pendingViewer != null && pendingViewer?.generation != context.generation) return
-        val token = tokenFor(context) ?: return
         try {
-            val snapshot = api.getState(token, target, controllerId)
-            if (snapshot.generation.isNotBlank()) generation = snapshot.generation
-            val kind = pendingKind
-            if (snapshot.pendingId == pendingId && snapshot.pendingStatus == "prepared") {
-                if (kind == "acquire" || kind == "control") {
-                    // The TV approved a control transfer. Acquire consumes the approval once.
-                    val acquired = api.acquireControl(
-                        token = token,
-                        receiverId = target,
-                        generation = snapshot.generation.ifBlank { pendingGeneration ?: requireGeneration() },
-                        controllerId = controllerId,
-                    )
-                    val newLease = acquired.lease
-                    if (newLease != null) {
-                        rememberLease(
-                            newLease,
-                            target,
-                            snapshot.generation.ifBlank { pendingGeneration ?: requireGeneration() },
-                            token,
-                        )
-                        if (kind == "control") {
-                            pendingKind = null
-                            pendingPlayerSetup()
-                            activeViewer = context
-                            _state.value = _state.value.copy(
-                                pendingId = null,
-                                pendingPurpose = null,
-                                snapshot = snapshot,
-                                phase = if (snapshot.current != null) ConnectPhase.Playing else ConnectPhase.Idle,
-                                remote = _state.value.remote.copy(pendingApprovals = emptyList()),
-                                error = null,
-                                errorCode = null,
-                            )
-                            refreshSnapshot(context, target)
-                        } else {
-                            val transfer = pendingTransfer
-                            if (transfer == null) {
-                                pendingPlayerSetup()
-                                _state.value = _state.value.copy(pendingId = null, pendingPurpose = null, phase = ConnectPhase.Idle)
-                            } else {
-                                val generationValue = snapshot.generation.ifBlank { pendingGeneration ?: requireGeneration() }
-                                val resolvedTransfer = ensureTransferMediaRef(
-                                    token, target, generationValue, context, transfer,
-                                )
-                                pendingTransfer = resolvedTransfer
-                                pendingPositionMs = resolvedTransfer.item?.positionMs
-                                val prepared = prepareTransfer(
-                                    token, target, generationValue, snapshot, context, newLease.leaseId, resolvedTransfer,
-                                )
-                                pendingViewer = context
-                                pendingReceiverId = target
-                                pendingGeneration = generationValue
-                                if (prepared.status == "prepared") {
-                                    finishPreparedTransfer(
-                                        token, target, generationValue, snapshot, context, newLease.leaseId, prepared,
-                                    )
-                                } else {
-                                    pendingKind = "item"
-                                    _state.value = _state.value.copy(
-                                        pendingId = prepared.pendingId,
-                                        pendingPurpose = prepared.requiredApprovals.firstOrNull(),
-                                        phase = ConnectPhase.WaitingForApproval(prepared.pendingId, prepared.requiredApprovals),
-                                        remote = _state.value.remote.copy(pendingApprovals = prepared.requiredApprovals),
-                                    )
-                                }
-                            }
-                        }
-                        return
-                    }
-                    _state.value = _state.value.copy(snapshot = snapshot)
-                    return
-                }
-                val activeLease = requireLease()
-                commitWithCutover(
-                    token = token,
-                    target = target,
-                    generationValue = snapshot.generation.ifBlank { requireGeneration() },
-                    leaseId = activeLease.leaseId,
-                    pendingId = pendingId,
-                    stateRevision = snapshot.revision,
-                    positionMs = pendingPositionMs,
-                )
-                pendingKind = null
-                pendingPlayerSetup()
-                activeViewer = context
-                _state.value = _state.value.copy(
-                    pendingId = null,
-                    pendingPurpose = null,
-                    snapshot = snapshot,
-                    phase = ConnectPhase.Playing,
-                    remote = _state.value.remote.copy(pendingApprovals = emptyList()),
+            val snapshot = api.state(grant.grantToken, grant.receiverId, null)
+            applySnapshot(snapshot)
+        } catch (_: ConnectApiException) {
+            // The grant is valid even if the first snapshot fetch fails; the next refresh retries.
+        }
+        // A rejected previous guest token stops the observer; a fresh pair restarts it.
+        startObserving()
+    }
+
+    suspend fun waitForApproval(requestId: String, timeoutMs: Long = 20_000): OperationResult {
+        val token = activeToken() ?: throw ConnectApiException("AUTH_REQUIRED", "Pair with the TV again.")
+        val queryController = if (_ui.value.mode == ConnectMode.Account) controllerId else null
+        return api.operation(token, requestId, queryController)
+    }
+
+    suspend fun refreshSnapshot() {
+        val state = _ui.value
+        val receiver = state.selectedReceiver ?: return
+        val token = activeToken() ?: return
+        val queryController = if (state.mode == ConnectMode.Account) controllerId else null
+        val snapshot = api.state(token, receiver.receiverId, queryController)
+        applySnapshot(snapshot)
+    }
+
+    suspend fun waitForSnapshotOnce(waitMs: Long = 20_000): ConnectSnapshot {
+        val state = _ui.value
+        val receiver = state.selectedReceiver ?: throw ConnectApiException("NO_EXACT_MATCH", "Choose a TV first.")
+        val token = activeToken() ?: throw ConnectApiException("AUTH_REQUIRED", "Pair with the TV again.")
+        val lastRevision = state.snapshot?.revision ?: 0
+        val queryController = if (state.mode == ConnectMode.Account) controllerId else null
+        val result = api.waitState(
+            token,
+            ConnectBodies.stateWait(
+                receiverId = receiver.receiverId,
+                lastRevision = lastRevision,
+                waitMs = waitMs.coerceIn(0L, 20_000L),
+                controllerId = queryController,
+            ),
+        )
+        applySnapshot(result.snapshot)
+        return result.snapshot
+    }
+
+    suspend fun releaseControl() {
+        val state = _ui.value
+        val lease = state.lease ?: return
+        val receiver = state.selectedReceiver ?: return
+        val generation = state.generation ?: return
+        val token = activeToken() ?: return
+        try {
+            api.release(
+                token,
+                ConnectBodies.release(receiver.receiverId, generation, controllerId, lease.leaseId),
+            )
+        } catch (_: ConnectApiException) {
+            // Releasing an already expired lease is harmless.
+        }
+        _ui.update { it.copy(lease = null, pendingStatus = null, waitingForApproval = false) }
+    }
+
+    /**
+     * Ends the connection with the TV: releases control and drops the selected TV. Playback on
+     * the TV continues. In guest mode this also ends the guest grant on this phone.
+     */
+    suspend fun separateFromTv() {
+        if (_ui.value.mode == ConnectMode.Guest) {
+            try {
+                releaseControl()
+            } catch (_: Throwable) {
+            }
+            clearGuestState()
+            _ui.update {
+                it.copy(
+                    handoffEnabled = false,
+                    remoteVisible = false,
+                    notice = "Separated from the TV. Guest access ended on this phone.",
                     error = null,
-                    errorCode = null,
-                    localCutoverActive = localPlaybackGate.isReleasedForTv,
                 )
-                refreshSnapshot(context, target)
-            } else if (snapshot.pendingId == pendingId && snapshot.pendingStatus == "awaiting_consent") {
-                _state.value = _state.value.copy(snapshot = snapshot)
-            } else {
-                pendingKind = null
-                pendingPlayerSetup()
-                _state.value = _state.value.copy(
-                    pendingId = null,
-                    pendingPurpose = null,
-                    snapshot = snapshot,
-                    phase = when {
-                        snapshot.current != null && activeViewer != null -> ConnectPhase.Playing
-                        snapshot.current != null && lease != null -> ConnectPhase.Playing
-                        snapshot.guestGate -> ConnectPhase.GuestGate
-                        else -> ConnectPhase.Idle
+            }
+            if (signedIn() && !accountToken().isNullOrBlank()) refreshDirectory()
+            return
+        }
+        releaseControl()
+        _ui.update {
+            it.copy(
+                selectedReceiver = null,
+                generation = null,
+                lease = null,
+                snapshot = null,
+                activeSession = null,
+                pendingStatus = null,
+                waitingForApproval = false,
+                remoteVisible = false,
+                handoffEnabled = false,
+                notice = "Separated from the TV. Playback continues on the TV.",
+                error = null,
+            )
+        }
+        runCatching { refreshDirectory() }
+    }
+
+    /** Stops sending new plays to the TV. The phone stays paired for the remote. */
+    fun endHandoff() {
+        _ui.update {
+            if (it.selectedReceiver == null) it else it.copy(
+                handoffEnabled = false,
+                notice = "Handoff ended. Plays stay on this phone.",
+                error = null,
+            )
+        }
+    }
+
+    /** Turns full handoff on again for the selected TV. */
+    fun startHandoff() {
+        _ui.update {
+            val receiver = it.selectedReceiver
+            if (receiver == null || it.controllerBlocked) it else it.copy(
+                handoffEnabled = true,
+                notice = "Handoff is on. Plays on this phone start on ${receiver.name.ifBlank { "the TV" }}.",
+                error = null,
+            )
+        }
+    }
+
+    suspend fun renewLease() {
+        val state = _ui.value
+        val lease = state.lease ?: return
+        val receiver = state.selectedReceiver ?: return
+        val generation = state.generation ?: return
+        val token = activeToken() ?: return
+        val result = api.renew(
+            token,
+            ConnectBodies.renew(receiver.receiverId, generation, controllerId, lease.leaseId),
+        )
+        result.lease?.let { renewed -> _ui.update { it.copy(lease = renewed) } }
+    }
+
+    suspend fun leaveGuest() {
+        if (_ui.value.mode == ConnectMode.Guest) {
+            try {
+                releaseControl()
+            } catch (_: Throwable) {
+            }
+            clearGuestState()
+            _ui.update {
+                it.copy(
+                    mode = ConnectMode.Account,
+                    selectedReceiver = null,
+                    snapshot = null,
+                    activeSession = null,
+                    guestLabel = null,
+                    guestExpiresAtMs = null,
+                    notice = "Guest access ended on this phone.",
+                    error = null,
+                    remoteVisible = false,
+                    handoffEnabled = false,
+                )
+            }
+            if (signedIn() && !accountToken().isNullOrBlank()) refreshDirectory()
+        }
+    }
+
+    suspend fun cancelPending() {
+        val state = _ui.value
+        val pendingId = state.snapshot?.pending?.pendingId ?: state.pendingStatus?.let { null }
+        val receiver = state.selectedReceiver ?: return
+        val generation = state.generation ?: return
+        val token = activeToken() ?: return
+        if (pendingId == null) {
+            _ui.update { it.copy(pendingStatus = null, waitingForApproval = false) }
+            return
+        }
+        api.cancel(
+            token,
+            ConnectBodies.cancel(
+                receiverId = receiver.receiverId,
+                generation = generation,
+                controllerId = controllerId,
+                leaseId = state.lease?.leaseId,
+                pendingId = pendingId,
+            ),
+        )
+        _ui.update { it.copy(pendingStatus = null, waitingForApproval = false, notice = "Request cancelled.") }
+    }
+
+    /** Sends the stream currently selected or playing on the phone to the selected TV. */
+    suspend fun sendCurrentStream(
+        intent: ConnectTransferIntent? = null,
+        fullHandoff: Boolean = false,
+        nextSource: ConnectMediaSource? = null,
+    ): ConnectActiveSession? {
+        val local = localPlayback()
+        val resolved = intent ?: run {
+            val content = local.content ?: throw ConnectApiException(
+                "INVALID_REQUEST",
+                "Choose a playable movie, episode or channel first.",
+            )
+            ConnectTransferIntent(
+                mode = "handoff",
+                content = content,
+                // Live TV always starts at the live edge; the service rejects any other position.
+                positionMs = if (content.kind == "live") 0L else local.positionMs,
+                playing = local.playing,
+                preview = local.title?.takeIf { it.isNotBlank() }?.let { ConnectPreview(title = it) },
+                mediaRef = null,
+                audioLanguage = local.audioLanguage,
+            )
+        }
+        if (resolved.mode == "handoff" && resolved.positionMs < 0) {
+            throw ConnectApiException("INVALID_REQUEST", "The start position is not valid.")
+        }
+        return executeTransfer(resolved, fullHandoff = fullHandoff, nextSource = nextSource)
+    }
+
+    private suspend fun registerHandoffNext(
+        next: ConnectNext?,
+        nextSource: ConnectMediaSource?,
+        token: String,
+        receiverId: String,
+        generation: String,
+    ): ConnectNext? {
+        if (next == null) return null
+        val mediaRef = next.mediaRef?.takeIf { it.isNotBlank() } ?: run {
+            val source = nextSource ?: return null
+            val descriptor = try {
+                ConnectMediaRules.descriptorFor(source, isGuest = _ui.value.mode == ConnectMode.Guest)
+            } catch (_: Throwable) {
+                return null
+            }
+            api.registerMediaReference(
+                token,
+                ConnectBodies.mediaReference(
+                    receiverId = receiverId,
+                    generation = generation,
+                    controllerId = controllerId,
+                    content = next.content,
+                    descriptor = descriptor,
+                ),
+            ).mediaRef
+        }
+        return next.copy(mediaRef = mediaRef)
+    }
+
+    /** Resolves the current item through the TV's own sources. No phone media stream is sent. */
+    suspend fun playUsingTv(content: ConnectContent? = null, preview: ConnectPreview? = null): ConnectActiveSession? {
+        val local = localPlayback()
+        val resolvedContent = content ?: local.content ?: throw ConnectApiException(
+            "INVALID_REQUEST",
+            "Choose a playable movie, episode or channel first.",
+        )
+        return executeTransfer(
+            ConnectTransferIntent(
+                mode = "local",
+                content = resolvedContent,
+                positionMs = 0L,
+                playing = false,
+                preview = preview ?: local.title?.takeIf { it.isNotBlank() }?.let { ConnectPreview(title = it) },
+            ),
+        )
+    }
+
+    private suspend fun executeTransfer(
+        intent: ConnectTransferIntent,
+        fullHandoff: Boolean = false,
+        nextSource: ConnectMediaSource? = null,
+    ): ConnectActiveSession? {
+        val state = _ui.value
+        val receiver = state.selectedReceiver ?: throw ConnectApiException("NO_EXACT_MATCH", "Choose a TV first.")
+        val token = activeToken() ?: throw ConnectApiException("AUTH_REQUIRED", "Sign in or pair with the TV.")
+        val generation = ensureGeneration(receiver, token)
+        val handoffPositionMs = if (intent.content.kind == "live") 0L else intent.positionMs.coerceAtLeast(0L)
+        val profileId = when {
+            _ui.value.mode == ConnectMode.Account && intent.mode == "handoff" -> activeProfileId()
+            _ui.value.mode == ConnectMode.Guest && guestSignedIn -> activeProfileId()
+            else -> null
+        }
+        val handoffMediaRef = if (intent.mode == "handoff") {
+            intent.mediaRef?.takeIf { it.isNotBlank() } ?: run {
+                val isGuest = _ui.value.mode == ConnectMode.Guest
+                val descriptor = ConnectMediaRules.descriptorFor(mediaSource(), isGuest = isGuest)
+                val registered = api.registerMediaReference(
+                    token,
+                    ConnectBodies.mediaReference(
+                        receiverId = receiver.receiverId,
+                        generation = generation,
+                        controllerId = controllerId,
+                        content = intent.content,
+                        descriptor = descriptor,
+                    ),
+                )
+                registered.mediaRef
+            }
+        } else null
+        val handoffNext = if (intent.mode == "handoff" && intent.next != null) {
+            runCatching {
+                registerHandoffNext(
+                    next = intent.next,
+                    nextSource = nextSource,
+                    token = token,
+                    receiverId = receiver.receiverId,
+                    generation = generation,
+                )
+            }.getOrNull()
+        } else null
+        // The observer renews the lease and the TV acknowledges commands or reports events while a
+        // request waits. With older servers that invalidates the prepared request ("The TV state
+        // changed. Ask again."), so prepare and commit are retried with a fresh snapshot.
+        var cutoverReleased = false
+        var attempt = 0
+        while (true) {
+            attempt += 1
+            val generationNow = ensureGeneration(receiver, token)
+            // A guest on a busy TV gets a request-only lease; the TV approval flow promotes it on commit.
+            val lease = ensureInteractiveLease(receiver, generationNow, token, allowRequestLease = true)
+            val snapshot = freshTransferSnapshot(receiver, token)
+            val prepareBody = ConnectBodies.prepare(
+                receiverId = receiver.receiverId,
+                generation = generationNow,
+                controllerId = controllerId,
+                leaseId = lease.leaseId,
+                mode = intent.mode,
+                occupancyRevision = snapshot.occupancyRevision,
+                content = intent.content,
+                positionMs = if (intent.mode == "handoff") handoffPositionMs else null,
+                mediaRef = if (intent.mode == "handoff") handoffMediaRef else null,
+                next = if (intent.mode == "handoff") handoffNext else null,
+                preview = intent.preview,
+                profileId = profileId,
+                audioLanguage = intent.audioLanguage,
+                profileName = profileLabel()?.takeIf { it.isNotBlank() },
+            )
+            val prepare = try {
+                api.prepare(token, prepareBody)
+            } catch (error: ConnectApiException) {
+                if (error.code == "STALE_STATE" && attempt < TRANSFER_ATTEMPTS) {
+                    runCatching { refreshSnapshot() }
+                    continue
+                }
+                throw error
+            }
+            _ui.update {
+                it.copy(
+                    pendingStatus = prepare.status,
+                    waitingForApproval = prepare.status == "awaiting_consent",
+                    notice = when {
+                        prepare.status == "awaiting_consent" -> "Waiting for approval on the TV."
+                        else -> "Prepared. Starting on ${receiver.name.ifBlank { "the TV" }}."
                     },
-                    remote = _state.value.remote.copy(pendingApprovals = emptyList()),
-                    error = "The request is no longer waiting.",
+                    error = null,
                 )
-                // A dismissed control prompt leaves no active viewer; a prepared request still owns its viewer.
-                if (kind == "acquire" || kind == "control") {
-                    activeViewer = null
-                }
             }
-        } catch (error: Throwable) {
-            failFrom(error)
-        }
-    }
-
-    private fun pendingPlayerSetup() {
-        pendingViewer = null
-        pendingReceiverId = null
-        pendingGeneration = null
-        pendingTransfer = null
-        pendingPositionMs = null
-    }
-
-    suspend fun refreshSnapshot(viewer: ConnectViewerContext? = activeViewer, receiverId: String? = _state.value.selectedReceiverId) {
-        val target = receiverId ?: return
-        val context = viewer ?: return
-        val token = tokenFor(context) ?: return
-        try {
-            val snapshot = api.getState(token, target, controllerId)
-            if (snapshot.generation.isNotBlank()) generation = snapshot.generation
-            val current = snapshot.current
-            if (localPlaybackGate.isReleasedForTv) {
-                val ownsCutover = cutoverSessionId == null || current?.sessionId == cutoverSessionId
-                if (current?.watchConfirmed == true && ownsCutover) {
-                    localPlaybackGate.finishTvOwnership()
-                    cutoverSessionId = null
-                } else if (cutoverSessionId != null && (current == null || current.sessionId != cutoverSessionId)) {
-                    val restored = restoreLocalCutover()
-                    val message = if (restored) {
-                        "The TV did not start playback. Local playback was restored."
-                    } else {
-                        "The TV did not start playback. Pick the item again."
+            var preparedRevision = prepare.stateRevision
+            if (prepare.status == "awaiting_consent") {
+                val deadline = prepare.expiresAtMs.takeIf { it > nowMs() } ?: (nowMs() + 125_000L)
+                val approved = awaitPendingPrepared(prepare.pendingId, deadline)
+                preparedRevision = approved.stateRevision
+                _ui.update { it.copy(waitingForApproval = false, pendingStatus = "prepared", notice = "Approved. Starting on the TV.") }
+            }
+            if (prepare.status != "prepared" && prepare.status != "awaiting_consent") {
+                throw ConnectApiException("EXPIRED", "The TV did not prepare this item. Try again.")
+            }
+            // The receiver is ready to open the item. Only now may the phone release its own player.
+            if (!cutoverReleased) {
+                try {
+                    onCutover()
+                } catch (error: Throwable) {
+                    runCatching {
+                        api.cancel(
+                            token,
+                            ConnectBodies.cancel(receiver.receiverId, generationNow, controllerId, lease.leaseId, prepare.pendingId),
+                        )
                     }
-                    _state.value = _state.value.copy(
-                        snapshot = snapshot,
-                        selectedReceiverId = target,
-                        phase = ConnectPhase.Failed(message, "STALE_STATE"),
-                        error = message,
-                        errorCode = "STALE_STATE",
-                        localCutoverActive = false,
+                    if (error is ConnectApiException) throw error
+                    throw ConnectApiException("UNAVAILABLE", "The phone could not release its local playback.")
+                }
+                cutoverReleased = true
+            }
+            val commit = try {
+                api.commit(
+                    token,
+                    ConnectBodies.commit(
+                        receiverId = receiver.receiverId,
+                        generation = generationNow,
+                        controllerId = controllerId,
+                        leaseId = lease.leaseId,
+                        pendingId = prepare.pendingId,
+                        stateRevision = preparedRevision,
+                        positionMs = if (intent.mode == "handoff") handoffPositionMs else null,
+                    ),
+                )
+            } catch (error: Throwable) {
+                // The prepared request was replaced or the occupancy changed. Refresh and try again.
+                if (error is ConnectApiException && error.code == "STALE_STATE" && attempt < TRANSFER_ATTEMPTS) {
+                    runCatching {
+                        api.cancel(
+                            token,
+                            ConnectBodies.cancel(receiver.receiverId, generationNow, controllerId, lease.leaseId, prepare.pendingId),
+                        )
+                    }
+                    runCatching { refreshSnapshot() }
+                    continue
+                }
+                // The commit did not open anything on the TV: restore the local player if possible.
+                runCatching {
+                    api.cancel(
+                        token,
+                        ConnectBodies.cancel(receiver.receiverId, generationNow, controllerId, lease.leaseId, prepare.pendingId),
                     )
-                    return
+                }
+                if (cutoverReleased && !fullHandoff) runCatching { onCutoverFailed() }
+                if (error is ConnectApiException) throw error
+                throw ConnectApiException(
+                    "UNAVAILABLE",
+                    if (fullHandoff) "The TV could not start this item. Try again."
+                    else "The TV could not start the item. Local playback was restored.",
+                )
+            }
+        val session = ConnectActiveSession(receiver.receiverId, commit.sessionId, commit.itemId)
+        _ui.update { state ->
+            state.copy(
+                activeSession = session,
+                // A request-only lease becomes the interactive lease when the item commits.
+                lease = state.lease?.let { current ->
+                    if (current.leaseId == lease.leaseId && current.kind != "interactive") {
+                        current.copy(kind = "interactive", expiresAtMs = nowMs() + LEASE_MS)
+                    } else {
+                        current
+                    }
+                },
+                pendingStatus = null,
+                waitingForApproval = false,
+                notice = "Opening on ${receiver.name.ifBlank { "the TV" }}.",
+                error = null,
+            )
+        }
+        when (awaitTransferOutcome(receiver, generation, token, commit.sessionId, commit.itemId)) {
+            TransferOutcome.Confirmed -> Unit
+            TransferOutcome.TerminalFailure -> {
+                if (!fullHandoff) runCatching { onCutoverFailed() }
+                val message = if (fullHandoff) {
+                    "The TV could not open this item. Try again."
+                } else {
+                    "The TV could not open this item. Local playback was restored."
+                }
+                _ui.update {
+                    it.copy(
+                        activeSession = null,
+                        notice = null,
+                        error = message,
+                    )
+                }
+                throw ConnectApiException("UNAVAILABLE", message)
+            }
+            TransferOutcome.Unconfirmed -> {
+                if (fullHandoff) {
+                    // The TV may still be opening the item. Never stop it and never start a
+                    // local phone player while full handoff is on.
+                    val message = "The TV is still opening this item. Check the TV, then try again."
+                    _ui.update {
+                        it.copy(activeSession = null, notice = null, error = message)
+                    }
+                    throw ConnectApiException("UNAVAILABLE", message)
+                }
+                // Do not leave local playback stopped silently. Ask the TV to stop the unconfirmed
+                // item when possible, then restore the paused phone player.
+                runCatching {
+                    api.command(
+                        token,
+                        ConnectBodies.command(
+                            receiverId = receiver.receiverId,
+                            generation = generationNow,
+                            controllerId = controllerId,
+                            leaseId = lease.leaseId,
+                            action = "stop",
+                            args = JsonObject(emptyMap()),
+                            expectedSessionId = commit.sessionId,
+                            expectedItemId = commit.itemId,
+                        ),
+                    )
+                }
+                runCatching { onCutoverFailed() }
+                _ui.update {
+                    it.copy(
+                        activeSession = null,
+                        notice = null,
+                        error = "The TV did not confirm playback. Local playback was restored.",
+                    )
+                }
+                // A stop command lives 5 s on the server. A slow TV can be between inbox polls
+                // when the first stop is sent, so keep sending it until the TV ends the session.
+                launchStopRetries(token, receiver, generationNow, lease.leaseId, commit.sessionId, commit.itemId)
+                throw ConnectApiException(
+                    "UNAVAILABLE",
+                    "The TV did not confirm playback. Local playback was restored.",
+                )
+            }
+        }
+        onCutoverCommitted()
+        _ui.update {
+            it.copy(
+                notice = "Playing on ${receiver.name.ifBlank { "the TV" }}.",
+                error = null,
+            )
+        }
+        runCatching { refreshSnapshot() }
+        return session
+        }
+    }
+
+    /** Reads a fresh snapshot so prepare uses the TV's current occupancy revision. */
+    private suspend fun freshTransferSnapshot(receiver: ReceiverSummary, token: String): ConnectSnapshot {
+        val queryController = if (_ui.value.mode == ConnectMode.Account) controllerId else null
+        val snapshot = api.state(token, receiver.receiverId, queryController)
+        applySnapshot(snapshot)
+        return snapshot
+    }
+
+    /**
+     * Sends the stop for an unconfirmed open again with a new command until the TV ends the
+     * session, the service says the session is stale or gone, or the retry window closes.
+     */
+    private fun launchStopRetries(
+        token: String,
+        receiver: ReceiverSummary,
+        generation: String,
+        leaseId: String,
+        sessionId: String,
+        itemId: String,
+    ) {
+        scope.launch {
+            val deadline = nowMs() + STOP_RETRY_WINDOW_MS
+            while (nowMs() < deadline) {
+                delay(STOP_RETRY_DELAY_MS)
+                if (activeToken() != token) return@launch
+                val state = _ui.value
+                val activeLease = state.lease
+                    ?.takeIf { it.kind == "interactive" && it.expiresAtMs > nowMs() + 1_000L }
+                    ?.leaseId ?: leaseId
+                val result = runCatching {
+                    api.command(
+                        token,
+                        ConnectBodies.command(
+                            receiverId = receiver.receiverId,
+                            generation = generation,
+                            controllerId = controllerId,
+                            leaseId = activeLease,
+                            action = "stop",
+                            args = JsonObject(emptyMap()),
+                            expectedSessionId = sessionId,
+                            expectedItemId = itemId,
+                        ),
+                    )
+                }
+                val failure = result.exceptionOrNull()
+                if (failure is ConnectApiException) {
+                    when (failure.code) {
+                        "STALE_STATE", "EXPIRED", "NOT_ALLOWED", "AUTH_REQUIRED" -> return@launch
+                    }
+                }
+                if (failure == null) {
+                    val ended = try {
+                        val queryController = if (_ui.value.mode == ConnectMode.Account) controllerId else null
+                        val wait = api.waitState(
+                            token,
+                            ConnectBodies.stateWait(
+                                receiverId = receiver.receiverId,
+                                lastRevision = _ui.value.snapshot?.revision ?: 0,
+                                waitMs = STOP_RETRY_WAIT_MS,
+                                controllerId = queryController,
+                            ),
+                        )
+                        applySnapshot(wait.snapshot)
+                        val current = wait.snapshot.current
+                        current == null || current.sessionId != sessionId || current.itemId != itemId || current.state == "ended"
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: ConnectApiException) {
+                        if (error.code == "AUTH_REQUIRED" || error.code == "EXPIRED" || error.code == "NOT_ALLOWED") return@launch
+                        false
+                    } catch (_: Throwable) {
+                        false
+                    }
+                    if (ended) return@launch
                 }
             }
-            val phase = when {
-                _state.value.pendingId != null && snapshot.pendingId == _state.value.pendingId -> _state.value.phase
-                snapshot.current != null -> ConnectPhase.Playing
-                snapshot.guestGate -> ConnectPhase.GuestGate
-                else -> ConnectPhase.Idle
+        }
+    }
+
+    private enum class TransferOutcome { Confirmed, TerminalFailure, Unconfirmed }
+
+    /**
+     * Watches the committed session for a bounded time. Local playback stays paused in the
+     * player until the TV confirms first presentation or reports success, so a failed open or a
+     * terminal TV error can restore the phone player instead of leaving it stopped silently.
+     */
+    private suspend fun awaitTransferOutcome(
+        receiver: ReceiverSummary,
+        generation: String,
+        token: String,
+        sessionId: String,
+        itemId: String,
+    ): TransferOutcome {
+        val timeoutMs = confirmTimeoutMs.coerceAtLeast(1L)
+        val pollMs = confirmPollMs.coerceIn(1L, 1_000L)
+        val waitMs = timeoutMs.coerceAtMost(1_500L)
+        // A TV that switches player engine can briefly publish no current item or an ended
+        // state between its old and new session. Keep waiting through that gap. A waitState
+        // call can block for waitMs, so count polls by that wait and not by pollMs.
+        val graceMs = (timeoutMs / 2).coerceAtMost(8_000L).coerceAtLeast(pollMs)
+        val gracePolls = ((graceMs + waitMs - 1L) / waitMs).toInt().coerceAtLeast(1)
+        val outcome = withTimeoutOrNull(timeoutMs) {
+            var first = true
+            var missingPolls = 0
+            while (true) {
+                val state = _ui.value
+                val queryController = if (state.mode == ConnectMode.Account) controllerId else null
+                val snapshot = try {
+                    if (first) {
+                        api.state(token, receiver.receiverId, queryController)
+                    } else {
+                        api.waitState(
+                            token,
+                            ConnectBodies.stateWait(
+                                receiverId = receiver.receiverId,
+                                lastRevision = state.snapshot?.revision ?: 0,
+                                waitMs = waitMs,
+                                controllerId = queryController,
+                            ),
+                        ).snapshot
+                    }
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (_: Throwable) {
+                    null
+                }
+                first = false
+                if (snapshot != null) {
+                    applySnapshot(snapshot)
+                    val current = snapshot.current
+                    if (current == null ||
+                        current.sessionId != sessionId ||
+                        current.itemId != itemId ||
+                        current.state == "ended"
+                    ) {
+                        missingPolls += 1
+                        if (missingPolls >= gracePolls) {
+                            return@withTimeoutOrNull TransferOutcome.TerminalFailure
+                        }
+                    } else {
+                        missingPolls = 0
+                        if (current.watchConfirmed ||
+                            current.state == "playing" ||
+                            current.state == "paused"
+                        ) {
+                            return@withTimeoutOrNull TransferOutcome.Confirmed
+                        }
+                    }
+                }
+                delay(pollMs)
             }
-            _state.value = _state.value.copy(
-                snapshot = snapshot,
-                selectedReceiverId = target,
-                phase = phase,
-                localCutoverActive = localPlaybackGate.isReleasedForTv,
-            )
-        } catch (error: Throwable) {
-            failFrom(error)
+            @Suppress("UNREACHABLE_CODE")
+            TransferOutcome.Unconfirmed
         }
+        return outcome ?: TransferOutcome.Unconfirmed
     }
 
-    /** Poll target used while a committed handoff is waiting for the TV's first frame. */
-    suspend fun refreshActiveSnapshot() {
-        val viewer = activeViewer ?: return
-        refreshSnapshot(viewer, _state.value.selectedReceiverId)
-    }
-
-    suspend fun renewLeaseIfNeeded(viewer: ConnectViewerContext? = activeViewer) {
-        val current = lease ?: return
-        val now = clock()
-        if (current.expiresAtMs - now > current.renewAfterMs) return
-        val token = viewer?.let { tokenFor(it) } ?: leaseToken ?: return
-        val contextViewer = viewer ?: activeViewer ?: return
-        if (!contextViewer.valid) return
-        try {
-            val result = api.renewControl(
-                token = token,
-                receiverId = leaseReceiverId ?: return,
-                generation = leaseGeneration ?: return,
-                controllerId = leaseControllerId ?: controllerId,
-                leaseId = current.leaseId,
-            )
-            result.lease?.let { lease = it }
-        } catch (error: Throwable) {
-            if (error is ConnectException && (error.code == "STALE_STATE" || error.code == "EXPIRED" || error.code == "AUTH_REQUIRED")) {
-                lease = null
-                _state.value = _state.value.copy(remote = _state.value.remote.copy(leaseId = null, leaseExpiresAtMs = null))
+    private suspend fun awaitPendingPrepared(pendingId: String, deadlineMs: Long): ConnectSnapshot {
+        if (_ui.value.snapshot?.pending?.pendingId != pendingId) {
+            refreshSnapshot()
+        }
+        var latest: ConnectSnapshot? = _ui.value.snapshot
+        while (true) {
+            val pending = latest?.pending
+            if (pending != null && pending.status == "prepared") return latest!!
+            if (pending != null && (pending.status == "declined" || pending.status == "expired" || pending.status == "cancelled")) {
+                throw ConnectApiException("EXPIRED", "The TV declined or closed the request.")
             }
-            failFrom(error)
+            if (pending == null || (pending.pendingId != null && pending.pendingId != pendingId)) {
+                throw ConnectApiException("EXPIRED", "The TV did not approve the request. Ask again.")
+            }
+            if (nowMs() > deadlineMs) {
+                throw ConnectApiException("EXPIRED", "The TV did not answer in time.")
+            }
+            val remaining = (deadlineMs - nowMs()).coerceIn(250L, 20_000L)
+            latest = waitForSnapshotOnce(remaining)
         }
     }
 
-    suspend fun sendCommand(
-        viewer: ConnectViewerContext? = activeViewer,
-        action: String,
-        args: JsonObject = buildJsonObject { },
-        expectedSessionId: String? = _state.value.snapshot?.current?.sessionId?.takeIf { action !in ConnectNavigationActions },
-        expectedItemId: String? = _state.value.snapshot?.current?.itemId?.takeIf { action !in ConnectNavigationActions },
-    ): ConnectCommandReceipt? {
-        val currentViewer = viewer ?: activeViewer
-        if (currentViewer == null || currentViewer.generation != activeViewer?.generation) {
-            fail("NOT_ALLOWED", "This remote session belongs to another profile or request.")
-            return null
+    private suspend fun ensureGeneration(receiver: ReceiverSummary, token: String): String {
+        _ui.value.generation?.takeIf { it.isNotBlank() }?.let { return it }
+        val snapshot = api.state(
+            token,
+            receiver.receiverId,
+            if (_ui.value.mode == ConnectMode.Account) controllerId else null,
+        )
+        applySnapshot(snapshot)
+        val generation = snapshot.generation
+        if (generation.isBlank()) throw ConnectApiException("STALE_STATE", "This TV is not ready. Open Rooster TV on the TV and try again.")
+        return generation
+    }
+
+    private suspend fun ensureInteractiveLease(
+        receiver: ReceiverSummary,
+        generation: String,
+        token: String,
+        allowRequestLease: Boolean = false,
+    ): LeaseInfo {
+        val existing = _ui.value.lease
+        if (existing != null && existing.expiresAtMs > nowMs() + 2_000L &&
+            (existing.kind == "interactive" || (allowRequestLease && existing.kind == "request"))
+        ) return existing
+        var pendingId: String? = null
+        var deadline = nowMs() + 125_000L
+        var requestOnly = false
+        var attempts = 0
+        while (attempts < 4) {
+            attempts += 1
+            val purpose = if (requestOnly) "request" else null
+            val result = try {
+                api.acquire(
+                    token,
+                    ConnectBodies.acquire(
+                        receiverId = receiver.receiverId,
+                        generation = generation,
+                        controllerId = controllerId,
+                        purpose = purpose,
+                    ),
+                )
+            } catch (error: ConnectApiException) {
+                // A guest on a busy TV is refused a full interactive lease. The service still
+                // accepts a request-only lease, which the TV approval flow promotes on commit.
+                if (!requestOnly && allowRequestLease && error.code == "NOT_ALLOWED") {
+                    requestOnly = true
+                    continue
+                }
+                throw error
+            }
+            if (result.status == "granted" && result.lease != null) {
+                _ui.update {
+                    it.copy(
+                        lease = result.lease,
+                        pendingStatus = null,
+                        waitingForApproval = false,
+                        error = null,
+                    )
+                }
+                runCatching { refreshSnapshot() }
+                return result.lease
+            }
+            if (result.status == "pending_local_decision") {
+                pendingId = result.pendingId ?: pendingId
+                deadline = result.expiresAtMs?.takeIf { it > nowMs() } ?: deadline
+                _ui.update {
+                    it.copy(
+                        pendingStatus = "awaiting_consent",
+                        waitingForApproval = true,
+                        notice = "Waiting for approval on the TV.",
+                        error = null,
+                    )
+                }
+                if (pendingId == null) throw ConnectApiException("STALE_STATE", "The TV did not send a request ID.")
+                awaitControlPrepared(pendingId, deadline)
+                _ui.update { it.copy(waitingForApproval = false, pendingStatus = "prepared") }
+            } else {
+                throw ConnectApiException("STALE_STATE", "The TV did not grant control. Refresh and try again.")
+            }
         }
-        val token = tokenFor(currentViewer)
-        if (token.isNullOrBlank()) {
-            fail("AUTH_REQUIRED", CONNECT_AUTH_REQUIRED_MESSAGE)
-            return null
+        throw ConnectApiException("EXPIRED", "The TV did not approve control. Ask again.")
+    }
+
+    private suspend fun awaitControlPrepared(pendingId: String, deadlineMs: Long) {
+        if (_ui.value.snapshot?.pending?.pendingId != pendingId) {
+            refreshSnapshot()
         }
-        val activeLease = lease
-        if (activeLease == null) {
-            fail("STALE_STATE", "The remote connection is no longer active.")
-            return null
+        var latest: ConnectSnapshot? = _ui.value.snapshot
+        while (true) {
+            val pending = latest?.pending
+            if (pending != null && pending.status == "prepared") return
+            if (pending != null && (pending.status == "declined" || pending.status == "expired" || pending.status == "cancelled")) {
+                throw ConnectApiException("NOT_ALLOWED", "The TV declined control.")
+            }
+            if (pending == null) {
+                // A decisions approval may be reflected without a pending block; try a fresh acquire.
+                return
+            }
+            if (nowMs() > deadlineMs) throw ConnectApiException("EXPIRED", "The TV did not answer in time.")
+            val remaining = (deadlineMs - nowMs()).coerceIn(250L, 20_000L)
+            latest = waitForSnapshotOnce(remaining)
         }
-        if (action !in ConnectNavigationActions && (expectedSessionId.isNullOrBlank() || expectedItemId.isNullOrBlank())) {
-            fail("STALE_STATE", "Nothing is playing on the TV.")
-            return null
+    }
+
+    /** Sends one remote key in the background so rapid D-pad presses are not blocked by busy. */
+    fun pressRemote(key: String) {
+        scope.launch {
+            try {
+                // One remote key at a time: rapid D-pad presses must not race lease setup.
+                remoteMutex.withLock {
+                    when (key) {
+                        "play" -> setPlaying(true)
+                        "pause" -> setPlaying(false)
+                        "rewind" -> seekBy(-10_000L)
+                        "forward" -> seekBy(10_000L)
+                        "stop" -> stopPlayback()
+                        "info" -> showInfo()
+                        "infoOff" -> dismissInfo()
+                        "live" -> goLive()
+                        else -> navigate(key)
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: ConnectApiException) {
+                _ui.update { state -> state.copy(error = error.message) }
+            } catch (_: Throwable) {
+                _ui.update { state -> state.copy(error = "The action could not be completed. Try again.") }
+            }
         }
-        return try {
-            val receipt = api.sendCommand(
-                token = token,
-                receiverId = leaseReceiverId ?: _state.value.selectedReceiverId ?: return null,
-                generation = leaseGeneration ?: requireGeneration(),
-                controllerId = leaseControllerId ?: controllerId,
-                leaseId = activeLease.leaseId,
+    }
+
+    suspend fun sendCommand(action: String, args: JsonObject = JsonObject(emptyMap())) {
+        val state = _ui.value
+        val receiver = state.selectedReceiver ?: throw ConnectApiException("NO_EXACT_MATCH", "Choose a TV first.")
+        val token = activeToken() ?: throw ConnectApiException("AUTH_REQUIRED", "Sign in or pair with the TV.")
+        val generation = ensureGeneration(receiver, token)
+        val lease = ensureInteractiveLease(receiver, generation, token)
+        val snapshot = _ui.value.snapshot
+        val navigation = action in NAVIGATION_ACTIONS
+        val expectedSessionId = if (navigation) null else snapshot?.current?.sessionId ?: state.activeSession?.sessionId
+        val expectedItemId = if (navigation) null else snapshot?.current?.itemId ?: state.activeSession?.itemId
+        if (!navigation && (expectedSessionId == null || expectedItemId == null)) {
+            throw ConnectApiException("STALE_STATE", "Nothing is playing on the TV.")
+        }
+        val result = api.command(
+            token,
+            ConnectBodies.command(
+                receiverId = receiver.receiverId,
+                generation = generation,
+                controllerId = controllerId,
+                leaseId = lease.leaseId,
                 action = action,
                 args = args,
                 expectedSessionId = expectedSessionId,
                 expectedItemId = expectedItemId,
-            )
-            _state.value = _state.value.copy(
-                remote = _state.value.remote.copy(lastCommandSeq = receipt.seq, lastCommandId = receipt.commandId),
+            ),
+        )
+        _ui.update {
+            it.copy(
+                lastCommand = "$action accepted" + (result.seq?.let { seq -> " (seq $seq)" } ?: ""),
                 error = null,
-                errorCode = null,
             )
-            receipt
-        } catch (error: Throwable) {
-            if (error is ConnectException && error.code in connectLeaseLossCodes) {
-                clearLease()
-                _state.value = _state.value.copy(
-                    remote = _state.value.remote.copy(leaseId = null, leaseExpiresAtMs = null, pendingApprovals = emptyList()),
-                )
-                // Refetch instead of retrying the stale command.
-                refreshSnapshot(currentViewer, _state.value.selectedReceiverId)
-            }
-            failFrom(error)
-            null
         }
+        runCatching { refreshSnapshot() }
     }
 
-    suspend fun setPlaying(playing: Boolean, viewer: ConnectViewerContext? = activeViewer): ConnectCommandReceipt? =
-        sendCommand(viewer, "setPlaying", buildJsonObject { put("playing", playing) })
+    suspend fun setPlaying(playing: Boolean) = sendCommand(
+        "setPlaying",
+        buildJsonObject { put("playing", playing) },
+    )
 
-    suspend fun seekTo(positionMs: Long, viewer: ConnectViewerContext? = activeViewer): ConnectCommandReceipt? =
-        sendCommand(viewer, "seekTo", buildJsonObject { put("positionMs", positionMs.coerceAtLeast(0)) })
-
-    suspend fun goLive(viewer: ConnectViewerContext? = activeViewer): ConnectCommandReceipt? =
-        sendCommand(viewer, "goLive", buildJsonObject { })
-
-    suspend fun stopPlayback(viewer: ConnectViewerContext? = activeViewer): ConnectCommandReceipt? =
-        sendCommand(viewer, "stop", buildJsonObject { })
-
-    suspend fun setAudioTrack(trackId: String, viewer: ConnectViewerContext? = activeViewer): ConnectCommandReceipt? =
-        sendCommand(viewer, "setAudioTrack", buildJsonObject { put("trackId", trackId) })
-
-    suspend fun setSubtitleTrack(trackId: String?, viewer: ConnectViewerContext? = activeViewer): ConnectCommandReceipt? =
-        sendCommand(viewer, "setSubtitleTrack", buildJsonObject {
-            if (trackId == null) put("trackId", JsonNull) else put("trackId", trackId)
-        })
-
-    suspend fun showInfo(viewer: ConnectViewerContext? = activeViewer): ConnectCommandReceipt? =
-        sendCommand(viewer, "showInfo", buildJsonObject { })
-
-    suspend fun dismissInfo(viewer: ConnectViewerContext? = activeViewer): ConnectCommandReceipt? =
-        sendCommand(viewer, "dismissInfo", buildJsonObject { })
-
-    suspend fun cancelNext(viewer: ConnectViewerContext? = activeViewer): ConnectCommandReceipt? =
-        sendCommand(viewer, "cancelNext", buildJsonObject { })
-
-    suspend fun setQuality(qualityId: String, viewer: ConnectViewerContext? = activeViewer): ConnectCommandReceipt? =
-        sendCommand(viewer, "setQuality", buildJsonObject { put("qualityId", qualityId) })
-
-    suspend fun setRate(rate: Double, viewer: ConnectViewerContext? = activeViewer): ConnectCommandReceipt? =
-        sendCommand(viewer, "setRate", buildJsonObject { put("rate", rate.coerceIn(0.25, 4.0)) })
-
-    suspend fun navigate(direction: String, viewer: ConnectViewerContext? = activeViewer): ConnectCommandReceipt? {
-        if (direction !in ConnectNavigationActions) {
-            fail("INVALID_REQUEST", "This remote key is not supported.")
-            return null
-        }
-        val screenRevision = _state.value.snapshot?.revision ?: 0L
-        return sendCommand(viewer, direction, buildJsonObject { put("screenRevision", screenRevision) }, null, null)
+    suspend fun seekTo(positionMs: Long) {
+        val snapshot = _ui.value.snapshot
+        val target = positionMs.coerceAtLeast(0L)
+        val duration = snapshot?.current?.durationMs
+        val clamped = if (duration != null && duration > 0L) target.coerceAtMost(duration) else target
+        sendCommand("seekTo", buildJsonObject { put("positionMs", clamped) })
     }
 
-    /** Cancels a waiting request on the phone side so it cannot open video later. */
-    suspend fun cancelPending(viewer: ConnectViewerContext? = pendingViewer ?: activeViewer) {
-        val pendingId = _state.value.pendingId
-        val target = pendingReceiverId ?: _state.value.selectedReceiverId
-        val context = viewer
-        if (pendingId != null && pendingKind == "item" && context != null && target != null && context.valid) {
-            val token = tokenFor(context)
-            val activeLease = lease
-            if (!token.isNullOrBlank() && activeLease != null) {
-                runCatching {
-                    api.cancelSession(
-                        token = token,
-                        receiverId = target,
-                        generation = pendingGeneration ?: leaseGeneration ?: requireGeneration(),
-                        controllerId = controllerId,
-                        leaseId = activeLease.leaseId,
-                        pendingId = pendingId,
-                    )
+    suspend fun seekBy(deltaMs: Long) {
+        val current = _ui.value.snapshot?.current?.positionMs ?: 0L
+        seekTo((current + deltaMs).coerceAtLeast(0L))
+    }
+
+    suspend fun stopPlayback() = sendCommand("stop", JsonObject(emptyMap()))
+
+    suspend fun goLive() = sendCommand("goLive", JsonObject(emptyMap()))
+
+    suspend fun cancelNext() = sendCommand("cancelNext", JsonObject(emptyMap()))
+
+    suspend fun showInfo() = sendCommand("showInfo", JsonObject(emptyMap()))
+
+    suspend fun dismissInfo() = sendCommand("dismissInfo", JsonObject(emptyMap()))
+
+    suspend fun setAudioTrack(trackId: String) {
+        if (trackId.isBlank() || trackId.length > 96) throw ConnectApiException("INVALID_REQUEST", "That audio track is not valid.")
+        sendCommand("setAudioTrack", buildJsonObject { put("trackId", trackId) })
+    }
+
+    suspend fun setSubtitleTrack(trackId: String?) {
+        if (trackId != null && (trackId.isBlank() || trackId.length > 96)) {
+            throw ConnectApiException("INVALID_REQUEST", "That subtitle track is not valid.")
+        }
+        sendCommand(
+            "setSubtitleTrack",
+            buildJsonObject {
+                if (trackId == null) put("trackId", JsonNull) else put("trackId", trackId)
+            },
+        )
+    }
+
+    suspend fun setRate(rate: Double) {
+        if (!rate.isFinite() || rate < 0.25 || rate > 4.0) {
+            throw ConnectApiException("INVALID_REQUEST", "Choose a speed between 0.25x and 4x.")
+        }
+        sendCommand("setRate", buildJsonObject { put("rate", rate) })
+    }
+
+    suspend fun setQuality(qualityId: String) {
+        if (qualityId.isBlank() || qualityId.length > 96) {
+            throw ConnectApiException("INVALID_REQUEST", "That quality is not valid.")
+        }
+        sendCommand("setQuality", buildJsonObject { put("qualityId", qualityId) })
+    }
+
+    suspend fun navigate(action: String) {
+        if (action !in NAVIGATION_ACTIONS) throw ConnectApiException("INVALID_REQUEST", "That remote key is not valid.")
+        sendCommand(action, buildJsonObject { put("screenRevision", 1) })
+    }
+
+    suspend fun blockThisPhoneOnReceiver() {
+        val state = _ui.value
+        if (state.mode != ConnectMode.Account) throw ConnectApiException("NOT_ALLOWED", "Leave guest mode first.")
+        val receiver = state.selectedReceiver ?: throw ConnectApiException("NO_EXACT_MATCH", "Choose a TV first.")
+        val token = accountToken() ?: throw ConnectApiException("AUTH_REQUIRED", "Sign in again.")
+        api.revoke(
+            token,
+            ConnectBodies.revoke(
+                receiverId = receiver.receiverId,
+                scope = "controller",
+                controllerId = controllerId,
+                targetControllerId = controllerId,
+            ),
+        )
+        _ui.update {
+            it.copy(
+                controllerBlocked = true,
+                lease = null,
+                handoffEnabled = false,
+                notice = "This phone is blocked on that TV.",
+                error = null,
+            )
+        }
+        runCatching { refreshDirectory() }
+    }
+
+    suspend fun endGuestSession() {
+        val state = _ui.value
+        if (state.mode != ConnectMode.Account) throw ConnectApiException("NOT_ALLOWED", "Only an account phone can end a guest session.")
+        val receiver = state.selectedReceiver ?: throw ConnectApiException("NO_EXACT_MATCH", "Choose a TV first.")
+        val token = accountToken() ?: throw ConnectApiException("AUTH_REQUIRED", "Sign in again.")
+        api.revoke(
+            token,
+            ConnectBodies.revoke(receiverId = receiver.receiverId, scope = "guest", controllerId = controllerId),
+        )
+        _ui.update { it.copy(notice = "Guest session ended. The TV now shows the Guest screen.", error = null) }
+        runCatching { refreshSnapshot() }
+    }
+
+    suspend fun removeSelectedReceiver() {
+        val state = _ui.value
+        if (state.mode != ConnectMode.Account) throw ConnectApiException("NOT_ALLOWED", "Leave guest mode first.")
+        val receiver = state.selectedReceiver ?: throw ConnectApiException("NO_EXACT_MATCH", "Choose a TV first.")
+        val token = accountToken() ?: throw ConnectApiException("AUTH_REQUIRED", "Sign in again.")
+        api.revoke(
+            token,
+            ConnectBodies.revoke(receiverId = receiver.receiverId, scope = "receiver", controllerId = controllerId),
+        )
+        _ui.update {
+            it.copy(
+                selectedReceiver = null,
+                generation = null,
+                lease = null,
+                snapshot = null,
+                activeSession = null,
+                pendingStatus = null,
+                waitingForApproval = false,
+                handoffEnabled = false,
+                notice = "TV removed from this account.",
+                error = null,
+            )
+        }
+        runCatching { refreshDirectory() }
+    }
+
+    /** Starts a single bounded state/lease observer for the visible Connect sheet. */
+    fun startObserving() {
+        if (observeJob?.isActive == true) return
+        observeJob = scope.launch {
+            while (true) {
+                val state = _ui.value
+                if ((!state.sheetVisible && !state.remoteVisible) || state.selectedReceiver == null || activeToken() == null) {
+                    kotlinx.coroutines.delay(1_000L)
+                    continue
+                }
+                try {
+                    // Renew guest leases too. A guest keeps one interactive lease, and an expired
+                    // lease makes the stop command (sent when an open is not confirmed in time) fail.
+                    // A lapsed lease is not an auth failure: drop it and keep the observer alive so
+                    // a guest is not signed out and the next action simply acquires a new lease.
+                    if (state.lease != null && (state.lease.expiresAtMs - nowMs()) < 25_000L) {
+                        try {
+                            renewLease()
+                        } catch (error: ConnectApiException) {
+                            if (error.code == "EXPIRED" || error.code == "STALE_STATE" || error.code == "NOT_ALLOWED") {
+                                _ui.update { it.copy(lease = null) }
+                            } else {
+                                throw error
+                            }
+                        }
+                    }
+                    waitForSnapshotOnce(15_000L)
+                } catch (error: ConnectApiException) {
+                    if (error.code == "AUTH_REQUIRED" || error.code == "EXPIRED" || error.code == "NOT_ALLOWED") {
+                        if (_ui.value.mode == ConnectMode.Guest) clearGuestState()
+                        _ui.update { it.copy(lease = null, error = error.message) }
+                        // Cancel only this observer job; a fresh pairing can already own observeJob.
+                        coroutineContext[Job]?.cancel()
+                        return@launch
+                    }
+                    kotlinx.coroutines.delay(1_000L)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Throwable) {
+                    kotlinx.coroutines.delay(1_000L)
                 }
             }
         }
-        pendingKind = null
-        pendingPlayerSetup()
-        prepareRequestId = null
-        _state.value = _state.value.copy(
-            pendingId = null,
-            pendingPurpose = null,
-            phase = ConnectPhase.Idle,
-            remote = _state.value.remote.copy(pendingApprovals = emptyList()),
-        )
     }
 
-    /** Account owner ends any current guest authority on a selected TV. */
-    suspend fun endGuestSession(receiverId: String? = _state.value.selectedReceiverId): Boolean {
-        val target = receiverId ?: return false
-        val token = tokenProvider()
-        if (token.isNullOrBlank()) {
-            fail("AUTH_REQUIRED", CONNECT_AUTH_REQUIRED_MESSAGE)
-            return false
-        }
-        return try {
-            api.revokeAccess(
-                token = token,
-                receiverId = target,
-                controllerId = controllerId,
-                scope = "guest",
+    fun stopObserving() {
+        observeJob?.cancel()
+        observeJob = null
+    }
+
+    private fun activeToken(): String? =
+        if (_ui.value.mode == ConnectMode.Guest) guestToken else accountToken()
+
+    private fun clearGuestState() {
+        guestToken = null
+        guestSignedIn = false
+        // A guest grant is single-session. When it ends, leave guest mode too, or the sheet
+        // stays on a dead guest TV and every action fails with "Sign in or pair with the TV."
+        _ui.update { state ->
+            if (state.mode != ConnectMode.Guest) state else state.copy(
+                mode = ConnectMode.Account,
+                directory = emptyList(),
+                selectedReceiver = null,
+                generation = null,
+                lease = null,
+                snapshot = null,
+                activeSession = null,
+                pendingStatus = null,
+                waitingForApproval = false,
+                guestLabel = null,
+                guestExpiresAtMs = null,
+                remoteVisible = false,
+                handoffEnabled = false,
             )
-            refreshSnapshot(activeViewer, target)
-            true
-        } catch (error: Throwable) {
-            failFrom(error)
-            false
         }
     }
 
-    /** Account owner removes the TV from the directory and revokes its tokens. */
-    suspend fun removeReceiver(receiverId: String? = _state.value.selectedReceiverId): Boolean {
-        val target = receiverId ?: return false
-        val token = tokenProvider()
-        if (token.isNullOrBlank()) {
-            fail("AUTH_REQUIRED", CONNECT_AUTH_REQUIRED_MESSAGE)
-            return false
-        }
-        return try {
-            api.revokeAccess(
-                token = token,
-                receiverId = target,
-                controllerId = controllerId,
-                scope = "receiver",
-            )
-            if (_state.value.selectedReceiverId == target) {
-                _state.value = _state.value.copy(selectedReceiverId = null)
+    private fun applySnapshot(snapshot: ConnectSnapshot) {
+        _ui.update { state ->
+            val previous = state.snapshot
+            // A late response can carry an older snapshot than the one already shown.
+            if (previous != null && previous.generation == snapshot.generation && snapshot.revision < previous.revision) {
+                return@update state
             }
-            loadDevices()
-            true
-        } catch (error: Throwable) {
-            failFrom(error)
-            false
-        }
-    }
-
-    /** Account owner blocks one controller from this TV. */
-    suspend fun blockController(targetControllerId: String, receiverId: String? = _state.value.selectedReceiverId): Boolean {
-        val target = receiverId ?: return false
-        val token = tokenProvider()
-        if (token.isNullOrBlank()) {
-            fail("AUTH_REQUIRED", CONNECT_AUTH_REQUIRED_MESSAGE)
-            return false
-        }
-        return try {
-            api.revokeAccess(
-                token = token,
-                receiverId = target,
-                controllerId = controllerId,
-                scope = "controller",
-                targetControllerId = targetControllerId,
-            )
-            refreshSnapshot(activeViewer, target)
-            true
-        } catch (error: Throwable) {
-            failFrom(error)
-            false
-        }
-    }
-
-    /** Releases the controller lease. Independent TV playback continues. */
-    suspend fun disconnectPhone(viewer: ConnectViewerContext? = activeViewer) {
-        val activeLease = lease ?: return
-        val context = viewer ?: activeViewer ?: return
-        val token = tokenFor(context)
-        try {
-            if (!token.isNullOrBlank()) {
-                api.releaseControl(
-                    token = token,
-                    receiverId = leaseReceiverId ?: _state.value.selectedReceiverId ?: return,
-                    generation = leaseGeneration ?: return,
-                    controllerId = leaseControllerId ?: controllerId,
-                    leaseId = activeLease.leaseId,
+            val current = snapshot.current
+            val session = if (current?.sessionId != null && current.itemId != null) {
+                ConnectActiveSession(
+                    receiverId = state.selectedReceiver?.receiverId ?: "",
+                    sessionId = current.sessionId,
+                    itemId = current.itemId,
                 )
+            } else if (snapshot.availability == "guest_gate" || snapshot.occupancyRevision == 0) {
+                null
+            } else {
+                state.activeSession
             }
-        } catch (error: Throwable) {
-            failFrom(error)
-        } finally {
-            restoreLocalCutover()
-            clearLease()
-            activeViewer = null
-            pendingKind = null
-            pendingPlayerSetup()
-            prepareRequestId = null
-            _state.value = _state.value.copy(
-                phase = ConnectPhase.Idle,
-                remote = ConnectRemoteState(),
-                pendingId = null,
-                pendingPurpose = null,
-                localCutoverActive = false,
+            state.copy(
+                snapshot = snapshot,
+                generation = snapshot.generation.takeIf { it.isNotBlank() } ?: state.generation,
+                pendingStatus = snapshot.pending?.status ?: state.pendingStatus,
+                activeSession = session,
+                controllerBlocked = snapshot.availability == "blocked" || state.controllerBlocked,
             )
         }
-    }
-
-    /** Drops all temporary guest authority and private state from the phone. */
-    fun clearGuest() {
-        restoreLocalCutover()
-        clearLease()
-        activeViewer = null
-        pendingKind = null
-        pendingPlayerSetup()
-        stagedViewer = null
-        stagedItem = null
-        prepareRequestId = null
-        generation = null
-        _state.value = ConnectUiState()
-    }
-
-    /** Sign-out or account change: revoke local references immediately. The installation ID remains. */
-    fun onAccountChanged() {
-        clearGuest()
-    }
-
-    fun clearError() {
-        _state.value = _state.value.copy(error = null, errorCode = null)
-    }
-
-    /** Current verified viewer for remote commands, if a transfer owns the lease. */
-    fun activeViewerOrNull(): ConnectViewerContext? = activeViewer
-
-    private suspend fun tokenFor(viewer: ConnectViewerContext): String? {
-        val guest = viewer.guest ?: _state.value.guest
-        return if (viewer.isGuest && guest != null) guest.grantToken else tokenProvider()
-    }
-
-    private fun rememberLease(value: ConnectLease, receiverId: String, generationValue: String, token: String) {
-        lease = value
-        leaseReceiverId = receiverId
-        leaseGeneration = generationValue
-        leaseToken = token
-        leaseControllerId = controllerId
-        _state.value = _state.value.copy(
-            remote = _state.value.remote.copy(leaseId = value.leaseId, leaseExpiresAtMs = value.expiresAtMs),
-        )
-    }
-
-    private fun clearLease() {
-        lease = null
-        leaseReceiverId = null
-        leaseGeneration = null
-        leaseToken = null
-        leaseControllerId = null
-    }
-
-    private fun requireLease(): ConnectLease {
-        val current = lease ?: throw ConnectException("STALE_STATE", "The remote connection is no longer active.", 409)
-        if (current.expiresAtMs <= clock()) {
-            clearLease()
-            throw ConnectException("EXPIRED", "The remote connection expired. Reconnect.", 410)
-        }
-        return current
-    }
-
-    private fun requireGeneration(): String =
-        generation ?: throw ConnectException("STALE_STATE", "The TV state changed. Refresh and try again.", 409)
-
-    private fun fail(code: String, message: String) {
-        val phase = if (code == "AUTH_REQUIRED") ConnectPhase.Idle else ConnectPhase.Failed(message, code)
-        _state.value = _state.value.copy(phase = phase, busy = false, error = message, errorCode = code)
-    }
-
-    private companion object {
-        val connectLeaseLossCodes = setOf("STALE_STATE", "EXPIRED", "OCCUPIED", "AUTH_REQUIRED")
-    }
-
-    private fun failFrom(error: Throwable) {
-        val (code, message) = connectRedactedError(error)
-        _state.value = _state.value.copy(
-            busy = false,
-            phase = ConnectPhase.Failed(message, code),
-            error = message,
-            errorCode = code,
-        )
     }
 }
+
+/**
+ * A reinstall of the TV app creates a new receiver row; the old one stays offline forever and
+ * looks like the same TV listed twice. When rows share name, platform and product, keep only
+ * the best one unless every row of that group is online (two real TVs of the same model).
+ */
+internal fun collapseDuplicateReceivers(
+    receivers: List<ReceiverSummary>,
+    selectedId: String? = null,
+): List<ReceiverSummary> {
+    val groups = receivers.groupBy {
+        Triple(
+            it.name.trim().lowercase(),
+            it.platform.trim().lowercase(),
+            it.product.trim().lowercase(),
+        )
+    }
+    val hidden = mutableSetOf<String>()
+    for (group in groups.values) {
+        if (group.size < 2 || group.all { it.status == "available" }) continue
+        val keep = group.firstOrNull { it.receiverId == selectedId && it.status == "available" }
+            ?: group.firstOrNull { it.status == "available" }
+            ?: group.firstOrNull { it.receiverId == selectedId }
+            ?: group.maxByOrNull { it.lastContactAtMs ?: it.lastUsedAtMs ?: 0L }
+        group.forEach { if (it.receiverId != keep?.receiverId) hidden += it.receiverId }
+    }
+    return receivers.filter { it.receiverId !in hidden }
+}
+
+internal val NAVIGATION_ACTIONS = setOf("up", "down", "left", "right", "select", "back", "appHome")
+
+private const val LEASE_MS = 45_000L
+private const val TRANSFER_ATTEMPTS = 3
+private const val STOP_RETRY_WINDOW_MS = 30_000L
+private const val STOP_RETRY_DELAY_MS = 2_000L
+private const val STOP_RETRY_WAIT_MS = 1_500L

@@ -12,6 +12,7 @@ enum class AppIconResource {
     PlayerSource,
     PlayerEpisodes,
     LibraryAddPlus,
+    RoosterConnect,
 }
 
 @Composable
