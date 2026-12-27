@@ -12,10 +12,10 @@ internal actual object WatchStatsStorage : WatchStatsStore {
         preferences = context.getSharedPreferences("nuvio_watch_stats", Context.MODE_PRIVATE)
     }
 
-    override fun keys(): Set<String> = preferences?.all?.keys.orEmpty()
-    override fun load(key: String): String? = preferences?.getString(key, null)
-    override fun save(key: String, value: String) { preferences?.edit()?.putString(key, value)?.apply() }
-    override fun remove(key: String) { preferences?.edit()?.remove(key)?.apply() }
+    actual override fun keys(): Set<String> = preferences?.all?.keys.orEmpty()
+    actual override fun load(key: String): String? = preferences?.getString(key, null)
+    actual override fun save(key: String, value: String) { preferences?.edit()?.putString(key, value)?.apply() }
+    actual override fun remove(key: String) { preferences?.edit()?.remove(key)?.apply() }
 }
 
 internal actual fun watchStatsLocalDay(epochMs: Long): WatchStatsDay {

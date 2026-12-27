@@ -58,6 +58,11 @@ class ConnectController(
     private var guestToken: String? = null
     private var guestSignedIn: Boolean = false
     private var observeJob: Job? = null
+    private var nextLookupJob: Job? = null
+    private var nextLookupItem: String? = null
+    private var nextLookupAttempts = 0
+    private var autoplaySessionId: String? = null
+    private var autoplayOriginProfile: Int? = null
     private val remoteMutex = Mutex()
 
     fun snapshot(): ConnectUiState = _ui.value
@@ -265,7 +270,107 @@ class ConnectController(
             ),
         )
         applySnapshot(result.snapshot)
+        scheduleNextLookup(result.snapshot)
+        confirmCurrentAdvance(result.snapshot)
         return result.snapshot
+    }
+
+    private fun scheduleNextLookup(snapshot: ConnectSnapshot) {
+        val state = _ui.value
+        val current = snapshot.current
+        if (current?.itemId != nextLookupItem) {
+            nextLookupJob?.cancel()
+            nextLookupItem = current?.itemId
+            nextLookupAttempts = 0
+        }
+        if (current == null || current.sessionId != autoplaySessionId || activeProfileId() != autoplayOriginProfile ||
+            current.autoplaySuspended || !state.sheetVisible ||
+            (current.mode != "handoff" && (current.mode != "local" || current.sourceMode != "tv" || state.mode == ConnectMode.Guest)) ||
+            !com.nuvio.app.features.player.PlayerSettingsRepository.uiState.value.streamAutoPlayNextEpisodeEnabled
+        ) {
+            nextLookupJob?.cancel()
+            return
+        }
+        if (nextLookupJob?.isActive == true || nextLookupAttempts >= 2) return
+        val duration = current.durationMs ?: return
+        if (duration <= 0 || current.positionMs < duration / 2 || duration - current.positionMs > 120_000) return
+        val content = current.content?.let {
+            runCatching { ConnectJson.decodeFromJsonElement(ConnectContent.serializer(), it) }.getOrNull()
+        } ?: return
+        if (content.kind != "episode") return
+        val catalogId = content.catalogId ?: return
+        val sessionId = current.sessionId ?: return
+        val itemId = current.itemId ?: return
+        val receiver = state.selectedReceiver ?: return
+        val lease = state.lease ?: return
+        val profile = activeProfileId()
+        nextLookupAttempts++
+        nextLookupJob = scope.launch {
+            try {
+                val resolved = if (current.mode == "handoff") {
+                    com.nuvio.app.features.player.resolveConnectNextHandoff(
+                        catalogId, "series", "series", content.season, content.episode,
+                    ) ?: return@launch
+                } else null
+                val metadata = if (current.mode == "local") {
+                    com.nuvio.app.features.player.resolveConnectNextMetadata(
+                        catalogId, content.season, content.episode,
+                    ) ?: return@launch
+                } else null
+                val latest = _ui.value
+                if (!latest.sheetVisible || latest.snapshot?.current?.itemId != itemId ||
+                    latest.snapshot?.current?.autoplaySuspended == true || activeProfileId() != profile ||
+                    latest.lease?.leaseId != lease.leaseId) return@launch
+                val token = activeToken() ?: return@launch
+                val next = metadata ?: resolved?.let {
+                    registerHandoffNext(it.next, it.source, token, receiver.receiverId, snapshot.generation)
+                } ?: return@launch
+                api.registerNext(token, buildJsonObject {
+                    put("v", 1)
+                    put("requestId", connectRequestId("next"))
+                    put("receiverId", receiver.receiverId)
+                    put("generation", snapshot.generation)
+                    put("controllerId", controllerId)
+                    put("leaseId", lease.leaseId)
+                    put("sessionId", sessionId)
+                    put("itemId", itemId)
+                    put("next", ConnectJson.encodeToJsonElement(ConnectNext.serializer(), next))
+                })
+                if (nextLookupItem == itemId) nextLookupAttempts = 2
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                // A transient lookup failure is not evidence that no streams exist.
+            }
+        }
+    }
+
+    private suspend fun confirmCurrentAdvance(snapshot: ConnectSnapshot) {
+        val state = _ui.value
+        val current = snapshot.current ?: return
+        if (current.sessionId != autoplaySessionId || activeProfileId() != autoplayOriginProfile) return
+        val intent = current.advanceIntent ?: return
+        val lease = state.lease ?: return
+        val receiver = state.selectedReceiver ?: return
+        if (!canConfirmConnectAdvance(
+                current, lease, state.sheetVisible,
+                com.nuvio.app.features.player.PlayerSettingsRepository.uiState.value.streamAutoPlayNextEpisodeEnabled,
+                nowMs(),
+            )
+        ) return
+        val token = activeToken() ?: return
+        val sessionId = current.sessionId ?: return
+        api.confirmAdvance(token, kotlinx.serialization.json.buildJsonObject {
+            put("v", 1)
+            put("requestId", connectRequestId("advance-confirm"))
+            put("receiverId", receiver.receiverId)
+            put("generation", snapshot.generation)
+            put("sessionId", sessionId)
+            put("itemId", intent.itemId)
+            put("controllerId", controllerId)
+            put("leaseId", lease.leaseId)
+            put("intentId", intent.intentId)
+        })
     }
 
     suspend fun releaseControl() {
@@ -491,6 +596,7 @@ class ConnectController(
         fullHandoff: Boolean = false,
         nextSource: ConnectMediaSource? = null,
     ): ConnectActiveSession? {
+        val transferOriginProfile = activeProfileId()
         val state = _ui.value
         val receiver = state.selectedReceiver ?: throw ConnectApiException("NO_EXACT_MATCH", "Choose a TV first.")
         val token = activeToken() ?: throw ConnectApiException("AUTH_REQUIRED", "Sign in or pair with the TV.")
@@ -643,6 +749,8 @@ class ConnectController(
                 )
             }
         val session = ConnectActiveSession(receiver.receiverId, commit.sessionId, commit.itemId)
+        autoplaySessionId = commit.sessionId
+        autoplayOriginProfile = transferOriginProfile
         _ui.update { state ->
             state.copy(
                 activeSession = session,
@@ -1254,6 +1362,7 @@ class ConnectController(
     }
 
     fun stopObserving() {
+        nextLookupJob?.cancel()
         observeJob?.cancel()
         observeJob = null
     }
@@ -1350,3 +1459,19 @@ private const val TRANSFER_ATTEMPTS = 3
 private const val STOP_RETRY_WINDOW_MS = 30_000L
 private const val STOP_RETRY_DELAY_MS = 2_000L
 private const val STOP_RETRY_WAIT_MS = 1_500L
+
+
+// A cached successor or a prior lease alone cannot authorize the next item.
+internal fun canConfirmConnectAdvance(
+    current: ConnectCurrentState,
+    lease: LeaseInfo,
+    connectedControlsVisible: Boolean,
+    autoplayEnabled: Boolean,
+    nowMs: Long,
+): Boolean {
+    val intent = current.advanceIntent ?: return false
+    return connectedControlsVisible && autoplayEnabled && !current.autoplaySuspended &&
+        !intent.confirmed && current.state == "ended" && current.naturalEnded &&
+        current.itemId == intent.itemId && lease.leaseId == intent.leaseId &&
+        lease.expiresAtMs > nowMs && intent.expiresAtMs > nowMs
+}

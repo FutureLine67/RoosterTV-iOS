@@ -1,3 +1,7 @@
+#if FULL && STORE
+#error("Select exactly one Apple TV edition.")
+#endif
+
 import SwiftUI
 import AVKit
 
@@ -33,6 +37,7 @@ let cloud = backend + "/functions/v1/livetv-cloud/v1"
 let cinema = "https://v3-cinemeta.strem.io"
 #endif
 let subs = "https://opensubtitles-v3.strem.io"
+#endif
 func escape(_ value: String) -> String {
     value.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
 }
@@ -48,9 +53,11 @@ final class NoRedirect: NSObject, URLSessionTaskDelegate {
 }
 private let privateSession = URLSession(configuration: .ephemeral, delegate: NoRedirect(), delegateQueue: nil)
 
-struct Channel: Identifiable {
+struct Channel: Identifiable, Equatable {
     let id, name, logo, guide, playlist, stream: String
     let direct: URL?
+    var group = ""
+    var number = ""
     var terms: Set<String> {
         Set((name+" "+guide).uppercased().components(separatedBy:CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty })
     }
@@ -58,11 +65,17 @@ struct Channel: Identifiable {
 struct Card: Identifiable {
     let id, title, subtitle, logo: String
     var channels: [Channel] = []
+    var score = ""
 }
-struct Show: Identifiable {
+struct Show: Identifiable, Codable {
     let id, type, name, poster: String
+    var background = ""
+    var description = ""
     var playlist = ""
     var items: [Row] = []
+    private enum CodingKeys: String, CodingKey {
+        case id, type, name, poster, background, description, playlist
+    }
 }
 struct Playing: Identifiable {
     let id = UUID()
@@ -79,9 +92,23 @@ struct Playing: Identifiable {
     @Published var profiles: [Row] = []
     @Published var profile = 0
     @Published var channels: [Channel] = []
+    @Published var guideFavorites: [String] = []
+    @Published var guideRecents: [String] = []
+    @Published var guideSaving = false
+    @Published var guideLoaded = false
+    var guidePreferenceOwner = ""
+    var guideURLs: [String: URL] = [:]
+    var cachedGuide: (url: URL, expires: Date, channels: [String: [TVProgramme]])?
     @Published var local: [Card] = []
+    @Published var localMatches: [LocalStationMatch] = []
+    @Published var localArea = ""
+    @Published var localLoading = false
+    private var localRequest = UUID()
     @Published var sports: [Card] = []
     @Published var catalog: [Show] = []
+    @Published var library: [Show] = []
+    @Published var libraryReady = false
+    var libraryRevision = UUID()
     @Published var zip = ""
     @Published var playing: Playing?
     @Published var error = ""
@@ -101,7 +128,7 @@ struct Playing: Identifiable {
         if newer { updateNotice = "RoosterTV " + version + " is available at " + site + "/#downloads. Sign the Apple TV package before installation." }
         else if !automatic { updateNotice = "You are using the latest version." }
     }
-    func request(_ path: String, _ body: Row? = nil, method: String? = nil) async throws -> Any {
+    func request(_ path: String, _ body: Row? = nil, method: String? = nil, emptyOnNotFound: Bool = false) async throws -> Any {
         guard let url = URL(string:path), url.scheme == "https", url.user == nil, url.password == nil else { throw Failure("Invalid address.") }
         var request = URLRequest(url:url, timeoutInterval:35)
         request.httpShouldHandleCookies = false
@@ -124,6 +151,7 @@ struct Playing: Identifiable {
         }
         let (data, response) = try await (route == .other ? URLSession.shared : privateSession).data(for:request)
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if code == 404 && emptyOnNotFound { return Row() }
         guard (200..<300).contains(code) else {
             if code == 503 { throw Failure("Service under maintenance. Please try again later.") }
             if code == 401 { throw Failure("Your session expired or the sign-in details are incorrect.") }
@@ -154,8 +182,11 @@ struct Playing: Identifiable {
         if profiles.isEmpty { throw Failure("No profiles found. Create a profile in your RoosterTV account.") }
     }
     func signOut() {
+        guideFavorites = []; guideRecents = []; guideSaving = false; guideLoaded = false; guidePreferenceOwner = ""
         generation = UUID()
         libraryServers = []
+        localRequest = UUID(); localMatches = []; localArea = ""; localLoading = false
+        library = []; libraryReady = false; libraryRevision = UUID()
         token = ""; profiles = []; importing = false; icons = []; profile = 0; channels = []; local = []; sports = []; zip = ""; catalog = []
         playing = nil; feedbackStatus = ""
         guest = false; needsSource = false; playlists = []; addons = []; addonProfile = 1
@@ -174,6 +205,11 @@ struct Playing: Identifiable {
 
     func enter(_ id: Int) {
         generation = UUID()
+        guideFavorites = []; guideRecents = []; guideSaving = false; guideLoaded = false; guidePreferenceOwner = ""
+        localRequest = UUID(); localMatches = []; localArea = ""; localLoading = false
+        importing = false; channels = []; local = []; zip = ""
+        guideURLs = [:]; cachedGuide = nil
+        library = []; libraryReady = false; libraryRevision = UUID()
         needsSource = !hasSources
         profile = id
         let current = generation
@@ -181,7 +217,6 @@ struct Playing: Identifiable {
         Task {
             do { try await loadChannels(current) }
             catch { if current == generation { self.error = "Could not load TV channels. Check your account playlists and retry." } }
-            if current == generation { try? await loadCatalog("movie","") }
         }
     }
     func loadChannels(_ current: UUID? = nil) async throws {
@@ -193,6 +228,7 @@ struct Playing: Identifiable {
         guard generation == session else { return }
         let sources = playlists
         var result: [Channel] = []
+        var guides: [String: URL] = [:]
         for source in sources where source["enabled"] as? Bool != false && source["importLive"] as? Bool != false {
             guard generation == session else { return }
             let id = source.text("id")
@@ -207,6 +243,15 @@ struct Playing: Identifiable {
                     text = (list as? Row)?.text("text") ?? (list as? String ?? "")
                 }
                 var info = ""
+                let header = text.prefix { !$0.isNewline }
+                for attribute in ["url-tvg", "x-tvg-url"] {
+                    if let start = header.range(of: attribute + "=\"", options: .caseInsensitive),
+                       let url = URL(string: String(header[start.upperBound...].prefix { $0 != "\"" && $0 != "," })),
+                       ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
+                        guides[id] = url
+                        break
+                    }
+                }
                 var cursor = text.startIndex
                 var processed = 0
                 while cursor < text.endIndex {
@@ -224,10 +269,13 @@ struct Playing: Identifiable {
                         guard let field = info.range(of:key+"=\"") else { return "" }
                         return String(info[field.upperBound...].prefix { $0 != "\"" })
                     }
-                    result.append(Channel(id:id+"-"+String(result.count),name:String(info.split(separator:",").last ?? ""),logo:attr("tvg-logo"),guide:attr("tvg-id"),playlist:id,stream:"",direct:url))
+                    result.append(Channel(id:id+"-"+String(result.count),name:String(info.split(separator:",").last ?? ""),logo:attr("tvg-logo"),guide:attr("tvg-id"),playlist:id,stream:"",direct:url,group:attr("group-title"),number:attr("tvg-chno")))
                     info = ""
                 }
             } else {
+                let categories = (try? await request(query+"live&action=get_live_categories")) as? [Row] ?? []
+                guard generation == session else { return }
+                let groupNames = Dictionary(categories.map { ($0.text("category_id"),$0.text("category_name")) },uniquingKeysWith:{ first,_ in first })
                 let rows = (try? await request(query+"live&action=get_live_streams")) as? [Row] ?? []
                 for (offset,row) in rows.enumerated() where !row.text("stream_id").isEmpty {
                     if offset % 200 == 0 {
@@ -235,12 +283,14 @@ struct Playing: Identifiable {
                         guard generation == session else { return }
                     }
                     let sid = row.text("stream_id")
-                    result.append(Channel(id:id+"-"+sid,name:row.text("name"),logo:row.text("stream_icon"),guide:row.text("epg_channel_id"),playlist:id,stream:sid,direct:nil))
+                    result.append(Channel(id:id+"-"+sid,name:row.text("name"),logo:row.text("stream_icon"),guide:row.text("epg_channel_id"),playlist:id,stream:sid,direct:nil,group:groupNames[row.text("category_id")] ?? "",number:row.text("num")))
                 }
             }
         }
         guard generation == session else { return }
         channels = result
+        guideURLs = guides
+        cachedGuide = nil
         importing = false
         needsSource = !hasSources
         if guest { return }
@@ -248,47 +298,51 @@ struct Playing: Identifiable {
         guard generation == session else { return }
         try? await loadSports()
     }
-    func play(_ channel: Channel) async throws {
-        if let url = channel.direct { playing = Playing(url:url); return }
+    func channelPlayback(_ channel: Channel) async throws -> Playing {
+        if let url = channel.direct { return Playing(url:url) }
+        let owner = guideOwner
         let query = cloud+"/stream-ticket?kind=live&ext=m3u8&playlistId="+escape(channel.playlist)+"&id="+escape(channel.stream)
         let ticket = try await object(query).text("ticket")
         guard !ticket.isEmpty, let url = URL(string:backend+"/api/livetv/hls?ticket="+escape(ticket)) else { throw Failure("No playable stream was found.") }
-        playing = Playing(url:url)
+        guard guideOwner == owner else { throw CancellationError() }
+        return Playing(url:url)
+    }
+    func play(_ channel: Channel) async throws {
+        let owner=guideOwner
+        let item=try await channelPlayback(channel)
+        guard guideOwner == owner else { throw CancellationError() }
+        rememberGuideChannel(channel)
+        playing=item
     }
     func loadLocal(_ newZip: String?) async throws {
-        let id = profile
+        let id = profile, session = generation, token = UUID()
         if let value = newZip, value.range(of:"^[0-9]{5}$",options:.regularExpression) == nil { throw Failure("Enter a five-digit ZIP.") }
-        let response = try await object(backend+"/api/account/local-channels?profile=\(id)"+(newZip.map{"&zip="+$0} ?? ""))
-        guard profile == id else { return }
-        if response["saved"] as? Bool == false { throw Failure("The ZIP could not be saved.") }
+        localRequest = token; localLoading = true
+        defer { if localRequest == token { localLoading = false } }
+        let response = try await object(backend+"/api/account/local-channels?profile=\(id)&starred=1"+(newZip.map{"&zip="+$0} ?? ""))
+        try Task.checkCancellation()
+        guard profile == id && generation == session && localRequest == token else { return }
+        if response["saved"] as? Bool == false || response["error"] != nil { throw Failure("The ZIP could not be saved. Check it and try again.") }
         zip = response.text("zip")
-        let indexed = channels.map { ($0,$0.terms) }
-        var cards: [Card] = []
-        for row in response.rows("stations") {
-            let call = row.text("callsign").uppercased().components(separatedBy:"-")[0]
-            let city = row.text("location").components(separatedBy:",")[0].uppercased()
-            for feed in [row]+row.rows("subchannels") {
-                let network = feed.text("network"), number = feed.text("channel")
-                let candidates = indexed.filter { pair in
-                    let exact = !call.isEmpty && pair.1.contains(call)
-                    let affiliate = network.count >= 2 && pair.0.name.uppercased().contains(network.uppercased())
-                    if network != row.text("network") { return affiliate && (exact || (!city.isEmpty && pair.0.name.uppercased().contains(city))) }
-                    return exact || (affiliate && !city.isEmpty && pair.0.name.uppercased().contains(city))
-                }.map { $0.0 }
-                cards.append(Card(id:call+number+network,title:number+"  "+network,subtitle:call+" · "+row.text("location"),logo:candidates.first?.logo ?? "",channels:candidates))
-            }
-        }
-        local = cards.sorted { $0.channels.count > $1.channels.count }
+        localArea = response.text("area")
+        localMatches = StationMatcher.stations(response.rows("stations"),channels:channels)
+        local = localMatches.map { Card(id:$0.id,title:$0.station.title,subtitle:$0.station.detail,logo:$0.logo,channels:$0.channels) }
     }
     func loadSports() async throws {
         let session = generation
-        let rows = try await object(backend+"/api/account/sports").rows("events")
+        let feed = try await object(backend + "/api/account/sports")
         guard generation == session else { return }
-        let indexed = channels.map { ($0,$0.terms) }
-        sports = rows.prefix(120).map { row in
-            let names = Set(row.text("broadcast").uppercased().components(separatedBy:CharacterSet.alphanumerics.inverted).filter{$0.count >= 3})
-            let matches = indexed.filter { !$0.1.isDisjoint(with:names) }.map{$0.0}
-            return Card(id:row.text("id"),title:row.text("title"),subtitle:row.text("status")+" · "+row.text("broadcast"),logo:matches.first?.logo ?? "",channels:matches)
+        guard let leagues = feed["leagues"] as? [Row] else { throw Failure("Could not read the sports schedule.") }
+        let indexed = channels.map { ($0, $0.terms) }
+        sports = leagues.flatMap { league in
+            league.rows("events").map { row in
+                let broadcast = row.text("broadcast")
+                let names = Set(broadcast.uppercased().components(separatedBy: CharacterSet.alphanumerics.inverted).filter { $0.count >= 2 && $0 != "TV" })
+                let matches = indexed.filter { !$0.1.isDisjoint(with: names) }.map { $0.0 }
+                let subtitle = [league.text("name"), row.text("status"), broadcast].filter { !$0.isEmpty }.joined(separator: " · ")
+                return Card(id: league.text("id") + ":" + row.text("id"), title: row.text("title"), subtitle: subtitle,
+                            logo: matches.first?.logo ?? "", channels: matches)
+            }
         }
     }
     func loadCatalog(_ type:String,_ search:String) async throws {
@@ -372,6 +426,15 @@ struct Playing: Identifiable {
               let url = URL(string: cloud+"/stream?ticket="+escape(ticket)) else { return [] }
         return [Playing(url:url,episode:video)]
     }
+    func catalogEntries(_ type:String,_ search:String) async throws -> [Show] {
+        #if FULL
+        let suffix = search.isEmpty ? "" : "/search="+escape(search)
+        let data = try await object(cinema+"/catalog/"+type+"/top"+suffix+".json")
+        return data.rows("metas").map { Show(id:$0.text("id"),type:type,name:$0.text("name"),poster:$0.text("poster"),background:$0.text("background"),description:$0.text("description")) }
+        #else
+        return try await storeCatalog(type, search)
+        #endif
+    }
     #if FULL
     func install(_ value: String) async throws {
         let path = value.replacingOccurrences(of:"stremio://",with:"https://")
@@ -382,6 +445,9 @@ struct Playing: Identifiable {
     }
     #endif
     func options(_ type:String, _ video:String, name:String) async throws -> [Playing] {
+        #if STORE
+        return try await storeOptions(type, video)
+        #else
         var sources: [Playing] = []
         #if FULL
         for addon in addons where addon["enabled"] as? Bool != false {
@@ -428,5 +494,6 @@ struct Playing: Identifiable {
             }
         }
         return sources
+        #endif
     }
 }

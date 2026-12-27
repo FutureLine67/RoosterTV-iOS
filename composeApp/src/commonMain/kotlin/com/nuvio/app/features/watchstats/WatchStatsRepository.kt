@@ -20,7 +20,12 @@ internal interface WatchStatsStore {
     fun remove(key: String)
 }
 
-internal expect object WatchStatsStorage : WatchStatsStore
+internal expect object WatchStatsStorage : WatchStatsStore {
+    override fun keys(): Set<String>
+    override fun load(key: String): String?
+    override fun save(key: String, value: String)
+    override fun remove(key: String)
+}
 
 internal object WatchStatsRepository : WatchStatsRecorder(WatchStatsStorage) {
     fun clearAccountData() = runBlocking { clearAll() }

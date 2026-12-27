@@ -19,6 +19,7 @@ struct ChannelList: View {
 struct Listings: View {
     @EnvironmentObject var account: Account
     let cards: [Card]
+    var hideScores = false
     var body: some View {
         ScrollView {
             LazyVGrid(columns:[GridItem(.adaptive(minimum:470),spacing:40)],spacing:36) {
@@ -30,6 +31,7 @@ struct Listings: View {
                             VStack(alignment:.leading) {
                                 Text(item.title).bold().lineLimit(2)
                                 Text(item.subtitle).font(.caption).lineLimit(1)
+                                if !hideScores && !item.score.isEmpty { Text(item.score).bold() }
                                 Text(item.channels.isEmpty ? "No match" : "\(item.channels.count) feeds").font(.caption).foregroundStyle(.orange)
                             }
                             Spacer()
@@ -63,6 +65,9 @@ struct Details: View {
             AsyncImage(url:URL(string:show.poster)) { image in image.resizable().scaledToFit() } placeholder: { ProgressView() }.frame(width:420)
             VStack {
                 Text(show.name).font(.title)
+                Button(account.containsInLibrary(show) ? "Remove from Library" : "Add to Library") {
+                    account.run { try await account.toggleSaved(show) }
+                }.disabled(!account.libraryReady || account.busy)
                 if show.type == "movie" { Button("Find sources") { search(show.id) } }
                 else {
                     List(episodes.indices,id:\.self) { index in
@@ -76,12 +81,20 @@ struct Details: View {
                 }
             }
         }.task {
+            if !account.libraryReady {
+                do { try await account.refreshLibrary() }
+                catch { if !Task.isCancelled { account.error = error.localizedDescription } }
+            }
             if show.type == "series" {
                 #if FULL
                 let data = try? await account.object(cinema+"/meta/series/"+show.id+".json")
                 episodes = (data?["meta"] as? Row)?.rows("videos") ?? []
                 #else
-                episodes = show.items
+                if !show.items.isEmpty { episodes = show.items }
+                else {
+                do { episodes = try await account.storeEpisodes(show.id) }
+                catch { message = error.localizedDescription }
+                }
                 #endif
             }
         }
@@ -131,8 +144,10 @@ struct Watch: View {
         if parts.count == 3 { query += "&season="+escape(parts[1])+"&episode="+escape(parts[2]) }
         if let data = try? await account.object(query), let segment = data["intro"] as? Row,
            let a = Double(segment.text("start_sec")), let b = Double(segment.text("end_sec")), b > a { intro = (a,b) }
+        #if FULL
         let results = try? await account.object(subs+"/subtitles/"+type+"/"+item.episode+".json")
         subtitles = results?.rows("subtitles") ?? []
+        #endif
     }
     var body: some View {
         ZStack(alignment:.bottom) {
@@ -239,47 +254,144 @@ struct Settings: View {
         }
     }
 }
+struct CatalogHome: View {
+    @EnvironmentObject var account: Account
+    @State private var movies: [Show] = []
+    @State private var series: [Show] = []
+    @State private var failure = ""
+    @State private var reload = 0
+    @FocusState private var focusedID: String?
+
+    private func shelf(_ title: String, _ entries: [Show]) -> some View {
+        VStack(alignment: .leading) {
+            Text(title).font(.headline)
+            ScrollView(.horizontal) {
+                LazyHStack(spacing: 32) {
+                    ForEach(entries) { entry in
+                        NavigationLink { Details(show: entry) } label: {
+                            AsyncImage(url: URL(string: entry.poster)) { image in
+                                image.resizable().scaledToFill()
+                            } placeholder: { Text(entry.name).lineLimit(2) }
+                            .frame(width: 180, height: 270).clipped()
+                        }
+                        .buttonStyle(.card)
+                        .focused($focusedID, equals: entry.type + entry.id)
+                        .accessibilityLabel(entry.name)
+                    }
+                }.padding(16)
+            }
+        }
+    }
+
+    var body: some View {
+        let hero = (movies + series).first { $0.type + $0.id == focusedID } ?? movies.first ?? series.first
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                if let hero {
+                    ZStack(alignment: .bottomLeading) {
+                        GeometryReader { frame in
+                            AsyncImage(url: URL(string: hero.background)) { image in
+                                image.resizable().scaledToFill()
+                            } placeholder: { Color.black }
+                            .frame(width: frame.size.width, height: frame.size.height).clipped()
+                        }
+                        LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+                        VStack(alignment: .leading) {
+                            Text(hero.name).font(.largeTitle).bold()
+                            Text(hero.description).lineLimit(3).frame(maxWidth: 880, alignment: .leading)
+                        }.padding(32)
+                    }.frame(height: 360)
+                }
+                if !movies.isEmpty { shelf("Popular - Movie", movies) }
+                if !series.isEmpty { shelf("Popular - Series", series) }
+                if !failure.isEmpty {
+                    Text(failure)
+                    Button("Retry") { reload += 1 }
+                } else if hero == nil { ProgressView() }
+            }
+        }.task(id: reload) {
+            failure = ""
+            do {
+                movies = try await account.catalogEntries("movie", "")
+                series = try await account.catalogEntries("series", "")
+                if movies.isEmpty && series.isEmpty { failure = "No titles available." }
+            } catch { if !Task.isCancelled { failure = error.localizedDescription } }
+        }
+    }
+}
+
+private enum TVDestination: String, CaseIterable {
+    case home = "Home", search = "Search", library = "Library", live = "Live TV"
+    case local = "Local", sports = "Sports", calendar = "Calendar", settings = "Settings"
+    var symbol: String {
+        switch self {
+        case .home: return "house"
+        case .search: return "magnifyingglass"
+        case .library: return "bookmark"
+        case .live: return "tv"
+        case .local: return "location"
+        case .sports: return "sportscourt"
+        case .calendar: return "calendar"
+        case .settings: return "gearshape"
+        }
+    }
+}
+
 struct Home: View {
     @EnvironmentObject var account: Account
     @State private var zip = ""
     @State private var editingZip = false
     @State private var query = ""
     @State private var search = ""
-    @State private var type = "movie"
+    @State private var selection = TVDestination.home
+    @FocusState private var railFocus: TVDestination?
+
     var body: some View {
-        TabView {
+        HStack(spacing: 32) {
+            VStack(alignment: .leading, spacing: 9) {
+                ForEach(TVDestination.allCases, id: \.self) { destination in
+                    Button {
+                        selection = destination
+                    } label: {
+                        HStack(spacing: 14) {
+                            Image(systemName: destination.symbol).frame(width: 38)
+                            if railFocus != nil { Text(destination.rawValue).font(.headline) }
+                        }.padding(.horizontal, 14).frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+                    }
+                    .buttonStyle(.plain)
+                    .focusEffectDisabled()
+                    .foregroundStyle(railFocus == destination ? Color.black : Color.white)
+                    .background(railFocus == destination ? Color.white : selection == destination ? Color.white.opacity(0.18) : .clear, in: Capsule())
+                    .focused($railFocus, equals: destination)
+                    .accessibilityLabel(destination.rawValue)
+                }
+            }.frame(width: railFocus == nil ? 72 : 250).focusSection()
+            content.frame(maxWidth: .infinity, maxHeight: .infinity).focusSection()
+        }.background(Color(white:0.04).ignoresSafeArea())
+            .fullScreenCover(item:$account.playing) { item in Watch(item:item) }
+    }
+
+    @ViewBuilder private var content: some View {
+        switch selection {
+        case .home: NavigationStack { CatalogHome() }
+        case .library: NavigationStack { SavedLibrary() }
+        case .live:
             NavigationStack {
                 VStack {
                     HStack {
                         TextField("Search your channels",text:$query)
                         Button("Refresh") { account.run { try await account.loadChannels() } }
                     }
-                    ChannelList(channels:query.isEmpty ? account.channels : account.channels.filter{$0.name.localizedCaseInsensitiveContains(query)})
+                    TVGuide(channels:query.isEmpty ? account.channels : account.channels.filter{$0.name.localizedCaseInsensitiveContains(query)})
                 }
-            }.tabItem { Label("Live TV",systemImage:"tv") }
-            if !account.guest {
-                NavigationStack {
-                    VStack {
-                        HStack {
-                            if account.zip.isEmpty || editingZip {
-                                TextField("Five-digit ZIP",text:$zip)
-                                Button("Save ZIP") { account.run { try await account.loadLocal(zip); editingZip = false } }
-                                if !account.zip.isEmpty { Button("Cancel") { zip = account.zip; editingZip = false } }
-                            } else {
-                                Text("Local stations · " + account.zip)
-                                Button("Edit ZIP") { editingZip = true }
-                            }
-                        }.padding(.horizontal,48)
-                        Listings(cards:account.local)
-                    }.onChange(of:account.zip,initial:true) { _,value in zip = value; editingZip = false }.onDisappear { editingZip = false; zip = account.zip }
-                }.tabItem { Label("Local",systemImage:"location") }
-                NavigationStack {
-                    VStack {
-                        Button("Refresh sports") { account.run { try await account.loadSports() } }
-                        Listings(cards:account.sports)
-                    }
-                }.tabItem { Label("Sports",systemImage:"sportscourt") }
             }
+        case .calendar: NavigationStack { ReleaseCalendar().id(account.generation.uuidString+":"+String(account.profile)) }
+        case .local:
+            if account.guest { Text("Sign in to load your ZIP and local stations.") }
+            else { NavigationStack { LocalTV().id(account.generation.uuidString+":"+String(account.profile)) } }
+        case .sports:
+            NavigationStack { SportsHub() }
+        case .search:
             NavigationStack {
                 VStack {
                     HStack {
@@ -302,9 +414,14 @@ struct Home: View {
                         if account.catalog.isEmpty { Recovery(emotion:"sad",message:"Nothing here yet. Search for a movie or TV show.") }
                     }
                 }
-            }.tabItem { Label("Discover",systemImage:"film") }
-            NavigationStack { Settings() }.tabItem { Label("Settings",systemImage:"gearshape") }
-        }.fullScreenCover(item:$account.playing) { item in Watch(item:item) }
+            }.task {
+                if account.catalog.isEmpty && search.isEmpty {
+                    do { try await account.loadCatalog("movie", "") }
+                    catch { if !Task.isCancelled { account.error = error.localizedDescription } }
+                }
+            }
+        case .settings: NavigationStack { Settings() }
+        }
     }
 }
 
@@ -329,10 +446,11 @@ struct Start: View {
                 VStack(spacing:24) {
                     Image("Brand").resizable().scaledToFit().frame(height:135)
                     if account.profiles.isEmpty {
+                        Text("Watch your library, anywhere").font(.title2)
                         TextField("Email",text:$email).textContentType(.emailAddress)
                         SecureField("Password",text:$password)
                         Button("Sign in") { account.run { defer { password = "" }; try await account.signIn(email,password) } }
-                        Button("Continue as guest") { account.run { password = ""; try await account.openGuest() } }
+                        Button("Continue without account") { account.run { password = ""; try await account.openGuest() } }
                     } else if let index = selected {
                         SecureField("Profile PIN",text:$pin)
                         Button("Continue") { account.run { defer { pin = "" }; try await account.select(account.profiles[index],pin:pin); selected = nil } }

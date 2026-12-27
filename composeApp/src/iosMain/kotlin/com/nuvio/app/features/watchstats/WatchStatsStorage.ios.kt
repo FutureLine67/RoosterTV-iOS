@@ -15,11 +15,11 @@ internal actual object WatchStatsStorage : WatchStatsStore {
     private const val prefix = "nuvio_watch_stats_"
     private val defaults get() = NSUserDefaults.standardUserDefaults
 
-    override fun keys(): Set<String> = defaults.dictionaryRepresentation().keys.asSequence()
+    actual override fun keys(): Set<String> = defaults.dictionaryRepresentation().keys.asSequence()
         .filterIsInstance<String>().filter { it.startsWith(prefix) }.map { it.removePrefix(prefix) }.toSet()
-    override fun load(key: String): String? = defaults.stringForKey(prefix + key)
-    override fun save(key: String, value: String) = defaults.setObject(value, forKey = prefix + key)
-    override fun remove(key: String) = defaults.removeObjectForKey(prefix + key)
+    actual override fun load(key: String): String? = defaults.stringForKey(prefix + key)
+    actual override fun save(key: String, value: String) = defaults.setObject(value, forKey = prefix + key)
+    actual override fun remove(key: String) = defaults.removeObjectForKey(prefix + key)
 }
 
 internal actual fun watchStatsLocalDay(epochMs: Long): WatchStatsDay {

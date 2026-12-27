@@ -33,6 +33,12 @@ interface ConnectApi {
     suspend fun claimGuest(accountToken: String?, body: JsonObject): GuestGrantResult
     suspend fun acquire(token: String, body: JsonObject): LeaseResult
     suspend fun renew(token: String, body: JsonObject): LeaseResult
+    suspend fun registerNext(token: String, body: JsonObject) {
+        throw UnsupportedOperationException("Successor registration is unavailable")
+    }
+    suspend fun confirmAdvance(token: String, body: JsonObject) {
+        throw UnsupportedOperationException("Automatic advancement confirmation is unavailable")
+    }
     suspend fun release(token: String, body: JsonObject)
     suspend fun registerMediaReference(token: String, body: JsonObject): MediaReferenceResult
     suspend fun prepare(token: String, body: JsonObject): PrepareResult
@@ -140,6 +146,12 @@ class HttpConnectApi(
 
     override suspend fun renew(token: String, body: JsonObject): LeaseResult =
         post(token, "control/renew", body, LeaseResult.serializer())
+
+    override suspend fun registerNext(token: String, body: JsonObject) =
+        postUnit(token, "sessions/next", body)
+
+    override suspend fun confirmAdvance(token: String, body: JsonObject) =
+        postUnit(token, "sessions/advance-confirm", body)
 
     override suspend fun release(token: String, body: JsonObject) =
         postUnit(token, "control/release", body)

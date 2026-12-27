@@ -28,6 +28,7 @@ internal fun LazyListScope.settingsRootContent(
     item(key = "active-profile-actions") {
         val profiles by ProfileRepository.state.collectAsStateWithLifecycle()
         val active = profiles.activeProfile
+        val avatars by com.nuvio.app.features.profiles.AvatarRepository.avatars.collectAsStateWithLifecycle()
         var editing by remember(active?.profileIndex) { mutableStateOf(false) }
         if (active != null || onSwitchProfileClick != null) {
             SettingsGroup(isTablet = isTablet) {
@@ -35,7 +36,7 @@ internal fun LazyListScope.settingsRootContent(
                     SettingsNavigationRow(
                         title = stringResource(Res.string.settings_edit_current_profile),
                         description = profile.name,
-                        icon = Icons.Default.Edit,
+                        trailingContent = { com.nuvio.app.features.profiles.ActiveProfileMiniAvatar(profile, avatars, true, size = 40) },
                         isTablet = isTablet,
                         onClick = { editing = true },
                     )
@@ -79,6 +80,13 @@ internal fun LazyListScope.settingsRootContent(
                                 onClick = onWatchPartyClick,
                             )
                         }
+                        SettingsGroupDivider(isTablet = isTablet)
+                        SettingsPageRow(
+                            page = SettingsPage.ContentDiscovery,
+                            description = Res.string.compose_settings_root_content_discovery_description,
+                            isTablet = isTablet,
+                            onPageClick = onPageClick,
+                        )
                     }
                     SettingsCategory.Look -> {
                         SettingsPageRow(
@@ -87,27 +95,24 @@ internal fun LazyListScope.settingsRootContent(
                             isTablet = isTablet,
                             onPageClick = onPageClick,
                         )
-                        SettingsGroupDivider(isTablet = isTablet)
-                        SettingsPageRow(
-                            page = SettingsPage.Layout,
-                            description = Res.string.compose_settings_root_layout_description,
-                            isTablet = isTablet,
-                            onPageClick = onPageClick,
-                        )
                     }
                     SettingsCategory.Watch -> {
-                        SettingsPageRow(
-                            page = SettingsPage.ContentDiscovery,
-                            description = Res.string.compose_settings_root_content_discovery_description,
-                            isTablet = isTablet,
-                            onPageClick = onPageClick,
-                        )
-                        SettingsGroupDivider(isTablet = isTablet)
                         SettingsPageRow(
                             page = SettingsPage.Playback,
                             description = Res.string.settings_playback_subtitle,
                             isTablet = isTablet,
                             onPageClick = onPageClick,
+                        )
+                    }
+                    SettingsCategory.Connect -> {
+                        SettingsNavigationRow(
+                            title = "Rooster TV Connect",
+                            description = "Play on a TV, pair a screen or open the remote",
+                            icon = Icons.Default.NetworkCheck,
+                            isTablet = isTablet,
+                            onClick = {
+                                com.nuvio.app.connect.ConnectRuntime.controller.launch { openSheet() }
+                            },
                         )
                     }
                     SettingsCategory.Services -> {
@@ -133,25 +138,6 @@ internal fun LazyListScope.settingsRootContent(
                             onPageClick = onPageClick,
                         )
                         SettingsGroupDivider(isTablet = isTablet)
-                        SettingsPageRow(
-                            page = SettingsPage.Advanced,
-                            description = Res.string.compose_settings_root_advanced_description,
-                            isTablet = isTablet,
-                            onPageClick = onPageClick,
-                        )
-                        if (isIos) {
-                            SettingsGroupDivider(isTablet = isTablet)
-                            SettingsNavigationRow(
-                                title = stringResource(IosAvailabilityCopy.vpn.title),
-                                description = stringResource(IosAvailabilityCopy.vpn.description),
-                                icon = Icons.Default.NetworkCheck,
-                                isTablet = isTablet,
-                                onClick = { onPageClick(SettingsPage.IosAvailability) },
-                            )
-                        } else {
-                            PlatformVpnProfilesRow(isTablet)
-                        }
-                        SettingsGroupDivider(isTablet = isTablet)
                         val feedback = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
                         SettingsNavigationRow(
                             title = "Suggestions & Bugs",
@@ -167,6 +153,21 @@ internal fun LazyListScope.settingsRootContent(
                             isTablet = isTablet,
                             onPageClick = onPageClick,
                         )
+                        SettingsGroupDivider(isTablet = isTablet)
+                        SettingsPageRow(
+                            page = SettingsPage.Layout,
+                            description = Res.string.compose_settings_root_layout_description,
+                            isTablet = isTablet,
+                            onPageClick = onPageClick,
+                        )
+                        SettingsGroupDivider(isTablet = isTablet)
+                        SettingsPageRow(
+                            page = SettingsPage.Advanced,
+                            description = Res.string.compose_settings_root_advanced_description,
+                            isTablet = isTablet,
+                            onPageClick = onPageClick,
+                        )
+
                     }
                 }
             }

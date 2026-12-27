@@ -180,12 +180,6 @@ internal fun LazyListScope.sharingSettingsContent(s:SharingUiState,isTablet:Bool
     ExpandHeader(stringResource(Res.string.sharing_group_sync),stringResource(Res.string.sharing_section_sync_summary),isOpen,isTablet,Icons.Default.Sync) {s.toggle(SHARING_SYNC)}
    }}
    if(SHARING_SYNC in s.open) item("sync-body") {LiveTvSettingsBody(isTablet,onlySync=true)}
-   // ------------------------------------------------ Backups
-   item("backups") {SettingsGroup(isTablet) {
-    val isOpen=SHARING_BACKUPS in s.open
-    ExpandHeader(stringResource(Res.string.sharing_section_backups),stringResource(Res.string.sharing_section_backups_summary),isOpen,isTablet,Icons.Default.Backup) {s.toggle(SHARING_BACKUPS)}
-   }}
-   if(SHARING_BACKUPS in s.open) item("backups-body") {LiveTvSettingsBody(isTablet,onlyBackups=true)}
    // ------------------------------------------------ Choices for each setting
    if(!SharingPlatform.available) {row("unsupported",{stringResource(Res.string.sharing_section_choices)},{stringResource(Res.string.sharing_unsupported)}) {};return}
    item("choices") {SettingsGroup(isTablet) {

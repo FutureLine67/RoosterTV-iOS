@@ -44,6 +44,7 @@ internal enum class SettingsCategory(
     You(Res.string.settings_group_you, Icons.Default.Person),
     Look(Res.string.settings_group_look, Icons.Default.Palette),
     Watch(Res.string.settings_group_watch, Icons.Rounded.PlayArrow),
+    Connect(Res.string.settings_group_connect, Icons.Default.LiveTv),
     Services(Res.string.settings_group_services, Icons.Default.Link),
     System(Res.string.settings_group_system, Icons.Rounded.Settings),
 }

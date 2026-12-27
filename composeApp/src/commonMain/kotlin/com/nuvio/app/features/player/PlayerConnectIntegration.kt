@@ -141,7 +141,14 @@ internal data class ConnectNextHandoff(
  * Resolves the next episode and a playable HTTPS stream for an episode handoff. Returns null
  * when there is no next episode, it has not aired, or no connect-compatible stream resolves.
  */
-internal suspend fun PlayerLaunch.resolveConnectNextHandoff(): ConnectNextHandoff? {
+internal suspend fun PlayerLaunch.resolveConnectNextHandoff(): ConnectNextHandoff? =
+    resolveConnectNextHandoff(parentMetaId, parentMetaType, contentType, seasonNumber, episodeNumber) { rankNextEpisodeStreams(it) }
+
+internal suspend fun resolveConnectNextHandoff(
+    parentMetaId: String, parentMetaType: String, contentType: String?,
+    seasonNumber: Int?, episodeNumber: Int?,
+    rankStreams: (List<StreamItem>) -> List<StreamItem> = { it },
+): ConnectNextHandoff? {
     val season = seasonNumber ?: return null
     val episode = episodeNumber ?: return null
     if (!parentMetaType.equals("series", ignoreCase = true) &&
@@ -170,17 +177,24 @@ internal suspend fun PlayerLaunch.resolveConnectNextHandoff(): ConnectNextHandof
             // for every other addon or plugin to finish its search.
             val source = PlayerStreamsRepository.episodeStreamsState
                 .transformWhile { state ->
-                    val candidates = rankNextEpisodeStreams(
+                    if (!PlayerStreamsRepository.episodeRequestMatches(
+                            parentMetaType, nextVideo.id, nextSeason, nextEpisode,
+                        )) return@transformWhile false
+                    val candidates = rankStreams(
                         state.groups.flatMap { group -> group.streams }
                     )
                     val match = candidates.firstNotNullOfOrNull { candidate ->
                         resolveNextEpisodeSource(candidate, nextSeason, nextEpisode)
                     }
+                    if (!PlayerStreamsRepository.episodeRequestMatches(
+                            parentMetaType, nextVideo.id, nextSeason, nextEpisode,
+                        )) return@transformWhile false
                     if (match != null) {
                         emit(match)
                         false
                     } else {
-                        !state.isAnyLoading
+                        // A pending provider can still return the next episode.
+                        state.isAnyLoading
                     }
                 }
                 .firstOrNull() ?: return@withTimeoutOrNull null
@@ -347,4 +361,21 @@ internal suspend fun PlayerScreenRuntime.restoreAfterFailedConnectCutover() = wi
     }
     connectResumeAfterCutover = false
     publishConnectPlayback()
+}
+
+/** Ordering metadata only. TV-owned playback must never resolve a phone source. */
+internal suspend fun resolveConnectNextMetadata(catalogId: String, season: Int?, episode: Int?): ConnectNext? {
+    if (season == null || episode == null) return null
+    return withTimeoutOrNull(25_000L) {
+        val next = MetaDetailsRepository.fetch("series", catalogId)?.videos?.let {
+            PlayerNextEpisodeRules.resolveNextEpisode(it, season, episode)
+        } ?: return@withTimeoutOrNull null
+        if (!PlayerNextEpisodeRules.hasEpisodeAired(next.released)) return@withTimeoutOrNull null
+        ConnectNext(
+            ref = "next_" + (Random.nextLong() ushr 1).toString(36),
+            content = ConnectContent(kind = "episode", catalogId = catalogId, videoId = next.id,
+                season = next.season, episode = next.episode).sanitized(),
+            preview = ConnectPreview(title = next.title.take(120)),
+        )
+    }
 }

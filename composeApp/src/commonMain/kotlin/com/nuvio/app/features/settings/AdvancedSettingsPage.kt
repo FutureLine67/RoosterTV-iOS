@@ -144,6 +144,19 @@ internal fun LazyListScope.advancedSettingsContent(
             }
         }
     }
+    item("advanced-backups") {
+        SettingsSection(title = "Backups", isTablet = isTablet) {
+            com.nuvio.app.features.livetv.ui.LiveTvSettingsBody(isTablet, onlyBackups = true)
+        }
+    }
+    if (!com.nuvio.app.isIos) {
+        item {
+            SettingsGroup(isTablet = isTablet) {
+                PlatformVpnProfilesRow(isTablet)
+            }
+        }
+    }
+
 }
 
 @Composable

@@ -156,12 +156,15 @@ internal fun liveTvSettingsSearchEntries(): List<SettingsSearchEntry> {
     // Where Profiles & Sync exists, sync and backups live there.
     val sharing = com.nuvio.app.features.sharing.SharingPlatform.available
     if (sharing) {
-        targetPage = SettingsPage.Sharing
+        targetPage = SettingsPage.Advanced
         section = Res.string.sharing_section_backups
     }
     row(Res.string.livetv_import_file, Res.string.livetv_import_file_description)
     row(Res.string.livetv_export_file, Res.string.livetv_export_file_description)
-    if (sharing) section = Res.string.sharing_group_sync
+    if (sharing) {
+        targetPage = SettingsPage.Sharing
+        section = Res.string.sharing_group_sync
+    }
     if (drive.available && !drive.connected && !sharing) row(Res.string.livetv_drive_sign_in, Res.string.livetv_drive_sign_in_description)
     if (drive.available && drive.connected) row(Res.string.livetv_drive_account)
     if (drive.available && drive.connected) row(Res.string.livetv_drive_auto_sync, Res.string.livetv_drive_auto_sync_description)

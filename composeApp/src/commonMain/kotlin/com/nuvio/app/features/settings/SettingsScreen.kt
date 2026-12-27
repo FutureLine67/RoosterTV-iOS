@@ -937,7 +937,7 @@ private fun TabletSettingsScreen(
     onWatchPartyClick: () -> Unit = {},
 ) {
     val sharingState=rememberSharingUiState(page==SettingsPage.Sharing)
-    var selectedCategory by rememberSaveable { mutableStateOf(SettingsCategory.Look.name) }
+    var selectedCategory by remember { mutableStateOf(SettingsCategory.You.name) }
     val activeCategory = settingsCategoryForName(selectedCategory)
     val statusBarPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val topOffset = max(statusBarPadding + 24.dp, 48.dp) + 64.dp
