@@ -64,6 +64,12 @@ import Foundation
                                                hasNext: true, alreadyOffered: false, dismissed: false), "Up Next near end")
         expect(!ConnectNextRules.shouldOfferNext(positionMs: 10000, durationMs: 60000,
                                                 hasNext: true, alreadyOffered: false, dismissed: false), "Up Next not early")
+        expect(!ConnectNextRules.shouldOfferNext(positionMs: 29000, durationMs: 60000,
+                                                hasNext: true, alreadyOffered: false, dismissed: false), "short item waits until halfway")
+        expect(ConnectNextRules.shouldOfferNext(positionMs: 30000, durationMs: 60000,
+                                               hasNext: true, alreadyOffered: false, dismissed: false), "short item halfway boundary")
+        expect(!ConnectNextRules.shouldOfferNext(positionMs: 61000, durationMs: 60000,
+                                                hasNext: true, alreadyOffered: false, dismissed: false), "past end is not a countdown offer")
         expect(!ConnectNextRules.shouldOfferNext(positionMs: 55000, durationMs: 60000,
                                                 hasNext: false, alreadyOffered: false, dismissed: false), "no successor no offer")
         expect(!ConnectNextRules.shouldOfferNext(positionMs: 55000, durationMs: 60000,

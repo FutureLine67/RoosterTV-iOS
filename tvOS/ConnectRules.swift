@@ -199,7 +199,7 @@ enum ConnectNextRules {
                                alreadyOffered: Bool, dismissed: Bool) -> Bool {
         guard hasNext, !alreadyOffered, !dismissed, let durationMs, durationMs > 0 else { return false }
         let remaining = durationMs - positionMs
-        return remaining <= offerWindowMs || Double(positionMs) >= Double(durationMs) * 0.9
+        return positionMs >= durationMs / 2 && remaining >= 0 && remaining <= min(offerWindowMs, durationMs / 2)
     }
 
     // Host-source guests need local consent. A guest sending their own stream
