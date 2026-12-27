@@ -20,8 +20,9 @@ import kotlinx.coroutines.withContext
  * provider connection. It is never called while a request is waiting for TV approval.
  */
 object ConnectLocalPlaybackGate {
-    var releaseForCutover: (suspend () -> Unit)? = null
+    var releaseForCutover: (suspend () -> Long?)? = null
     var restoreAfterFailedCutover: (suspend () -> Unit)? = null
+    var externalSnapshot: ((Long, Long, Boolean, Boolean) -> Unit)? = null
     var onTransferCommitted: (() -> Unit)? = null
 }
 

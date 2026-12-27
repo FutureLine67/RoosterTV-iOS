@@ -462,7 +462,17 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
     }
 
     DisposableEffect(Unit) {
-        val release: suspend () -> Unit = { releaseForConnectCutover() }
+        val external: (Long, Long, Boolean, Boolean) -> Unit = { position, duration, playing, ended ->
+            val externalSample = playbackSnapshot.copy(positionMs = position.coerceAtLeast(0L),
+                durationMs = duration.coerceAtLeast(0L), isPlaying = playing, isEnded = ended, isLoading = false)
+            connectResumePositionMs = position.coerceAtLeast(0L)
+            // External routes own their controls. Do not wake local autoplay or another decoder.
+            playbackSnapshot = externalSample.copy(isPlaying = false, isEnded = false)
+            if (ended) WatchProgressRepository.flushPlaybackProgress(session = playbackSession, snapshot = externalSample)
+            else WatchProgressRepository.upsertPlaybackProgress(session = playbackSession, snapshot = externalSample)
+        }
+        com.nuvio.app.connect.ConnectLocalPlaybackGate.externalSnapshot = external
+        val release: suspend () -> Long? = { releaseForConnectCutover() }
         val restore: suspend () -> Unit = { restoreAfterFailedConnectCutover() }
         val committed: () -> Unit = { scope.launch { connectTransferExitRequested = true } }
         com.nuvio.app.connect.ConnectLocalPlaybackGate.releaseForCutover = release
@@ -470,6 +480,7 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
         com.nuvio.app.connect.ConnectLocalPlaybackGate.onTransferCommitted = committed
         onDispose {
             val gate = com.nuvio.app.connect.ConnectLocalPlaybackGate
+            if (gate.externalSnapshot === external) gate.externalSnapshot = null
             if (gate.releaseForCutover === release) gate.releaseForCutover = null
             if (gate.restoreAfterFailedCutover === restore) gate.restoreAfterFailedCutover = null
             if (gate.onTransferCommitted === committed) gate.onTransferCommitted = null
@@ -921,7 +932,7 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
         playerSettingsUiState.streamAutoPlayNextEpisodeEnabled,
         nextEpisodeCardDismissed,
     ) {
-        val shouldShow = nextEpisodeInfo != null && !nextEpisodeCardDismissed && isAtNextEpisodeThreshold()
+        val shouldShow = !connectCutoverReleased && nextEpisodeInfo != null && !nextEpisodeCardDismissed && isAtNextEpisodeThreshold()
         if (nextEpisodeAutoPlayAutomatic &&
             (!shouldShow || !playerSettingsUiState.streamAutoPlayNextEpisodeEnabled)
         ) {

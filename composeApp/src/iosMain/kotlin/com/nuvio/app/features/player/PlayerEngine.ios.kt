@@ -32,6 +32,7 @@ import com.nuvio.app.features.audiosync.createIosAudioSyncFallback
 import com.nuvio.app.features.autosync.IosAutoSyncMpvPlatform
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.serialization.encodeToString
@@ -93,8 +94,12 @@ actual fun PlatformPlayerSurface(
         return
     }
 
+    val released = remember(bridge) { CompletableDeferred<Unit>() }
     val controller = remember(bridge) {
-        object : PlayerEngineController, PlayerSystemControlSource {
+        object : PlayerEngineController, PlayerSystemControlSource, PlayerReleaseAcknowledgement {
+            override suspend fun awaitRelease() { released.await() }
+            override fun currentSeekPositionMs(requirePlaying: Boolean): Long? =
+                if (requirePlaying && !bridge.getIsPlaying()) null else bridge.getPositionMs().coerceAtLeast(0L)
             override val keepsPlaybackInBackground: Boolean
                 get() = bridge.getKeepsPlaybackInBackground()
 
@@ -349,7 +354,8 @@ actual fun PlatformPlayerSurface(
     val autoSyncController = remember(controller, autoSyncCoordinator) {
         object :
             AutoSyncMpvEngineController(controller, autoSyncCoordinator, bridge::replaceExternalSubtitle),
-            PlayerSystemControlSource by controller {}
+            PlayerSystemControlSource by controller,
+            PlayerReleaseAcknowledgement by controller {}
     }
 
     LaunchedEffect(autoSyncController, sourceUrl, sourceAudioUrl, sourceHeaders, sourceResponseHeaders) {
@@ -429,7 +435,12 @@ actual fun PlatformPlayerSurface(
         bridge.setSubtitleTextHandler { subtitleText = it }
         onDispose {
             bridge.setSubtitleTextHandler(null)
-            bridge.destroy()
+            try {
+                bridge.destroy()
+                released.complete(Unit)
+            } catch (error: Throwable) {
+                released.completeExceptionally(error)
+            }
         }
     }
 

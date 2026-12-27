@@ -42,7 +42,7 @@ class ConnectController(
     private val nowMs: () -> Long = { connectNowMs() },
     private val localPlayback: () -> ConnectLocalPlayback = { ConnectPlaybackBridge.snapshot() },
     private val mediaSource: () -> ConnectMediaSource? = { ConnectPlaybackBridge.mediaSource() },
-    private val onCutover: suspend () -> Unit = {},
+    private val onCutover: suspend () -> Long? = { null },
     private val onCutoverFailed: suspend () -> Unit = {},
     private val onCutoverCommitted: () -> Unit = {},
     // Slow TVs and software decoders can take 20 s or more to show the first frame.
@@ -597,11 +597,12 @@ class ConnectController(
         nextSource: ConnectMediaSource? = null,
     ): ConnectActiveSession? {
         val transferOriginProfile = activeProfileId()
+        val transferSourceUrl = mediaSource()?.url
         val state = _ui.value
         val receiver = state.selectedReceiver ?: throw ConnectApiException("NO_EXACT_MATCH", "Choose a TV first.")
         val token = activeToken() ?: throw ConnectApiException("AUTH_REQUIRED", "Sign in or pair with the TV.")
         val generation = ensureGeneration(receiver, token)
-        val handoffPositionMs = if (intent.content.kind == "live") 0L else intent.positionMs.coerceAtLeast(0L)
+        var handoffPositionMs = if (intent.content.kind == "live") 0L else intent.positionMs.coerceAtLeast(0L)
         val profileId = when {
             _ui.value.mode == ConnectMode.Account && intent.mode == "handoff" -> activeProfileId()
             _ui.value.mode == ConnectMode.Guest && guestSignedIn -> activeProfileId()
@@ -639,6 +640,7 @@ class ConnectController(
         // request waits. With older servers that invalidates the prepared request ("The TV state
         // changed. Ask again."), so prepare and commit are retried with a fresh snapshot.
         var cutoverReleased = false
+        var cutoverAttempted = false
         var attempt = 0
         while (true) {
             attempt += 1
@@ -695,7 +697,15 @@ class ConnectController(
             // The receiver is ready to open the item. Only now may the phone release its own player.
             if (!cutoverReleased) {
                 try {
-                    onCutover()
+                    val local = localPlayback()
+                    if (intent.mode == "handoff" && !fullHandoff && !local.staged && local.content == intent.content) {
+                        if (mediaSource()?.url != transferSourceUrl) throw ConnectApiException("STALE_STATE", "The phone stream changed. Send it again.")
+                        cutoverAttempted = true
+                        val finalPosition = onCutover()
+                        if (intent.content.kind != "live" && finalPosition != null) handoffPositionMs = finalPosition.coerceAtLeast(0L)
+                    } else if (intent.mode == "handoff" && local.playing && !local.staged) {
+                        throw ConnectApiException("LOCAL_DECISION_REQUIRED", "Stop the other item on your phone before sending this stream.")
+                    }
                 } catch (error: Throwable) {
                     runCatching {
                         api.cancel(
@@ -703,12 +713,14 @@ class ConnectController(
                             ConnectBodies.cancel(receiver.receiverId, generationNow, controllerId, lease.leaseId, prepare.pendingId),
                         )
                     }
+                    if (cutoverAttempted && activeProfileId() == transferOriginProfile) runCatching { onCutoverFailed() }
                     if (error is ConnectApiException) throw error
                     throw ConnectApiException("UNAVAILABLE", "The phone could not release its local playback.")
                 }
                 cutoverReleased = true
             }
             val commit = try {
+                if (activeProfileId() != transferOriginProfile) throw ConnectApiException("STALE_STATE", "The phone profile changed. Send the item again.")
                 api.commit(
                     token,
                     ConnectBodies.commit(
@@ -740,12 +752,16 @@ class ConnectController(
                         ConnectBodies.cancel(receiver.receiverId, generationNow, controllerId, lease.leaseId, prepare.pendingId),
                     )
                 }
-                if (cutoverReleased && !fullHandoff) runCatching { onCutoverFailed() }
+                val definitivelyRejected = error is ConnectApiException && error.code in setOf(
+                    "INVALID_REQUEST", "NOT_ALLOWED", "STALE_STATE", "EXPIRED", "LOCAL_DECISION_REQUIRED", "AUTH_REQUIRED")
+                if (definitivelyRejected && cutoverAttempted && !fullHandoff && activeProfileId() == transferOriginProfile) {
+                    runCatching { onCutoverFailed() }
+                }
                 if (error is ConnectApiException) throw error
                 throw ConnectApiException(
                     "UNAVAILABLE",
                     if (fullHandoff) "The TV could not start this item. Try again."
-                    else "The TV could not start the item. Local playback was restored.",
+                    else "The TV result is unknown. Check the TV; phone playback stays stopped.",
                 )
             }
         val session = ConnectActiveSession(receiver.receiverId, commit.sessionId, commit.itemId)
@@ -771,7 +787,7 @@ class ConnectController(
         when (awaitTransferOutcome(receiver, generation, token, commit.sessionId, commit.itemId)) {
             TransferOutcome.Confirmed -> Unit
             TransferOutcome.TerminalFailure -> {
-                if (!fullHandoff) runCatching { onCutoverFailed() }
+                if (cutoverAttempted && !fullHandoff && activeProfileId() == transferOriginProfile) runCatching { onCutoverFailed() }
                 val message = if (fullHandoff) {
                     "The TV could not open this item. Try again."
                 } else {
@@ -796,41 +812,14 @@ class ConnectController(
                     }
                     throw ConnectApiException("UNAVAILABLE", message)
                 }
-                // Do not leave local playback stopped silently. Ask the TV to stop the unconfirmed
-                // item when possible, then restore the paused phone player.
-                runCatching {
-                    api.command(
-                        token,
-                        ConnectBodies.command(
-                            receiverId = receiver.receiverId,
-                            generation = generationNow,
-                            controllerId = controllerId,
-                            leaseId = lease.leaseId,
-                            action = "stop",
-                            args = JsonObject(emptyMap()),
-                            expectedSessionId = commit.sessionId,
-                            expectedItemId = commit.itemId,
-                        ),
-                    )
-                }
-                runCatching { onCutoverFailed() }
-                _ui.update {
-                    it.copy(
-                        activeSession = null,
-                        notice = null,
-                        error = "The TV did not confirm playback. Local playback was restored.",
-                    )
-                }
-                // A stop command lives 5 s on the server. A slow TV can be between inbox polls
-                // when the first stop is sent, so keep sending it until the TV ends the session.
-                launchStopRetries(token, receiver, generationNow, lease.leaseId, commit.sessionId, commit.itemId)
-                throw ConnectApiException(
-                    "UNAVAILABLE",
-                    "The TV did not confirm playback. Local playback was restored.",
-                )
+                // A queued stop is not a release acknowledgement. Keep the phone stopped
+                // until an authoritative terminal result prevents a second provider connection.
+                val message = "The TV has not confirmed playback. Check the TV or use its remote; phone playback stays stopped."
+                _ui.update { it.copy(notice = null, error = message) }
+                throw ConnectApiException("UNAVAILABLE", message)
             }
         }
-        onCutoverCommitted()
+        if (cutoverAttempted) onCutoverCommitted()
         _ui.update {
             it.copy(
                 notice = "Playing on ${receiver.name.ifBlank { "the TV" }}.",

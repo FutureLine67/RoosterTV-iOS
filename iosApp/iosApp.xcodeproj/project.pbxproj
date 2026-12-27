@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		C057CA570000000000000001 /* GoogleCastDynamic in Frameworks */ = {isa = PBXBuildFile; productRef = C057CA570000000000000002 /* GoogleCastDynamic */; };
 		00D03D91225651D5731ABC43 /* sherpa-onnx in Frameworks */ = {isa = PBXBuildFile; productRef = E603BFE30915ECF4124745D6 /* sherpa-onnx */; };
 		0A1B2C3D4E5F60718293A4BD /* DownloadsWidgetExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 0A1B2C3D4E5F60718293A4B5 /* DownloadsWidgetExtension.appex */; };
 		48F16EBC823E83EAAA09C0FE /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 85E7C6938899908633B6C313 /* Foundation.framework */; };
@@ -116,6 +117,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				7397CF462F80FE3A00AC0F84 /* MPVKit in Frameworks */,
+				C057CA570000000000000001 /* GoogleCastDynamic in Frameworks */,
 				00D03D91225651D5731ABC43 /* sherpa-onnx in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -253,6 +255,7 @@
 			name = iosApp;
 			packageProductDependencies = (
 				A1B2C3D4E5F6A7B8C9D0E1F2 /* MPVKit */,
+				C057CA570000000000000002 /* GoogleCastDynamic */,
 				E603BFE30915ECF4124745D6 /* sherpa-onnx */,
 			);
 			productName = iosApp;
@@ -287,6 +290,7 @@
 			mainGroup = 4BD16EE0A246E7EC8E40D563;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				C057CA570000000000000003 /* google-cast-ios-sdk */,
 				F1E2D3C4B5A6F7E8D9C0B1A2 /* XCRemoteSwiftPackageReference "MPVKit" */,
 				75DBC0B8F3AD53303D6E38D2 /* XCRemoteSwiftPackageReference "sherpa-onnx" */,
 			);
@@ -739,6 +743,7 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		C057CA570000000000000003 /* google-cast-ios-sdk */ = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/googlecast/google-cast-ios-sdk"; requirement = {kind = exactVersion; version = 4.8.6; }; };
 		75DBC0B8F3AD53303D6E38D2 /* XCRemoteSwiftPackageReference "sherpa-onnx" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "file:///Users/nolanturner/Documents/RoosterTV/RoosterTV-iOS/LocalPackages/sherpa-onnx";
@@ -758,6 +763,7 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		C057CA570000000000000002 /* GoogleCastDynamic */ = {isa = XCSwiftPackageProductDependency; package = C057CA570000000000000003 /* google-cast-ios-sdk */; productName = GoogleCastDynamic; };
 		A1B2C3D4E5F6A7B8C9D0E1F2 /* MPVKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = F1E2D3C4B5A6F7E8D9C0B1A2 /* XCRemoteSwiftPackageReference "MPVKit" */;

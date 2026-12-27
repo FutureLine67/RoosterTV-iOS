@@ -328,8 +328,19 @@ internal fun PlayerScreenRuntime.publishConnectPlayback() {
  * the stream at the saved position.
  */
 internal suspend fun PlayerScreenRuntime.releaseForConnectCutover() = withContext(Dispatchers.Main.immediate) {
+    if (connectCutoverReleased) {
+        val pending = connectReleaseAwaiter ?: error("No decoder release acknowledgement is available")
+        kotlinx.coroutines.withTimeout(5_000L) { pending.awaitRelease() }
+        return@withContext connectResumePositionMs
+    }
+    val releaseAwaiter = playerController as? PlayerReleaseAcknowledgement
+        ?: error("The local decoder is not ready to acknowledge release")
+    connectReleaseAwaiter = releaseAwaiter
     connectResumeAfterCutover = shouldPlay || playbackSnapshot.isPlaying
-    connectResumePositionMs = playbackSnapshot.positionMs.coerceAtLeast(0L)
+    val releasingController = playerController
+    connectResumePositionMs = releasingController?.currentSeekPositionMs()?.coerceAtLeast(0L)
+        ?: playbackSnapshot.positionMs.coerceAtLeast(0L)
+    playbackSnapshot = playbackSnapshot.copy(positionMs = connectResumePositionMs)
     connectCutoverReleased = true
     cancelNextEpisodeAutoPlay()
     cancelLiveEndReconnect(resetAttempts = true)
@@ -342,11 +353,14 @@ internal suspend fun PlayerScreenRuntime.releaseForConnectCutover() = withContex
     initialLoadCompleted = true
     playbackSnapshot = playbackSnapshot.copy(isPlaying = false, isLoading = false, isEnded = false)
     publishConnectPlayback()
+    kotlinx.coroutines.withTimeout(5_000L) { releaseAwaiter.awaitRelease() }
+    connectResumePositionMs
 }
 
 internal suspend fun PlayerScreenRuntime.restoreAfterFailedConnectCutover() = withContext(Dispatchers.Main.immediate) {
     if (!connectCutoverReleased) return@withContext
     connectCutoverReleased = false
+    connectReleaseAwaiter = null
     val resumePositionMs = connectResumePositionMs
     connectResumePositionMs = 0L
     // Live TV has no position to keep; VOD reopens where it stopped.

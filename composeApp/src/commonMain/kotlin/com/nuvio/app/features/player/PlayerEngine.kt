@@ -6,6 +6,11 @@ import androidx.compose.ui.Modifier
 /** Available only while the Android built-in Live TV engine owns a local, usable buffer. */
 data class LiveTimeshiftState(val starting: Boolean, val canSeek: Boolean, val canGoLive: Boolean)
 
+/** Optional native acknowledgement: completes only after the decoder and provider connection close. */
+interface PlayerReleaseAcknowledgement {
+    suspend fun awaitRelease()
+}
+
 interface PlayerEngineController {
     val playbackEngine: AndroidPlaybackEngine? get() = null
     fun play()

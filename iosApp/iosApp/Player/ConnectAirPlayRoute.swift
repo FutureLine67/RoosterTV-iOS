@@ -161,7 +161,7 @@ final class AirPlayVideoRouteController: NSObject {
         try? AVAudioSession.sharedInstance().setActive(true)
         item.seek(to: clamped, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] _ in
             Task { @MainActor [weak self] in
-                guard let self else { return }
+                guard let self, self.item === item else { return }
                 self.isSeekingStart = false
                 if self.pendingAutoplay { self.player.play() }
             }

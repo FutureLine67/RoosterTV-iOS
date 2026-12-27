@@ -65,12 +65,14 @@ final class ProcessMemory: NSObject, AppHeadroomProvider {
 }
 
 @main
+@MainActor
 struct iOSApp: App {
     @State private var showOpening = true
     @UIApplicationDelegateAdaptor(OrientationLockAppDelegate.self) private var appDelegate
 
     init() {
         ProcessMemory.shared.start()
+        ConnectExternalRoutes.shared.install()
     }
 
     var body: some Scene {
