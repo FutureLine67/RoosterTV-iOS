@@ -29,7 +29,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CheckCircleOutline
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -42,7 +42,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -72,12 +74,10 @@ class DetailDownloadAction(val isSeries: Boolean, val onClick: () -> Unit)
 
 val LocalDetailDownloadAction = staticCompositionLocalOf<DetailDownloadAction?> { null }
 
-/** Opens the Rooster TV sheet for the currently selected title or episode; null hides the action. */
-val LocalDetailConnectAction = staticCompositionLocalOf<(() -> Unit)?> { null }
-
 data class DetailSecondaryAction(
     val label: String,
-    val icon: ImageVector,
+    val icon: ImageVector? = null,
+    val painter: Painter? = null,
     val isActive: Boolean = false,
     val onClick: () -> Unit = {},
     val onLongClick: (() -> Unit)? = null,
@@ -169,6 +169,7 @@ fun DetailActionButtons(
                 DetailIconAction(
                     label = pinnedAction.label,
                     icon = pinnedAction.icon,
+                    painter = pinnedAction.painter,
                     active = pinnedAction.isActive,
                     progress = 1f,
                     size = iconButtonSize,
@@ -195,6 +196,7 @@ fun DetailActionButtons(
                             DetailIconAction(
                                 label = action.label,
                                 icon = action.icon,
+                                painter = action.painter,
                                 active = action.isActive,
                                 progress = menuProgress,
                                 size = iconButtonSize,
@@ -274,6 +276,7 @@ fun DetailActions(
     onWatchedClick: () -> Unit,
     onSaveClick: () -> Unit,
     onSaveLongClick: (() -> Unit)?,
+    connectAction: (() -> Unit)? = null,
 ) {
     val shuffleAction = onShuffleClick?.let { onClick ->
         DetailSecondaryAction(
@@ -287,14 +290,23 @@ fun DetailActions(
     val bellTarget by CalendarBellHost.target.collectAsState()
     val bellFollows by CalendarRepository.follows.collectAsState()
     val downloadAction = LocalDetailDownloadAction.current
-    val connectAction = LocalDetailConnectAction.current
     val bellOn = bellTarget?.let { t -> bellFollows.any { it.id == t.id || it.imdbId == t.id || (t.imdb != null && (it.id == t.imdb || it.imdbId == t.imdb)) } } == true
+    val connectPainter = appIconPainter(AppIconResource.RoosterConnect)
     DetailActionButtons(
         playLabel = if (playEnabled) playLabel else stringResource(Res.string.playback_unavailable),
         playEnabled = playEnabled,
         pinnedAction = shuffleAction?.takeIf { shuffleEnabled },
         secondaryActions = buildList {
             if (!shuffleEnabled) shuffleAction?.let(::add)
+            connectAction?.let { onClick ->
+                add(
+                    DetailSecondaryAction(
+                        label = "Play on TV",
+                        painter = connectPainter,
+                        onClick = onClick,
+                    ),
+                )
+            }
             add(
                 DetailSecondaryAction(
                     label = stringResource(if (isWatched) Res.string.hero_mark_unwatched else Res.string.hero_mark_watched),
@@ -323,15 +335,6 @@ fun DetailActions(
                     ),
                 )
             }
-            connectAction?.let { openConnect ->
-                add(
-                    DetailSecondaryAction(
-                        label = "Play on TV",
-                        icon = Icons.Default.Share,
-                        onClick = openConnect,
-                    ),
-                )
-            }
             bellTarget?.let { t ->
                 add(
                     DetailSecondaryAction(
@@ -352,7 +355,8 @@ fun DetailActions(
 @Composable
 private fun DetailIconAction(
     label: String,
-    icon: ImageVector,
+    icon: ImageVector? = null,
+    painter: Painter? = null,
     active: Boolean,
     progress: Float,
     onClick: () -> Unit,
@@ -389,11 +393,20 @@ private fun DetailIconAction(
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                modifier = Modifier.size(21.dp),
-            )
+            if (painter != null) {
+                Icon(
+                    painter = painter,
+                    contentDescription = label,
+                    tint = Color.Unspecified,
+                    modifier = Modifier.size(26.dp),
+                )
+            } else if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    modifier = Modifier.size(21.dp),
+                )
+            }
         }
     }
 }

@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -103,6 +104,7 @@ fun NuvioBottomSheetActionRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
+    painter: Painter? = null,
     selected: Boolean = false,
     trailingContent: (@Composable RowScope.() -> Unit)? = null,
 ) {
@@ -119,7 +121,7 @@ fun NuvioBottomSheetActionRow(
         horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s14),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) {
+        if (icon != null || painter != null) {
             Box(
                 modifier = Modifier
                     .size(NuvioTokens.Space.s36)
@@ -127,12 +129,21 @@ fun NuvioBottomSheetActionRow(
                     .background(tokens.colors.accent.copy(alpha = tokens.opacity.selected)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = tokens.colors.accent,
-                    modifier = Modifier.size(NuvioTokens.Icon.md),
-                )
+                if (painter != null) {
+                    Icon(
+                        painter = painter,
+                        contentDescription = null,
+                        tint = Color.Unspecified,
+                        modifier = Modifier.size(NuvioTokens.Space.s28),
+                    )
+                } else if (icon != null) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = tokens.colors.accent,
+                        modifier = Modifier.size(NuvioTokens.Icon.md),
+                    )
+                }
             }
         }
         Text(

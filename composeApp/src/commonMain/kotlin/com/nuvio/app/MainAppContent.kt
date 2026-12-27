@@ -8,9 +8,14 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -60,6 +65,7 @@ import com.nuvio.app.core.ui.verticalBarPaddingForRoute
 
 import com.nuvio.app.navigation.PosterNavigationState
 import com.nuvio.app.navigation.posterNavigationEntry
+import com.nuvio.app.connect.sanitized
 import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthState
 import com.nuvio.app.core.auth.DeviceSessionRegistration
@@ -183,6 +189,8 @@ import com.nuvio.app.features.player.PlayerLaunch
 import com.nuvio.app.features.player.PlayerLaunchStore
 import com.nuvio.app.features.player.PlayerSettingsRepository
 import com.nuvio.app.features.player.SubtitleLanguageOption
+import com.nuvio.app.features.player.resolveConnectNextHandoff
+import com.nuvio.app.features.player.toConnectTransferIntent
 import com.nuvio.app.features.player.prepareExternalPlayerLaunch
 import com.nuvio.app.features.player.LockPlayerToLandscape
 import com.nuvio.app.features.player.HidePlayerSystemBars
@@ -264,7 +272,6 @@ internal fun MainAppContent(
 ) {
         val navBackStack = rememberNavBackStack(navigationSavedStateConfiguration, initialRoute)
         val coroutineScope = rememberCoroutineScope()
-        val connectController = com.nuvio.app.connect.rememberConnectController()
         val pendingLiveTvLaunch = remember(coroutineScope) { PendingLiveTvLaunch(coroutineScope) }
         val pendingRecordingLaunch = remember(coroutineScope) {
             com.nuvio.app.features.livetv.record.documents.RecordingPlaybackCommand(coroutineScope)
@@ -958,6 +965,30 @@ internal fun MainAppContent(
                 NuvioToastController.show(com.nuvio.app.features.livetv.stalker.StalkerPlaybackSupport.ENGINE)
                 return false
             }
+            // Full handoff: while connected to a TV, every play goes to the TV, also when an
+            // external player is selected. A failed handoff never opens a phone player.
+            if (com.nuvio.app.connect.ConnectRuntime.handoffActive()) {
+                val nextHandoff = launch.resolveConnectNextHandoff()
+                val failure = com.nuvio.app.connect.ConnectRuntime.sendHandoff(
+                    intent = launch.toConnectTransferIntent().copy(next = nextHandoff?.next),
+                    source = com.nuvio.app.connect.ConnectMediaSource(
+                        url = launch.sourceUrl,
+                        headers = launch.sourceHeaders,
+                    ),
+                    nextSource = nextHandoff?.source,
+                )
+                if (failure == null) {
+                    val name = com.nuvio.app.connect.ConnectRuntime.controller.snapshot()
+                        .selectedReceiver?.name?.takeIf { it.isNotBlank() } ?: "the TV"
+                    NuvioToastController.show("Playing on $name.")
+                    return true
+                }
+                val message = (failure as? com.nuvio.app.connect.ConnectApiException)?.message
+                    ?: "The TV could not start this item. Try again."
+                NuvioToastController.show(message)
+                com.nuvio.app.connect.ConnectRuntime.controller.reportError(message)
+                return true
+            }
             pendingLiveTvLaunch.cancel()
 
             val bingeGroup = launch.bingeGroup
@@ -1499,6 +1530,31 @@ internal fun MainAppContent(
                 )
             }
 
+        val onPlayOnTv: ContentPlayAction =
+            { type, videoId, parentMetaId, parentMetaType, title, _, _, _, seasonNumber, episodeNumber, episodeTitle, _, _, resumePositionMs ->
+                val isEpisode = seasonNumber != null && episodeNumber != null
+                val content = if (isEpisode) {
+                    com.nuvio.app.connect.ConnectContent(
+                        kind = "episode",
+                        catalogId = parentMetaId,
+                        videoId = videoId.ifBlank { "$parentMetaId:$seasonNumber:$episodeNumber" },
+                        season = seasonNumber,
+                        episode = episodeNumber,
+                    ).sanitized()
+                } else {
+                    com.nuvio.app.connect.ConnectContent(
+                        kind = "movie",
+                        catalogId = parentMetaId,
+                        videoId = videoId.ifBlank { parentMetaId },
+                    ).sanitized()
+                }
+                com.nuvio.app.connect.ConnectRuntime.openPlayOnTv(
+                    content = content,
+                    title = episodeTitle?.takeIf { it.isNotBlank() }?.let { "$title - $it" } ?: title,
+                    positionMs = resumePositionMs ?: 0L,
+                )
+            }
+
         val onDownloadMedia: ContentPlayAction =
             { type, videoId, parentMetaId, parentMetaType, title, logo, poster, background, seasonNumber, episodeNumber, episodeTitle, episodeThumbnail, pauseDescription, _ ->
                 launchPlaybackWithDownloadPreference(
@@ -1761,15 +1817,26 @@ internal fun MainAppContent(
                     .fillMaxSize()
                     .background(MaterialTheme.nuvio.colors.background),
             ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+            // Orange bar at the top of the screen while this phone is connected to a TV in
+            // full handoff. Tapping it opens the Connect sheet to end handoff or separate.
+            com.nuvio.app.connect.ConnectHandoffBarHost(modifier = Modifier.fillMaxWidth())
+            val handoffBarVisible = com.nuvio.app.connect.ConnectRuntime.controller.ui
+                .collectAsStateWithLifecycle().value.handoffActive
             Box(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .fillMaxWidth()
+                    .weight(1f)
                     .then(
                         if (selectedPosterActionTarget != null || selectedContinueWatchingZoomAnchor != null) {
                             Modifier.hazeSource(state = posterOverlayHazeState)
                         } else {
                             Modifier
                         },
+                    )
+                    // The bar already covers the status bar, so screens below must not pad again.
+                    .then(
+                        if (handoffBarVisible) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier,
                     )
                     .background(MaterialTheme.nuvio.colors.background),
             ) {
@@ -1779,7 +1846,6 @@ internal fun MainAppContent(
                 verticalBarPaddingForRoute(verticalBarPadding, drawsUnderVerticalBar)
             SharedTransitionLayout {
                 CompositionLocalProvider(
-                    com.nuvio.app.connect.LocalConnectController provides connectController,
                     LocalOpenMultiview provides ::openMultiviewWith,
                     LocalOpenNuvioTitle provides ::openNuvioTitleFromPlayer,
                     LocalPosterClickAnchor provides if (posterNavigationEnabled) posterNavigation::prepare else null,
@@ -2016,6 +2082,7 @@ internal fun MainAppContent(
                         navController = navController,
                         onPlay = onPlay,
                         onPlayManually = onPlayManually,
+                        onPlayOnTv = onPlayOnTv,
                         sharedTransitionScope = this@SharedTransitionLayout,
                         animatedVisibilityScope = LocalNavAnimatedContentScope.current,
                         onDownloadEpisode = onDownloadMedia,
@@ -2290,6 +2357,7 @@ internal fun MainAppContent(
                     },
                 )
                 }
+            }
             }
             }
 
@@ -2707,11 +2775,15 @@ internal fun MainAppContent(
                     .zIndex(15f),
             )
 
-            com.nuvio.app.connect.ConnectGlobalHost(
-                controller = connectController,
+            // The rooster button sits on the app chrome only. In the player it lives in the
+            // toolbar next to the Chromecast button, so it appears with the other controls.
+            // The host also carries the Connect sheet, which must open from the player too.
+            com.nuvio.app.connect.ConnectOverlayHost(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .zIndex(19f),
+                    .zIndex(14f),
+                showButton = currentRoute !is PlayerRoute && currentRoute !is StreamRoute &&
+                    currentRoute !is PartyRoute && currentRoute !is LiveTvMultiviewRoute,
             )
 
             NuvioToastHost(

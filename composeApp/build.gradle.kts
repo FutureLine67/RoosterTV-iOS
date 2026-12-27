@@ -110,6 +110,9 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
     @get:Input
     abstract val appKey: Property<String>
 
+    @get:Input
+    abstract val connectBaseUrl: Property<String>
+
     @TaskAction
     fun generate() {
         val props = Properties()
@@ -272,6 +275,19 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
                 |    $versionCode
                 |}
                 """.trimMargin() + declaration
+            )
+        }
+
+        outDir.resolve("com/nuvio/app/connect").apply {
+            mkdirs()
+            resolve("ConnectConfig.kt").writeText(
+                """
+                |package com.nuvio.app.connect
+                |
+                |object ConnectConfig {
+                |    const val BASE_URL = "${connectBaseUrl.get()}"
+                |}
+                """.trimMargin()
             )
         }
 
@@ -446,6 +462,11 @@ val generateRuntimeConfigs = tasks.register<GenerateRuntimeConfigsTask>("generat
     testerKey.set(if (isTestBuild) runtimeConfigValue("LIVETV_TESTER_KEY") else "")
     // Our own builds carry the app key (secret LIVETV_APP_KEY) for cloud sync and the sports files.
     appKey.set(runtimeConfigValue("LIVETV_APP_KEY"))
+    // Optional Connect service override for staging and emulator tests; empty uses production.
+    connectBaseUrl.set(
+        (findProperty("connectBaseUrl") as String?)?.trim().orEmpty()
+            .ifBlank { runtimeConfigValue("CONNECT_BASE_URL") }
+    )
     sentryEnvironment.set(
         when {
             requestedGradleTasks.any { "benchmark" in it } -> "benchmark"
@@ -661,6 +682,8 @@ kotlin {
                 implementation(libs.coil.gif)
                 implementation("androidx.recyclerview:recyclerview:1.4.0")
                 implementation("com.squareup.okhttp3:okhttp:4.12.0")
+                // Google Cast sender. Kept optional at runtime: Connect works without Play services.
+                implementation("com.google.android.gms:play-services-cast-framework:21.4.0")
                 // Bounded-time matching for the user-written rules of Usenet sorting profiles.
                 implementation("com.google.re2j:re2j:1.8")
                 implementation("com.google.code.gson:gson:2.11.0")

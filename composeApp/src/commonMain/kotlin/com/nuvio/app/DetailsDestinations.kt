@@ -78,6 +78,7 @@ internal fun DetailsDestination(
     navController: NuvioNavigator,
     onPlay: ContentPlayAction,
     onPlayManually: ContentPlayAction,
+    onPlayOnTv: ContentPlayAction? = null,
     sharedTransitionScope: SharedTransitionScope,
     animatedVisibilityScope: AnimatedVisibilityScope,
     onDownloadEpisode: ContentPlayAction? = null,
@@ -144,6 +145,7 @@ internal fun DetailsDestination(
             onBack = onBack,
             onPlay = onPlay,
             onPlayManually = onPlayManually,
+            onPlayOnTv = onPlayOnTv,
             onOpenMeta = onOpenMeta,
             onCastClick = { person, avatarTransitionKey ->
                 val tmdbId = person.tmdbId

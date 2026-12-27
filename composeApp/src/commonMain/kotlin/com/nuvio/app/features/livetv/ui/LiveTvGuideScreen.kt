@@ -224,7 +224,6 @@ fun LiveTvGuideScreen(
     val listState = rememberLazyListState()
     val hScroll = rememberScrollState()
     val scope = rememberCoroutineScope()
-    val connectController = com.nuvio.app.connect.LocalConnectController.current
     val density = LocalDensity.current
 
     // Coverage only needs a classification per channel. Read a bounded batch at a time
@@ -408,17 +407,6 @@ fun LiveTvGuideScreen(
                 )
                 Spacer(Modifier.width(NuvioTokens.Space.s8))
                 GuideRoundButton(icon = Icons.Filled.Schedule, description = stringResource(Res.string.livetv_guide_now), onClick = ::jumpToNow)
-                if (connectController != null) {
-                    Spacer(Modifier.width(NuvioTokens.Space.s8))
-                    GuideRoundButton(
-                        icon = Icons.Filled.Share,
-                        description = "Rooster TV",
-                        onClick = {
-                            connectController.openHost()
-                            scope.launch { connectController.loadDevices() }
-                        },
-                    )
-                }
             },
         )
         AnimatedVisibility(visible = searching) {
@@ -926,8 +914,6 @@ internal fun ProgramDetailsDialog(
     onCheckAlternatives: (() -> Unit)? = null,
 ) {
     val tokens = MaterialTheme.nuvio
-    val connectController = com.nuvio.app.connect.LocalConnectController.current
-    val connectViewer = com.nuvio.app.connect.rememberConnectViewerContext()
     val fromSchedule = program.eventScheduleEstimatedEnd != null
     var full by remember(channel.key, program) { mutableStateOf(program) }
     val findable = !fromSchedule && onOpenTitle != null && NuvioTitleFind.canLookUp(program, channel.name)
@@ -1047,17 +1033,6 @@ internal fun ProgramDetailsDialog(
             )
         }
         DialogButtons {
-            if (connectController != null && connectViewer != null) {
-                DialogButton(text = "Play on TV", onClick = {
-                    findScope.launch {
-                        connectController.stageTransfer(
-                            connectViewer,
-                            com.nuvio.app.connect.connectTransferItemForLive(channel, full.title),
-                        )
-                        onDismiss()
-                    }
-                })
-            }
             DialogButton(text = stringResource(Res.string.action_close), onClick = onDismiss)
             if (onCheckAlternatives != null) DialogButton(text = stringResource(Res.string.livetv_guide_check_action), onClick = onCheckAlternatives)
             if (onReplay != null) {

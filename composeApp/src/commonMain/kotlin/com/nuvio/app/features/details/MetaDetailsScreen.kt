@@ -189,6 +189,7 @@ fun MetaDetailsScreen(
     onBack: () -> Unit,
     onPlay: ((type: String, videoId: String, parentMetaId: String, parentMetaType: String, title: String, logo: String?, poster: String?, background: String?, seasonNumber: Int?, episodeNumber: Int?, episodeTitle: String?, episodeThumbnail: String?, pauseDescription: String?, resumePositionMs: Long?) -> Unit)? = null,
     onPlayManually: ((type: String, videoId: String, parentMetaId: String, parentMetaType: String, title: String, logo: String?, poster: String?, background: String?, seasonNumber: Int?, episodeNumber: Int?, episodeTitle: String?, episodeThumbnail: String?, pauseDescription: String?, resumePositionMs: Long?) -> Unit)? = null,
+    onPlayOnTv: ((type: String, videoId: String, parentMetaId: String, parentMetaType: String, title: String, logo: String?, poster: String?, background: String?, seasonNumber: Int?, episodeNumber: Int?, episodeTitle: String?, episodeThumbnail: String?, pauseDescription: String?, resumePositionMs: Long?) -> Unit)? = null,
     onOpenMeta: ((MetaPreview) -> Unit)? = null,
     onCastClick: ((MetaPerson, String?) -> Unit)? = null,
     onCompanyClick: ((MetaCompany, String) -> Unit)? = null,
@@ -847,35 +848,6 @@ fun MetaDetailsScreen(
                         else -> playText
                     }
                 }
-                val localConnectController = com.nuvio.app.connect.LocalConnectController.current
-                val connectViewer = com.nuvio.app.connect.rememberConnectViewerContext()
-                val connectStageAction: (() -> Unit)? = if (localConnectController != null && connectViewer != null) {
-                    {
-                        val episodeAction = (meta.type == "series" || hasEpisodes) && seriesAction != null
-                        val targetVideoId = if (episodeAction) {
-                            seriesStreamVideoId ?: seriesAction?.videoId ?: meta.id
-                        } else {
-                            meta.id
-                        }
-                        val stageItem = com.nuvio.app.connect.connectTransferItemForMeta(
-                            type = meta.type,
-                            videoId = targetVideoId,
-                            parentMetaId = meta.id,
-                            title = meta.name,
-                            seasonNumber = if (episodeAction) seriesAction?.seasonNumber else null,
-                            episodeNumber = if (episodeAction) seriesAction?.episodeNumber else null,
-                            episodeTitle = if (episodeAction) seriesAction?.episodeTitle else null,
-                            positionMs = if (episodeAction) seriesAction?.resumePositionMs else movieProgress?.lastPositionMs,
-                        )
-                        if (stageItem != null) {
-                            detailsScope.launch {
-                                localConnectController.stageTransfer(connectViewer, stageItem)
-                            }
-                        }
-                    }
-                } else {
-                    null
-                }
                 val onPrimaryPlayClick: () -> Unit = {
                     when {
                         shufflePoolEmpty -> showShuffle = true
@@ -900,6 +872,45 @@ fun MetaDetailsScreen(
 
                         else -> {
                             onPlay?.invoke(
+                                meta.type,
+                                meta.id,
+                                meta.id,
+                                meta.type,
+                                meta.name,
+                                meta.logo,
+                                meta.poster,
+                                meta.background,
+                                null,
+                                null,
+                                null,
+                                null,
+                                meta.description,
+                                movieProgress?.lastPositionMs,
+                            )
+                        }
+                    }
+                }
+                val onPrimaryPlayOnTvClick: (() -> Unit)? = onPlayOnTv?.let { connectPlay ->
+                    {
+                        when {
+                            shufflePoolEmpty -> showShuffle = true
+                            (meta.type == "series" || hasEpisodes) && seriesAction != null -> connectPlay(
+                                meta.type,
+                                seriesStreamVideoId ?: seriesAction.videoId,
+                                meta.id,
+                                meta.type,
+                                meta.name,
+                                meta.logo,
+                                meta.poster,
+                                meta.background,
+                                seriesAction.seasonNumber,
+                                seriesAction.episodeNumber,
+                                seriesAction.episodeTitle,
+                                seriesAction.episodeThumbnail,
+                                seriesPauseDescription,
+                                seriesAction.resumePositionMs,
+                            )
+                            else -> connectPlay(
                                 meta.type,
                                 meta.id,
                                 meta.id,
@@ -1212,7 +1223,6 @@ fun MetaDetailsScreen(
                             }
                             CompositionLocalProvider(
                                 LocalOnBackdrop provides backgroundMode.usesBackdropBackground,
-                                com.nuvio.app.features.details.components.LocalDetailConnectAction provides connectStageAction,
                             ) {
                                 LazyColumn(
                                     state = listState,
@@ -1249,6 +1259,7 @@ fun MetaDetailsScreen(
                                                             onWatchedClick = toggleWatched,
                                                             onSaveClick = toggleSaved,
                                                             onSaveLongClick = openLibraryListPicker,
+                                                            connectAction = onPrimaryPlayOnTvClick.takeIf { isPrimaryPlayEnabled && !shufflePoolEmpty },
                                                         )
                                                     }
                                                 } else {
@@ -1297,6 +1308,7 @@ fun MetaDetailsScreen(
                                         isSaved = isSaved,
                                         isWatched = isWatched,
                                         onPrimaryPlayClick = onPrimaryPlayClick,
+                                        onPrimaryPlayOnTvClick = onPrimaryPlayOnTvClick.takeIf { isPrimaryPlayEnabled && !shufflePoolEmpty },
                                         onShuffleClick = onShuffleClick,
                                         shuffleEnabled = shuffleSettings.enabled,
                                         onPrimaryPlayLongClick = onPrimaryPlayLongClick,
@@ -1467,8 +1479,6 @@ fun MetaDetailsScreen(
                                     progressByVideoId = progressByVideoId,
                                 )
                             }
-                            val episodeConnectController = com.nuvio.app.connect.LocalConnectController.current
-                            val episodeConnectViewer = com.nuvio.app.connect.rememberConnectViewerContext()
                             EpisodeWatchedActionSheet(
                                 episode = selectedEpisode,
                                 seasonLabel = selectedEpisode.season?.let {
@@ -1503,27 +1513,6 @@ fun MetaDetailsScreen(
                                 showPlayManually = showManualPlayOption && playbackAvailability.canStream(meta.type, selectedEpisode.id),
                                 onPlayManually = {
                                     onEpisodeManualPlayClick(selectedEpisode)
-                                },
-                                onPlayOnTv = if (episodeConnectController != null && episodeConnectViewer != null) {
-                                    {
-                                        val item = com.nuvio.app.connect.connectTransferItemForMeta(
-                                            type = meta.type,
-                                            videoId = selectedEpisode.id,
-                                            parentMetaId = meta.id,
-                                            title = meta.name,
-                                            seasonNumber = selectedEpisode.season,
-                                            episodeNumber = selectedEpisode.episode,
-                                            episodeTitle = selectedEpisode.title,
-                                            positionMs = progressByVideoId[selectedEpisode.id]?.lastPositionMs,
-                                        )
-                                        if (item != null) {
-                                            detailsScope.launch {
-                                                episodeConnectController.stageTransfer(episodeConnectViewer, item)
-                                            }
-                                        }
-                                    }
-                                } else {
-                                    null
                                 },
                                 ratingMedia = remember(meta, selectedEpisode) { meta.ratingReference(selectedEpisode) },
                             )
@@ -2059,6 +2048,7 @@ private fun LazyListScope.configuredMetaSectionItems(
     isSaved: Boolean,
     isWatched: Boolean,
     onPrimaryPlayClick: () -> Unit,
+    onPrimaryPlayOnTvClick: (() -> Unit)? = null,
     onShuffleClick: (() -> Unit)?,
     shuffleEnabled: Boolean,
     onPrimaryPlayLongClick: (() -> Unit)?,
@@ -2373,6 +2363,7 @@ private fun ConfiguredMetaSections(
     isSaved: Boolean,
     isWatched: Boolean,
     onPrimaryPlayClick: () -> Unit,
+    onPrimaryPlayOnTvClick: (() -> Unit)? = null,
     onShuffleClick: (() -> Unit)?,
     shuffleEnabled: Boolean,
     onPrimaryPlayLongClick: (() -> Unit)?,
@@ -2448,6 +2439,7 @@ private fun ConfiguredMetaSections(
                     onWatchedClick = onWatchedClick,
                     onSaveClick = onSaveClick,
                     onSaveLongClick = onSaveLongClick,
+                    connectAction = onPrimaryPlayOnTvClick,
                 )
             }
             MetaScreenSectionKey.OVERVIEW -> {

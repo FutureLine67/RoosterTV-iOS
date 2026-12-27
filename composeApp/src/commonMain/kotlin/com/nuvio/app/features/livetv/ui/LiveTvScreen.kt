@@ -235,8 +235,6 @@ fun LiveTvScreen(
     var unlockGroup by remember { mutableStateOf<ChannelGroup?>(null) }
     var overflow by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
-    val connectController = com.nuvio.app.connect.LocalConnectController.current
-    val connectViewer = if (connectController != null) com.nuvio.app.connect.rememberConnectViewerFor(connectController) else null
 
     LaunchedEffect(scrollToTopRequests) {
         scrollToTopRequests.collect { listState.animateScrollToItem(0) }
@@ -325,10 +323,6 @@ fun LiveTvScreen(
                         if (sportsOn) add(HeaderAction(Icons.Filled.SportsSoccer, stringResource(Res.string.livetv_sports), tokens.colors.textPrimary, short = stringResource(Res.string.livetv_sports)) { onOpenSports() })
                         if (showRecordings) add(HeaderAction(Icons.Filled.FiberManualRecord, stringResource(Res.string.livetv_recordings), if (recordings.any { it.isRecording }) tokens.colors.danger else tokens.colors.textPrimary, short = stringResource(Res.string.livetv_recordings)) { onOpenRecordings() })
                         add(HeaderAction(Icons.Filled.Settings, stringResource(Res.string.livetv_settings), tokens.colors.textPrimary, short = stringResource(Res.string.livetv_header_settings)) { onOpenSettings() })
-                        if (connectController != null) add(HeaderAction(Icons.Filled.Share, "Rooster TV", tokens.colors.textPrimary, short = "Rooster TV") {
-                            connectController.openHost()
-                            scope.launch { connectController.loadDevices() }
-                        })
                     }
                     NuvioScreenHeader(
                         title = stringResource(Res.string.livetv_title),
@@ -498,21 +492,6 @@ fun LiveTvScreen(
                 ?.takeIf { LiveTvCatchup.canWatchFromStart(channel, it, now) }
                 ?.let { program -> { onPlayCatchup(channel, program) } },
             extraRows = { close ->
-                if (connectController != null && connectViewer != null) {
-                    NuvioBottomSheetActionRow(title = "Play on TV", icon = Icons.Filled.Share, onClick = {
-                        close {
-                            scope.launch {
-                                connectController.stageTransfer(
-                                    connectViewer,
-                                    com.nuvio.app.connect.connectTransferItemForLive(
-                                        channel,
-                                        nowNext[channel.key]?.now?.title,
-                                    ),
-                                )
-                            }
-                        }
-                    })
-                }
                 if (sheetChannelGroupId == ChannelGroup.RECENT) {
                     NuvioBottomSheetActionRow(title = stringResource(Res.string.livetv_recent_remove), icon = Icons.Filled.Delete, onClick = {
                         close { LiveTvPreferences.removeRecent(channel.key) }

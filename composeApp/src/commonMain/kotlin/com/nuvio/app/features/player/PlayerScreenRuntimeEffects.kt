@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import com.nuvio.app.features.addons.AddonPlayerAction
 import com.nuvio.app.features.details.MetaDetailsRepository
 import com.nuvio.app.features.p2p.P2pSettingsRepository
@@ -450,6 +451,42 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
     BindPlayerUiVisibilityEffects()
     BindPlayerMetadataAndSkipEffects()
     BindPartyEffects()
+
+    // Publish live playback state to the Connect controller (identity, position, playing state,
+    // tracks). Only safe metadata is published; URLs and credentials are never included.
+    LaunchedEffect(Unit) {
+        snapshotFlow { connectPublishSignal() }.collect {
+            if (!connectCutoverReleased) publishConnectPlayback()
+        }
+    }
+
+    DisposableEffect(Unit) {
+        val release: suspend () -> Unit = { releaseForConnectCutover() }
+        val restore: suspend () -> Unit = { restoreAfterFailedConnectCutover() }
+        val committed: () -> Unit = { scope.launch { connectTransferExitRequested = true } }
+        com.nuvio.app.connect.ConnectLocalPlaybackGate.releaseForCutover = release
+        com.nuvio.app.connect.ConnectLocalPlaybackGate.restoreAfterFailedCutover = restore
+        com.nuvio.app.connect.ConnectLocalPlaybackGate.onTransferCommitted = committed
+        onDispose {
+            val gate = com.nuvio.app.connect.ConnectLocalPlaybackGate
+            if (gate.releaseForCutover === release) gate.releaseForCutover = null
+            if (gate.restoreAfterFailedCutover === restore) gate.restoreAfterFailedCutover = null
+            if (gate.onTransferCommitted === committed) gate.onTransferCommitted = null
+        }
+    }
+
+    LaunchedEffect(connectTransferExitRequested) {
+        if (connectTransferExitRequested) {
+            connectTransferExitRequested = false
+            // The TV committed the item: clean up local playback and leave the player so two
+            // decoders never play the same item. The launch is updated on dispose.
+            connectCutoverReleased = true
+            shouldPlay = false
+            playerController?.pause()
+            flushWatchProgress()
+            args.onBack()
+        }
+    }
 
     DisposableEffect(activeSourceUrl) {
         val effectSourceUrl = activeSourceUrl
