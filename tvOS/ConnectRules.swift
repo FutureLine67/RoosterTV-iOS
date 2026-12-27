@@ -43,12 +43,12 @@ enum ConnectRules {
         "\(prefix)-\(UUID().uuidString.lowercased())"
     }
 
-    static func backoffMs(attempt: Int, retryAfterMs: Int? = nil, jitter: Double = 0.2) -> Int {
+    static func backoffMs(attempt: Int, retryAfterMs: Int? = nil, jitter: Double = Double.random(in: 0...1)) -> Int {
         if let retryAfterMs, retryAfterMs > 0 { return min(retryAfterMs, 60_000) }
         let steps = [1_000, 2_000, 4_000, 8_000, 16_000, 30_000]
         let base = steps[max(0, min(attempt, steps.count - 1))]
         let cappedJitter = max(0, min(1, jitter))
-        return base + Int(Double(base) * cappedJitter * 0.5)
+        return min(30_000, base + Int(Double(base) * cappedJitter * 0.5))
     }
 
     static func command(from object: [String: Any]) -> ConnectCommand? {

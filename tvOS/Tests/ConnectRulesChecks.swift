@@ -122,9 +122,12 @@ import Foundation
         expect(localFailed, "loopback descriptor rejected")
         expect(!ConnectMediaPolicy.forbiddenHost("fcbarcelona.com"), "ordinary host allowed")
 
-        expect(ConnectRules.backoffMs(attempt: 0) == 1000, "first backoff")
-        expect(ConnectRules.backoffMs(attempt: 10) == 30000, "capped backoff")
+        expect(ConnectRules.backoffMs(attempt: 0, jitter: 0) == 1000, "first backoff")
+        expect(ConnectRules.backoffMs(attempt: 10, jitter: 0) == 30000, "capped backoff")
         expect(ConnectRules.backoffMs(attempt: 0, retryAfterMs: 70000) == 60000, "retry after cap")
+        expect(ConnectRules.backoffMs(attempt: 0, jitter: 1) == 1500, "bounded positive jitter")
+        expect(ConnectRules.backoffMs(attempt: 10, jitter: 1) == 30000, "jitter preserves maximum backoff")
+        expect(ConnectRules.backoffMs(attempt: -1, jitter: -1) == 1000, "negative input bounded")
 
         expect(ConnectRules.isValidEvent(name: "firstFrame", state: "playing"), "valid event")
         expect(!ConnectRules.isValidEvent(name: "openItem", state: "playing"), "system command is not an event")
