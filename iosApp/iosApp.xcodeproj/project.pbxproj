@@ -581,7 +581,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = iosApp/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Rooster TV";
+				INFOPLIST_KEY_CFBundleDisplayName = "RoosterTV Debug";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Rooster TV uses the camera only when you choose to scan a TV pairing QR code. Manual code entry stays available.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Rooster TV finds and connects to media servers, shared folders and nearby TVs on your local network.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
