@@ -28,9 +28,13 @@ import com.nuvio.app.features.tmdb.buildTmdbUrl
 import io.ktor.http.encodeURLParameter
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -73,6 +77,7 @@ internal object OnDemandRepository {
     private val problemByPlaylist = HashMap<String, String>()
     private val infoCache = HashMap<String, VodInfo>()
     private val infoCacheLock = SynchronizedObject()
+    private val episodeLookupGate = Semaphore(4)
     private var started = false
 
     /** Playlists whose movies and series are imported. */
@@ -732,36 +737,48 @@ internal object OnDemandRepository {
                 else -> return@withContext emptyList()
             }
             if (!_hasContent.value) return@withContext emptyList()
-            val allowed = matchingDetailsItems(kind, tmdbId, title, year)
-            val out = ArrayList<OnDemandSource>()
-            for (item in allowed.sortedByDescending { qualityRank(VodTitles.qualityOf(it.name).orEmpty()) }) {
-                val pl = playlist(item.playlistId)?.takeIf { it.enabled && it.importVod } ?: continue
-                val headers = headersFor(item)
-                if (kind == VodKind.MOVIE) {
-                    val url = movieUrl(item) ?: continue
-                    val ext = if (pl.isStalker) item.ext.orEmpty() else item.ext ?: "mp4"
-                    out += OnDemandSource(pl.name + if (ext.isNotBlank()) " · ${ext.uppercase()}" else "", url, headers,
-                        item.displayTitle, item.year, pl.name, ext, providerTitle = item.name,
-                        stalkerSourceId = pl.id.takeIf { pl.isStalker }, stalkerStream = item.stalker,
-                        downloadItemUid = item.uid.takeIf { !pl.isStalker || playlistPortalDownloadsSupported() })
-                } else if (season != null && episode != null) {
-                    val episodes = runCatching { info(item) }
-                        .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()?.episodes.orEmpty()
-                    val ep = episodes.firstOrNull { it.season == season && it.episode == episode }
-                        ?: episodes.takeIf { list -> !AppFeaturePolicy.sourceLibraryOnly && list.map { it.season }.distinct().size == 1 }
-                            ?.firstOrNull { it.episode == episode }
-                        ?: continue
-                    out += OnDemandSource(
-                        "${pl.name} · S${season}E${episode}" + if (ep.ext.isNotBlank()) " · ${ep.ext.uppercase()}" else "", ep.url, headers, item.displayTitle, item.year, pl.name, ep.ext,
-                        episodeTag = "S" + season.toString().padStart(2, '0') + "E" + episode.toString().padStart(2, '0'),
-                        providerTitle = item.name,
-                        stalkerSourceId = pl.id.takeIf { pl.isStalker }, stalkerStream = ep.stalker,
-                        downloadItemUid = item.uid.takeIf { !pl.isStalker || playlistPortalDownloadsSupported() }, downloadEpisodeId = ep.id,
-                    )
-                }
+            val candidates = matchingDetailsItems(kind, tmdbId, title, year)
+                .sortedByDescending { qualityRank(VodTitles.qualityOf(it.name).orEmpty()) }
+            if (kind == VodKind.MOVIE) return@withContext candidates.mapNotNull(::movieSource)
+            if (season == null || episode == null) return@withContext emptyList()
+
+            coroutineScope {
+                candidates.map { item ->
+                    async { episodeLookupGate.withPermit { episodeSource(item, season, episode) } }
+                }.awaitAll().filterNotNull()
             }
-            out
         }
+
+    private fun movieSource(item: VodItem): OnDemandSource? {
+        val pl = playlist(item.playlistId)?.takeIf { it.enabled && it.importVod } ?: return null
+        val url = movieUrl(item) ?: return null
+        val ext = if (pl.isStalker) item.ext.orEmpty() else item.ext ?: "mp4"
+        return OnDemandSource(
+            pl.name + if (ext.isNotBlank()) " · ${ext.uppercase()}" else "", url, headersFor(item),
+            item.displayTitle, item.year, pl.name, ext, providerTitle = item.name,
+            stalkerSourceId = pl.id.takeIf { pl.isStalker }, stalkerStream = item.stalker,
+            downloadItemUid = item.uid.takeIf { !pl.isStalker || playlistPortalDownloadsSupported() },
+        )
+    }
+
+    private suspend fun episodeSource(item: VodItem, season: Int, episode: Int): OnDemandSource? {
+        val pl = playlist(item.playlistId)?.takeIf { it.enabled && it.importVod } ?: return null
+        val episodes = runCatching { info(item) }
+            .onFailure { if (it is CancellationException) throw it }.getOrNull()?.episodes.orEmpty()
+        val ep = episodes.firstOrNull { it.season == season && it.episode == episode }
+            ?: episodes.takeIf { list -> !AppFeaturePolicy.sourceLibraryOnly && list.map { it.season }.distinct().size == 1 }
+                ?.firstOrNull { it.episode == episode }
+            ?: return null
+        if (playlist(item.playlistId) != pl) return null
+        return OnDemandSource(
+            "${pl.name} · S${season}E${episode}" + if (ep.ext.isNotBlank()) " · ${ep.ext.uppercase()}" else "",
+            ep.url, headersFor(item), item.displayTitle, item.year, pl.name, ep.ext,
+            episodeTag = "S" + season.toString().padStart(2, '0') + "E" + episode.toString().padStart(2, '0'),
+            providerTitle = item.name,
+            stalkerSourceId = pl.id.takeIf { pl.isStalker }, stalkerStream = ep.stalker,
+            downloadItemUid = item.uid.takeIf { !pl.isStalker || playlistPortalDownloadsSupported() }, downloadEpisodeId = ep.id,
+        )
+    }
 
     private fun matchingDetailsItems(kind: VodKind, tmdbId: String?, title: String, year: Int?): List<VodItem> {
         val candidates = LinkedHashMap<String, VodItem>()
@@ -870,7 +887,8 @@ internal object OnDemandRepository {
         if (pl.isStalker) return@withContext remember(stalkerInfo(pl, item))
         if (item.id.startsWith(M3U_ID)) return@withContext remember(m3uInfo(item, pl))
         if (item.url != null || !pl.isXtream) return@withContext null
-        val json = runCatching { xtream.vodInfo(pl, item.kind == VodKind.SERIES, item.id) }.getOrNull() ?: return@withContext null
+        val json = runCatching { xtream.vodInfo(pl, item.kind == VodKind.SERIES, item.id) }
+            .onFailure { if (it is CancellationException) throw it }.getOrNull() ?: return@withContext null
         val info = json.optJSONObject("info") ?: JsonObject(emptyMap())
         val episodes = ArrayList<VodEpisode>()
         json.optJSONObject("episodes")?.let { bySeason ->
