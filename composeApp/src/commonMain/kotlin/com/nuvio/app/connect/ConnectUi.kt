@@ -707,8 +707,9 @@ private fun AccountLiveHistorySection(ui: ConnectUiState) {
 @Composable
 private fun GuestHistorySection() {
     val auth by com.nuvio.app.core.auth.AuthRepository.state.collectAsState()
-    if (auth !is com.nuvio.app.core.auth.AuthState.Unauthenticated &&
-        !(auth is com.nuvio.app.core.auth.AuthState.Authenticated && auth.isAnonymous)) return
+    val currentAuth = auth
+    if (currentAuth !is com.nuvio.app.core.auth.AuthState.Unauthenticated &&
+        !(currentAuth is com.nuvio.app.core.auth.AuthState.Authenticated && currentAuth.isAnonymous)) return
     val revision by ConnectAnonymousLocalHistory.revision.collectAsState()
     val profileState by com.nuvio.app.features.profiles.ProfileRepository.state.collectAsState()
     val profileId = profileState.activeProfile?.profileIndex ?: return

@@ -8,6 +8,8 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 
 @Serializable
 data class ConnectGuestHistoryItem(
@@ -41,7 +43,7 @@ enum class ConnectGuestReceiptWrite { Applied, Suppressed, Failed }
  * even when the guest phone has no copy of the TV's source playlist.
  */
 object ConnectAnonymousLocalHistory {
-    private val lock = Any()
+    private val lock = SynchronizedObject()
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private val _revision = MutableStateFlow(0L)
     val revision: StateFlow<Long> = _revision

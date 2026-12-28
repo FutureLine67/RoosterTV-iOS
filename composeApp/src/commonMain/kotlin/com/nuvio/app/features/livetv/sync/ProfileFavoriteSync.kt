@@ -74,7 +74,7 @@ internal object ProfileFavoriteSync {
         }.toMap()
         if (bound.isEmpty()) return@withLock
         val cursorKey = ownerScope.first to profileId
-        val signature = bound.toSortedMap().entries.joinToString("\n") { (key, identity) ->
+        val signature = bound.entries.sortedBy { it.key }.joinToString("\n") { (key, identity) ->
             "$key:${identity.first}:${identity.second}"
         }
         if (identitySignatures[cursorKey] != signature) {
