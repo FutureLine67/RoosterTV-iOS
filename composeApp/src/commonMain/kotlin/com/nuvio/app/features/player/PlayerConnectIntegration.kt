@@ -126,7 +126,11 @@ internal fun PlayerLaunch.toConnectTransferIntent(): ConnectTransferIntent {
         positionMs = if (isLive) 0L else initialPositionMs.coerceAtLeast(0L),
         // The item has not started on the phone; the TV starts it.
         playing = false,
-        preview = ConnectIds.text(title, 120)?.let { ConnectPreview(title = it) },
+        preview = ConnectPreview(
+            title = ConnectIds.text(title, 120),
+            artworkUrl = ConnectIds.artworkUrl(episodeThumbnail)
+                ?: ConnectIds.artworkUrl(poster) ?: ConnectIds.artworkUrl(logo),
+        ),
         mediaRef = null,
         next = null,
         audioLanguage = null,
@@ -314,6 +318,8 @@ internal fun PlayerScreenRuntime.publishConnectPlayback() {
         ConnectLocalPlayback(
             content = content,
             title = liveTitleOr(title),
+            artworkUrl = ConnectIds.artworkUrl(activeEpisodeThumbnail)
+                ?: ConnectIds.artworkUrl(poster) ?: ConnectIds.artworkUrl(logo),
             positionMs = playbackSnapshot.positionMs.coerceAtLeast(0L),
             playing = shouldPlay || (playbackSnapshot.isPlaying && !playbackSnapshot.isLoading && !playbackSnapshot.isEnded),
             mediaRef = connectMediaRef(),

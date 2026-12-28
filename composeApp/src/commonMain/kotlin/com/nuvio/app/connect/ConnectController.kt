@@ -503,7 +503,7 @@ class ConnectController(
                 // Live TV always starts at the live edge; the service rejects any other position.
                 positionMs = if (content.kind == "live") 0L else local.positionMs,
                 playing = local.playing,
-                preview = local.title?.takeIf { it.isNotBlank() }?.let { ConnectPreview(title = it) },
+                preview = ConnectPreview(title = ConnectIds.text(local.title, 120), artworkUrl = local.artworkUrl),
                 mediaRef = null,
                 audioLanguage = local.audioLanguage,
             )
@@ -558,7 +558,7 @@ class ConnectController(
                 content = resolvedContent,
                 positionMs = 0L,
                 playing = false,
-                preview = preview ?: local.title?.takeIf { it.isNotBlank() }?.let { ConnectPreview(title = it) },
+                preview = preview ?: ConnectPreview(title = ConnectIds.text(local.title, 120), artworkUrl = local.artworkUrl),
             ),
         )
     }

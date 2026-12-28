@@ -39,6 +39,7 @@ import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.FastRewind
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.rounded.KeyboardArrowRight
@@ -82,6 +83,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -93,6 +95,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import coil3.compose.AsyncImage
 import com.nuvio.app.core.ui.AppIconResource
 import com.nuvio.app.core.ui.appIconPainter
 import com.nuvio.app.core.ui.nuvio
@@ -655,7 +658,7 @@ internal fun RemotePlaybackPanel(
     val duration = current?.durationMs?.takeIf { it > 0L }
     var scrubPosition by remember(receiverId, sessionId, itemId, duration) { mutableStateOf<Long?>(null) }
     val position = scrubPosition ?: current?.positionMs?.coerceAtLeast(0L) ?: 0L
-    val title = current?.preview?.title?.takeIf { it.isNotBlank() } ?: "TV playback"
+    val playPauseAction = current?.playPauseAction
 
     Surface(
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
@@ -676,16 +679,49 @@ internal fun RemotePlaybackPanel(
                     style = MaterialTheme.typography.bodyMedium,
                 )
             } else {
-                Text(title, style = MaterialTheme.typography.titleMedium)
-                current.preview?.subtitle?.takeIf { it.isNotBlank() }?.let {
-                    Text(it, color = colors.textSecondary, style = MaterialTheme.typography.bodySmall)
-                }
-                if (!status.isNullOrBlank()) {
-                    Text(
-                        status.replaceFirstChar { it.uppercase() },
-                        color = colors.textSecondary,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val artworkUrl = ConnectIds.artworkUrl(current.preview?.artworkUrl)
+                    var artworkLoaded by remember(artworkUrl) { mutableStateOf(false) }
+                    Box(
+                        modifier = Modifier.size(64.dp).clip(RoundedCornerShape(10.dp)).background(colors.surfaceElevated),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (!artworkLoaded) {
+                            Icon(
+                                if (current.mediaKind == "movie") Icons.Rounded.Movie else Icons.Rounded.Tv,
+                                contentDescription = null,
+                                tint = colors.accent,
+                                modifier = Modifier.size(30.dp),
+                            )
+                        }
+                        if (artworkUrl != null) {
+                            AsyncImage(
+                                model = artworkUrl,
+                                contentDescription = null,
+                                contentScale = if (current.mediaKind == "live") ContentScale.Fit else ContentScale.Crop,
+                                modifier = Modifier.matchParentSize(),
+                                onSuccess = { artworkLoaded = true },
+                                onError = { artworkLoaded = false },
+                            )
+                        }
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(current.displayTitle, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        current.preview?.subtitle?.takeIf { it.isNotBlank() }?.let {
+                            Text(it, color = colors.textSecondary, style = MaterialTheme.typography.bodySmall)
+                        }
+                        if (!status.isNullOrBlank()) {
+                            Text(
+                                status.replaceFirstChar { it.uppercase() },
+                                color = colors.textSecondary,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
                 }
                 if (duration != null) {
                     val sliderState = remember(receiverId, sessionId, itemId, duration) { SliderState() }
@@ -717,8 +753,15 @@ internal fun RemotePlaybackPanel(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     RemoteIconButton(Icons.Rounded.FastRewind, "Back 10 seconds", "−10s", enabled = canSeek) { onKey("rewind") }
-                    RemoteIconButton(Icons.Rounded.PlayArrow, "Play", "Play", highlighted = true, enabled = canControl) { onKey("play") }
-                    RemoteIconButton(Icons.Rounded.Pause, "Pause", "Pause", highlighted = true, enabled = canControl) { onKey("pause") }
+                    val pause = playPauseAction == "pause"
+                    val playPauseLabel = if (pause) "Pause" else "Play"
+                    RemoteIconButton(
+                        if (pause) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                        playPauseLabel,
+                        playPauseLabel,
+                        highlighted = true,
+                        enabled = canControl && playPauseAction != null,
+                    ) { playPauseAction?.let(onKey) }
                     RemoteIconButton(Icons.Rounded.Stop, "Stop", "Stop", iconTint = colors.danger, enabled = canControl) { onKey("stop") }
                     RemoteIconButton(Icons.Rounded.FastForward, "Forward 10 seconds", "+10s", enabled = canSeek) { onKey("forward") }
                 }

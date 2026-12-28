@@ -109,6 +109,7 @@ data class CommitResult(
 data class ConnectPreview(
     val title: String? = null,
     val subtitle: String? = null,
+    val artworkUrl: String? = null,
 )
 
 @Serializable
@@ -277,6 +278,7 @@ data class ConnectLocalPlayback(
     val tracks: ConnectTracks? = null,
     val audioLanguage: String? = null,
     val staged: Boolean = false,
+    val artworkUrl: String? = null,
 )
 
 object ConnectPlaybackBridge {
