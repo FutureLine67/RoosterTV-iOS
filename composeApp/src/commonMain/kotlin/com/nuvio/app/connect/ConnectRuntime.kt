@@ -26,10 +26,13 @@ object ConnectLocalPlaybackGate {
     var onTransferCommitted: (() -> Unit)? = null
 }
 
+internal enum class WirelessPlaybackDestination { AirPlay, Chromecast }
+
 /** Process-wide phone controller used by the Compose host. */
 object ConnectRuntime {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var airPlaySessionActive = false
+    private var preferredWirelessDestination: WirelessPlaybackDestination? = null
 
     val controller: ConnectController by lazy {
         ConnectController(
@@ -101,14 +104,75 @@ object ConnectRuntime {
     /** True when the native AirPlay picker can open on this device. */
     fun airPlayAvailable(): Boolean = ConnectAirPlayPlatform.isAvailable()
 
-    /** Runs the Chromecast option in the Connect sheet with the active phone stream. */
+    /** Opens the device picker with or without a stream playing. */
     fun castFromSheet(): Boolean {
+        if (!castAvailable()) {
+            reportCastError("Chromecast is not available on this device.")
+            return false
+        }
         val playback = ConnectPlaybackBridge.snapshot()
-        return castCurrentStream(
-            title = playback.title?.takeIf { it.isNotBlank() } ?: "Rooster TV",
-            isLive = playback.content?.kind == "live",
-            positionMs = playback.positionMs,
-        )
+        val source = ConnectPlaybackBridge.mediaSource()?.takeUnless { playback.staged }
+        val started = if (source == null || ConnectLocalPlaybackGate.releaseForCutover == null) {
+            ConnectCastPlatform.openChooser().also { opened ->
+                if (!opened) reportCastError("Couldn’t open the Chromecast device picker.")
+            }
+        } else {
+            castCurrentStream(
+                title = playback.title.orEmpty(),
+                isLive = playback.content?.kind == "live",
+                positionMs = playback.positionMs,
+            )
+        }
+        if (started) preferredWirelessDestination = WirelessPlaybackDestination.Chromecast
+        return started
+    }
+
+    internal fun selectedWirelessDestination(): WirelessPlaybackDestination? =
+        when (preferredWirelessDestination) {
+            WirelessPlaybackDestination.AirPlay ->
+                WirelessPlaybackDestination.AirPlay.takeIf { ConnectAirPlayPlatform.hasSelectedRoute() }
+            WirelessPlaybackDestination.Chromecast ->
+                WirelessPlaybackDestination.Chromecast.takeIf { ConnectCastPlatform.isConnected() }
+            null -> null
+        }
+
+    /** Starts a title on the selected route before a phone player opens. Returns a safe error. */
+    internal fun startWirelessPlayback(
+        destination: WirelessPlaybackDestination,
+        source: ConnectMediaSource,
+        title: String,
+        isLive: Boolean,
+        positionMs: Long,
+        onAirPlayFinished: (Long) -> Unit,
+    ): String? = when (destination) {
+        WirelessPlaybackDestination.AirPlay -> {
+            if (airPlaySessionActive || !ConnectAirPlayPlatform.hasSelectedRoute()) {
+                "Choose an AirPlay device again to play this title."
+            } else {
+                airPlaySessionActive = true
+                val presented = ConnectAirPlayPlatform.present(
+                    ConnectAirPlayRequest(source, title, positionMs, isLive, playing = true, requiresSelectedRoute = true),
+                    ConnectAirPlaySession { position ->
+                        airPlaySessionActive = false
+                        onAirPlayFinished(position)
+                    },
+                )
+                if (presented) null else {
+                    airPlaySessionActive = false
+                    "AirPlay couldn’t open for this stream."
+                }
+            }
+        }
+        WirelessPlaybackDestination.Chromecast -> {
+            val request = runCatching { ConnectMediaRules.castRequest(source, title, isLive, positionMs) }
+            val castRequest = request.getOrNull()
+            when {
+                castRequest == null -> (request.exceptionOrNull() as? ConnectApiException)?.message
+                    ?: "Chromecast couldn’t open this stream."
+                !ConnectCastPlatform.loadConnected(castRequest) -> "Choose a Chromecast device again to play this title."
+                else -> null
+            }
+        }
     }
 
     fun airPlayFromSheet() {
@@ -123,7 +187,11 @@ object ConnectRuntime {
         val release = ConnectLocalPlaybackGate.releaseForCutover
         val restore = ConnectLocalPlaybackGate.restoreLocalPlayback
         if (playback.staged || source == null || release == null || restore == null) {
-            reportAirPlayError("Start a stream on this device before using AirPlay.")
+            if (ConnectAirPlayPlatform.openChooser()) {
+                preferredWirelessDestination = WirelessPlaybackDestination.AirPlay
+            } else {
+                reportAirPlayError("Couldn’t open the AirPlay device picker.")
+            }
             return
         }
         val request = ConnectAirPlayRequest(
@@ -133,6 +201,7 @@ object ConnectRuntime {
             isLive = playback.content?.kind == "live",
             playing = playback.playing,
         )
+        preferredWirelessDestination = WirelessPlaybackDestination.AirPlay
         airPlaySessionActive = true
         suspend fun finish(positionMs: Long?) {
             try {
@@ -175,16 +244,24 @@ object ConnectRuntime {
                 startPositionMs = positionMs,
             )
         } catch (error: ConnectApiException) {
-            NuvioToastController.show(error.message)
-            controller.reportError(error.message)
+            reportCastError(error.message)
             return false
         }
         val started = ConnectCastPlatform.castOrOpenChooser(request)
         if (!started) {
-            val message = "Cast is not available on this device."
-            NuvioToastController.show(message)
-            controller.reportError(message)
+            reportCastError("Chromecast couldn’t open for this stream.")
         }
         return started
+    }
+
+    fun finishCastTransfer(url: String) {
+        if (ConnectPlaybackBridge.mediaSource()?.url?.trim() == url) {
+            ConnectLocalPlaybackGate.onTransferCommitted?.invoke()
+        }
+    }
+
+    fun reportCastError(message: String) {
+        NuvioToastController.show(message)
+        controller.reportError(message)
     }
 }

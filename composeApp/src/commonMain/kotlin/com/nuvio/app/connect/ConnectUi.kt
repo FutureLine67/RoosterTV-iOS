@@ -62,12 +62,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -80,6 +82,8 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -150,6 +154,8 @@ fun RoosterConnectButton(
     }
 }
 
+internal val LocalOnHandoffBarHeightChanged = staticCompositionLocalOf<((Double) -> Unit)?> { null }
+
 /**
  * Handoff bar at the top of the screen while this phone is connected to a TV in full handoff.
  * Tapping the bar opens the Connect sheet, where handoff can be ended or the TV separated.
@@ -158,6 +164,12 @@ fun RoosterConnectButton(
 fun ConnectHandoffBarHost(modifier: Modifier = Modifier) {
     val controller = ConnectRuntime.controller
     val ui by controller.ui.collectAsState()
+    val onHeightChanged = LocalOnHandoffBarHeightChanged.current
+    val density = LocalDensity.current
+    var barHeight by remember(ui.showHandoffBar) { mutableStateOf(0.dp) }
+    LaunchedEffect(onHeightChanged, barHeight) {
+        onHeightChanged?.invoke(barHeight.value.toDouble())
+    }
     if (!ui.showHandoffBar) return
     val receiverName = ui.selectedReceiver?.let(ui::receiverDisplayName) ?: "Rooster TV"
     val colors = MaterialTheme.nuvio.colors
@@ -166,6 +178,10 @@ fun ConnectHandoffBarHost(modifier: Modifier = Modifier) {
             .fillMaxWidth()
             .background(colors.background)
             .statusBarsPadding()
+            // Native controls already start at the safe area.
+            .onSizeChanged { size ->
+                barHeight = with(density) { size.height.toDp() }
+            }
             .background(colors.accent)
             .clickable { controller.launch { openSheet() } }
             .padding(horizontal = 16.dp, vertical = 10.dp),
@@ -296,6 +312,29 @@ private fun ConnectSheet(
                 }
                 Spacer(Modifier.height(8.dp))
 
+                ConnectSection(title = "Cast from this phone") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        CastTile(
+                            icon = Icons.Rounded.Cast,
+                            title = "Chromecast",
+                            enabled = !ui.busy,
+                            modifier = Modifier.weight(1f),
+                            onClick = { ConnectRuntime.castFromSheet() },
+                        )
+                        CastTile(
+                            icon = Icons.Rounded.Airplay,
+                            title = "AirPlay",
+                            enabled = !ui.busy,
+                            modifier = Modifier.weight(1f),
+                            onClick = ConnectRuntime::airPlayFromSheet,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+
                 ui.selectedReceiver?.let { connected ->
                     val receiverName = ui.receiverDisplayName(connected)
                     Surface(
@@ -375,29 +414,6 @@ private fun ConnectSheet(
                 }
                 if (ui.mode == ConnectMode.Account && ui.signedIn) {
                     ConnectAction(onClick = { controller.launch { refreshDirectory() } }, enabled = !ui.busy) { Text("Refresh list") }
-                }
-
-                Spacer(Modifier.height(16.dp))
-                ConnectSection(title = "Cast from this phone") {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        CastTile(
-                            icon = Icons.Rounded.Cast,
-                            title = "Chromecast",
-                            enabled = !ui.busy,
-                            modifier = Modifier.weight(1f),
-                            onClick = { ConnectRuntime.castFromSheet() },
-                        )
-                        CastTile(
-                            icon = Icons.Rounded.Airplay,
-                            title = "AirPlay",
-                            enabled = !ui.busy,
-                            modifier = Modifier.weight(1f),
-                            onClick = ConnectRuntime::airPlayFromSheet,
-                        )
-                    }
                 }
 
                 Spacer(Modifier.height(12.dp))

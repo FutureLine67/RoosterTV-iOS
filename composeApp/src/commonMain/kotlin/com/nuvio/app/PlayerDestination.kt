@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.nuvio.app.connect.ConnectApiException
 import com.nuvio.app.connect.ConnectMediaSource
 import com.nuvio.app.connect.ConnectRuntime
+import com.nuvio.app.connect.WirelessPlaybackDestination
 import com.nuvio.app.connect.sanitized
 import com.nuvio.app.core.ui.NuvioToastController
 import com.nuvio.app.features.party.PartyMedia
@@ -41,6 +42,7 @@ import com.nuvio.app.features.player.PlayerLaunch
 import com.nuvio.app.features.player.PlayerLaunchStore
 import com.nuvio.app.features.player.PlayerScreen
 import com.nuvio.app.features.player.resolveConnectNextHandoff
+import com.nuvio.app.features.player.startWirelessPlayback
 import com.nuvio.app.features.player.toConnectTransferIntent
 import com.nuvio.app.features.watchprogress.ResumePromptRepository
 import com.nuvio.app.navigation.NuvioNavigator
@@ -66,6 +68,40 @@ internal fun PlayerDestination(
             onBack()
         }
         Box(modifier = Modifier.fillMaxSize())
+        return
+    }
+    val wirelessDestination = remember(route.launchId) { ConnectRuntime.selectedWirelessDestination() }
+    if (wirelessDestination != null) {
+        val latestOnBack by rememberUpdatedState(onBack)
+        var wirelessError by remember(route.launchId) { mutableStateOf<String?>(null) }
+        LaunchedEffect(route.launchId) {
+            launch.videoId?.let { ResumePromptRepository.markPlayerEntered(it) }
+            val error = launch.startWirelessPlayback(wirelessDestination) { latestOnBack() }
+            wirelessError = error
+            if (error == null && wirelessDestination == WirelessPlaybackDestination.Chromecast) {
+                latestOnBack()
+            }
+        }
+        Box(
+            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.padding(horizontal = 24.dp),
+            ) {
+                val error = wirelessError
+                if (error != null) {
+                    Text(error, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedButton(onClick = { latestOnBack() }) { Text("Back") }
+                } else {
+                    CircularProgressIndicator()
+                    Spacer(Modifier.height(12.dp))
+                    Text("Opening on your TV…")
+                }
+            }
+        }
         return
     }
     LaunchedEffect(launch.videoId) {

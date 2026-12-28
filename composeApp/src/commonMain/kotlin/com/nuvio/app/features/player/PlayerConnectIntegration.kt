@@ -7,10 +7,12 @@ import com.nuvio.app.connect.ConnectMediaRules
 import com.nuvio.app.connect.ConnectMediaSource
 import com.nuvio.app.connect.ConnectNext
 import com.nuvio.app.connect.ConnectPlaybackBridge
+import com.nuvio.app.connect.ConnectRuntime
 import com.nuvio.app.connect.ConnectPreview
 import com.nuvio.app.connect.ConnectTrack
 import com.nuvio.app.connect.ConnectTracks
 import com.nuvio.app.connect.ConnectTransferIntent
+import com.nuvio.app.connect.WirelessPlaybackDestination
 import com.nuvio.app.connect.sanitized
 import com.nuvio.app.features.debrid.DirectDebridPlayableResult
 import com.nuvio.app.features.debrid.DirectDebridPlaybackResolver
@@ -128,6 +130,24 @@ internal fun PlayerLaunch.toConnectTransferIntent(): ConnectTransferIntent {
         mediaRef = null,
         next = null,
         audioLanguage = null,
+    )
+}
+
+internal fun PlayerLaunch.startWirelessPlayback(
+    destination: WirelessPlaybackDestination,
+    onAirPlayFinished: (Long) -> Unit = {},
+): String? {
+    if (stalkerMediaPolicy != null || !sourceAudioUrl.isNullOrBlank()) {
+        return "This stream can’t be played on the selected TV."
+    }
+    val isLive = contentType.orEmpty() in setOf("live", "livetv")
+    return ConnectRuntime.startWirelessPlayback(
+        destination = destination,
+        source = ConnectMediaSource(sourceUrl, sourceHeaders),
+        title = title,
+        isLive = isLive,
+        positionMs = if (isLive) 0L else initialPositionMs.coerceAtLeast(0L),
+        onAirPlayFinished = onAirPlayFinished,
     )
 }
 

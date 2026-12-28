@@ -194,6 +194,7 @@ import com.nuvio.app.features.player.PlayerLaunchStore
 import com.nuvio.app.features.player.PlayerSettingsRepository
 import com.nuvio.app.features.player.SubtitleLanguageOption
 import com.nuvio.app.features.player.resolveConnectNextHandoff
+import com.nuvio.app.features.player.startWirelessPlayback
 import com.nuvio.app.features.player.toConnectTransferIntent
 import com.nuvio.app.features.player.prepareExternalPlayerLaunch
 import com.nuvio.app.features.player.LockPlayerToLandscape
@@ -969,6 +970,11 @@ internal fun MainAppContent(
         }
 
         suspend fun openExternalPlayback(launch: PlayerLaunch): Boolean {
+            com.nuvio.app.connect.ConnectRuntime.selectedWirelessDestination()?.let { destination ->
+                val error = launch.startWirelessPlayback(destination)
+                if (error != null) NuvioToastController.show(error)
+                return true
+            }
             if (launch.stalkerMediaPolicy != null) {
                 NuvioToastController.show(com.nuvio.app.features.livetv.stalker.StalkerPlaybackSupport.ENGINE)
                 return false

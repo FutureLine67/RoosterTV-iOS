@@ -6,6 +6,9 @@ package com.nuvio.app.connect
  */
 expect object ConnectCastPlatform {
     fun isAvailable(): Boolean
+    fun openChooser(): Boolean
+    fun isConnected(): Boolean
+    fun loadConnected(request: ConnectCastRequest): Boolean
     fun castOrOpenChooser(request: ConnectCastRequest): Boolean
     fun disconnect()
 }
@@ -17,6 +20,7 @@ class ConnectAirPlayRequest internal constructor(
     val positionMs: Long,
     val isLive: Boolean,
     val playing: Boolean,
+    val requiresSelectedRoute: Boolean = false,
 )
 
 class ConnectAirPlaySession internal constructor(private val onFinish: (Long) -> Unit) {
@@ -26,5 +30,7 @@ class ConnectAirPlaySession internal constructor(private val onFinish: (Long) ->
 
 expect object ConnectAirPlayPlatform {
     fun isAvailable(): Boolean
+    fun openChooser(): Boolean
+    fun hasSelectedRoute(): Boolean
     fun present(request: ConnectAirPlayRequest, session: ConnectAirPlaySession): Boolean
 }

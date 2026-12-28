@@ -4,6 +4,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.uikit.OnFocusBehavior
 import androidx.compose.ui.window.ComposeUIViewController
+import com.nuvio.app.connect.LocalOnHandoffBarHeightChanged
 import com.nuvio.app.core.ui.LocalFold
 import com.nuvio.app.core.ui.LocalVerticalBarPadding
 import com.nuvio.app.core.ui.LocalVerticalBarWidth
@@ -32,25 +33,30 @@ fun MainViewController(
     onReplace: (AppRoute) -> Unit,
     onActivate: (String) -> Unit,
     onTabTitles: (String, String, String, String, String, String, String, String, Boolean, Boolean) -> Unit,
+    onHandoffBarHeightChanged: (Double) -> Unit,
     appGateController: AppGateController,
     verticalBar: VerticalBar,
 ): UIViewController {
     val initialTab = AppScreenTab.fromName(initialTabName)
     return nuvioComposeViewController(verticalBar) {
-        App(
-            initialTab = initialTab,
-            useNativeNavigation = true,
-            useNativeTabBar = useNativeTabBar,
-            useTabletFloatingTabBar = useTabletFloatingTabBar,
-            ownsAppRuntime = initialTab == AppScreenTab.Home,
-            bypassAppGate = true,
-            onNavigate = onNavigate,
-            onGoBack = onGoBack,
-            onReplace = onReplace,
-            onActivate = { tab -> onActivate(tab.name) },
-            onTabTitles = onTabTitles,
-            appGateController = appGateController,
-        )
+        CompositionLocalProvider(
+            LocalOnHandoffBarHeightChanged provides onHandoffBarHeightChanged.takeIf { useNativeTabBar },
+        ) {
+            App(
+                initialTab = initialTab,
+                useNativeNavigation = true,
+                useNativeTabBar = useNativeTabBar,
+                useTabletFloatingTabBar = useTabletFloatingTabBar,
+                ownsAppRuntime = initialTab == AppScreenTab.Home,
+                bypassAppGate = true,
+                onNavigate = onNavigate,
+                onGoBack = onGoBack,
+                onReplace = onReplace,
+                onActivate = { tab -> onActivate(tab.name) },
+                onTabTitles = onTabTitles,
+                appGateController = appGateController,
+            )
+        }
     }
 }
 

@@ -41,6 +41,7 @@ final class AirPlayVideoRouteController: NSObject, ObservableObject {
     private var endObserver: NSObjectProtocol?
     private var pendingStartMs: Int64 = 0
     private var pendingAutoplay = true
+    private var requiresSelectedRoute = false
     private var isSeekingStart = false
     private var ownsAudioSession = false
     private var conversion: AirPlayStreamConversion?
@@ -68,9 +69,13 @@ final class AirPlayVideoRouteController: NSObject, ObservableObject {
         return overflow ? -1 : position
     }
 
-    func load(url: URL, headers: [String: String], startPositionMs: Int64, autoplay: Bool, isLive: Bool) {
+    func load(
+        url: URL, headers: [String: String], startPositionMs: Int64, autoplay: Bool,
+        isLive: Bool, requiresSelectedRoute: Bool = false
+    ) {
         teardown()
         pendingAutoplay = autoplay
+        self.requiresSelectedRoute = requiresSelectedRoute
         player.allowsExternalPlayback = true
         player.automaticallyWaitsToMinimizeStalling = true
         loadItem(url: url, headers: headers, startPositionMs: startPositionMs) { [weak self] error in
@@ -165,7 +170,7 @@ final class AirPlayVideoRouteController: NSObject, ObservableObject {
     }
 
     /// Releases the item, observations and local audio session. A route drop pauses before local audio can play.
-    func teardown() {
+    func teardown(keepAudioSession: Bool = false) {
         clearItem()
         conversionTask?.cancel()
         conversionTask = nil
@@ -174,10 +179,10 @@ final class AirPlayVideoRouteController: NSObject, ObservableObject {
         convertedStartMs = 0
         startAtFirstSegment = false
         state = .idle
-        if ownsAudioSession {
+        if ownsAudioSession && !keepAudioSession {
             try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
-            ownsAudioSession = false
         }
+        ownsAudioSession = false
     }
 
     private func clearItem() {
@@ -252,7 +257,7 @@ final class AirPlayVideoRouteController: NSObject, ObservableObject {
             // AVPlayer can still make the route available under the active audio session.
         }
         guard pendingStartMs > 0 || startAtFirstSegment else {
-            if pendingAutoplay { player.play() }
+            startPlaybackIfRequested()
             return
         }
         isSeekingStart = true
@@ -272,9 +277,19 @@ final class AirPlayVideoRouteController: NSObject, ObservableObject {
             Task { @MainActor [weak self, weak item] in
                 guard let self, let item, self.item === item else { return }
                 self.isSeekingStart = false
-                if self.pendingAutoplay { self.player.play() }
+                self.startPlaybackIfRequested()
             }
         }
+    }
+
+    private func startPlaybackIfRequested() {
+        guard pendingAutoplay else { return }
+        if requiresSelectedRoute && !player.isExternalPlaybackActive && !ConnectAirPlayPresenterImpl.shared.hasSelectedRoute() {
+            failureMessage = "Choose an AirPlay device again to play this title."
+            update(.failed)
+            return
+        }
+        player.play()
     }
 
     private func update(_ next: RouteState) {
@@ -290,14 +305,53 @@ final class ConnectAirPlayPresenterImpl: NSObject, @preconcurrency ConnectAirPla
     private var session: ConnectAirPlaySession?
     private weak var sheet: UIViewController?
     private var isLive = false
+    private var keepAudioSession = false
+    private weak var chooser: UIViewController?
+
+    func hasSelectedRoute() -> Bool {
+        AVAudioSession.sharedInstance().currentRoute.outputs.contains { $0.portType == .airPlay }
+    }
+
+    func openChooser() -> Bool {
+        guard route == nil, chooser == nil, let presenter = foregroundPresenter() else { return false }
+        let audioSession = AVAudioSession.sharedInstance()
+        do {
+            try audioSession.setCategory(.playback, mode: .moviePlayback, policy: .longFormVideo)
+            try audioSession.setActive(true)
+        } catch {
+            return false
+        }
+        let chooser = UIHostingController(rootView: ConnectAirPlayChooser { [weak self] in
+            self?.chooser?.dismiss(animated: true) { [weak self] in self?.finishChoosing() }
+        })
+        chooser.modalPresentationStyle = .pageSheet
+        chooser.sheetPresentationController?.detents = [.medium()]
+        chooser.presentationController?.delegate = self
+        self.chooser = chooser
+        presenter.present(chooser, animated: true)
+        return true
+    }
+
+    private func finishChoosing() {
+        chooser = nil
+        if !hasSelectedRoute() {
+            try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
+        }
+    }
+
+    private func foregroundPresenter() -> UIViewController? {
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
+            .first(where: { $0.activationState == .foregroundActive && $0.keyWindow != nil }),
+            var presenter = scene.keyWindow?.rootViewController else { return nil }
+        while let presented = presenter.presentedViewController { presenter = presented }
+        return presenter.isBeingDismissed || presenter.isBeingPresented ? nil : presenter
+    }
 
     func present(request: ConnectAirPlayRequest, session: ConnectAirPlaySession) -> Bool {
-        guard route == nil, let url = AirPlayVideoRouteController.mediaURL(request.source.url),
-              let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
-                  .first(where: { $0.activationState == .foregroundActive && $0.keyWindow != nil }),
-              var presenter = scene.keyWindow?.rootViewController else { return false }
-        while let presented = presenter.presentedViewController { presenter = presented }
-        guard !presenter.isBeingDismissed, !presenter.isBeingPresented else { return false }
+        guard route == nil, chooser == nil,
+              !request.requiresSelectedRoute || hasSelectedRoute(),
+              let url = AirPlayVideoRouteController.mediaURL(request.source.url),
+              let presenter = foregroundPresenter() else { return false }
 
         let route = AirPlayVideoRouteController()
         let sheet = UIHostingController(rootView: ConnectAirPlaySheet(route: route, title: request.title) { [weak self] in
@@ -309,6 +363,7 @@ final class ConnectAirPlayPresenterImpl: NSObject, @preconcurrency ConnectAirPla
         self.session = session
         self.sheet = sheet
         isLive = request.isLive
+        keepAudioSession = request.requiresSelectedRoute
         presenter.present(sheet, animated: true) { [weak self] in
             guard self?.route === route else { return }
             route.load(
@@ -316,14 +371,19 @@ final class ConnectAirPlayPresenterImpl: NSObject, @preconcurrency ConnectAirPla
                 headers: request.source.headers,
                 startPositionMs: request.isLive ? 0 : request.positionMs,
                 autoplay: request.playing,
-                isLive: request.isLive
+                isLive: request.isLive,
+                requiresSelectedRoute: request.requiresSelectedRoute
             )
         }
         return true
     }
 
     func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
-        finish()
+        if route == nil {
+            finishChoosing()
+        } else {
+            finish()
+        }
     }
 
     private func dismiss() {
@@ -333,11 +393,39 @@ final class ConnectAirPlayPresenterImpl: NSObject, @preconcurrency ConnectAirPla
     private func finish() {
         guard let route, let session else { return }
         let positionMs = isLive ? -1 : route.resumePositionMs
-        route.teardown()
+        route.teardown(keepAudioSession: keepAudioSession && hasSelectedRoute())
         self.route = nil
         self.session = nil
         sheet = nil
         session.finish(positionMs: positionMs)
+    }
+}
+
+private struct ConnectAirPlayChooser: View {
+    let onClose: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text("Choose an AirPlay device")
+                    Spacer()
+                    ConnectAirPlayRoutePicker()
+                        .frame(width: 44, height: 44)
+                }
+                Text("Your next video will play on the selected device.")
+                    .foregroundStyle(.secondary)
+                Spacer()
+            }
+            .padding()
+            .navigationTitle("AirPlay")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done", action: onClose)
+                }
+            }
+        }
     }
 }
 

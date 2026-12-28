@@ -4,6 +4,26 @@ import XCTest
 
 @MainActor
 final class AirPlayStreamConversionTests: XCTestCase {
+    func testPreselectedAirPlayDoesNotStartPlayingOnPhoneWhenRouteIsMissing() async throws {
+        guard !ConnectAirPlayPresenterImpl.shared.hasSelectedRoute() else {
+            throw XCTSkip("This test requires the phone's local output.")
+        }
+        let source = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "video", withExtension: "mp4"))
+        let route = AirPlayVideoRouteController()
+        defer { route.teardown() }
+        route.load(
+            url: source, headers: [:], startPositionMs: 0, autoplay: true,
+            isLive: false, requiresSelectedRoute: true
+        )
+        let deadline = ContinuousClock.now + .seconds(10)
+        while route.state != .failed && ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        XCTAssertEqual(route.state, .failed)
+        XCTAssertEqual(route.failureMessage, "Choose an AirPlay device again to play this title.")
+        XCTAssertEqual(route.player.rate, 0)
+    }
+
     func testIncompatibleMatroskaConvertsToPlayableHLS() async throws {
         #if !targetEnvironment(simulator)
         throw XCTSkip("The test uses the simulator’s loopback origin.")

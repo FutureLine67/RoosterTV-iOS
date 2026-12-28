@@ -614,6 +614,7 @@ final class AppNavigationCoordinator: ObservableObject {
     @Published private(set) var isMainContentMounted = false
     @Published private(set) var isMainContentVisible = false
     @Published private(set) var isAppReady = false
+    @Published private(set) var handoffBarHeights: [NuvioAppTab: CGFloat] = [:]
     @Published private(set) var visibleTabs = NuvioAppTab.allCases
     @Published private var localizedTabTitles: [NuvioAppTab: String] = [:]
     @Published private(set) var localizedSwitchProfileTitle = ""
@@ -693,6 +694,11 @@ final class AppNavigationCoordinator: ObservableObject {
         )
         localizedSwitchProfileTitle = switchProfile
         localizedAddProfileTitle = addProfile
+    }
+
+    func updateHandoffBarHeight(_ height: CGFloat, for tab: NuvioAppTab) {
+        guard height != handoffBarHeights[tab, default: 0] else { return }
+        handoffBarHeights[tab] = height
     }
 
     func updateAppReady(_ ready: Bool) {
@@ -846,6 +852,9 @@ struct NativeNavComposeView: UIViewControllerRepresentable {
                     showLiveTv: showLiveTv.boolValue,
                     showSports: showSports.boolValue
                 )
+            },
+            onHandoffBarHeightChanged: { height in
+                appCoordinator.updateHandoffBarHeight(CGFloat(height.doubleValue), for: tab)
             },
             appGateController: appCoordinator.appGateController,
             verticalBar: verticalBar
@@ -1470,7 +1479,7 @@ struct NativeNavContentView: View {
         .overlay(alignment: .topTrailing) {
             if shouldShowProfileControl {
                 profileControl
-                    .padding(.top, 8)
+                    .padding(.top, 8 + appCoordinator.handoffBarHeights[appCoordinator.selectedTab, default: 0])
                     .padding(.trailing, 14)
                     .zIndex(2)
             }
