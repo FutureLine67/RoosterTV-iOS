@@ -48,6 +48,17 @@ internal object ConnectIds {
         return cleaned.substring(0, end).trim().ifEmpty { null }
     }
 
+    /** Only public HTTPS artwork without URL credentials or token-bearing query data is shared. */
+    fun artworkUrl(raw: String?): String? {
+        val value = raw?.trim() ?: return null
+        if (value.length > 2048 || !value.startsWith("https://")) return null
+        if (value.any { it.code < 0x20 || it.code == 0x7f } || value.any { it == '@' || it == '?' || it == '#' }) return null
+        val host = value.substringAfter("https://").substringBefore('/').substringBefore(':')
+        if (host.isBlank() || host.equals("localhost", ignoreCase = true) || host.endsWith(".local", ignoreCase = true)) return null
+        if (host.startsWith('[') || host.all { it.isDigit() || it == '.' }) return null
+        return value
+    }
+
     /** Maps a track language to the BCP-47 shape the service accepts, or null when unusable. */
     fun language(raw: String?): String? {
         val value = raw?.trim()?.lowercase()?.replace('_', '-').orEmpty()
@@ -94,4 +105,5 @@ internal fun ConnectContent.sanitized(): ConnectContent = copy(
     stationId = ConnectIds.safe(stationId),
     region = ConnectIds.safe(region),
     feed = ConnectIds.safe(feed),
+    programRef = ConnectIds.safe(programRef),
 )

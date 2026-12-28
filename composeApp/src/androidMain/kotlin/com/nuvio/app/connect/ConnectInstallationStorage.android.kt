@@ -10,12 +10,15 @@ actual object ConnectInstallationStorage {
     private const val KEY_INSTALLATION_SECRET = "installation_secret"
     private const val KEY_CONTROLLER_ID = "controller_id"
     private const val KEY_DISPLAY_NAME = "display_name"
+    private const val KEY_RECEIPTS = "anonymous_receipts"
+    private const val KEY_RECEIPT_HISTORY = "anonymous_receipt_history"
 
     private val random = SecureRandom()
     private var preferences: SharedPreferences? = null
 
     fun initialize(context: Context) {
         preferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        ConnectSecureReceiptStorage.initialize(context)
     }
 
     private fun hex(bytes: Int): String {
@@ -46,4 +49,21 @@ actual object ConnectInstallationStorage {
     }
 
     actual fun loadDisplayName(): String? = preferences?.getString(KEY_DISPLAY_NAME, null)
+
+    actual fun loadReceiptPayload(): String? {
+        ConnectSecureReceiptStorage.read()?.let { return it }
+        val legacy = preferences?.getString(KEY_RECEIPTS, null) ?: return null
+        check(ConnectSecureReceiptStorage.write(legacy)) { "Unable to migrate Connect receipts" }
+        preferences?.edit()?.remove(KEY_RECEIPTS)?.commit()
+        return legacy
+    }
+
+    actual fun saveReceiptPayload(payload: String): Boolean =
+        ConnectSecureReceiptStorage.write(payload)
+
+    actual fun loadReceiptHistoryPayload(): String? =
+        preferences?.getString(KEY_RECEIPT_HISTORY, null)
+
+    actual fun saveReceiptHistoryPayload(payload: String): Boolean =
+        preferences?.edit()?.putString(KEY_RECEIPT_HISTORY, payload)?.commit() == true
 }

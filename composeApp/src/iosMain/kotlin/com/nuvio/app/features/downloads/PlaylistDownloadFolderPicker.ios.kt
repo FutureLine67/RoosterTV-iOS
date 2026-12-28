@@ -6,4 +6,8 @@ import androidx.compose.runtime.Composable
 internal actual fun rememberPlaylistDownloadFolderPicker(
     profileId: Int,
     onResult: (DownloadFolder?) -> Unit,
-): PlaylistDownloadFolderPicker? = null
+): PlaylistDownloadFolderPicker? = PlaylistDownloadFolderPicker(
+    folder = null,
+    choose = {},
+    usesAppStorage = true,
+)

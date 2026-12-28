@@ -84,6 +84,12 @@ internal class SportsWatchController(
         ProfileRepository.state) { allowed, _, _ -> if (profileIsCurrent()) allowed.values.toList() else emptyList() }
         .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
+    val allowedLocalChannels: StateFlow<List<LiveChannel>> = combine(
+        LiveTvRepository.displayChannels, permissionRules, LiveTvPreferences.activeProfile, ProfileRepository.state,
+    ) { channels, currentRules, _, _ ->
+        if (profileIsCurrent()) channels.filter(currentRules::permitsLocal) else emptyList()
+    }.stateIn(scope, SharingStarted.Eagerly, emptyList())
+
     private val now = flow { while (true) { emit(LiveTvClock.nowMs()); delay(15_000) } }
 
     private val listingEvents = combine(repo.events, repo.listingKnown, repo.follows, now) { events, known, follows, now ->
@@ -182,6 +188,10 @@ internal class SportsWatchController(
 
     fun mayPlay(channel: LiveChannel): Boolean = profileIsCurrent() &&
         freshSource(channel, rules()) == channel && profileIsCurrent()
+
+    fun mayPlayLocal(channel: LiveChannel): Boolean = profileIsCurrent() &&
+        LiveTvRepository.displayChannels.value.firstOrNull { it.key == channel.key }
+            ?.takeIf(rules()::permitsLocal) == channel && profileIsCurrent()
 
     /** A live broadcast returned by an explicit search on a finished game's page. */
     fun overtimeChannel(event: SportsEvent, candidate: LiveChannel, matched: Boolean): LiveChannel? {

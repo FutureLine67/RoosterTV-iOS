@@ -25,6 +25,7 @@ import com.nuvio.app.features.livetv.model.matchFrameRate
 import com.nuvio.app.features.livetv.sports.retainMeasuredSportsFrameRate
 import com.nuvio.app.features.livetv.calendar.CalendarPlanCommitResult
 import com.nuvio.app.features.livetv.calendar.CalendarPlanRejection
+import com.nuvio.app.features.livetv.sync.ProfileFavoriteQueue
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CoroutineScope
@@ -500,7 +501,8 @@ internal object LiveTvCodec {
                     vodSwitchSet = o.optBoolean("vodSwitchSet", false),
                     addonType = o.optString("addonType"),
                     addonCatalog = o.optString("addonCatalog"),
-                    guideNameMatch = o.optBoolean("guideNameMatch", true)
+                    guideNameMatch = o.optBoolean("guideNameMatch", true),
+                    favoriteSourceId = o.optString("favoriteSourceId")
                 )
             }
         }.getOrDefault(emptyList())
@@ -535,6 +537,7 @@ internal object LiveTvCodec {
                 s.stalker?.let { put("stalkerConfig", it.toJson()) }
                 if (s.addonCatalog.isNotBlank()) { put("addonType", s.addonType); put("addonCatalog", s.addonCatalog) }
                 if (!s.guideNameMatch) put("guideNameMatch", false)
+                if (s.favoriteSourceId.isNotBlank()) put("favoriteSourceId", s.favoriteSourceId)
             })
         }
     }.toString()
@@ -2465,21 +2468,52 @@ internal open class LiveTvPreferencesStore {
         p[my(LiveTvKeys.favoriteGroups)] = if (favorite) cur + groupId else cur - groupId
     }
 
-    fun toggleFavorite(key: String) = edit { p ->
-        val cur = LiveTvCodec.decodeStringList(p.str(my(LiveTvKeys.favorites)))
-        p[my(LiveTvKeys.favorites)] = LiveTvCodec.encodeStringList(if (key in cur) cur - key else cur + key)
+    fun toggleFavorite(key: String) {
+        val scope = ProfileFavoriteQueue.activeScope(currentProfile)
+        var desired = false
+        edit { p ->
+            val cur = LiveTvCodec.decodeStringList(p.str(my(LiveTvKeys.favorites)))
+            desired = key !in cur
+            p[my(LiveTvKeys.favorites)] = LiveTvCodec.encodeStringList(if (desired) cur + key else cur - key)
+        }
+        scope?.let { ProfileFavoriteQueue.record(it, key, desired) }
+    }
+
+    /** Apply account favorite values without creating a second outbound edit. */
+    fun applySyncedFavorites(profile: Int, changes: Map<String, Boolean>): Boolean {
+        if (changes.isEmpty() || activeProfile.value != profile) return false
+        var applied = false
+        edit { p ->
+            if (activeProfile.value != profile) return@edit
+            val destination = my(LiveTvKeys.favorites, profile)
+            val current = LiveTvCodec.decodeStringList(p.str(destination))
+            val next = current.filter { changes[it] != false }.toMutableList()
+            changes.forEach { (key, favorite) -> if (favorite && key !in next) next.add(key) }
+            if (next != current) {
+                p[destination] = LiveTvCodec.encodeStringList(next)
+                applied = true
+            }
+        }
+        return applied
     }
 
     /**
      * Pick favorites (several at once): of [inList], exactly [chosen] are favorites afterwards.
      * One save; favorites outside [inList] keep their place, new ones go at the end in list order.
      */
-    fun setFavoritesIn(inList: List<String>, chosen: Set<String>) = edit { p ->
-        val cur = LiveTvCodec.decodeStringList(p.str(my(LiveTvKeys.favorites)))
-        val inSet = inList.toHashSet()
-        val kept = cur.filter { it !in inSet || it in chosen }
-        val keptSet = kept.toHashSet()
-        p[my(LiveTvKeys.favorites)] = LiveTvCodec.encodeStringList(kept + inList.filter { it in chosen && it !in keptSet }.distinct())
+    fun setFavoritesIn(inList: List<String>, chosen: Set<String>) {
+        val scope = ProfileFavoriteQueue.activeScope(currentProfile)
+        val changes = mutableListOf<Pair<String, Boolean>>()
+        edit { p ->
+            val cur = LiveTvCodec.decodeStringList(p.str(my(LiveTvKeys.favorites)))
+            val oldSet = cur.toHashSet()
+            val inSet = inList.toHashSet()
+            val kept = cur.filter { it !in inSet || it in chosen }
+            val keptSet = kept.toHashSet()
+            p[my(LiveTvKeys.favorites)] = LiveTvCodec.encodeStringList(kept + inList.filter { it in chosen && it !in keptSet }.distinct())
+            changes += inList.distinct().filter { (it in oldSet) != (it in chosen) }.map { it to (it in chosen) }
+        }
+        scope?.let { owner -> changes.forEach { (key, desired) -> ProfileFavoriteQueue.record(owner, key, desired) } }
     }
 
     fun moveFavorite(key: String, delta: Int) = edit { p ->
@@ -2492,7 +2526,15 @@ internal open class LiveTvPreferencesStore {
         p[my(LiveTvKeys.favorites)] = LiveTvCodec.encodeStringList(cur)
     }
 
-    fun clearFavorites() = edit { it[my(LiveTvKeys.favorites)] = LiveTvCodec.encodeStringList(emptyList()) }
+    fun clearFavorites() {
+        val scope = ProfileFavoriteQueue.activeScope(currentProfile)
+        var removed = emptyList<String>()
+        edit { p ->
+            removed = LiveTvCodec.decodeStringList(p.str(my(LiveTvKeys.favorites)))
+            p[my(LiveTvKeys.favorites)] = LiveTvCodec.encodeStringList(emptyList())
+        }
+        scope?.let { owner -> removed.distinct().forEach { ProfileFavoriteQueue.record(owner, it, false) } }
+    }
 
     // ---------- Channels renamed in the playlist ----------
     // Everything kept per channel key, in every profile: favorites, recents, last channels,
@@ -2671,6 +2713,34 @@ internal open class LiveTvPreferencesStore {
             p[my(LiveTvKeys.recent)] = LiveTvCodec.encodeStringList((listOf(base) + recent).take(30))
         }
     }
+
+    /** Confirm a Connect guest receipt only after this profile's Recent write reaches disk. */
+    fun recordWatchedDurably(profileId: Int, key: String, addToRecent: Boolean = true): Boolean =
+        synchronized(lock) {
+            if (profileId != currentProfile) return@synchronized false
+            val persist = saveAcknowledged ?: return@synchronized false
+            runCatching {
+                recordWatched(key, addToRecent)
+                persist(_data.value) { currentProfile == profileId }
+            }.getOrDefault(false)
+        }
+
+    /** Import TV-observed channels into Recent without changing this phone's last channel. */
+    fun mergeConnectRecentDurably(profileId: Int, keysNewestFirst: List<String>): Boolean =
+        synchronized(lock) {
+            if (profileId != currentProfile) return@synchronized false
+            val persist = saveAcknowledged ?: return@synchronized false
+            val remote = keysNewestFirst.map(ChannelPlacement::baseKeyOf).filter(String::isNotBlank).distinct()
+            if (remote.isEmpty()) return@synchronized true
+            runCatching {
+                edit { p ->
+                    val local = LiveTvCodec.decodeStringList(p.str(my(LiveTvKeys.recent)))
+                    val unseen = remote.filterNot { it in local }
+                    p[my(LiveTvKeys.recent)] = LiveTvCodec.encodeStringList((unseen + local).take(30))
+                }
+                persist(_data.value) { currentProfile == profileId }
+            }.getOrDefault(false)
+        }
 
     fun setLastGroup(groupId: String) = edit { it[my(LiveTvKeys.lastGroup)] = groupId }
 

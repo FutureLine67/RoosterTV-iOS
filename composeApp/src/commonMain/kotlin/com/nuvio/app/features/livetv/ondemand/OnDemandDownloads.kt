@@ -6,6 +6,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.nuvio.app.core.i18n.localizedSeasonEpisodeCode
@@ -16,6 +17,7 @@ import com.nuvio.app.core.ui.DialogSurface
 import com.nuvio.app.core.ui.NuvioToastController
 import com.nuvio.app.features.downloads.DownloadFolder
 import com.nuvio.app.features.downloads.DownloadsRepository
+import com.nuvio.app.features.downloads.DownloadEnqueueResult
 import com.nuvio.app.features.downloads.PlaylistDownloadSize
 import com.nuvio.app.features.downloads.formatBytes
 import com.nuvio.app.features.downloads.probePlaylistDownloadSize
@@ -61,7 +63,9 @@ internal fun rememberPlaylistDownloadAction(
     screenId: String,
     title: String,
     poster: String?,
+    onEnqueued: () -> Unit = {},
 ): ((itemUid: String, episodeId: String?) -> Unit)? {
+    val latestOnEnqueued by rememberUpdatedState(onEnqueued)
     val profileId = ProfileRepository.activeProfileId
     var pendingUid by rememberSaveable(screenId, profileId) { mutableStateOf<String?>(null) }
     var pendingEpisode by rememberSaveable(screenId, profileId) { mutableStateOf<String?>(null) }
@@ -78,25 +82,26 @@ internal fun rememberPlaylistDownloadAction(
     LaunchedEffect(pendingUid, pendingEpisode, confirmed, picker.folder) {
         val uid = pendingUid ?: return@LaunchedEffect
         val folder = picker.folder
-        if (confirmed && folder == null) return@LaunchedEffect
-        val message = try {
+        if (confirmed && folder == null && !picker.usesAppStorage) return@LaunchedEffect
+        val (message, accepted) = try {
             when (val prepared = preparePlaylistDownload(uid, pendingEpisode, profileId)) {
-                is PlaylistDownloadSelection.Blocked -> getString(prepared.message)
+                is PlaylistDownloadSelection.Blocked -> getString(prepared.message) to false
                 is PlaylistDownloadSelection.Ready -> {
                     if (!confirmed) {
                         selection = prepared
                         return@LaunchedEffect
                     }
-                    enqueuePlaylistDownload(prepared, requireNotNull(folder), title, poster)
+                    enqueuePlaylistDownload(prepared, folder, title, poster, profileId)
                 }
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
-            getString(Res.string.playlist_download_unavailable)
+            getString(Res.string.playlist_download_unavailable) to false
         }
         clearRequest()
         NuvioToastController.show(message)
+        if (accepted) latestOnEnqueued()
     }
     selection?.let { prepared ->
         PlaylistDownloadConfirmation(
@@ -105,7 +110,7 @@ internal fun rememberPlaylistDownloadAction(
             onConfirm = {
                 selection = null
                 confirmed = true
-                if (picker.folder == null) picker.choose()
+                if (picker.folder == null && !picker.usesAppStorage) picker.choose()
             },
             onDismiss = ::clearRequest,
         )
@@ -134,7 +139,7 @@ internal suspend fun preparePlaylistDownload(
         user.hidesVodCategory(category) || (item.kind == VodKind.SERIES) != (episodeId != null)
     ) return unavailable
     val adult = OnDemandRepository.isAdult(item)
-    // A file exported to a shared drive cannot enforce an in-app PIN.
+    // A downloaded file must not bypass the active profile's content restrictions.
     if (ParentalControls.enabled(settings) && ("vod:$category" in user.lockedGroups || (adult && settings.lockAdultContent))) {
         return PlaylistDownloadSelection.Blocked(Res.string.playlist_download_protected)
     }
@@ -161,18 +166,20 @@ internal suspend fun preparePlaylistDownload(
 
 private suspend fun enqueuePlaylistDownload(
     selection: PlaylistDownloadSelection.Ready,
-    folder: DownloadFolder,
+    folder: DownloadFolder?,
     title: String,
     poster: String?,
-): String {
+    profileId: Int,
+): Pair<String, Boolean> {
     val item = selection.item
     val episode = selection.episode
     val stream = StreamItem(
         url = selection.url, name = item.displayTitle, addonName = selection.playlistName, addonId = OnDemandStreams.GROUP_ID,
         behaviorHints = StreamBehaviorHints(proxyHeaders = StreamProxyHeaders(request = selection.headers)),
     )
+    if (profileId != ProfileRepository.activeProfileId) return getString(Res.string.playlist_download_unavailable) to false
     if (selection.adult) OnDemandPlayback.markNeverSaved(item)
-    return DownloadsRepository.enqueueFromStream(
+    val result = DownloadsRepository.enqueueFromStream(
         contentType = item.kind.key, videoId = OnDemandPlayback.videoId(item, episode),
         parentMetaId = OnDemandPlayback.metaId(item, null), parentMetaType = item.kind.key,
         title = title, logo = null, poster = poster, background = null,
@@ -181,7 +188,9 @@ private suspend fun enqueuePlaylistDownload(
         playlistSource = selection.playlistSource,
         vodCategory = "${item.kind.key}:${item.playlistId}:${item.categoryId}",
         vodAdult = selection.adult,
-    ).toastMessage()
+    )
+    return result.toastMessage() to (result == DownloadEnqueueResult.Started ||
+        result == DownloadEnqueueResult.Replaced || result == DownloadEnqueueResult.AlreadySaved)
 }
 
 @Composable

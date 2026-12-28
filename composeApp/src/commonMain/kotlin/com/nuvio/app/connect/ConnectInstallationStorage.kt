@@ -11,4 +11,10 @@ expect object ConnectInstallationStorage {
     fun loadOrCreateControllerId(): String
     fun saveDisplayName(name: String)
     fun loadDisplayName(): String?
+    /** App-private, profile-bound anonymous history receipts and capability tokens. */
+    fun loadReceiptPayload(): String?
+    /** Must be committed before acknowledging receipts to the service. */
+    fun saveReceiptPayload(payload: String): Boolean
+    fun loadReceiptHistoryPayload(): String?
+    fun saveReceiptHistoryPayload(payload: String): Boolean
 }

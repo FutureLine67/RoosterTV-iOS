@@ -13,6 +13,7 @@ import com.nuvio.app.connect.ConnectTracks
 import com.nuvio.app.connect.ConnectTransferIntent
 import com.nuvio.app.connect.sanitized
 import com.nuvio.app.features.debrid.DirectDebridPlayableResult
+import com.nuvio.app.features.livetv.data.LiveTvPreferences
 import com.nuvio.app.features.debrid.DirectDebridPlaybackResolver
 import com.nuvio.app.features.details.MetaDetailsRepository
 import com.nuvio.app.features.player.skip.PlayerNextEpisodeRules
@@ -65,13 +66,25 @@ internal fun PlayerScreenRuntime.connectPublishSignal(): ConnectPublishSignal = 
 )
 
 internal fun PlayerScreenRuntime.connectContent(): ConnectContent {
+    val catchupStart = catchupStartUtcMs
+    val catchupEnd = catchupEndUtcMs
+    val isCatchup = !catchupProgramRef.isNullOrBlank() && catchupStart != null &&
+        catchupEnd != null && catchupStart > 0L && catchupEnd > catchupStart
     val kind = when {
+        isCatchup -> "catchup"
         isLiveTv || contentType == "live" || contentType == "livetv" -> "live"
         activeSeasonNumber != null && activeEpisodeNumber != null -> "episode"
         parentMetaType == "series" -> "episode"
         else -> "movie"
     }
     return when (kind) {
+        "catchup" -> ConnectContent(
+            kind = "catchup",
+            stationId = activeVideoId?.takeIf { it.isNotBlank() } ?: parentMetaId,
+            programRef = catchupProgramRef,
+            startUtcMs = catchupStartUtcMs,
+            endUtcMs = catchupEndUtcMs,
+        ).sanitized()
         "live" -> ConnectContent(
             kind = "live",
             stationId = activeVideoId?.takeIf { it.isNotBlank() } ?: parentMetaId,
@@ -97,9 +110,18 @@ internal fun PlayerScreenRuntime.connectContent(): ConnectContent {
  * The stream address and headers stay in memory and go only to the TV media reference call.
  */
 internal fun PlayerLaunch.toConnectTransferIntent(): ConnectTransferIntent {
+    val isCatchup = !catchupProgramRef.isNullOrBlank() && catchupStartUtcMs != null &&
+        catchupEndUtcMs != null && catchupStartUtcMs > 0L && catchupEndUtcMs > catchupStartUtcMs
     val isLive = contentType.orEmpty() in setOf("live", "livetv")
     val isEpisode = seasonNumber != null && episodeNumber != null
     val content = when {
+        isCatchup -> ConnectContent(
+            kind = "catchup",
+            stationId = videoId?.takeIf { it.isNotBlank() } ?: parentMetaId,
+            programRef = catchupProgramRef,
+            startUtcMs = catchupStartUtcMs,
+            endUtcMs = catchupEndUtcMs,
+        ).sanitized()
         isLive -> ConnectContent(
             kind = "live",
             stationId = videoId?.takeIf { it.isNotBlank() } ?: parentMetaId,
@@ -121,10 +143,14 @@ internal fun PlayerLaunch.toConnectTransferIntent(): ConnectTransferIntent {
     return ConnectTransferIntent(
         mode = "handoff",
         content = content,
-        positionMs = if (isLive) 0L else initialPositionMs.coerceAtLeast(0L),
+        positionMs = if (isLive && !isCatchup) 0L else initialPositionMs.coerceAtLeast(0L),
         // The item has not started on the phone; the TV starts it.
         playing = false,
-        preview = ConnectIds.text(title, 120)?.let { ConnectPreview(title = it) },
+        preview = ConnectPreview(
+            title = ConnectIds.text(title, 120),
+            artworkUrl = ConnectIds.artworkUrl(episodeThumbnail)
+                ?: ConnectIds.artworkUrl(poster) ?: ConnectIds.artworkUrl(logo),
+        ),
         mediaRef = null,
         next = null,
         audioLanguage = null,
@@ -298,6 +324,11 @@ internal fun PlayerScreenRuntime.connectTracksSnapshot(): ConnectTracks {
 
 internal fun PlayerScreenRuntime.publishConnectPlayback() {
     val content = connectContent()
+    if (!catchupRecentRecorded && content.kind == "catchup" && playbackSnapshot.isPlaying &&
+        !playbackSnapshot.isLoading && !playbackSnapshot.isEnded) {
+        catchupRecentRecorded = true
+        LiveTvPreferences.recordWatched(activeVideoId ?: parentMetaId, addToRecent = catchupAddToRecent == true)
+    }
     // The service accepts only BCP-47-like language tags; raw track values such as a language
     // name or "en_US" would reject the whole prepare request.
     val selectedAudioLanguage = ConnectIds.language(
@@ -308,6 +339,8 @@ internal fun PlayerScreenRuntime.publishConnectPlayback() {
         ConnectLocalPlayback(
             content = content,
             title = liveTitleOr(title),
+            artworkUrl = ConnectIds.artworkUrl(episodeThumbnail)
+                ?: ConnectIds.artworkUrl(poster) ?: ConnectIds.artworkUrl(logo),
             positionMs = playbackSnapshot.positionMs.coerceAtLeast(0L),
             playing = shouldPlay || (playbackSnapshot.isPlaying && !playbackSnapshot.isLoading && !playbackSnapshot.isEnded),
             mediaRef = connectMediaRef(),

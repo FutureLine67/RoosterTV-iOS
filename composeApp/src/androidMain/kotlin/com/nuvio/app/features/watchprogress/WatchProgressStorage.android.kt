@@ -22,4 +22,7 @@ actual object WatchProgressStorage {
             ?.putString("${payloadKey}_$profileId", payload)
             ?.apply()
     }
+
+    actual fun savePayloadDurable(profileId: Int, payload: String): Boolean =
+        preferences?.edit()?.putString("${payloadKey}_$profileId", payload)?.commit() == true
 }

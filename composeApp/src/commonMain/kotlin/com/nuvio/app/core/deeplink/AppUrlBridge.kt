@@ -29,6 +29,8 @@ internal sealed interface AppDeepLink {
     data class Party(
         val code: String,
     ) : AppDeepLink
+
+    data class ConnectPair(val qrHandle: String) : AppDeepLink
 }
 
 internal object AppDeepLinkRepository {
@@ -83,6 +85,11 @@ internal fun parseAppDeepLink(url: String): AppDeepLink? {
     }
     val host = parsedUrl.host.lowercase()
     val pathSegments = parsedUrl.pathSegments.map(String::trim).filter(String::isNotBlank)
+    if (scheme == "roostertv" && host == "connect" && pathSegments == listOf("pair")) {
+        val handle = parsedUrl.parameters["handle"].orEmpty()
+        return handle.takeIf { Regex("^qr_[A-Za-z0-9_-]{3,157}$").matches(it) }
+            ?.let(AppDeepLink::ConnectPair)
+    }
     if (scheme == "https") {
         return partyDeepLink(partyInviteCode(host, pathSegments))
     }

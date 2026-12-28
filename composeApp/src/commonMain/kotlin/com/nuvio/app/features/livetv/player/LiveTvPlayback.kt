@@ -360,7 +360,6 @@ internal object LiveTvPlayback {
                 backupTried.clear(); portalRetried.clear(); playing.clear(); catchups.clear(); playing[req.url] = channel
                 catchups[req.url] = CatchupContext(channel, program, ArrayDeque(), req.url, ref)
             }
-            prefsRecordWatched(channel)
             return PlayerLaunchStore.put(PlayerLaunch(
                 profileId = profileId, title = com.nuvio.app.features.livetv.record.RecordingRules.shownTitle(program.title), sourceUrl = req.url, sourceHeaders = req.headers, stalkerMediaPolicy = req.mediaPolicy,
                 streamType = req.streamType, logo = channel.logo, poster = program.icon ?: channel.logo,
@@ -368,6 +367,10 @@ internal object LiveTvPlayback {
                 providerName = channel.sourceName, providerAddonId = PROVIDER_ID, contentType = CONTENT_TYPE,
                 videoId = channel.key, parentMetaId = channel.key, parentMetaType = CONTENT_TYPE,
                 initialPositionMs = offsetMs.coerceAtLeast(0),
+                catchupProgramRef = program.stalkerProgramId ?: "epg_${program.startMs}",
+                catchupStartUtcMs = program.startMs,
+                catchupEndUtcMs = program.stopMs,
+                catchupAddToRecent = !com.nuvio.app.features.livetv.parental.ParentalControls.isAdultChannel(channel),
             ))
         }
         val prefs = LiveTvPreferences
@@ -403,7 +406,6 @@ internal object LiveTvPlayback {
             playing[req.url] = channel
             catchups[req.url] = CatchupContext(channel, program, ArrayDeque(links.drop(1)), plan.url)
         }
-        prefs.recordWatched(channel.key)
         val launch = PlayerLaunch(
             profileId = profileId,
             title = com.nuvio.app.features.livetv.record.RecordingRules.shownTitle(program.title),
@@ -421,6 +423,10 @@ internal object LiveTvPlayback {
             videoId = channel.key,
             parentMetaId = channel.key,
             parentMetaType = CONTENT_TYPE,
+            catchupProgramRef = program.stalkerProgramId ?: "epg_${program.startMs}",
+            catchupStartUtcMs = program.startMs,
+            catchupEndUtcMs = program.stopMs,
+            catchupAddToRecent = !com.nuvio.app.features.livetv.parental.ParentalControls.isAdultChannel(channel),
         )
         return PlayerLaunchStore.put(launch)
     }

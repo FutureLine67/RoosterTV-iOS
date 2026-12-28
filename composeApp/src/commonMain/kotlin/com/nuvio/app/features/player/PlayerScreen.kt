@@ -51,6 +51,10 @@ fun PlayerScreen(
     stalkerMediaPolicy: com.nuvio.app.features.livetv.stalker.StalkerMediaPolicy? = null,
     sourceFromLinkCache: Boolean = false,
     sourceAutoSelected: Boolean = false,
+    catchupProgramRef: String? = null,
+    catchupStartUtcMs: Long? = null,
+    catchupEndUtcMs: Long? = null,
+    catchupAddToRecent: Boolean? = null,
 ) {
     DisposableEffect(Unit) {
         com.nuvio.app.features.livetv.data.VideoPlaying.opened()
@@ -102,6 +106,10 @@ fun PlayerScreen(
             stream = stream,
             sourceFromLinkCache = sourceFromLinkCache,
             sourceAutoSelected = sourceAutoSelected,
+            catchupProgramRef = catchupProgramRef,
+            catchupStartUtcMs = catchupStartUtcMs,
+            catchupEndUtcMs = catchupEndUtcMs,
+            catchupAddToRecent = catchupAddToRecent,
         )
     )
 }

@@ -11,6 +11,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 
 /**
@@ -29,6 +31,12 @@ object ConnectLocalPlaybackGate {
 /** Process-wide phone controller used by the Compose host. */
 object ConnectRuntime {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    // Retain the UI transition until the app shell consumes it. A transient event can be lost
+    // when native navigation remounts the shell immediately after the TV confirms playback.
+    private val _confirmedTransfers = MutableStateFlow(false)
+    val confirmedTransfers: StateFlow<Boolean> = _confirmedTransfers
+
+    fun consumeConfirmedTransfer(): Boolean = _confirmedTransfers.compareAndSet(true, false)
 
     val controller: ConnectController by lazy {
         ConnectController(
@@ -43,12 +51,17 @@ object ConnectRuntime {
                 state is AuthState.Authenticated && !state.isAnonymous
             },
             activeProfileId = { ProfileRepository.activeProfileId },
+            activeProfileKey = { ProfileRepository.state.value.activeProfile?.id.orEmpty() },
             profileLabel = { ProfileRepository.state.value.activeProfile?.name?.takeIf { it.isNotBlank() } },
             localPlayback = { ConnectPlaybackBridge.snapshot() },
             mediaSource = { ConnectPlaybackBridge.mediaSource() },
             onCutover = { ConnectLocalPlaybackGate.releaseForCutover?.invoke() },
             onCutoverFailed = { ConnectLocalPlaybackGate.restoreAfterFailedCutover?.invoke() },
             onCutoverCommitted = { ConnectLocalPlaybackGate.onTransferCommitted?.invoke() },
+            onTransferConfirmed = { _confirmedTransfers.value = true },
+            applyAnonymousReceipt = { profileId, receipt ->
+                applyAnonymousGuestReceipt(profileId, receipt)
+            },
         )
     }
 

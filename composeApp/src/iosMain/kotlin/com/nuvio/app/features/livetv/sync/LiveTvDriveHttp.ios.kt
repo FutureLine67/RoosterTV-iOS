@@ -110,6 +110,11 @@ internal actual object LiveTvDriveHttp {
         }
     }
 
+    actual fun putStringCommitted(key: String, value: String?): Boolean {
+        putString(key, value)
+        return defaults.synchronize()
+    }
+
     actual fun getLong(key: String): Long = defaults.integerForKey(storageKey(key))
 
     actual fun putLong(key: String, value: Long) {

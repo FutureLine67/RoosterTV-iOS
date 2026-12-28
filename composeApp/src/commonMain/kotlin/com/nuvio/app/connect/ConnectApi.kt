@@ -30,7 +30,16 @@ import kotlinx.serialization.json.putJsonObject
  */
 interface ConnectApi {
     suspend fun directory(accountToken: String, controllerId: String? = null): DirectoryResult
+    suspend fun liveHistory(accountToken: String, profileId: Int): ConnectLiveHistoryPage {
+        throw UnsupportedOperationException("Live TV history is unavailable")
+    }
     suspend fun claimGuest(accountToken: String?, body: JsonObject): GuestGrantResult
+    suspend fun anonymousReceipts(receiptToken: String, controllerId: String, installationSecret: String, afterId: Long = 0): ConnectReceiptPage {
+        throw UnsupportedOperationException("Guest history receipts are unavailable")
+    }
+    suspend fun acknowledgeAnonymousReceipts(receiptToken: String, controllerId: String, installationSecret: String, receiptIds: List<Long>): ConnectReceiptAckResult {
+        throw UnsupportedOperationException("Guest history receipts are unavailable")
+    }
     suspend fun acquire(token: String, body: JsonObject): LeaseResult
     suspend fun renew(token: String, body: JsonObject): LeaseResult
     suspend fun registerNext(token: String, body: JsonObject) {
@@ -138,8 +147,40 @@ class HttpConnectApi(
         )
     }
 
+    override suspend fun liveHistory(accountToken: String, profileId: Int): ConnectLiveHistoryPage =
+        json.decodeFromJsonElement(
+            ConnectLiveHistoryPage.serializer(),
+            call(HttpMethod.Get, "history/live?profileId=$profileId", accountToken),
+        )
+
     override suspend fun claimGuest(accountToken: String?, body: JsonObject): GuestGrantResult =
         post(accountToken, "challenges/claim", body, GuestGrantResult.serializer())
+
+    override suspend fun anonymousReceipts(receiptToken: String, controllerId: String, installationSecret: String, afterId: Long): ConnectReceiptPage =
+        post(
+            receiptToken, "receipts/read",
+            buildJsonObject {
+                put("v", 1)
+                put("requestId", connectRequestId("receipt-read"))
+                put("controllerId", controllerId)
+                put("installationSecret", installationSecret)
+                put("afterId", afterId.coerceAtLeast(0))
+            },
+            ConnectReceiptPage.serializer(),
+        )
+
+    override suspend fun acknowledgeAnonymousReceipts(receiptToken: String, controllerId: String, installationSecret: String, receiptIds: List<Long>): ConnectReceiptAckResult =
+        post(
+            receiptToken, "receipts/ack",
+            buildJsonObject {
+                put("v", 1)
+                put("requestId", connectRequestId("receipt"))
+                put("controllerId", controllerId)
+                put("installationSecret", installationSecret)
+                put("receiptIds", kotlinx.serialization.json.JsonArray(receiptIds.map { JsonPrimitive(it) }))
+            },
+            ConnectReceiptAckResult.serializer(),
+        )
 
     override suspend fun acquire(token: String, body: JsonObject): LeaseResult =
         post(token, "control/acquire", body, LeaseResult.serializer())

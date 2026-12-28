@@ -45,6 +45,7 @@ import com.nuvio.app.features.player.toConnectTransferIntent
 import com.nuvio.app.features.watchprogress.ResumePromptRepository
 import com.nuvio.app.navigation.NuvioNavigator
 import com.nuvio.app.navigation.PlayerRoute
+import com.nuvio.app.navigation.TabsRoute
 import kotlinx.coroutines.launch
 
 @Composable
@@ -123,7 +124,6 @@ internal fun PlayerDestination(
             )
             if (failure == null) {
                 NuvioToastController.show("Playing on $handoffReceiverName.")
-                latestOnBack()
             } else {
                 val message = (failure as? ConnectApiException)?.message
                     ?: "The TV could not start this item. Try again."
@@ -220,6 +220,10 @@ internal fun PlayerDestination(
         stream = launch.stream,
         sourceFromLinkCache = launch.sourceFromLinkCache,
         sourceAutoSelected = launch.sourceAutoSelected,
+        catchupProgramRef = launch.catchupProgramRef,
+        catchupStartUtcMs = launch.catchupStartUtcMs,
+        catchupEndUtcMs = launch.catchupEndUtcMs,
+        catchupAddToRecent = launch.catchupAddToRecent,
         onBack = onBack,
         onOpenInExternalPlayer = { request ->
             if (launch.stalkerMediaPolicy != null) {

@@ -5,6 +5,7 @@ import co.touchlab.kermit.Logger
 import com.nuvio.app.core.build.AppFeaturePolicy
 import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthState
+import com.nuvio.app.core.network.NetworkStatusRepository
 import com.nuvio.app.core.tracking.ensureTrackingProvidersRegistered
 import com.nuvio.app.features.addons.AddonManifest
 import com.nuvio.app.features.addons.AddonRepository
@@ -281,11 +282,13 @@ object WatchProgressRepository {
     private val metadataEnrichmentAttempts = mutableMapOf<String, Int>()
     private val persistLock = SynchronizedObject()
     private var persistSequence = 0L
-    private var persistedSequence = 0L
+    private val persistedSequences = mutableMapOf<Int, Long>()
     private val pendingPersists = mutableMapOf<Int, PendingWatchProgressPayload>()
     private val payloadPreload = ProfilePreload<StoredWatchProgressPayload>()
     private val providerMetadataOverlay = ProviderProgressMetadataOverlay()
     private val nuvioPullMutex = Mutex()
+    private val dirtyUploadMutex = Mutex()
+    private var dirtyUploadJob: Job? = null
     private var lastSuccessfulPushEpochMs = 0L
     private var deltaCursorEventId = 0L
     private var deltaInitialized = false
@@ -312,6 +315,17 @@ object WatchProgressRepository {
                 retryMetadataResolutionWhenAddonMetaProvidersReady(state)
             }
         }
+
+        syncScope.launch {
+            NetworkStatusRepository.uiState.collectLatest { network ->
+                if (network.isOnline) requestDirtyProgressUpload()
+            }
+        }
+        syncScope.launch {
+            AuthRepository.state.collectLatest { auth ->
+                if (auth is AuthState.Authenticated && !auth.isAnonymous) requestDirtyProgressUpload()
+            }
+        }
         syncScope.launch {
             OnDemandRepository.hasContent.collectLatest { hasContent ->
                 if (hasLoaded && hasContent) resolveRemoteMetadata()
@@ -333,6 +347,35 @@ object WatchProgressRepository {
             )
             loadFromDisk(ProfileRepository.activeProfileId)
         }
+        requestDirtyProgressUpload()
+    }
+
+    fun retryPendingOfflineProgress() = requestDirtyProgressUpload()
+
+    private fun requestDirtyProgressUpload() {
+        if (!NetworkStatusRepository.uiState.value.isOnline || !hasLoaded ||
+            dirtyUploadJob?.isActive == true) return
+        dirtyUploadJob = accountScopeSnapshot().launch {
+            dirtyUploadMutex.withLock {
+                val auth = AuthRepository.state.value as? AuthState.Authenticated ?: return@withLock
+                if (auth.isAnonymous) return@withLock
+                val profileId = currentProfileId
+                val generation = activeOperationGeneration(profileId) ?: return@withLock
+                val dirty = dirtyProgressKeysSnapshot()
+                val entries = localEntriesSnapshot().filter {
+                    it.resolvedProgressKey() in dirty && !ServerItemRef.isServerId(it.parentMetaId)
+                }
+                if (entries.isEmpty() || !isActiveOperation(profileId, generation)) return@withLock
+                try {
+                    syncAdapter.push(profileId = profileId, entries = entries)
+                    recordSuccessfulPush(profileId, generation, entries)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Throwable) {
+                    log.e(error) { "Failed to upload saved offline watch progress" }
+                }
+            }
+        }
     }
 
     suspend fun preload(profileId: Int) {
@@ -344,6 +387,8 @@ object WatchProgressRepository {
     fun onProfileChanged(profileId: Int) {
         val preloaded = payloadPreload.take(profileId)
         if (profileId == currentProfileId && hasLoaded) return
+        dirtyUploadJob?.cancel()
+        dirtyUploadJob = null
         updateActiveSource(
             effectiveWatchProgressSource(
                 requestedSource = TrackingSettingsRepository.uiState.value.watchProgressSource,
@@ -351,10 +396,13 @@ object WatchProgressRepository {
             ),
         )
         loadFromDisk(profileId, preloaded)
+        requestDirtyProgressUpload()
         TrackingProviderRegistry.progressProviders().forEach(TrackingProgressProvider::onProfileChanged)
     }
 
     fun clearLocalState() {
+        dirtyUploadJob?.cancel()
+        dirtyUploadJob = null
         val previousAccountJob = synchronized(accountScopeLock) {
             accountScopeJob.also {
                 accountScopeJob = SupervisorJob()
@@ -1253,6 +1301,42 @@ object WatchProgressRepository {
         }
     }
 
+    /**
+     * Connect receipts are acknowledged only after the profile's local
+     * progress snapshot has reached durable storage. An older queued player
+     * snapshot cannot overwrite this write.
+     */
+    fun applyExternalProgressDurably(profileId: Int, entries: List<WatchProgressEntry>): Boolean {
+        if (profileId != currentProfileId || profileId != com.nuvio.app.features.profiles.ProfileRepository.activeProfileId) return false
+        applyExternalProgress(entries)
+        val sequenceBeforeSnapshot = synchronized(persistLock) { persistSequence }
+        val snapshot = PendingWatchProgressPayload(
+            entries = localEntriesSnapshot(),
+            lastSuccessfulPushEpochMs = lastSuccessfulPushEpochMs,
+            deltaCursorEventId = deltaCursorEventId,
+            deltaInitialized = deltaInitialized,
+            dirtyProgressKeys = dirtyProgressKeysSnapshot(),
+        )
+        val payload = WatchProgressCodec.encodePayload(
+            entries = snapshot.entries,
+            lastSuccessfulPushEpochMs = snapshot.lastSuccessfulPushEpochMs,
+            deltaCursorEventId = snapshot.deltaCursorEventId,
+            deltaInitialized = snapshot.deltaInitialized,
+            dirtyProgressKeys = snapshot.dirtyProgressKeys,
+        )
+        val saved = synchronized(persistLock) {
+            if (profileId != currentProfileId) return@synchronized false
+            if (persistSequence != sequenceBeforeSnapshot) return@synchronized false
+            persistSequence += 1
+            if (!WatchProgressStorage.savePayloadDurable(profileId, payload)) return@synchronized false
+            persistedSequences[profileId] = persistSequence
+            pendingPersists.remove(profileId)
+            true
+        }
+        if (saved) resolveRemoteMetadata()
+        return saved
+    }
+
     fun clearProgress(videoId: String, parentMetaId: String? = null) {
         clearProgress(videoIds = listOf(videoId), parentMetaId = parentMetaId)
     }
@@ -1263,6 +1347,11 @@ object WatchProgressRepository {
     ) {
         ensureLoaded()
         if (videoIds.isEmpty()) return
+        if ((AuthRepository.state.value as? AuthState.Authenticated)?.isAnonymous == true &&
+            !com.nuvio.app.connect.ConnectAnonymousLocalHistory.suppress(
+                profileId = ProfileRepository.activeProfileId, videoIds = videoIds,
+            )
+        ) return
 
         activeProgressProvider()?.let { provider ->
             val entriesToRemove = currentEntries().entriesForCatalogVideoRemoval(videoIds, parentMetaId)
@@ -1307,6 +1396,14 @@ object WatchProgressRepository {
             }
         }
         if (entriesToRemove.isEmpty()) return
+        if ((AuthRepository.state.value as? AuthState.Authenticated)?.isAnonymous == true &&
+            !com.nuvio.app.connect.ConnectAnonymousLocalHistory.suppress(
+                profileId = ProfileRepository.activeProfileId,
+                catalogId = normalizedContentId,
+                season = seasonNumber?.takeIf { episodeNumber != null },
+                episode = episodeNumber?.takeIf { seasonNumber != null },
+            )
+        ) return
 
         activeProgressProvider()?.let { provider ->
             val locallyRemovedEntries = removeStoredLocalEntries(entriesToRemove)
@@ -1626,8 +1723,8 @@ object WatchProgressRepository {
                 dirtyProgressKeys = pending.dirtyProgressKeys,
             )
             synchronized(persistLock) {
-                if (pending.sequence <= persistedSequence) return@synchronized
-                persistedSequence = pending.sequence
+                if (pending.sequence <= (persistedSequences[profileId] ?: 0L)) return@synchronized
+                persistedSequences[profileId] = pending.sequence
                 WatchProgressStorage.savePayload(profileId, payload)
                 if (pendingPersists[profileId]?.sequence == pending.sequence) {
                     pendingPersists.remove(profileId)

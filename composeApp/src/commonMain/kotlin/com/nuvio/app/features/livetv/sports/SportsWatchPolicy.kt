@@ -65,6 +65,17 @@ internal data class SportsWatchRules(
 
     fun permits(channel: LiveChannel): Boolean {
         if (!sports.showInSidebar) return false
+        return permitsVisibleChannel(channel)
+    }
+
+    /** Local stations use main Live TV access rules independently of Sports visibility. */
+    fun permitsLocal(channel: LiveChannel): Boolean {
+        if (channel.sourceId == SportsAddonSource.SOURCE_ID) return false
+        if (channel.key in user.hiddenChannels || channel.groupId in user.hiddenGroups) return false
+        return permitsVisibleChannel(channel)
+    }
+
+    private fun permitsVisibleChannel(channel: LiveChannel): Boolean {
         if (user.hidesPlaylistOf(channel)) return false
         if (!picked(channel) &&
             (channel.key in user.hiddenChannels || channel.groupId in user.hiddenGroups)) return false

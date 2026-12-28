@@ -11,4 +11,10 @@ actual object WatchProgressStorage {
     actual fun savePayload(profileId: Int, payload: String) {
         NSUserDefaults.standardUserDefaults.setObject(payload, forKey = "${payloadKey}_$profileId")
     }
+
+    actual fun savePayloadDurable(profileId: Int, payload: String): Boolean {
+        val defaults = NSUserDefaults.standardUserDefaults
+        defaults.setObject(payload, forKey = "${payloadKey}_$profileId")
+        return defaults.synchronize()
+    }
 }

@@ -1746,7 +1746,7 @@ internal fun LiveTvSettingsBody(
         val showFile = (full && !sharingPage) || onlyBackups
         val showSync = (full && !sharingPage) || onlySync
         // With Setup Sync, Google Drive only shows for someone still connected to it.
-        val showDrive = showSync && (!onlySync || !cloudState.available || drive.connected)
+        val showDrive = onlyBackups || (showSync && (!onlySync || !cloudState.available || drive.connected))
         val syncAndBackups: @Composable () -> Unit = {
             if (showFile) {
             SettingsGroup(isTablet = isTablet) {
@@ -1832,6 +1832,7 @@ internal fun LiveTvSettingsBody(
                             isTablet = isTablet,
                             onClick = {},
                         )
+                        if (!onlyBackups) {
                         SettingsGroupDivider(isTablet = isTablet)
                         SettingsSwitchRow(
                             title = stringResource(Res.string.livetv_drive_auto_sync),
@@ -1840,6 +1841,8 @@ internal fun LiveTvSettingsBody(
                             isTablet = isTablet,
                             onCheckedChange = LiveTvDriveSync::setAutoSync,
                         )
+                        }
+                        if (!onlySync) {
                         SettingsGroupDivider(isTablet = isTablet)
                         SettingsNavigationRow(
                             title = stringResource(Res.string.livetv_backup_now),
@@ -1857,6 +1860,8 @@ internal fun LiveTvSettingsBody(
                             enabled = !drive.busy,
                             onClick = { dialog = LiveDialog.ConfirmRestore },
                         )
+                        }
+                        if (!onlyBackups) {
                         SettingsGroupDivider(isTablet = isTablet)
                         SettingsNavigationRow(
                             title = stringResource(Res.string.livetv_drive_sign_out),
@@ -1864,6 +1869,7 @@ internal fun LiveTvSettingsBody(
                             isTablet = isTablet,
                             onClick = { dialog = LiveDialog.ConfirmSignOut },
                         )
+                        }
                     }
                 }
                 drive.message?.let {
@@ -1906,7 +1912,7 @@ internal fun LiveTvSettingsBody(
         }
     }
 
-    if (!onlyBackups) drive.signIn?.let { prompt -> DriveSignInDialog(prompt, onCancel = { LiveTvDriveSync.cancelSignIn() }) }
+    drive.signIn?.let { prompt -> DriveSignInDialog(prompt, onCancel = { LiveTvDriveSync.cancelSignIn() }) }
 
     val close = { dialog = null }
     when (val d = dialog) {

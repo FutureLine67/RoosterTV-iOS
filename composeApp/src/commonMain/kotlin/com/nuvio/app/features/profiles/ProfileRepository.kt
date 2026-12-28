@@ -3,6 +3,7 @@ package com.nuvio.app.features.profiles
 import com.nuvio.app.features.livetv.data.LiveTvPreferences
 import com.nuvio.app.features.livetv.data.MobileSetupSettings
 import com.nuvio.app.features.livetv.data.PrefValue
+import com.nuvio.app.features.livetv.sync.ProfileFavoriteQueue
 
 import co.touchlab.kermit.Logger
 import com.nuvio.app.core.auth.AuthRepository
@@ -55,6 +56,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
+import kotlin.uuid.Uuid
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.encodeToJsonElement
@@ -399,6 +401,13 @@ object ProfileRepository {
     }
 
     private suspend fun onProfileRemoved(profileIndex: Int) {
+        val removedProfileId = _state.value.profiles.firstOrNull { it.profileIndex == profileIndex }?.id.orEmpty()
+        check(ProfileFavoriteQueue.clearProfile(removedProfileId)) { "Unable to remove deleted profile's pending channel favorites" }
+        if (AuthRepository.state.value.isAnonymous) {
+            check(com.nuvio.app.connect.ConnectAnonymousLocalHistory.removeProfile(profileIndex)) {
+                "Unable to remove deleted profile's Connect guest history"
+            }
+        }
         com.nuvio.app.features.watchstats.WatchStatsRepository.clear(profileIndex)
         // The profile is gone: it stops matching and its own Live TV choices go with it,
         // the same as deleting a profile on the TV app.
@@ -501,7 +510,8 @@ object ProfileRepository {
         val authState = AuthRepository.state.value as? AuthState.Authenticated ?: return
         val profiles = payloads.map { p ->
             NuvioProfile(
-                id = "",
+                id = _state.value.profiles.firstOrNull { it.profileIndex == p.profileIndex && it.id.isNotBlank() }?.id
+                    ?: Uuid.random().toString(),
                 userId = authState.userId,
                 profileIndex = p.profileIndex,
                 name = p.name,
@@ -536,7 +546,10 @@ object ProfileRepository {
     }
 
     private fun applyStoredPayload(stored: StoredProfilePayload) {
-        val profiles = stored.profiles.sortedBy { it.profileIndex }
+        val anonymous = AuthRepository.state.value.isAnonymous
+        val profiles = stored.profiles.map { profile ->
+            if (anonymous && profile.id.isBlank()) profile.copy(id = Uuid.random().toString()) else profile
+        }.sortedBy { it.profileIndex }
         activeProfileIndex = stored.activeProfileIndex
         _state.value = ProfileState(
             profiles = profiles,
@@ -547,6 +560,7 @@ object ProfileRepository {
         )
         _state.value.activeProfile?.let { activeProfileIndex = it.profileIndex }
         syncPinCache(profiles)
+        if (anonymous && profiles != stored.profiles) persist()
     }
 
     private fun rememberVerifiedPin(profileIndex: Int, pin: String) {

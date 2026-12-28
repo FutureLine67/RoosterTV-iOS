@@ -9,6 +9,7 @@ import com.nuvio.app.features.livetv.sports.SportsReminders
 import com.nuvio.app.features.livetv.sports.SportsRepository
 import com.nuvio.app.features.livetv.sync.LiveTvCloudSync
 import com.nuvio.app.features.livetv.sync.LiveTvDriveSync
+import com.nuvio.app.features.livetv.sync.ProfileFavoriteSync
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -40,6 +41,7 @@ internal object LiveTvStartup {
         }
         LiveTvDriveSync.start()
         LiveTvCloudSync.start()
+        ProfileFavoriteSync.start()
         OnDemandRepository.start()
         // Home rows (Live TV, Sports, On Demand) in Home's row list and Settings › Homescreen.
         com.nuvio.app.features.livetv.home.HomeLiveRows.start()

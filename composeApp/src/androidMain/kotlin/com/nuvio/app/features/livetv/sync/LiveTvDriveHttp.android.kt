@@ -54,6 +54,11 @@ internal actual object LiveTvDriveHttp {
     actual fun putString(key: String, value: String?) {
         store?.edit()?.apply { if (value == null) remove(key) else putString(key, value) }?.apply()
     }
+    actual fun putStringCommitted(key: String, value: String?): Boolean {
+        val editor = store?.edit() ?: return false
+        if (value == null) editor.remove(key) else editor.putString(key, value)
+        return editor.commit()
+    }
     actual fun getLong(key: String): Long = store?.getLong(key, 0L) ?: 0L
     actual fun putLong(key: String, value: Long) { store?.edit()?.putLong(key, value)?.apply() }
     actual fun getBoolean(key: String, default: Boolean): Boolean = store?.getBoolean(key, default) ?: default

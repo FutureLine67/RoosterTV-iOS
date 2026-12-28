@@ -2,12 +2,14 @@ package com.nuvio.app.connect
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -40,6 +42,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -51,16 +55,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import androidx.compose.ui.window.Dialog
 import com.nuvio.app.core.ui.AppIconResource
 import com.nuvio.app.core.ui.appIconPainter
@@ -129,7 +138,9 @@ fun ConnectHandoffBarHost(modifier: Modifier = Modifier) {
     val controller = ConnectRuntime.controller
     val ui by controller.ui.collectAsState()
     if (!ui.handoffActive) return
-    val receiverName = ui.selectedReceiver?.name?.takeIf { it.isNotBlank() } ?: "Rooster TV"
+    val receiver = ui.selectedReceiver
+    val receiverName = receiver?.name?.takeIf { it.isNotBlank() } ?: "Rooster TV"
+    val receiverOffline = receiver?.status == "offline" || receiver?.presence == "offline"
     val orange = Color(0xFFFF7A18)
     val onOrange = Color(0xFF1F1300)
     Row(
@@ -137,7 +148,10 @@ fun ConnectHandoffBarHost(modifier: Modifier = Modifier) {
             .fillMaxWidth()
             .background(orange)
             .statusBarsPadding()
-            .clickable { controller.launch { openSheet() } }
+            .clickable(
+                role = Role.Button,
+                onClickLabel = "Manage Rooster TV Connect handoff",
+            ) { controller.launch { openSheet() } }
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
@@ -150,7 +164,11 @@ fun ConnectHandoffBarHost(modifier: Modifier = Modifier) {
         )
         Spacer(Modifier.width(8.dp))
         Text(
-            text = "Handoff on \u00b7 $receiverName",
+            text = if (receiverOffline) {
+                "Handoff on \u00b7 $receiverName \u00b7 TV offline"
+            } else {
+                "Handoff on \u00b7 $receiverName"
+            },
             color = onOrange,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
@@ -178,6 +196,12 @@ fun ConnectOverlayHost(modifier: Modifier = Modifier, showButton: Boolean = true
     val controller = ConnectRuntime.controller
     val ui by controller.ui.collectAsState()
     var code by remember { mutableStateOf("") }
+    androidx.compose.runtime.LaunchedEffect(controller) {
+        while (true) {
+            controller.reconcileAnonymousReceipts()
+            kotlinx.coroutines.delay(60_000L)
+        }
+    }
 
     DisposableEffect(ui.sheetVisible) {
         if (ui.sheetVisible) controller.startObserving() else controller.stopObserving()
@@ -200,7 +224,9 @@ fun ConnectOverlayHost(modifier: Modifier = Modifier, showButton: Boolean = true
             controller.stopObserving()
         }) {
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(24.dp),
+                color = Color(0xFF23252F),
+                contentColor = Color.White,
                 tonalElevation = 4.dp,
                 modifier = Modifier.fillMaxWidth().heightIn(max = 640.dp),
             ) {
@@ -245,6 +271,7 @@ fun ConnectOverlayHost(modifier: Modifier = Modifier, showButton: Boolean = true
                     }
                     Spacer(Modifier.height(8.dp))
 
+                    if (!ui.remoteVisible || ui.selectedReceiver == null) {
                     ui.selectedReceiver?.let { connected ->
                         val receiverName = connected.name.ifBlank { "Rooster TV" }
                         Surface(
@@ -402,7 +429,7 @@ fun ConnectOverlayHost(modifier: Modifier = Modifier, showButton: Boolean = true
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
-                                onClick = { controller.launch { sendCurrentStream() } },
+                                onClick = { controller.launch { if (sendCurrentStream() != null) showRemote() } },
                                 enabled = !ui.busy,
                             ) { Text("Send this stream") }
                             OutlinedButton(
@@ -424,13 +451,86 @@ fun ConnectOverlayHost(modifier: Modifier = Modifier, showButton: Boolean = true
                         }
                     }
 
+                    }
                     Spacer(Modifier.height(12.dp))
                     Text("Rooster TV Remote", style = MaterialTheme.typography.titleMedium)
-                    Text("The remote works without playing anything on the phone.")
+                    if (ui.remoteVisible) {
+                        TextButton(onClick = controller::closeRemote) { Text("Devices and pairing") }
+                    }
+                    ui.selectedReceiver?.let { receiver ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            val offline = receiver.status == "offline" || receiver.presence == "offline"
+                            Box(Modifier.size(8.dp).background(
+                                if (offline) Color(0xFFE87A6C) else if (ui.handoffActive) Color(0xFFFF7A18) else Color(0xFF49D47C),
+                                CircleShape,
+                            ))
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                when {
+                                    ui.handoffActive && offline -> "Handoff on · ${receiver.name.ifBlank { "Rooster TV" }} · TV offline"
+                                    ui.handoffActive -> "Handoff on · ${receiver.name.ifBlank { "Rooster TV" }}"
+                                    offline -> "${receiver.name.ifBlank { "Rooster TV" }} · TV offline"
+                                    else -> "${receiver.name.ifBlank { "Rooster TV" }} · Connected"
+                                },
+                                color = if (ui.handoffActive) Color(0xFFFF7A18) else MaterialTheme.colorScheme.onSurface,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
                     val readyForRemote = ui.selectedReceiver != null
                     if (!readyForRemote) {
                         Text("Select a TV or pair with a code first.")
                     } else {
+                        val supportedActions = ui.selectedReceiver?.capabilities?.actions
+                            ?: if (ui.mode == ConnectMode.Guest) listOf("setPlaying", "seekTo", "stop", "showInfo", "dismissInfo") else emptyList()
+                        val supportedNavigation = ui.selectedReceiver?.capabilities?.navigation.orEmpty()
+                        ui.snapshot?.current?.let { current ->
+                            val duration = current.durationMs
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    modifier = Modifier.size(46.dp).clip(RoundedCornerShape(10.dp))
+                                        .background(Color(0xFF363943)),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    val artwork = current.preview?.artworkUrl
+                                    Icon(Icons.Rounded.PlayArrow, contentDescription = "Playing item", tint = Color(0xFFFF7A18))
+                                    if (artwork != null) {
+                                        AsyncImage(
+                                            model = artwork,
+                                            contentDescription = current.preview?.title ?: "Playing item",
+                                            modifier = Modifier.fillMaxSize(),
+                                            contentScale = ContentScale.Crop,
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.width(10.dp))
+                                Column {
+                                    Text(current.preview?.title ?: "Now playing", style = MaterialTheme.typography.titleSmall)
+                                    current.preview?.subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                                }
+                            }
+                            if ("seekTo" in supportedActions && current.seekable && duration != null && duration > 0L) {
+                                var scrubPosition by remember(current.sessionId) { mutableStateOf<Float?>(null) }
+                                val position = (scrubPosition ?: current.positionMs.toFloat())
+                                    .coerceIn(0f, duration.toFloat())
+                                Slider(
+                                    value = position,
+                                    onValueChange = { scrubPosition = it },
+                                    valueRange = 0f..duration.toFloat(),
+                                    colors = SliderDefaults.colors(
+                                        thumbColor = Color(0xFFFF7A18),
+                                        activeTrackColor = Color(0xFFFF7A18),
+                                    ),
+                                    onValueChangeFinished = {
+                                        val target = scrubPosition?.toLong()
+                                        scrubPosition = null
+                                        if (target != null) controller.launch { seekTo(target) }
+                                    },
+                                    enabled = !ui.busy,
+                                )
+                                Text("${formatConnectTime(position.toLong())} / ${formatConnectTime(duration)}")
+                            }
+                        }
                         if (ui.mode == ConnectMode.Guest) {
                             // Visitors get playback controls for their own session only; the TV ignores navigation keys from a guest.
                             Text(
@@ -442,22 +542,24 @@ fun ConnectOverlayHost(modifier: Modifier = Modifier, showButton: Boolean = true
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
                             ) {
-                                RemoteIconButton(Icons.Rounded.Info, "Info", "Info") { controller.pressRemote("info") }
-                                RemoteIconButton(Icons.Rounded.Close, "Close info", "Hide info") { controller.pressRemote("infoOff") }
+                                if ("showInfo" in supportedActions && ui.snapshot?.current != null) RemoteIconButton(Icons.Rounded.Info, "Info", "Info") { controller.pressRemote("info") }
+                                if ("dismissInfo" in supportedActions && ui.snapshot?.current != null) RemoteIconButton(Icons.Rounded.Close, "Close info", "Hide info") { controller.pressRemote("infoOff") }
                             }
                         } else {
                             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                RemoteDpad(onKey = { key -> controller.pressRemote(key) })
+                                if (supportedNavigation.containsAll(listOf("up", "down", "left", "right", "select"))) {
+                                    RemoteDpad(onKey = { key -> controller.pressRemote(key) })
+                                }
                             }
                             Spacer(Modifier.height(10.dp))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
                             ) {
-                                RemoteIconButton(Icons.Rounded.ArrowBack, "Back", "Back") { controller.pressRemote("back") }
-                                RemoteIconButton(Icons.Rounded.Home, "Home", "Home") { controller.pressRemote("appHome") }
-                                RemoteIconButton(Icons.Rounded.Info, "Info", "Info") { controller.pressRemote("info") }
-                                RemoteIconButton(Icons.Rounded.Close, "Close info", "Hide info") { controller.pressRemote("infoOff") }
+                                if ("back" in supportedNavigation) RemoteIconButton(Icons.Rounded.ArrowBack, "Back", "Back") { controller.pressRemote("back") }
+                                if ("appHome" in supportedNavigation) RemoteIconButton(Icons.Rounded.Home, "Home", "Home") { controller.pressRemote("appHome") }
+                                if ("showInfo" in supportedActions && ui.snapshot?.current != null) RemoteIconButton(Icons.Rounded.Info, "Info", "Info") { controller.pressRemote("info") }
+                                if ("dismissInfo" in supportedActions && ui.snapshot?.current != null) RemoteIconButton(Icons.Rounded.Close, "Close info", "Hide info") { controller.pressRemote("infoOff") }
                             }
                         }
                         Spacer(Modifier.height(10.dp))
@@ -466,24 +568,40 @@ fun ConnectOverlayHost(modifier: Modifier = Modifier, showButton: Boolean = true
                             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                             verticalAlignment = Alignment.Top,
                         ) {
-                            RemoteIconButton(Icons.Rounded.FastRewind, "Back 10 seconds", "-10s") { controller.pressRemote("rewind") }
-                            RemoteIconButton(Icons.Rounded.PlayArrow, "Play", "Play", filled = true, size = 54.dp) { controller.pressRemote("play") }
-                            RemoteIconButton(Icons.Rounded.Pause, "Pause", "Pause", filled = true, size = 54.dp) { controller.pressRemote("pause") }
-                            RemoteIconButton(Icons.Rounded.Stop, "Stop", "Stop", filled = true, size = 54.dp) { controller.pressRemote("stop") }
-                            RemoteIconButton(Icons.Rounded.FastForward, "Forward 10 seconds", "+10s") { controller.pressRemote("forward") }
+                            if ("seekTo" in supportedActions && ui.snapshot?.current?.seekable == true) {
+                                RemoteIconButton(Icons.Rounded.FastRewind, "Back 10 seconds", "-10s") { controller.pressRemote("rewind") }
+                            }
+                            if ("setPlaying" in supportedActions && ui.snapshot?.current != null) {
+                                RemoteIconButton(Icons.Rounded.PlayArrow, "Play", "Play", filled = true, size = 54.dp) { controller.pressRemote("play") }
+                                RemoteIconButton(Icons.Rounded.Pause, "Pause", "Pause", filled = true, size = 54.dp) { controller.pressRemote("pause") }
+                            }
+                            if ("stop" in supportedActions && ui.snapshot?.current != null) {
+                                RemoteIconButton(Icons.Rounded.Stop, "Stop", "Stop", filled = true, size = 54.dp) { controller.pressRemote("stop") }
+                            }
+                            if ("seekTo" in supportedActions && ui.snapshot?.current?.seekable == true) {
+                                RemoteIconButton(Icons.Rounded.FastForward, "Forward 10 seconds", "+10s") { controller.pressRemote("forward") }
+                            }
                         }
                         Spacer(Modifier.height(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            OutlinedButton(onClick = { controller.pressRemote("live") }, enabled = !ui.busy) { Text("Go live") }
-                            OutlinedButton(onClick = { controller.launch { cancelNext() } }, enabled = !ui.busy) { Text("Cancel next") }
+                        if (ui.snapshot?.current != null) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                if ("goLive" in supportedActions && ui.snapshot?.current?.content?.get("kind")?.toString() == "\"live\"") {
+                                    OutlinedButton(onClick = { controller.pressRemote("live") }, enabled = !ui.busy) { Text("Go live") }
+                                }
+                                if ("cancelNext" in supportedActions && ui.snapshot?.current?.nextOffered == true) {
+                                    OutlinedButton(onClick = { controller.launch { cancelNext() } }, enabled = !ui.busy) { Text("Cancel next") }
+                                }
+                            }
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            OutlinedButton(onClick = { controller.launch { setRate(0.5) } }, enabled = !ui.busy) { Text("0.5x") }
-                            OutlinedButton(onClick = { controller.launch { setRate(1.0) } }, enabled = !ui.busy) { Text("1x") }
-                            OutlinedButton(onClick = { controller.launch { setRate(1.5) } }, enabled = !ui.busy) { Text("1.5x") }
-                            OutlinedButton(onClick = { controller.launch { setRate(2.0) } }, enabled = !ui.busy) { Text("2x") }
+                        if ("setRate" in supportedActions && ui.snapshot?.current != null) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                OutlinedButton(onClick = { controller.launch { setRate(0.5) } }, enabled = !ui.busy) { Text("0.5x") }
+                                OutlinedButton(onClick = { controller.launch { setRate(1.0) } }, enabled = !ui.busy) { Text("1x") }
+                                OutlinedButton(onClick = { controller.launch { setRate(1.5) } }, enabled = !ui.busy) { Text("1.5x") }
+                                OutlinedButton(onClick = { controller.launch { setRate(2.0) } }, enabled = !ui.busy) { Text("2x") }
+                            }
                         }
-                        if (ui.snapshot?.allowedActions?.contains("setQuality") == true) {
+                        if ("setQuality" in supportedActions && ui.snapshot?.current != null) {
                             OutlinedButton(
                                 onClick = { controller.launch { setQuality("auto") } },
                                 enabled = !ui.busy,
@@ -496,7 +614,7 @@ fun ConnectOverlayHost(modifier: Modifier = Modifier, showButton: Boolean = true
                                     style = MaterialTheme.typography.bodySmall,
                                 )
                             }
-                            current.tracks?.audio?.takeIf { it.isNotEmpty() }?.let { tracks ->
+                            current.tracks?.audio?.takeIf { "setAudioTrack" in supportedActions && it.isNotEmpty() }?.let { tracks ->
                                 Text("Audio track on the TV", style = MaterialTheme.typography.labelLarge)
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     tracks.forEach { track ->
@@ -514,7 +632,7 @@ fun ConnectOverlayHost(modifier: Modifier = Modifier, showButton: Boolean = true
                                     }
                                 }
                             }
-                            current.tracks?.subtitles?.takeIf { it.isNotEmpty() }?.let { tracks ->
+                            current.tracks?.subtitles?.takeIf { "setSubtitleTrack" in supportedActions && it.isNotEmpty() }?.let { tracks ->
                                 Text("Subtitles on the TV", style = MaterialTheme.typography.labelLarge)
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     OutlinedButton(
@@ -552,21 +670,113 @@ fun ConnectOverlayHost(modifier: Modifier = Modifier, showButton: Boolean = true
                             }
                         }
                     }
+                    AccountLiveHistorySection(ui)
+                    GuestHistorySection()
                 }
             }
         }
     }
 }
 
+@Composable
+private fun AccountLiveHistorySection(ui: ConnectUiState) {
+    if (ui.mode != ConnectMode.Account || !ui.signedIn) return
+    val active by com.nuvio.app.features.profiles.ProfileRepository.state.collectAsState()
+    val profile = active.activeProfile ?: return
+    if (ui.accountLiveHistoryProfileId != profile.profileIndex ||
+        ui.accountLiveHistoryProfileKey != profile.id) return
+    val items = ui.accountLiveHistory.sortedByDescending { it.lastWatchedMs }.take(8)
+    if (items.isEmpty()) return
+    val channelNames = com.nuvio.app.features.livetv.data.LiveTvRepository.displayChannels.value
+        .associate { it.key to it.name }
+    Spacer(Modifier.height(12.dp))
+    Text("TV watch history", style = MaterialTheme.typography.titleSmall)
+    items.forEach { item ->
+        val content = item.content
+        val channel = content.stationId?.let { channelNames[it] ?: it } ?: "Live TV"
+        val program = content.programRef?.takeIf { it.isNotBlank() }?.take(80)
+        Text(
+            if (item.kind == "catchup") "Catch-up · $channel${program?.let { " · $it" } ?: ""}"
+            else "Live · $channel",
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+@Composable
+private fun GuestHistorySection() {
+    val auth by com.nuvio.app.core.auth.AuthRepository.state.collectAsState()
+    if (auth !is com.nuvio.app.core.auth.AuthState.Unauthenticated &&
+        !(auth is com.nuvio.app.core.auth.AuthState.Authenticated && auth.isAnonymous)) return
+    val revision by ConnectAnonymousLocalHistory.revision.collectAsState()
+    val profileState by com.nuvio.app.features.profiles.ProfileRepository.state.collectAsState()
+    val profileId = profileState.activeProfile?.profileIndex ?: return
+    val profileKey = profileState.activeProfile?.id.orEmpty()
+    val items = remember(profileId, profileKey, revision) {
+        ConnectAnonymousLocalHistory.items(profileId).take(5)
+    }
+    if (items.isEmpty()) return
+    Spacer(Modifier.height(12.dp))
+    Text("Guest watch history", style = MaterialTheme.typography.titleSmall)
+    items.forEach { item ->
+        val content = item.receipt.content
+        val identity = item.receipt.preview?.title?.takeIf { it.isNotBlank() } ?: when (content.kind) {
+            "episode" -> "${content.catalogId ?: "Show"} · S${content.season ?: 0} E${content.episode ?: 0}"
+            "movie" -> content.catalogId ?: "Movie"
+            "catchup" -> content.programRef ?: content.stationId ?: "Catch-up"
+            else -> content.stationId ?: "Live TV"
+        }
+        Text(
+            "${content.kind.replaceFirstChar { it.uppercase() }} · $identity",
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
 /** A round D-pad: arrow keys around a center OK key, as on a physical TV remote. */
 @Composable
 private fun RemoteDpad(onKey: (String) -> Unit) {
-    Box(modifier = Modifier.size(204.dp)) {
+    var dragOffset by remember { mutableStateOf(Offset.Zero) }
+    var dragSteps by remember { mutableStateOf(0) }
+    val gestureKey by rememberUpdatedState(onKey)
+    Box(modifier = Modifier.size(204.dp).pointerInput(Unit) {
+        detectDragGestures(
+            onDragStart = { dragOffset = Offset.Zero; dragSteps = 0 },
+            onDragEnd = {
+                if (dragSteps == 0 && dragOffset.getDistance() > 24.dp.toPx()) {
+                    gestureKey(if (kotlin.math.abs(dragOffset.x) > kotlin.math.abs(dragOffset.y)) {
+                        if (dragOffset.x > 0) "right" else "left"
+                    } else {
+                        if (dragOffset.y > 0) "down" else "up"
+                    })
+                }
+                dragOffset = Offset.Zero
+                dragSteps = 0
+            },
+            onDrag = { change, amount ->
+                dragOffset += amount
+                val step = 44.dp.toPx()
+                while (dragSteps < 8 && (kotlin.math.abs(dragOffset.x) >= step || kotlin.math.abs(dragOffset.y) >= step)) {
+                    if (kotlin.math.abs(dragOffset.x) >= kotlin.math.abs(dragOffset.y)) {
+                        val positive = dragOffset.x > 0f
+                        gestureKey(if (positive) "right" else "left")
+                        dragOffset = Offset(dragOffset.x - (if (positive) step else -step), dragOffset.y)
+                    } else {
+                        val positive = dragOffset.y > 0f
+                        gestureKey(if (positive) "down" else "up")
+                        dragOffset = Offset(dragOffset.x, dragOffset.y - (if (positive) step else -step))
+                    }
+                    dragSteps++
+                }
+                change.consume()
+            },
+        )
+    }) {
         Box(
             modifier = Modifier
                 .size(204.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+                .background(Color(0xFF4B4E59)),
         )
         DpadKey(Icons.Rounded.KeyboardArrowUp, "Up", Modifier.align(Alignment.TopCenter)) { onKey("up") }
         DpadKey(Icons.Rounded.KeyboardArrowDown, "Down", Modifier.align(Alignment.BottomCenter)) { onKey("down") }
@@ -577,13 +787,13 @@ private fun RemoteDpad(onKey: (String) -> Unit) {
                 .align(Alignment.Center)
                 .size(70.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary)
+                .background(Color(0xFFFF7A18))
                 .clickable { onKey("select") },
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 "OK",
-                color = MaterialTheme.colorScheme.onPrimary,
+                color = Color.White,
                 style = MaterialTheme.typography.titleMedium,
             )
         }
@@ -625,7 +835,7 @@ private fun RemoteIconButton(
                 .size(size)
                 .clip(CircleShape)
                 .background(
-                    if (filled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+                    if (filled) Color(0xFFFF7A18) else Color(0xFF4B4E59)
                 )
                 .clickable(onClick = onClick),
             contentAlignment = Alignment.Center,
@@ -633,7 +843,7 @@ private fun RemoteIconButton(
             Icon(
                 imageVector = icon,
                 contentDescription = description,
-                tint = if (filled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = Color.White,
                 modifier = Modifier.size(size * 0.52f),
             )
         }

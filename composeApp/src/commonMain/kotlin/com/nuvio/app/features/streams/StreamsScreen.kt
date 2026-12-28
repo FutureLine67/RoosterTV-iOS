@@ -74,6 +74,7 @@ import com.nuvio.app.core.ui.dismissNuvioBottomSheet
 import com.nuvio.app.core.ui.featherArtwork
 import com.nuvio.app.core.ui.rememberArtworkBackdrop
 import com.nuvio.app.features.downloads.DownloadsRepository
+import com.nuvio.app.features.downloads.DownloadEnqueueResult
 import com.nuvio.app.features.downloads.isSupportedDownloadUrl
 import com.nuvio.app.features.livetv.ondemand.OnDemandStreams
 import com.nuvio.app.features.livetv.ondemand.rememberPlaylistDownloadAction
@@ -138,6 +139,7 @@ fun StreamsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     downloadMode: Boolean = false,
+    onDownloadAccepted: () -> Unit = {},
 ) {
     val useNativeNavigation = LocalUseNativeNavigation.current
     val storedRepositoryState by StreamsRepository.uiState.collectAsStateWithLifecycle()
@@ -194,7 +196,7 @@ fun StreamsScreen(
     var streamActionsTarget by remember(videoId) { mutableStateOf<StreamItem?>(null) }
     val downloadScope = rememberCoroutineScope()
     val downloadProfileId = remember(videoId) { ProfileRepository.activeProfileId }
-    val playlistDownload = rememberPlaylistDownloadAction(videoId, title, poster)
+    val playlistDownload = rememberPlaylistDownloadAction(videoId, title, poster, onDownloadAccepted)
     val playlistDownloadUnavailable = stringResource(Res.string.playlist_download_unavailable)
     val uiState = if (downloadMode) {
         remember(repositoryState, debridSettings) {
@@ -305,6 +307,8 @@ fun StreamsScreen(
             vodAdult = vodAdult,
         )
         NuvioToastController.show(result.toastMessage())
+        if (result == DownloadEnqueueResult.Started || result == DownloadEnqueueResult.Replaced ||
+            result == DownloadEnqueueResult.AlreadySaved) onDownloadAccepted()
     }
 
     fun downloadStream(stream: StreamItem) {

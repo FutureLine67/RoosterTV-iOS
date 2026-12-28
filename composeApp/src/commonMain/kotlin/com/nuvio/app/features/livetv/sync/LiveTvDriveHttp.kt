@@ -25,6 +25,8 @@ internal expect object LiveTvDriveHttp {
 
     fun getString(key: String): String?
     fun putString(key: String, value: String?)
+    /** Synchronous acknowledgment for a queued user edit before network replay. */
+    fun putStringCommitted(key: String, value: String?): Boolean
     fun getLong(key: String): Long
     fun putLong(key: String, value: Long)
     fun getBoolean(key: String, default: Boolean): Boolean

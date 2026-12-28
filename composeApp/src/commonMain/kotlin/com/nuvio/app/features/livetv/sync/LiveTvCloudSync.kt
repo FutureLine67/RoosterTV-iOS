@@ -738,6 +738,15 @@ internal object LiveTvCloudSync {
         check(tokenFor(uid) != null) { "Rooster TV account changed during setup sync" }
     }
 
+    /** Account favorite operations use the same authenticated service, independent of setup sync. */
+    internal suspend fun favoriteRequest(method: String, path: String, body: JsonObject? = null): Pair<Int, JsonObject?> {
+        val auth = AuthRepository.state.value as? AuthState.Authenticated ?: return 401 to null
+        if (auth.isAnonymous) return 403 to null
+        val uid = SupabaseProvider.client.auth.currentSessionOrNull()?.user?.id ?: return 401 to null
+        val reply = call(uid, method, path, body)
+        return reply.code to reply.json
+    }
+
     /** Calls the service with the Nuvio sign-in; if the sign-in has just expired, refreshes it once and retries. */
     private suspend fun call(uid: String, method: String, path: String, body: JsonObject? = null): Reply {
         var reply = callOnce(uid, method, path, body)

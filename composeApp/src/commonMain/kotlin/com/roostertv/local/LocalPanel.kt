@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.*
 
@@ -88,6 +89,7 @@ internal fun <T> LocalPanel(
     feeds: List<Feed<T>>,
     request: suspend (String?) -> Market,
     play: (T) -> Unit,
+    guideNow: (T, Long) -> String? = { _, _ -> null },
     modifier: Modifier = Modifier,
     tv: Boolean = false,
     back: (() -> Unit)? = null,
@@ -100,7 +102,13 @@ internal fun <T> LocalPanel(
     var busy by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var station by remember { mutableStateOf<Station?>(null) }
-    var query by remember { mutableStateOf("") }
+    var guideNowMs by remember { mutableLongStateOf(kotlin.time.Clock.System.now().toEpochMilliseconds()) }
+    LaunchedEffect(profile) {
+        while (true) {
+            delay(60_000)
+            guideNowMs = kotlin.time.Clock.System.now().toEpochMilliseconds()
+        }
+    }
     val focus = remember { FocusRequester() }
     val firstRow = remember { FocusRequester() }
     val currentRequest by rememberUpdatedState(request)
@@ -124,11 +132,8 @@ internal fun <T> LocalPanel(
         value = withContext(Dispatchers.Default) { list.associateWith { rank(it, feeds) } }
     }
     val selected = station
-    val ordered = remember(list, matches) { list.sortedByDescending { !matches[it].isNullOrEmpty() } }
-    val results = remember(selected, query, feeds, matches) {
-        if (selected == null) emptyList() else if (query.isBlank()) matches[selected].orEmpty()
-        else feeds.asSequence().filter { it.words.contains(query.trim(), ignoreCase = true) }.take(150).toList()
-    }
+    val ordered = remember(list, matches) { list.filter { !matches[it].isNullOrEmpty() } }
+    val results = selected?.let { matches[it].orEmpty() }.orEmpty()
     Column(modifier.fillMaxSize().background(Color(0xFF101015)).statusBarsPadding()
         .padding(horizontal = if (tv) 36.dp else 16.dp, vertical = if (tv) 26.dp else 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -169,15 +174,15 @@ internal fun <T> LocalPanel(
             if (market != null && list.isNotEmpty()) {
                 if (feeds.isNotEmpty() && matches.size != list.size) {
                     Label("Searching your channels…", 13, accent)
-                } else Label("${matches.values.count { it.isNotEmpty() }} matched  •  ${list.size} starred channel${if (list.size == 1) "" else "s"}", 13, muted)
-                if (feeds.isEmpty()) Label("Add a Live TV source to watch these stations.", 14, accent)
+                } else Label("${ordered.size} matching local station${if (ordered.size == 1) "" else "s"}", 13, muted)
+                if (feeds.isEmpty()) Label("Add a main Live TV source to find streams for these stations.", 14, accent)
+                else if (ordered.isEmpty() && matches.size == list.size) Label("No available Live TV channels match these local stations.", 14, muted)
             } else if (!busy && !market?.zip.isNullOrEmpty()) Label("No starred channels for this ZIP. Star channels in the account dashboard.", 14, muted)
         } else {
-            Entry(query, "Search all my channels", Modifier.fillMaxWidth().focusRequester(focus)) { query = it }
-            if (results.isEmpty()) Label("No match yet. Search by call sign, network or city.", 14, muted)
+            if (results.isEmpty()) Label("No matching Live TV channel for this station.", 14, muted)
         }
         if (tv) LaunchedEffect(selected, editing) {
-            if (selected != null || editing) runCatching { focus.requestFocus() }
+            if (editing) runCatching { focus.requestFocus() }
         }
         if (tv && !editing && selected == null && list.isNotEmpty()) LaunchedEffect(market?.zip) {
             withFrameNanos { }
@@ -190,14 +195,16 @@ internal fun <T> LocalPanel(
                     val choices = matches[item].orEmpty()
                     val first = choices.firstOrNull()
                     StationRow(item.number, first?.logo, item.network + "  " + item.call,
-                        listOf(item.city, item.distance).filter { it.isNotEmpty() }.joinToString(" • "),
-                        if (first == null) "Search" else if (choices.size == 1) "Play" else "${choices.size} feeds",
+                        listOfNotNull(first?.let { feed -> guideNow(feed.channel, guideNowMs) },
+                            item.city.takeIf { it.isNotEmpty() }, item.distance.takeIf { it.isNotEmpty() }).joinToString(" • "),
+                        if (first == null) "No matching stream" else if (choices.size == 1) "Play" else "${choices.size} feeds",
                         if (item == ordered.first()) Modifier.focusRequester(firstRow) else Modifier) {
                         if (choices.size == 1) play(choices.first().channel)
-                        else { query = ""; station = item }
+                        else if (choices.isNotEmpty()) station = item
                     }
                 } else items(results) { feed ->
-                    StationRow(selected.number, feed.logo, feed.name, selected.call, "Play") { play(feed.channel) }
+                    StationRow(selected.number, feed.logo, feed.name,
+                        guideNow(feed.channel, guideNowMs) ?: selected.call, "Play") { play(feed.channel) }
                 }
             }
         }
