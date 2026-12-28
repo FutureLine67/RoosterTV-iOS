@@ -1,6 +1,9 @@
 name: Build Unsigned iOS IPA
 
 on:
+  push:
+    branches:
+      - codex/connect-latest-integration
   workflow_call:
     inputs:
       edition:
