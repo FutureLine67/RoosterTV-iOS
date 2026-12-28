@@ -520,12 +520,14 @@ class ConnectController(
         token: String,
         receiverId: String,
         generation: String,
+        isGuest: Boolean,
+        allowHttp: Boolean,
     ): ConnectNext? {
         if (next == null) return null
         val mediaRef = next.mediaRef?.takeIf { it.isNotBlank() } ?: run {
             val source = nextSource ?: return null
             val descriptor = try {
-                ConnectMediaRules.descriptorFor(source, isGuest = _ui.value.mode == ConnectMode.Guest)
+                ConnectMediaRules.descriptorFor(source, isGuest = isGuest, allowHttp = allowHttp)
             } catch (_: Throwable) {
                 return null
             }
@@ -578,8 +580,11 @@ class ConnectController(
         }
         val handoffMediaRef = if (intent.mode == "handoff") {
             intent.mediaRef?.takeIf { it.isNotBlank() } ?: run {
-                val isGuest = _ui.value.mode == ConnectMode.Guest
-                val descriptor = ConnectMediaRules.descriptorFor(mediaSource(), isGuest = isGuest)
+                val descriptor = ConnectMediaRules.descriptorFor(
+                    mediaSource(),
+                    isGuest = state.mode == ConnectMode.Guest,
+                    allowHttp = receiver.platform == "desktop",
+                )
                 val registered = api.registerMediaReference(
                     token,
                     ConnectBodies.mediaReference(
@@ -601,6 +606,8 @@ class ConnectController(
                     token = token,
                     receiverId = receiver.receiverId,
                     generation = generation,
+                    isGuest = state.mode == ConnectMode.Guest,
+                    allowHttp = receiver.platform == "desktop",
                 )
             }.getOrNull()
         } else null

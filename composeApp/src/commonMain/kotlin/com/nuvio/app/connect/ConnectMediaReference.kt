@@ -23,7 +23,7 @@ object ConnectMediaRules {
         }
     }
 
-    fun descriptorFor(source: ConnectMediaSource?, isGuest: Boolean): ConnectMediaDescriptor {
+    fun descriptorFor(source: ConnectMediaSource?, isGuest: Boolean, allowHttp: Boolean = false): ConnectMediaDescriptor {
         val active = source ?: throw ConnectApiException(
             "INVALID_REQUEST",
             "Start a stream on the phone first, then send it to the TV.",
@@ -35,7 +35,13 @@ object ConnectMediaRules {
                 "Start a stream on the phone first, then send it to the TV.",
             )
         }
-        validateHttpsUrl(url)
+        val cleartext = url.startsWith("http://", ignoreCase = true)
+        if (cleartext && allowHttp && !isGuest) {
+            validateHttpsUrl("https://" + url.substringAfter("://"))
+            if (active.headers.any { (key, value) -> value.isNotBlank() && canonicalHeaderName(key) != "User-Agent" }) {
+                throw ConnectApiException("UNSUPPORTED_MEDIA", "This HTTP stream requires private headers. Use Play using TV so the PC opens it from its own source.")
+            }
+        } else validateHttpsUrl(url)
         // Guests may send X-* headers and a generic User-Agent. Authorization and Referer stay blocked.
         val guestCredentialHeader = active.headers.any { (rawKey, value) ->
             if (value.isBlank()) return@any false
