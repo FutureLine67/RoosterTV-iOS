@@ -746,7 +746,7 @@
 		C057CA570000000000000003 /* google-cast-ios-sdk */ = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/googlecast/google-cast-ios-sdk"; requirement = {kind = exactVersion; version = 4.8.6; }; };
 		75DBC0B8F3AD53303D6E38D2 /* XCRemoteSwiftPackageReference "sherpa-onnx" */ = {
 			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "file:///Users/nolanturner/Documents/RoosterTV/RoosterTV-iOS/LocalPackages/sherpa-onnx";
+			repositoryURL = "https://github.com/k2-fsa/sherpa-onnx";
 			requirement = {
 				kind = exactVersion;
 				version = 1.13.8;
