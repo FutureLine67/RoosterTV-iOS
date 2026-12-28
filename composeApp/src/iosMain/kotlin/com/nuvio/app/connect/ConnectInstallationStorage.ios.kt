@@ -4,7 +4,6 @@ package com.nuvio.app.connect
 
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
-import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSUserDefaults
 
 actual object ConnectInstallationStorage {
@@ -42,4 +41,13 @@ actual object ConnectInstallationStorage {
 
     actual fun loadDisplayName(): String? =
         NSUserDefaults.standardUserDefaults.stringForKey(KEY_DISPLAY_NAME)
+
+    actual fun loadReceiverName(receiverId: String): String? =
+        NSUserDefaults.standardUserDefaults.stringForKey("nuvio_connect_receiver_name_$receiverId")
+
+    actual fun saveReceiverName(receiverId: String, name: String?) {
+        val defaults = NSUserDefaults.standardUserDefaults
+        val key = "nuvio_connect_receiver_name_$receiverId"
+        if (name == null) defaults.removeObjectForKey(key) else defaults.setObject(name, forKey = key)
+    }
 }

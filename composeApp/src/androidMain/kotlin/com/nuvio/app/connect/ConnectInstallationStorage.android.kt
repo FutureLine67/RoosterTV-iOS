@@ -46,4 +46,11 @@ actual object ConnectInstallationStorage {
     }
 
     actual fun loadDisplayName(): String? = preferences?.getString(KEY_DISPLAY_NAME, null)
+
+    actual fun loadReceiverName(receiverId: String): String? =
+        preferences?.getString("receiver_name_$receiverId", null)
+
+    actual fun saveReceiverName(receiverId: String, name: String?) {
+        preferences?.edit()?.putString("receiver_name_$receiverId", name)?.apply()
+    }
 }

@@ -1746,7 +1746,7 @@ internal fun LiveTvSettingsBody(
         val showFile = (full && !sharingPage) || onlyBackups
         val showSync = (full && !sharingPage) || onlySync
         // With Setup Sync, Google Drive only shows for someone still connected to it.
-        val showDrive = showSync && (!onlySync || !cloudState.available || drive.connected)
+        val showDrive = LiveTvDriveSync.supported && showSync && (!onlySync || !cloudState.available || drive.connected)
         val syncAndBackups: @Composable () -> Unit = {
             if (showFile) {
             SettingsGroup(isTablet = isTablet) {

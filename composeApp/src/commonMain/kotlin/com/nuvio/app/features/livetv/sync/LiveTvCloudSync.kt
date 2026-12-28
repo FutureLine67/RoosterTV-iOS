@@ -396,13 +396,17 @@ internal object LiveTvCloudSync {
 
     // ------------------------------------------------------------------ deciding and syncing
 
-    private fun isEnabled(uid: String) = store.getBoolean(KEY_ENABLED + uid, false)
+    private fun setupOwner(): String? = store.getString(KEY_SETUP_OWNER) ?: store.getString(KEY_BASE_USER)
+
+    private fun isEnabled(uid: String) = store.getBoolean(KEY_ENABLED + uid, false) &&
+        setupOwner()?.let { it == uid } != false
 
     private fun isOn(): Boolean = userId?.let { isEnabled(it) } == true
 
     private fun setEnabled(uid: String, on: Boolean) {
         if (tokenFor(uid) == null) return
         store.putBoolean(KEY_ENABLED + uid, on)
+        if (on) store.putString(KEY_SETUP_OWNER, uid)
         if (userId == uid) _state.value = _state.value.copy(enabled = on)
     }
 
@@ -424,6 +428,11 @@ internal object LiveTvCloudSync {
             }
             val local = prefs.exportForSync()
             val hasLocal = prefs.syncHasSources(local) || CloudPreferencePatch.hasChoices(SyncParts.strip(local), explicit)
+            // A partial restore can leave this device's playlist logins in place.
+            val owner = setupOwner()
+            if (!explicit && hasLocal && owner != null && owner != uid) {
+                return true
+            }
             when {
                 remote is Remote.Found && usable(remote.data) -> {
                     // The saved RoosterTV setup wins on first sign-in. Never merge a previous device owner.
@@ -437,12 +446,11 @@ internal object LiveTvCloudSync {
                     )
                 }
                 else -> {
-                    // A source-free setup can start with just the preferences the person has chosen.
-                    val savedRevision = (remote as? Remote.Found)?.revision ?: 0
-                    // A blank account must not silently inherit another account's playlist credentials.
-                    if (!hasLocal || explicit) {
-                        if (hasLocal) backUpFirst(uid, savedRevision, initialUpload(SyncParts.strip(local)))
-                        else setEnabled(uid, true)
+                    if (hasLocal) {
+                        val savedRevision = (remote as? Remote.Found)?.revision ?: 0
+                        return backUpFirst(uid, savedRevision, initialUpload(SyncParts.strip(local)))
+                    } else {
+                        setEnabled(uid, true)
                     }
                 }
             }
@@ -455,9 +463,9 @@ internal object LiveTvCloudSync {
         }
     }
 
-    private suspend fun backUpFirst(uid: String, baseRevision: Int, local: JsonObject) {
+    private suspend fun backUpFirst(uid: String, baseRevision: Int, local: JsonObject): Boolean {
         val removedHere = prefs.removedSourceIds()
-        when (val result = putSetup(uid, baseRevision, local)) {
+        return when (val result = putSetup(uid, baseRevision, local)) {
             is Put.Saved -> {
                 saved(uid, local, removedHere)
                 setEnabled(uid, true)
@@ -465,8 +473,12 @@ internal object LiveTvCloudSync {
                     lastSyncMs = store.getLong(KEY_LAST_SYNC),
                     message = "Your Live TV setup is saved.",
                 )
+                true
             }
-            else -> _state.value = _state.value.copy(message = putText(result))
+            else -> {
+                _state.value = _state.value.copy(message = putText(result))
+                false
+            }
         }
     }
 
@@ -788,6 +800,7 @@ internal object LiveTvCloudSync {
     private const val NETWORK_TEXT = "Couldn't reach sync. Will try again."
     private const val BASE_FILE = "cloud_base.json"
     private const val KEY_ENABLED = "cloud_enabled_"
+    private const val KEY_SETUP_OWNER = "cloud_setup_owner"
     private const val KEY_DECLINED = "cloud_declined_"
     private const val KEY_BASE_USER = "cloud_base_user"
     private const val KEY_LAST_SYNC = "cloud_last_sync"

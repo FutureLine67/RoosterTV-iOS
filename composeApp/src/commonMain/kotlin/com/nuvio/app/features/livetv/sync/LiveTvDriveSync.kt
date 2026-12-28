@@ -1,5 +1,6 @@
 package com.nuvio.app.features.livetv.sync
 
+import com.nuvio.app.isIos
 import com.nuvio.app.features.livetv.data.LiveTvBackup
 import com.nuvio.app.features.livetv.data.LiveTvBackupApply
 import com.nuvio.app.features.livetv.data.DeviceLocalSettingsBackup
@@ -71,6 +72,8 @@ data class SignInPrompt(val userCode: String, val url: String, val qrUrl: String
  * what changed here since the last sync and takes everything else from the other device.
  */
 internal object LiveTvDriveSync {
+    val supported: Boolean get() = !isIos
+
     private val prefs = LiveTvPreferences
     private val repository = LiveTvRepository
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -110,7 +113,7 @@ internal object LiveTvDriveSync {
     /** Starts automatic sync: check Drive for a newer setup, then back up local changes. */
     @OptIn(FlowPreview::class)
     fun start() {
-        if (started) return
+        if (started || !supported) return
         started = true
         _state.value = loadState()
         scope.launch {
@@ -228,6 +231,7 @@ internal object LiveTvDriveSync {
     }
 
     fun disconnect() {
+        if (!supported) return
         val refresh = store.getString(KEY_REFRESH)
         listOf(KEY_REFRESH, KEY_EMAIL, KEY_FILE_ID, KEY_LAST_HASH, KEY_MODE).forEach { store.putString(it, null) }
         LiveTvFiles.delete(LiveTvDirs.STATE, BASE_FILE)

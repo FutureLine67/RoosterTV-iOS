@@ -25,6 +25,11 @@ data class ReceiverSummary(
     val capabilities: ConnectCapabilities? = null,
 )
 
+internal val ReceiverSummary.isConnectable: Boolean
+    get() = !blocked && presence == "online" && status in ConnectableReceiverStatuses
+
+private val ConnectableReceiverStatuses = setOf("available", "ready", "playing", "occupied", "busy")
+
 @Serializable
 data class DirectoryResult(
     val receivers: List<ReceiverSummary> = emptyList(),
@@ -162,6 +167,11 @@ data class ConnectSnapshot(
     val guestGate: Boolean = false,
     val allowedActions: List<String> = emptyList(),
 )
+
+internal val ConnectSnapshot.isReachable: Boolean
+    get() = generation.isNotBlank() && availability.isNotBlank() && availability !in UnreachableTvStates
+
+private val UnreachableTvStates = setOf("offline", "unavailable", "background", "blocked", "revoked")
 
 @Serializable
 data class StateResult(
@@ -323,12 +333,21 @@ data class ConnectUiState(
     val localCutoverPending: Boolean = false,
     val lastCommand: String? = null,
     val controllerBlocked: Boolean = false,
+    val receiverReconnecting: Boolean = false,
+    val receiverNames: Map<String, String> = emptyMap(),
     /** True while connected and every new play on this phone starts on the TV (full handoff). */
     val handoffEnabled: Boolean = false,
 ) {
-    /** True only when a TV is connected and handoff is on. Shows the orange handoff bar. */
-    val handoffActive: Boolean
+    fun receiverDisplayName(receiver: ReceiverSummary): String =
+        (if (mode == ConnectMode.Account) receiverNames[receiver.receiverId] else null)
+            ?: receiver.name.ifBlank { "Rooster TV" }
+
+    val showHandoffBar: Boolean
         get() = handoffEnabled && selectedReceiver != null && !controllerBlocked
+
+    /** New plays go to the TV while handoff is on and the receiver is reachable. */
+    val handoffActive: Boolean
+        get() = showHandoffBar && !receiverReconnecting
 }
 
 class ConnectApiException(
@@ -350,3 +369,5 @@ internal fun connectRequestId(prefix: String): String {
 }
 
 internal fun connectCommandId(): String = connectRequestId("cmd")
+
+internal const val MAX_RECEIVER_NAME_LENGTH = 60

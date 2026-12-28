@@ -15,7 +15,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** Starts Live TV's background work once the preferences are installed: updates and Drive sync. */
+/** Starts Live TV background work once preferences are installed. */
 internal object LiveTvStartup {
     private var started = false
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -38,7 +38,7 @@ internal object LiveTvStartup {
                 LiveTvRepository.ensureLoaded(updateCheckDelayMs = 8_000L)
             }
         }
-        LiveTvDriveSync.start()
+        if (LiveTvDriveSync.supported) LiveTvDriveSync.start()
         LiveTvCloudSync.start()
         OnDemandRepository.start()
         // Home rows (Live TV, Sports, On Demand) in Home's row list and Settings › Homescreen.

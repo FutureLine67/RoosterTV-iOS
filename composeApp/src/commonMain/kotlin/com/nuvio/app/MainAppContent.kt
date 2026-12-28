@@ -1831,11 +1831,11 @@ internal fun MainAppContent(
                     .background(MaterialTheme.nuvio.colors.background),
             ) {
             Column(modifier = Modifier.fillMaxSize()) {
-            // Orange bar at the top of the screen while this phone is connected to a TV in
+            // Handoff bar at the top of the screen while this phone is connected to a TV in
             // full handoff. Tapping it opens the Connect sheet to end handoff or separate.
             com.nuvio.app.connect.ConnectHandoffBarHost(modifier = Modifier.fillMaxWidth())
             val handoffBarVisible = com.nuvio.app.connect.ConnectRuntime.controller.ui
-                .collectAsStateWithLifecycle().value.handoffActive
+                .collectAsStateWithLifecycle().value.showHandoffBar
             Box(
                 modifier = Modifier
                     .fillMaxWidth()

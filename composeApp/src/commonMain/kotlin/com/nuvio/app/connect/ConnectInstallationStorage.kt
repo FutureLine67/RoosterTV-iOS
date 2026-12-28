@@ -11,4 +11,6 @@ expect object ConnectInstallationStorage {
     fun loadOrCreateControllerId(): String
     fun saveDisplayName(name: String)
     fun loadDisplayName(): String?
+    fun loadReceiverName(receiverId: String): String?
+    fun saveReceiverName(receiverId: String, name: String?)
 }

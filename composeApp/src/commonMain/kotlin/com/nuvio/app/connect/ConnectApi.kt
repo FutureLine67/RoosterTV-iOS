@@ -15,6 +15,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -77,7 +78,9 @@ class HttpConnectApi(
                     setBody(TextContent(json.encodeToString(JsonObject.serializer(), body), ContentType.Application.Json))
                 }
             }
-        } catch (error: Throwable) {
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
             throw ConnectApiException(
                 code = "UNAVAILABLE",
                 message = "The Connect service cannot be reached. Check your connection.",
