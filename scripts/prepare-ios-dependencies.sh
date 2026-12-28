@@ -3,6 +3,52 @@
 set -euo pipefail
 
 repository_root="$(cd "$(dirname "$0")/.." && pwd -P)"
+prepare_google_cast() (
+    local artifact_directory="${repository_root}/build/ios-dependencies/google-cast"
+    local framework="${artifact_directory}/GoogleCast.xcframework"
+    local version=4.8.6
+    local checksum=55f6c21291a1315c68063f07e7d76225564bff70f2fd38caad135c71d66eb310
+
+    if [[ -f "${framework}/Info.plist" \
+        && -f "${framework}/ios-arm64/GoogleCast.framework/GoogleCast" \
+        && -f "${framework}/ios-arm64_x86_64-simulator/GoogleCast.framework/GoogleCast" \
+        && -f "${artifact_directory}/.google-cast-version" \
+        && "$(cat "${artifact_directory}/.google-cast-version")" == "${version}" ]]; then
+        return
+    fi
+
+    mkdir -p "${artifact_directory}"
+    local temporary_directory
+    temporary_directory="$(mktemp -d "${artifact_directory}/.google-cast.XXXXXX")"
+    trap 'rm -rf "${temporary_directory}"' EXIT
+
+    local archive="${temporary_directory}/GoogleCast.zip"
+    curl --fail --location --retry 5 --retry-all-errors --silent --show-error \
+        --output "${archive}" \
+        "https://dl.google.com/dl/chromecast/sdk/ios/GoogleCastSDK-ios-${version}_dynamic.zip"
+    if [[ "$(shasum -a 256 "${archive}" | awk '{print $1}')" != "${checksum}" ]]; then
+        echo "Google Cast iOS package checksum mismatch." >&2
+        return 1
+    fi
+
+    unzip -q "${archive}" -d "${temporary_directory}"
+    local extracted
+    extracted="$(find "${temporary_directory}" -type d -name GoogleCast.xcframework -print -quit)"
+    if [[ -z "${extracted}" \
+        || ! -f "${extracted}/ios-arm64/GoogleCast.framework/GoogleCast" \
+        || ! -f "${extracted}/ios-arm64_x86_64-simulator/GoogleCast.framework/GoogleCast" ]]; then
+        echo "Google Cast iOS package does not contain the required slices." >&2
+        return 1
+    fi
+
+    rm -rf "${framework}"
+    mv "${extracted}" "${framework}"
+    printf '%s\n' "${version}" > "${artifact_directory}/.google-cast-version"
+    echo "Prepared Google Cast ${version} at ${framework}"
+)
+
+prepare_google_cast
+
 engine_version=0.1.7
 engine_checksum=be47a8726c00b990baecd5a41cfe0ba4cc4065d50cdc56020d44c710ee6f5b87
 engine_root="${repository_root}/build/ios-dependencies/nuvio-engine"

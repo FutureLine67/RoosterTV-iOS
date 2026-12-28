@@ -11,11 +11,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -23,12 +25,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Airplay
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Cast
@@ -95,6 +100,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
 import com.nuvio.app.core.ui.AppIconResource
 import com.nuvio.app.core.ui.appIconPainter
@@ -239,16 +245,17 @@ fun ConnectOverlayHost(modifier: Modifier = Modifier, showButton: Boolean = true
     }
 
     if (ui.sheetVisible) {
-        Dialog(onDismissRequest = {
-            controller.closeSheet()
-        }) {
+        Dialog(
+            onDismissRequest = controller::closeSheet,
+            properties = DialogProperties(usePlatformDefaultWidth = !ui.remoteVisible),
+        ) {
             ConnectSheet(controller, ui, code, onCodeChange = { code = it })
         }
     }
 }
 
 @Composable
-private fun ConnectSheet(
+internal fun ConnectSheet(
     controller: ConnectController,
     ui: ConnectUiState,
     code: String,
@@ -256,10 +263,16 @@ private fun ConnectSheet(
 ) {
     val colors = MaterialTheme.nuvio.colors
     var editingId by remember { mutableStateOf<String?>(null) }
-    val visibleReceivers = ui.directory.filterNot {
-        it.receiverId == ui.selectedReceiver?.receiverId && (ui.receiverReconnecting || ui.controllerBlocked)
+    val selected = ui.selectedReceiver
+    val visibleReceivers = if (selected == null) {
+        ui.directory
+    } else {
+        val connected = ui.directory.firstOrNull { it.receiverId == selected.receiverId } ?: selected
+        listOf(connected) + ui.directory.filterNot { it.receiverId == selected.receiverId }
     }
-    val editingReceiver = visibleReceivers.firstOrNull { it.receiverId == editingId }
+    val connectScroll = rememberScrollState()
+    val pageScroll = if (ui.remoteVisible) rememberScrollState() else connectScroll
+    val editingReceiver = ui.directory.firstOrNull { it.receiverId == editingId }
         ?.takeIf { ui.mode == ConnectMode.Account && ui.signedIn }
 
     Surface(
@@ -267,7 +280,11 @@ private fun ConnectSheet(
         color = colors.background,
         contentColor = colors.textPrimary,
         border = BorderStroke(1.dp, colors.borderStrong),
-        modifier = Modifier.fillMaxWidth().heightIn(max = 660.dp),
+        modifier = if (ui.remoteVisible) {
+            Modifier.widthIn(max = 640.dp).fillMaxWidth(0.96f).fillMaxHeight(0.94f)
+        } else {
+            Modifier.fillMaxWidth().heightIn(max = 660.dp)
+        },
     ) {
         Column {
             Row(
@@ -276,14 +293,24 @@ private fun ConnectSheet(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Icon(
-                    painter = appIconPainter(AppIconResource.RoosterConnect),
-                    contentDescription = null,
-                    tint = Color.Unspecified,
-                    modifier = Modifier.size(32.dp),
-                )
+                if (ui.remoteVisible) {
+                    FilledTonalIconButton(
+                        onClick = controller::closeRemote,
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = colors.surfaceCard,
+                            contentColor = colors.textPrimary,
+                        ),
+                    ) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back to Connect") }
+                } else {
+                    Icon(
+                        painter = appIconPainter(AppIconResource.RoosterConnect),
+                        contentDescription = null,
+                        tint = Color.Unspecified,
+                        modifier = Modifier.size(32.dp),
+                    )
+                }
                 Text(
-                    "Rooster TV Connect",
+                    if (ui.remoteVisible) "Rooster TV Remote" else "Rooster TV Connect",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f),
@@ -298,8 +325,8 @@ private fun ConnectSheet(
             }
             HorizontalDivider(color = colors.borderStrong)
             Column(
-                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
-            ) {
+                modifier = Modifier.fillMaxWidth().verticalScroll(pageScroll).padding(16.dp),
+            ) content@ {
                 if (ui.busy) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(modifier = Modifier.width(20.dp).height(20.dp))
@@ -312,6 +339,10 @@ private fun ConnectSheet(
                 }
                 ui.notice?.let { message ->
                     Text(message, style = MaterialTheme.typography.bodyMedium)
+                }
+                if (ui.remoteVisible) {
+                    ConnectRemoteContent(controller, ui)
+                    return@content
                 }
                 Spacer(Modifier.height(8.dp))
 
@@ -338,7 +369,38 @@ private fun ConnectSheet(
                 }
                 Spacer(Modifier.height(12.dp))
 
-                ui.selectedReceiver?.let { connected ->
+                Text(
+                    if (ui.mode == ConnectMode.Guest) "Guest TV" else "TVs on this account",
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                if (ui.mode == ConnectMode.Account && !ui.signedIn) {
+                    Text("Sign in on this phone to find your account TVs automatically.")
+                }
+                if (visibleReceivers.isEmpty() && ui.mode == ConnectMode.Account && ui.signedIn && !ui.busy) {
+                    Text("No reachable TVs. Open Rooster TV on a TV signed in to this account.")
+                }
+                visibleReceivers.forEach { receiver ->
+                    val isSelected = selected?.receiverId == receiver.receiverId
+                    val canEdit = ui.mode == ConnectMode.Account && ui.signedIn &&
+                        ui.directory.any { it.receiverId == receiver.receiverId }
+                    TvCard(
+                        name = ui.receiverDisplayName(receiver),
+                        receiver = if (isSelected && ui.controllerBlocked) receiver.copy(blocked = true) else receiver,
+                        selected = isSelected,
+                        reconnecting = isSelected && ui.receiverReconnecting,
+                        enabled = !ui.busy,
+                        onConnect = { controller.launch { selectReceiver(receiver) } },
+                        onEdit = if (canEdit) { { editingId = receiver.receiverId } } else null,
+                        onOpenRemote = if (isSelected) controller::showRemote else null,
+                        onDisconnect = { controller.launch { separateFromTv() } },
+                    )
+                }
+                if (ui.mode == ConnectMode.Account && ui.signedIn) {
+                    ConnectAction(onClick = { controller.launch { refreshDirectory() } }, enabled = !ui.busy) { Text("Refresh list") }
+                }
+                Spacer(Modifier.height(12.dp))
+
+                selected?.let { connected ->
                     val receiverName = ui.receiverDisplayName(connected)
                     Surface(
                         shape = RoundedCornerShape(14.dp),
@@ -377,10 +439,6 @@ private fun ConnectSheet(
                                         enabled = !ui.busy && !ui.controllerBlocked && !ui.receiverReconnecting,
                                     ) { Text("Start handoff") }
                                 }
-                                ConnectAction(
-                                    onClick = { controller.launch { separateFromTv() } },
-                                    enabled = !ui.busy,
-                                ) { Text("Separate from TV") }
                             }
                         }
                     }
@@ -398,54 +456,33 @@ private fun ConnectSheet(
                     Spacer(Modifier.height(8.dp))
                 }
 
-                Text("TVs on this account", style = MaterialTheme.typography.titleMedium)
-                if (ui.mode == ConnectMode.Account && !ui.signedIn) {
-                    Text("Sign in on this phone to find your account TVs automatically.")
-                }
-                if (visibleReceivers.isEmpty() && ui.mode == ConnectMode.Account && ui.signedIn && !ui.busy) {
-                    Text("No reachable TVs. Open Rooster TV on a TV signed in to this account.")
-                }
-                visibleReceivers.forEach { receiver ->
-                    TvCard(
-                        name = ui.receiverDisplayName(receiver),
-                        receiver = receiver,
-                        selected = ui.selectedReceiver?.receiverId == receiver.receiverId,
-                        enabled = !ui.busy,
-                        onConnect = { controller.launch { selectReceiver(receiver) } },
-                        onEdit = { editingId = receiver.receiverId },
-                    )
-                }
-                if (ui.mode == ConnectMode.Account && ui.signedIn) {
-                    ConnectAction(onClick = { controller.launch { refreshDirectory() } }, enabled = !ui.busy) { Text("Refresh list") }
-                }
-
-                Spacer(Modifier.height(12.dp))
-                ConnectSection(title = "Connect with code") {
-                    Text(
-                        "Enter the 8-digit code shown on the TV.",
-                        color = colors.textSecondary,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        OutlinedTextField(
-                            value = code,
-                            onValueChange = { value -> onCodeChange(value.filter { it in '0'..'9' }.take(8)) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            label = { Text("TV code") },
-                            singleLine = true,
-                            modifier = Modifier.weight(1f),
+                if (selected == null) {
+                    ConnectSection(title = "Connect with code") {
+                        Text(
+                            "Enter the 8-digit code shown on the TV.",
+                            color = colors.textSecondary,
+                            style = MaterialTheme.typography.bodySmall,
                         )
-                        Button(
-                            onClick = { controller.launch { pairGuest(code) } },
-                            enabled = !ui.busy && code.length == 8,
-                        ) { Text("Connect") }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            OutlinedTextField(
+                                value = code,
+                                onValueChange = { value -> onCodeChange(value.filter { it in '0'..'9' }.take(8)) },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                label = { Text("TV code") },
+                                singleLine = true,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Button(
+                                onClick = { controller.launch { pairGuest(code) } },
+                                enabled = !ui.busy && code.length == 8,
+                            ) { Text("Connect") }
+                        }
                     }
                 }
 
-                val selected = ui.selectedReceiver
                 if (selected != null && !ui.receiverReconnecting && !ui.controllerBlocked) {
                     Spacer(Modifier.height(12.dp))
                     Text(
@@ -489,139 +526,6 @@ private fun ConnectSheet(
                         )
                     }
                 }
-
-                Spacer(Modifier.height(12.dp))
-                Text("Rooster TV Remote", style = MaterialTheme.typography.titleMedium)
-                Text("The remote works without playing anything on the phone.")
-                if (selected == null) {
-                    Text("Select a TV or pair with a code first.")
-                } else if (ui.controllerBlocked || ui.receiverReconnecting) {
-                    Text(if (ui.controllerBlocked) "This phone is blocked on the TV." else "Remote controls will return when the TV reconnects.")
-                } else {
-                    RemotePlaybackPanel(
-                        receiverId = selected.receiverId,
-                        snapshot = ui.snapshot,
-                        loading = ui.busy,
-                        enabled = !selected.blocked && !ui.controllerBlocked,
-                        onKey = controller::pressRemote,
-                        onSeek = controller::scrubRemote,
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    if (ui.mode == ConnectMode.Guest) {
-                        // Visitors get playback controls for their own session only; the TV ignores navigation keys from a guest.
-                        Text(
-                            "Guest remote: playback controls only. Navigation keys are for account phones.",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                        Spacer(Modifier.height(10.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-                        ) {
-                            RemoteIconButton(Icons.Rounded.Info, "Info", "Info") { controller.pressRemote("info") }
-                            RemoteIconButton(Icons.Rounded.Close, "Close info", "Hide info") { controller.pressRemote("infoOff") }
-                        }
-                    } else {
-                        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            RemoteDpad(receiverId = selected.receiverId, onKey = controller::pressRemote)
-                        }
-                        Text(
-                            "Swipe or tap the arrows to move. Tap OK to select.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textSecondary,
-                            modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 6.dp, bottom = 12.dp),
-                        )
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            RemoteIconButton(Icons.Rounded.ArrowBack, "Back", "Back") { controller.pressRemote("back") }
-                            RemoteIconButton(Icons.Rounded.Home, "Home", "Home") { controller.pressRemote("appHome") }
-                            RemoteIconButton(Icons.Rounded.Info, "Info", "Info") { controller.pressRemote("info") }
-                            RemoteIconButton(Icons.Rounded.Close, "Close info", "Hide info") { controller.pressRemote("infoOff") }
-                        }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        ConnectAction(onClick = { controller.pressRemote("live") }, enabled = !ui.busy) { Text("Go live") }
-                        ConnectAction(onClick = { controller.launch { cancelNext() } }, enabled = !ui.busy) { Text("Cancel next") }
-                    }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        ConnectAction(onClick = { controller.launch { setRate(0.5) } }, enabled = !ui.busy) { Text("0.5x") }
-                        ConnectAction(onClick = { controller.launch { setRate(1.0) } }, enabled = !ui.busy) { Text("1x") }
-                        ConnectAction(onClick = { controller.launch { setRate(1.5) } }, enabled = !ui.busy) { Text("1.5x") }
-                        ConnectAction(onClick = { controller.launch { setRate(2.0) } }, enabled = !ui.busy) { Text("2x") }
-                    }
-                    if (ui.snapshot?.allowedActions?.contains("setQuality") == true) {
-                        ConnectAction(
-                            onClick = { controller.launch { setQuality("auto") } },
-                            enabled = !ui.busy,
-                        ) { Text("Auto quality") }
-                    }
-                    ui.snapshot?.current?.let { current ->
-                        if (current.nextOffered) {
-                            Text(
-                                "The TV is offering the next episode. It will not advance until the TV confirms.",
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        }
-                        current.tracks?.audio?.takeIf { it.isNotEmpty() }?.let { tracks ->
-                            Text("Audio track on the TV", style = MaterialTheme.typography.labelLarge)
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                tracks.forEach { track ->
-                                    val label = track.label?.takeIf { it.isNotBlank() }
-                                        ?: track.language?.takeIf { it.isNotBlank() }
-                                        ?: track.id
-                                    if (track.selected) {
-                                        Button(onClick = {}, enabled = false) { Text(label) }
-                                    } else {
-                                        ConnectAction(
-                                            onClick = { controller.launch { setAudioTrack(track.id) } },
-                                            enabled = !ui.busy,
-                                        ) { Text(label) }
-                                    }
-                                }
-                            }
-                        }
-                        current.tracks?.subtitles?.takeIf { it.isNotEmpty() }?.let { tracks ->
-                            Text("Subtitles on the TV", style = MaterialTheme.typography.labelLarge)
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                ConnectAction(
-                                    onClick = { controller.launch { setSubtitleTrack(null) } },
-                                    enabled = !ui.busy,
-                                ) { Text("Off") }
-                                tracks.forEach { track ->
-                                    val label = track.label?.takeIf { it.isNotBlank() }
-                                        ?: track.language?.takeIf { it.isNotBlank() }
-                                        ?: track.id
-                                    if (track.selected) {
-                                        Button(onClick = {}, enabled = false) { Text(label) }
-                                    } else {
-                                        ConnectAction(
-                                            onClick = { controller.launch { setSubtitleTrack(track.id) } },
-                                            enabled = !ui.busy,
-                                        ) { Text(label) }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    ui.lastCommand?.let { line -> Text(line, style = MaterialTheme.typography.bodySmall) }
-                    if (ui.mode == ConnectMode.Account) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            ConnectAction(onClick = { controller.launch { endGuestSession() } }, enabled = !ui.busy) { Text("End guest session") }
-                        }
-                    }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        ConnectAction(onClick = { controller.launch { refreshSnapshot() } }, enabled = !ui.busy) { Text("Refresh state") }
-                        if (ui.mode == ConnectMode.Account) {
-                            ConnectAction(onClick = { controller.launch { renewLease() } }, enabled = !ui.busy) { Text("Renew control") }
-                            ConnectAction(onClick = { controller.launch { blockThisPhoneOnReceiver() } }, enabled = !ui.busy) { Text("Block this phone") }
-                            ConnectAction(onClick = { controller.launch { removeSelectedReceiver() } }, enabled = !ui.busy) { Text("Remove TV") }
-                        }
-                    }
-                }
             }
         }
     }
@@ -636,6 +540,144 @@ private fun ConnectSheet(
                 editingId = null
             },
         )
+    }
+}
+
+@Composable
+private fun ColumnScope.ConnectRemoteContent(controller: ConnectController, ui: ConnectUiState) {
+    val colors = MaterialTheme.nuvio.colors
+    val selected = ui.selectedReceiver
+    if (selected != null) {
+        Text(ui.receiverDisplayName(selected), style = MaterialTheme.typography.titleMedium)
+    }
+    if (selected == null) {
+        Text("Select a TV or pair with a code first.")
+    } else if (ui.controllerBlocked || ui.receiverReconnecting) {
+        Text(if (ui.controllerBlocked) "This phone is blocked on the TV." else "Remote controls will return when the TV reconnects.")
+    } else {
+        RemotePlaybackPanel(
+            receiverId = selected.receiverId,
+            snapshot = ui.snapshot,
+            loading = ui.busy,
+            enabled = !selected.blocked && !ui.controllerBlocked,
+            onKey = controller::pressRemote,
+            onSeek = controller::scrubRemote,
+        )
+        Spacer(Modifier.height(12.dp))
+        if (ui.mode == ConnectMode.Guest) {
+            // Visitors get playback controls for their own session only; the TV ignores navigation keys from a guest.
+            Text(
+                "Guest remote: playback controls only. Navigation keys are for account phones.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+            ) {
+                RemoteIconButton(Icons.Rounded.Info, "Info", "Info") { controller.pressRemote("info") }
+                RemoteIconButton(Icons.Rounded.Close, "Close info", "Hide info") { controller.pressRemote("infoOff") }
+            }
+        } else {
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                RemoteDpad(receiverId = selected.receiverId, onKey = controller::pressRemote)
+            }
+            Text(
+                "Swipe or tap the arrows to move. Tap OK to select.",
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary,
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 6.dp, bottom = 12.dp),
+            )
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                RemoteIconButton(Icons.Rounded.ArrowBack, "Back", "Back") { controller.pressRemote("back") }
+                RemoteIconButton(Icons.Rounded.Home, "Home", "Home") { controller.pressRemote("appHome") }
+                RemoteIconButton(Icons.Rounded.Info, "Info", "Info") { controller.pressRemote("info") }
+                RemoteIconButton(Icons.Rounded.Close, "Close info", "Hide info") { controller.pressRemote("infoOff") }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ConnectAction(onClick = { controller.pressRemote("live") }, enabled = !ui.busy) { Text("Go live") }
+            ConnectAction(onClick = { controller.launch { cancelNext() } }, enabled = !ui.busy) { Text("Cancel next") }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ConnectAction(onClick = { controller.launch { setRate(0.5) } }, enabled = !ui.busy) { Text("0.5x") }
+            ConnectAction(onClick = { controller.launch { setRate(1.0) } }, enabled = !ui.busy) { Text("1x") }
+            ConnectAction(onClick = { controller.launch { setRate(1.5) } }, enabled = !ui.busy) { Text("1.5x") }
+            ConnectAction(onClick = { controller.launch { setRate(2.0) } }, enabled = !ui.busy) { Text("2x") }
+        }
+        if (ui.snapshot?.allowedActions?.contains("setQuality") == true) {
+            ConnectAction(
+                onClick = { controller.launch { setQuality("auto") } },
+                enabled = !ui.busy,
+            ) { Text("Auto quality") }
+        }
+        ui.snapshot?.current?.let { current ->
+            if (current.nextOffered) {
+                Text(
+                    "The TV is offering the next episode. It will not advance until the TV confirms.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            current.tracks?.audio?.takeIf { it.isNotEmpty() }?.let { tracks ->
+                Text("Audio track on the TV", style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    tracks.forEach { track ->
+                        val label = track.label?.takeIf { it.isNotBlank() }
+                            ?: track.language?.takeIf { it.isNotBlank() }
+                            ?: track.id
+                        if (track.selected) {
+                            Button(onClick = {}, enabled = false) { Text(label) }
+                        } else {
+                            ConnectAction(
+                                onClick = { controller.launch { setAudioTrack(track.id) } },
+                                enabled = !ui.busy,
+                            ) { Text(label) }
+                        }
+                    }
+                }
+            }
+            current.tracks?.subtitles?.takeIf { it.isNotEmpty() }?.let { tracks ->
+                Text("Subtitles on the TV", style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ConnectAction(
+                        onClick = { controller.launch { setSubtitleTrack(null) } },
+                        enabled = !ui.busy,
+                    ) { Text("Off") }
+                    tracks.forEach { track ->
+                        val label = track.label?.takeIf { it.isNotBlank() }
+                            ?: track.language?.takeIf { it.isNotBlank() }
+                            ?: track.id
+                        if (track.selected) {
+                            Button(onClick = {}, enabled = false) { Text(label) }
+                        } else {
+                            ConnectAction(
+                                onClick = { controller.launch { setSubtitleTrack(track.id) } },
+                                enabled = !ui.busy,
+                            ) { Text(label) }
+                        }
+                    }
+                }
+            }
+        }
+        ui.lastCommand?.let { line -> Text(line, style = MaterialTheme.typography.bodySmall) }
+        if (ui.mode == ConnectMode.Account) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                ConnectAction(onClick = { controller.launch { endGuestSession() } }, enabled = !ui.busy) { Text("End guest session") }
+            }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ConnectAction(onClick = { controller.launch { refreshSnapshot() } }, enabled = !ui.busy) { Text("Refresh state") }
+            if (ui.mode == ConnectMode.Account) {
+                ConnectAction(onClick = { controller.launch { renewLease() } }, enabled = !ui.busy) { Text("Renew control") }
+                ConnectAction(onClick = { controller.launch { blockThisPhoneOnReceiver() } }, enabled = !ui.busy) { Text("Block this phone") }
+                ConnectAction(onClick = { controller.launch { removeSelectedReceiver() } }, enabled = !ui.busy) { Text("Remove TV") }
+            }
+        }
     }
 }
 
@@ -846,13 +888,17 @@ private fun TvCard(
     name: String,
     receiver: ReceiverSummary,
     selected: Boolean,
+    reconnecting: Boolean,
     enabled: Boolean,
     onConnect: () -> Unit,
-    onEdit: () -> Unit,
+    onEdit: (() -> Unit)?,
+    onOpenRemote: (() -> Unit)?,
+    onDisconnect: () -> Unit,
 ) {
     val colors = MaterialTheme.nuvio.colors
     val status = when {
         receiver.blocked -> "Blocked on this phone"
+        reconnecting -> "Reconnecting"
         receiver.presence == "offline" || receiver.status == "offline" -> "Offline"
         receiver.status == "available" -> "Available"
         receiver.status.isNotBlank() -> receiver.status.replaceFirstChar { it.uppercase() }
@@ -895,14 +941,41 @@ private fun TvCard(
                     )
                 }
             }
+            if (onOpenRemote != null) {
+                Button(
+                    onClick = onOpenRemote,
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 56.dp),
+                ) {
+                    Text(
+                        "Open Remote",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, modifier = Modifier.size(20.dp))
+                }
+                Button(
+                    onClick = onDisconnect,
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = enabled,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFFB3261E),
+                        contentColor = Color.White,
+                    ),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                ) { Text("Disconnect") }
+            }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!selected) {
                     Button(onClick = onConnect, enabled = enabled) { Text("Connect") }
                 }
-                ConnectAction(onClick = onEdit, enabled = enabled) {
-                    Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Edit name")
+                if (onEdit != null) {
+                    ConnectAction(onClick = onEdit, enabled = enabled) {
+                        Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Edit name")
+                    }
                 }
             }
         }

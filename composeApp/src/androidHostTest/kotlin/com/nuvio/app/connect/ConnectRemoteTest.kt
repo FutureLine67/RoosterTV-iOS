@@ -7,17 +7,26 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import io.mockk.coEvery
+import io.mockk.mockk
+import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,6 +41,62 @@ import kotlin.test.assertTrue
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ConnectRemoteTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun connectedTvOpensRemoteDirectlyAndHidesCodePairing() = runTest {
+        val television = ReceiverSummary("tv", "Living Room", presence = "online", status = "available")
+        val otherTv = television.copy(receiverId = "other", name = "Bedroom")
+        val api = mockk<ConnectApi>()
+        coEvery { api.directory("account", "phone") } returns DirectoryResult(listOf(otherTv, television))
+        coEvery { api.state("account", any(), "phone") } returns ConnectSnapshot(
+            generation = "generation",
+            availability = "ready",
+        )
+        val controller = ConnectController(
+            api = api,
+            scope = backgroundScope,
+            accountToken = { "account" },
+            signedIn = { true },
+            activeProfileId = { 1 },
+            controllerId = "phone",
+            installationId = "install",
+            installationSecret = "secret",
+        )
+        controller.openSheet()
+        compose.setContent {
+            val ui by controller.ui.collectAsState()
+            MaterialTheme {
+                ConnectSheet(controller, ui, code = "", onCodeChange = {})
+            }
+        }
+
+        compose.onNodeWithText("Connect with code").assertExists()
+        compose.onNodeWithText("Disconnect").assertDoesNotExist()
+        controller.selectReceiver(television)
+        compose.onNodeWithText("Connect with code").assertDoesNotExist()
+        val connectedCard = compose.onNodeWithText("Living Room").assertIsDisplayed().getUnclippedBoundsInRoot()
+        val otherCard = compose.onNodeWithText("Bedroom").getUnclippedBoundsInRoot()
+        assertTrue(connectedCard.top < otherCard.top)
+        val openRemote = compose.onNode(hasText("Open Remote") and hasClickAction()).assertIsDisplayed()
+        val buttonBounds = openRemote.getUnclippedBoundsInRoot()
+        assertTrue(buttonBounds.bottom - buttonBounds.top >= 56.dp)
+        assertTrue(buttonBounds.right - buttonBounds.left >= 200.dp)
+        val disconnect = compose.onNode(hasText("Disconnect") and hasClickAction())
+        assertTrue(disconnect.getUnclippedBoundsInRoot().top >= buttonBounds.bottom)
+        openRemote.performClick()
+
+        compose.onNodeWithText("Rooster TV Remote").assertIsDisplayed()
+        compose.onNodeWithText("Now playing").assertIsDisplayed()
+        compose.onNodeWithText("Cast from this phone").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Back to Connect").performClick()
+
+        compose.onNodeWithText("TVs on this account").assertIsDisplayed()
+        compose.onNodeWithText("Connect with code").assertDoesNotExist()
+        disconnect.performClick()
+        testScheduler.runCurrent()
+        compose.onNodeWithText("Connect with code").assertExists()
+        compose.onNodeWithText("Disconnect").assertDoesNotExist()
+    }
 
     @Test
     fun tapsSelectAndSwipesMoveWithoutScrollingTheSheet() {

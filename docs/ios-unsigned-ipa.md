@@ -17,7 +17,7 @@ xcodebuild -project iosApp/iosApp.xcodeproj \
   CODE_SIGNING_ALLOWED=NO build
 ```
 
-The dependency script downloads the pinned Nuvio Engine Apple framework and checks its SHA-256 before use. For a full-config local build, set `NUVIO_SUPABASE_ANON_KEY`, and `LIVETV_APP_KEY` in ignored `local.properties` or the build environment. Keep values private and out of Git. The official backend is `https://api.roostertv.app`. The Actions workflow uses repository variables `NUVIO_BACKEND_KEY` and `LIVETV_APP_KEY` and verifies the generated configuration without printing key values.
+Run the dependency script before building in Xcode or on the command line. It downloads the pinned Nuvio Engine and Google Cast iOS frameworks and verifies their SHA-256 checksums. For a full-config local build, set `NUVIO_SUPABASE_ANON_KEY`, and `LIVETV_APP_KEY` in ignored `local.properties` or the build environment. Keep values private and out of Git. The official backend is `https://api.roostertv.app`. The Actions workflow uses repository variables `NUVIO_BACKEND_KEY` and `LIVETV_APP_KEY` and verifies the generated configuration without printing key values.
 
 To package the built app:
 

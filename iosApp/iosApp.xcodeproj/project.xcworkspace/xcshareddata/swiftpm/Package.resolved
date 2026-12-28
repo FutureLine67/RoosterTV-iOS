@@ -1,15 +1,6 @@
 {
-  "originHash" : "a83fee2f0c0921c968c062632d31c2b3b39b7bd8dccdbfa3706c28b6c27fcf87",
+  "originHash" : "8b4cd1bb4b32ae823b7dd4ad9d7416e5120dd1c37c7e64a6201305da3f55336b",
   "pins" : [
-    {
-      "identity" : "google-cast-ios-sdk",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/googlecast/google-cast-ios-sdk.git",
-      "state" : {
-        "revision" : "104500df8ce2a827ca3b3392bf16877fae413a33",
-        "version" : "4.8.6"
-      }
-    },
     {
       "identity" : "gtm-session-fetcher",
       "kind" : "remoteSourceControl",

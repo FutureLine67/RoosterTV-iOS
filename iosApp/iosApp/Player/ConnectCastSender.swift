@@ -1,6 +1,6 @@
 import ComposeApp
 import Foundation
-import GoogleCastDynamic
+import GoogleCast
 
 @MainActor
 final class ConnectCastSenderImpl: NSObject, @preconcurrency ConnectCastSender,

@@ -98,6 +98,7 @@ class ConnectController(
         _ui.update {
             it.copy(
                 sheetVisible = true,
+                remoteVisible = false,
                 error = null,
                 notice = null,
                 localPlayback = localPlayback(),
