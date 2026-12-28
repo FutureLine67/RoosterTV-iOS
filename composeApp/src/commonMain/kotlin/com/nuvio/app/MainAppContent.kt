@@ -45,6 +45,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -2789,10 +2791,15 @@ internal fun MainAppContent(
             // The rooster button sits on the app chrome only. In the player it lives in the
             // toolbar next to the Chromecast button, so it appears with the other controls.
             // The host also carries the Connect sheet, which must open from the player too.
+            val windowSize = LocalWindowInfo.current.containerSize
+            val portraitConnectInset = if (isIos && useNativeNavigation && !useTabletFloatingTabBar &&
+                windowSize.height > windowSize.width
+            ) 52.dp else 0.dp
             com.nuvio.app.connect.ConnectOverlayHost(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .zIndex(14f),
+                    .zIndex(14f)
+                    .padding(top = portraitConnectInset),
                 showButton = currentRoute !is PlayerRoute && currentRoute !is StreamRoute &&
                     currentRoute !is PartyRoute && currentRoute !is LiveTvMultiviewRoute,
             )

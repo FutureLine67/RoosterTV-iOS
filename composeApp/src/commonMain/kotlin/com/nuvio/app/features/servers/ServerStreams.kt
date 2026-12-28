@@ -12,22 +12,29 @@ internal class ServerStreamSource(
     val addonId: String,
     val addonName: String,
     val preferred: Boolean,
-    private val loader: suspend () -> List<StreamItem>,
+    private val loader: suspend ((List<StreamItem>) -> Unit) -> List<StreamItem>,
 ) {
     fun loadingGroup(): AddonStreamGroup =
         AddonStreamGroup(addonName = addonName, addonId = addonId, streams = emptyList(), isLoading = true)
 
-    suspend fun load(): AddonStreamGroup = try {
-        AddonStreamGroup(addonName = addonName, addonId = addonId, streams = loader(), isLoading = false)
-    } catch (error: Throwable) {
-        if (error is CancellationException) currentCoroutineContext().ensureActive()
-        AddonStreamGroup(
-            addonName = addonName,
-            addonId = addonId,
-            streams = emptyList(),
-            isLoading = false,
-            error = getString(error.serverFailure().message()),
-        )
+    suspend fun load(onUpdate: (AddonStreamGroup) -> Unit = {}): AddonStreamGroup {
+        var found = emptyList<StreamItem>()
+        return try {
+            val streams = loader { partial ->
+                found = partial
+                onUpdate(AddonStreamGroup(addonName, addonId, found, isLoading = true))
+            }
+            AddonStreamGroup(addonName, addonId, streams, isLoading = false)
+        } catch (error: Throwable) {
+            if (error is CancellationException) currentCoroutineContext().ensureActive()
+            AddonStreamGroup(
+                addonName = addonName,
+                addonId = addonId,
+                streams = found,
+                isLoading = false,
+                error = getString(error.serverFailure().message()),
+            )
+        }
     }
 }
 
@@ -80,7 +87,7 @@ internal object ServerStreams {
             addonId = groupId(connection.id),
             addonName = ServerRepository.sourceLabel(connection),
             preferred = preferred,
-            loader = loader,
+            loader = { loader() },
         )
 
     suspend fun candidates(ref: ServerItemRef): List<StreamItem> {

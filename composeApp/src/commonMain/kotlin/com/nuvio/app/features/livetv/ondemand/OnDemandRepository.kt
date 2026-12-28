@@ -32,9 +32,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -77,7 +74,7 @@ internal object OnDemandRepository {
     private val problemByPlaylist = HashMap<String, String>()
     private val infoCache = HashMap<String, VodInfo>()
     private val infoCacheLock = SynchronizedObject()
-    private val episodeLookupGate = Semaphore(4)
+    private val episodeLookup = RollingOnDemandQueue(4)
     private var started = false
 
     /** Playlists whose movies and series are imported. */
@@ -729,7 +726,15 @@ internal object OnDemandRepository {
      * (and year when known). For series, [season]/[episode] pick the episode. Titles in hidden or
      * locked groups are left out.
      */
-    suspend fun sourcesFor(type: String, tmdbId: String?, title: String, year: Int?, season: Int?, episode: Int?): List<OnDemandSource> =
+    suspend fun sourcesFor(
+        type: String,
+        tmdbId: String?,
+        title: String,
+        year: Int?,
+        season: Int?,
+        episode: Int?,
+        publish: (List<OnDemandSource>) -> Unit,
+    ): List<OnDemandSource> =
         withContext(Dispatchers.Default) {
             val kind = when (type.lowercase()) {
                 "movie" -> VodKind.MOVIE
@@ -742,11 +747,16 @@ internal object OnDemandRepository {
             if (kind == VodKind.MOVIE) return@withContext candidates.mapNotNull(::movieSource)
             if (season == null || episode == null) return@withContext emptyList()
 
-            coroutineScope {
-                candidates.map { item ->
-                    async { episodeLookupGate.withPermit { episodeSource(item, season, episode) } }
-                }.awaitAll().filterNotNull()
+            val found = arrayOfNulls<OnDemandSource>(candidates.size)
+            episodeLookup.resolve(
+                candidates,
+                portalKey = { item -> item.playlistId.takeIf { playlist(it)?.isStalker == true } },
+                lookup = { item -> episodeSource(item, season, episode) },
+            ).collect { (index, source) ->
+                found[index] = source
+                publish(found.filterNotNull())
             }
+            found.filterNotNull()
         }
 
     private fun movieSource(item: VodItem): OnDemandSource? {

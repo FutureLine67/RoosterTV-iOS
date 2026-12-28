@@ -6,6 +6,7 @@ import com.nuvio.app.features.servers.ServerStreamSource
 import com.nuvio.app.features.streams.StreamBehaviorHints
 import com.nuvio.app.features.streams.StreamItem
 import com.nuvio.app.features.streams.StreamProxyHeaders
+import com.nuvio.app.features.streams.runCatchingUnlessCancelled
 import com.nuvio.app.features.tmdb.TmdbService
 
 /**
@@ -64,47 +65,58 @@ internal object OnDemandStreams {
                 addonId = GROUP_ID,
                 addonName = GROUP_NAME,
                 preferred = false,
-                loader = { lookup(type, videoId, parentMetaId, season, episode) },
+                loader = { publish -> lookup(type, videoId, parentMetaId, season, episode, publish) },
             ),
         )
     }
 
-    private suspend fun lookup(type: String, videoId: String, parentMetaId: String?, season: Int?, episode: Int?): List<StreamItem> {
+    private suspend fun lookup(
+        type: String,
+        videoId: String,
+        parentMetaId: String?,
+        season: Int?,
+        episode: Int?,
+        publish: (List<StreamItem>) -> Unit,
+    ): List<StreamItem> {
         val id = baseId(parentMetaId, videoId)
-        val meta = runCatching { MetaDetailsRepository.peek(type, id) }.getOrNull()
-            ?: runCatching { MetaDetailsRepository.fetch(type, id) }.getOrNull()
+        val meta = runCatchingUnlessCancelled { MetaDetailsRepository.peek(type, id) }.getOrNull()
+            ?: runCatchingUnlessCancelled { MetaDetailsRepository.fetch(type, id) }.getOrNull()
         val title = meta?.name?.takeIf { it.isNotBlank() } ?: titleHints[id].orEmpty()
         val year = meta?.releaseInfo?.take(4)?.toIntOrNull()
         // Cinemeta supplies the shared ID even when this installation has no TMDB API key.
         // Preserve it so every provider copy is found regardless of its decorated title.
         val tmdbId = Regex("^tmdb:(\\d+)", RegexOption.IGNORE_CASE).find(id)?.groupValues?.get(1)
             ?: meta?.tmdbId?.toString()
-            ?: runCatching {
+            ?: runCatchingUnlessCancelled {
                 TmdbService.ensureTmdbId(parentMetaId ?: videoId, if (type.equals("movie", true)) "movie" else "series", meta?.imdbId)
             }.getOrNull()
         if (title.isBlank() && tmdbId == null) return emptyList()
-        return OnDemandRepository.sourcesFor(type, tmdbId, title, year, season, episode).map { s ->
-            val quality = qualityTag(s)
-            StreamItem(
-                name = listOfNotNull(GROUP_NAME, quality).joinToString("\n"),
-                description = describe(s, quality),
-                url = s.url,
-                sourceName = s.providerName,
-                audioLanguageHints = listOfNotNull(VodTitles.variantLanguage(s.providerTitle)),
-                addonName = GROUP_NAME,
-                addonId = GROUP_ID,
-                stalkerSourceId = s.stalkerSourceId,
-                stalkerStream = s.stalkerStream,
-                playlistDownloadUid = s.downloadItemUid,
-                playlistDownloadEpisodeId = s.downloadEpisodeId,
-                behaviorHints = StreamBehaviorHints(
-                    bingeGroup = BINGE_GROUP,
-                    notWebReady = s.headers.isNotEmpty(),
-                    filename = releaseName(s, quality),
-                    proxyHeaders = s.headers.takeIf { it.isNotEmpty() }?.let { StreamProxyHeaders(request = it) },
-                ),
-            )
-        }
+        return OnDemandRepository.sourcesFor(type, tmdbId, title, year, season, episode) { partial ->
+            publish(partial.map(::streamItem))
+        }.map(::streamItem)
+    }
+
+    private fun streamItem(s: OnDemandRepository.OnDemandSource): StreamItem {
+        val quality = qualityTag(s)
+        return StreamItem(
+            name = listOfNotNull(GROUP_NAME, quality).joinToString("\n"),
+            description = describe(s, quality),
+            url = s.url,
+            sourceName = s.providerName,
+            audioLanguageHints = listOfNotNull(VodTitles.variantLanguage(s.providerTitle)),
+            addonName = GROUP_NAME,
+            addonId = GROUP_ID,
+            stalkerSourceId = s.stalkerSourceId,
+            stalkerStream = s.stalkerStream,
+            playlistDownloadUid = s.downloadItemUid,
+            playlistDownloadEpisodeId = s.downloadEpisodeId,
+            behaviorHints = StreamBehaviorHints(
+                bingeGroup = BINGE_GROUP,
+                notWebReady = s.headers.isNotEmpty(),
+                filename = releaseName(s, quality),
+                proxyHeaders = s.headers.takeIf { it.isNotEmpty() }?.let { StreamProxyHeaders(request = it) },
+            ),
+        )
     }
 
     /**

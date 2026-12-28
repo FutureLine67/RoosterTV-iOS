@@ -87,7 +87,7 @@ class RestrictedStreamAvailabilityTest {
         season = null,
         episode = null,
         streamAddons = emptyList(),
-        serverSources = listOf(ServerStreamSource("server:fixture", "Fixture", false, load)),
+        serverSources = listOf(ServerStreamSource("server:fixture", "Fixture", false) { load() }),
         pluginProviderGroups = emptyList(),
         debridConfiguration = "",
     )
