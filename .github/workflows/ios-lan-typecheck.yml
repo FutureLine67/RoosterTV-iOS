@@ -4,6 +4,7 @@ on:
     branches: ['codex/ios-lan-connect']
     paths:
       - 'iosApp/iosApp/Player/ConnectLAN*.swift'
+      - 'iosApp/iosApp.xcodeproj/**'
       - 'composeApp/src/*/kotlin/com/nuvio/app/connect/**'
       - 'composeApp/build.gradle.kts'
       - '.github/workflows/ios-lan-typecheck.yml'

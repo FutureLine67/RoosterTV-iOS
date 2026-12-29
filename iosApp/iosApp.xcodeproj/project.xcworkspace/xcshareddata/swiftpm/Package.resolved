@@ -20,19 +20,19 @@
     },
     {
       "identity" : "onnxruntime-libs",
-      "kind" : "localSourceControl",
-      "location" : "/Users/nolanturner/Documents/RoosterTV/RoosterTV-iOS/LocalPackages/onnxruntime-libs",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/csukuangfj/onnxruntime-libs",
       "state" : {
-        "revision" : "23dca4f9890b664bd2afed3e6002181cfadba1ef",
+        "revision" : "8ebc5ebf92190903c274a7621ba4c96a732335ec",
         "version" : "1.28.2"
       }
     },
     {
       "identity" : "sherpa-onnx",
-      "kind" : "localSourceControl",
-      "location" : "/Users/nolanturner/Documents/RoosterTV/RoosterTV-iOS/LocalPackages/sherpa-onnx",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/k2-fsa/sherpa-onnx",
       "state" : {
-        "revision" : "9b91e8096b3c1130a9fc4376ed63aacd2146f602",
+        "revision" : "11afbd009a7f8c08f4bcf2fc1b265d0df4670fbf",
         "version" : "1.13.8"
       }
     }
