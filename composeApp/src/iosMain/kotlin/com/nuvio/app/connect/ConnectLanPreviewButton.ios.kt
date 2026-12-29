@@ -20,5 +20,5 @@ object ConnectLanPreviewPlatform {
 
 @Composable
 internal actual fun ConnectLanPreviewButton() {
-    TextButton(onClick = { ConnectLanPreviewPlatform.show() }) { Text("Local pairing preview") }
+    TextButton(onClick = { ConnectLanPreviewPlatform.show() }) { Text(if (ConnectConfig.LAN_ONLY) "Local TV pairing" else "Local pairing preview") }
 }

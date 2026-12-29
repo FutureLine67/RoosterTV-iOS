@@ -1,9 +1,13 @@
 import ComposeApp
+import CoreImage
+import ImageIO
+import PhotosUI
 import Security
 import UIKit
+import UniformTypeIdentifiers
 
 @MainActor
-final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresenter {
+final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresenter, PHPickerViewControllerDelegate {
     static let shared = ConnectLANPreview()
 
     private struct Pairing: Codable {
@@ -60,7 +64,11 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
 
     func show() {
         guard let host = presenter(), !busy else { return }
-        let dialog = UIAlertController(title: "Local pairing preview", message: nil, preferredStyle: .alert)
+        let dialog = UIAlertController(
+            title: "Local TV pairing",
+            message: "Connect your iPhone and TV to the same Wi-Fi, then open the pairing QR on your TV.",
+            preferredStyle: .alert
+        )
         dialog.addTextField {
             $0.placeholder = "TV pairing QR contents"
             $0.isSecureTextEntry = true
@@ -69,6 +77,9 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         dialog.addAction(UIAlertAction(title: "Pair TV", style: .default) { [weak self, weak dialog] _ in
             let code = dialog?.textFields?.first?.text ?? ""
             Task { await self?.pair(code) }
+        })
+        dialog.addAction(UIAlertAction(title: "Choose QR photo", style: .default) { [weak self] _ in
+            self?.showQRPhotoPicker()
         })
         if pairing != nil {
             dialog.addAction(UIAlertAction(title: "Check paired TV", style: .default) { [weak self] _ in
@@ -98,6 +109,61 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         }
         dialog.addAction(UIAlertAction(title: "Cancel", style: .cancel))
         host.present(dialog, animated: true)
+    }
+
+    private func showQRPhotoPicker() {
+        guard let host = presenter(), !busy else { return }
+        var configuration = PHPickerConfiguration()
+        configuration.filter = .images
+        configuration.selectionLimit = 1
+        let picker = PHPickerViewController(configuration: configuration)
+        picker.delegate = self
+        host.present(picker, animated: true)
+    }
+
+    func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+        guard let provider = results.first?.itemProvider else {
+            picker.dismiss(animated: true)
+            return
+        }
+        busy = true
+        picker.dismiss(animated: true) { [weak self] in
+            guard let self else { return }
+            guard let type = provider.registeredTypeIdentifiers.first(where: {
+                UTType($0)?.conforms(to: .image) == true
+            }) else {
+                self.busy = false
+                self.report("Choose a photo of the TV pairing QR.")
+                return
+            }
+            provider.loadDataRepresentation(forTypeIdentifier: type) { [weak self] data, _ in
+                let code = data.flatMap { Self.decodeQRPhoto($0) }
+                Task { @MainActor in
+                    guard let self else { return }
+                    self.busy = false
+                    guard let code else {
+                        self.report("No readable pairing QR was found in that photo.")
+                        return
+                    }
+                    await self.pair(code)
+                }
+            }
+        }
+    }
+
+    private nonisolated static func decodeQRPhoto(_ data: Data) -> String? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: 2048
+              ] as CFDictionary),
+              let detector = CIDetector(ofType: CIDetectorTypeQRCode, context: nil, options: [
+                CIDetectorAccuracy: CIDetectorAccuracyHigh
+              ]) else { return nil }
+        return detector.features(in: CIImage(cgImage: image))
+            .compactMap { ($0 as? CIQRCodeFeature)?.messageString }
+            .first { $0.utf8.count <= 1024 }
     }
 
     private func pair(_ code: String) async {
