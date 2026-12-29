@@ -8,6 +8,7 @@ import UIKit
 @MainActor
 final class ConnectLANPreviewReceiver: ObservableObject {
     @Published private(set) var payload: String?
+    @Published private(set) var localAddress: String?
     @Published private(set) var running = false
     @Published private(set) var message = ""
     private let listener = ConnectLANListener()
@@ -41,6 +42,7 @@ final class ConnectLANPreviewReceiver: ObservableObject {
                 disconnect: { [weak self] _ in self?.cancelNext() }
             )
             payload = try pairing.issue(host: host, pin: receiver.publicKeyPin)
+            localAddress = host
             running = true
             message = ""
             expiry = Task {
@@ -62,6 +64,7 @@ final class ConnectLANPreviewReceiver: ObservableObject {
         listener.stop()
         pairing.clear()
         payload = nil
+        localAddress = nil
         running = false
     }
 
@@ -249,6 +252,7 @@ struct ConnectLANReceiverSettings: View {
                     .frame(width: 220, height: 220).padding(12).background(Color.white)
                     .accessibilityLabel("Local pairing QR code")
             }
+            if let address = receiver.localAddress { Text("TV local IP: \(address)") }
             if !receiver.message.isEmpty { Text(receiver.message) }
         }
     }
