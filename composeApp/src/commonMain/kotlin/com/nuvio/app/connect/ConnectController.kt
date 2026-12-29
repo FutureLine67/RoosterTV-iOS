@@ -73,6 +73,9 @@ class ConnectController(
     private var autoplaySessionId: String? = null
     private var autoplayOriginProfile: Int? = null
     private val remoteMutex = Mutex()
+    private var lastSeekTargetMs: Long? = null
+    private var lastSeekSessionId: String? = null
+    private var lastSeekAtMs: Long = 0L
 
     fun snapshot(): ConnectUiState = _ui.value
 
@@ -1265,10 +1268,18 @@ class ConnectController(
         val duration = snapshot?.current?.durationMs
         val clamped = if (duration != null && duration > 0L) target.coerceAtMost(duration) else target
         sendCommand("seekTo", buildJsonObject { put("positionMs", clamped) })
+        lastSeekTargetMs = clamped
+        lastSeekSessionId = snapshot?.current?.sessionId
+        lastSeekAtMs = nowMs()
     }
 
     suspend fun seekBy(deltaMs: Long) {
-        val current = _ui.value.snapshot?.current?.positionMs ?: 0L
+        val currentState = _ui.value.snapshot?.current
+        val current = if (currentState != null && currentState.sessionId == lastSeekSessionId && nowMs() - lastSeekAtMs < 12_000L) {
+            lastSeekTargetMs ?: currentState.positionMs
+        } else {
+            currentState?.positionMs ?: 0L
+        }
         seekTo((current + deltaMs).coerceAtLeast(0L))
     }
 
