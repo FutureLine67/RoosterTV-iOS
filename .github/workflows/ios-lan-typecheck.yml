@@ -1,10 +1,13 @@
-name: iOS LAN transport type check
+name: iOS LAN source check
 on:
   push:
     branches: ['codex/ios-lan-connect']
     paths:
-      - 'iosApp/iosApp/Player/ConnectLANTransport.swift'
+      - 'iosApp/iosApp/Player/ConnectLAN*.swift'
+      - 'composeApp/src/*/kotlin/com/nuvio/app/connect/**'
+      - 'composeApp/build.gradle.kts'
       - '.github/workflows/ios-lan-typecheck.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -22,3 +25,32 @@ jobs:
           xcrun --sdk iphonesimulator swiftc -typecheck -swift-version 5 \
             -sdk "$sdk" -target "$(uname -m)-apple-ios17.0-simulator" \
             iosApp/iosApp/Player/ConnectLANTransport.swift
+  simulator:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+      NUVIO_IOS_DISTRIBUTION: appstore
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Configure the build
+        run: |
+          set -euo pipefail
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "$sdk_root" && test -d "$sdk_root"
+          echo "ANDROID_HOME=$sdk_root" >> "$GITHUB_ENV"
+          chmod +x gradlew scripts/prepare-ios-dependencies.sh
+          printf '\nroostertv.connect.lanOnly=true\norg.gradle.workers.max=1\n' >> gradle.properties
+          ./scripts/prepare-ios-dependencies.sh
+      - name: Compile the LAN-only iPhone app for the simulator
+        run: |
+          set -euo pipefail
+          xcodebuild -quiet -jobs 2 -project iosApp/iosApp.xcodeproj -scheme iosApp \
+            -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/ios-lan-source-check" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
