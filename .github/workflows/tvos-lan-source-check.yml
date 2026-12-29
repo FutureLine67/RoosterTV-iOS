@@ -1,0 +1,25 @@
+name: Apple TV LAN source check
+
+on:
+  push:
+    branches: [codex/tvos-lan-connect]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  typecheck:
+    runs-on: macos-15-intel
+    strategy:
+      matrix:
+        edition: [FULL, STORE]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Type-check Apple TV source
+        env:
+          EDITION: ${{ matrix.edition }}
+        run: |
+          xcrun --sdk appletvos swiftc -typecheck -parse-as-library -swift-version 5 \
+            -target arm64-apple-tvos17.0 -D "$EDITION" \
+            tvOS/*.swift iosApp/iosApp/RoosterOpening.swift
