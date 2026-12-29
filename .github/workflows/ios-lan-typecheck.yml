@@ -1,0 +1,24 @@
+name: iOS LAN transport type check
+on:
+  push:
+    branches: ['codex/ios-lan-connect']
+    paths:
+      - 'iosApp/iosApp/Player/ConnectLANTransport.swift'
+      - '.github/workflows/ios-lan-typecheck.yml'
+permissions:
+  contents: read
+jobs:
+  typecheck:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Type-check Connect against the iPhone simulator SDK
+        run: |
+          set -euo pipefail
+          sdk=$(xcrun --sdk iphonesimulator --show-sdk-path)
+          xcrun --sdk iphonesimulator swiftc -typecheck -swift-version 5 \
+            -sdk "$sdk" -target "$(uname -m)-apple-ios17.0-simulator" \
+            iosApp/iosApp/Player/ConnectLANTransport.swift
