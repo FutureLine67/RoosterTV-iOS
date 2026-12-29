@@ -65,8 +65,8 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
     func show() {
         guard let host = presenter(), !busy else { return }
         let dialog = UIAlertController(
-            title: "Local TV pairing",
-            message: "Connect your iPhone and TV to the same Wi-Fi, then open the pairing QR on your TV.",
+            title: "Rooster TV Connect",
+            message: "Looking for TVs on your local network…",
             preferredStyle: .alert
         )
         dialog.addTextField {
@@ -128,6 +128,16 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         }
         dialog.addAction(UIAlertAction(title: "Cancel", style: .cancel))
         host.present(dialog, animated: true)
+        Task { @MainActor [weak dialog] in
+            let nearby = (try? await ConnectLANDiscovery().discover()) ?? []
+            guard let dialog, dialog.presentingViewController != nil else { return }
+            if nearby.isEmpty {
+                dialog.message = "No TVs found. Make sure the TV is on the same network and its local receiver is running."
+            } else {
+                let names = nearby.map { "\($0.name) (\($0.host))" }.joined(separator: "\n")
+                dialog.message = "TVs found on your local network:\n\(names)"
+            }
+        }
     }
 
     private func showQRPhotoPicker() {

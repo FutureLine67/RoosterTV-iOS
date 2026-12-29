@@ -56,6 +56,7 @@ enum ConnectLANTransport {
 @MainActor
 final class ConnectLANDiscovery: NSObject, @preconcurrency NetServiceBrowserDelegate, @preconcurrency NetServiceDelegate {
     struct Address: Hashable {
+        let name: String
         let host: String
         let port: UInt16
     }
@@ -92,8 +93,9 @@ final class ConnectLANDiscovery: NSObject, @preconcurrency NetServiceBrowserDele
             guard Int32(address.sin_family) == AF_INET else { continue }
             let ipv4 = UInt32(bigEndian: address.sin_addr.s_addr)
             let host = "\(ipv4 >> 24).\((ipv4 >> 16) & 255).\((ipv4 >> 8) & 255).\(ipv4 & 255)"
-            let candidate = Address(host: host, port: port)
-            guard ConnectLANTransport.isLocalIPv4(host), !addresses.contains(candidate) else { continue }
+            guard ConnectLANTransport.isLocalIPv4(host),
+                  !addresses.contains(where: { $0.host == host && $0.port == port }) else { continue }
+            let candidate = Address(name: sender.name, host: host, port: port)
             addresses.append(candidate)
             break
         }
