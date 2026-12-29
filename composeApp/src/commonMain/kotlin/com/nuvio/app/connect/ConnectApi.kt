@@ -68,6 +68,13 @@ class HttpConnectApi(
         token: String?,
         body: JsonObject? = null,
     ): JsonElement {
+        if (ConnectConfig.LAN_ONLY) {
+            throw ConnectApiException(
+                code = "LAN_ONLY",
+                message = "Pair with a device on your local network to use Rooster TV Connect.",
+                retryable = false,
+            )
+        }
         val url = if (path.startsWith("http")) path else "$baseUrl/${path.trimStart('/')}"
         val response = try {
             client.request(url) {

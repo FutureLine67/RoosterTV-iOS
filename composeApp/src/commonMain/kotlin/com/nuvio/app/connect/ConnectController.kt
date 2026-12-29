@@ -116,7 +116,7 @@ class ConnectController(
             )
         }
         try {
-            if (_ui.value.mode == ConnectMode.Account) refreshDirectory()
+            if (!ConnectConfig.LAN_ONLY && _ui.value.mode == ConnectMode.Account) refreshDirectory()
         } finally {
             startObserving()
         }
@@ -1340,6 +1340,7 @@ class ConnectController(
 
     /** Keeps the selected TV and its lease current even with the Connect sheet closed. */
     fun startObserving() {
+        if (ConnectConfig.LAN_ONLY) return
         scope.launch {
             if (!observerMutex.tryLock()) return@launch
             try {

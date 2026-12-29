@@ -113,6 +113,9 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
     @get:Input
     abstract val connectBaseUrl: Property<String>
 
+    @get:Input
+    abstract val connectLanOnly: Property<Boolean>
+
     @TaskAction
     fun generate() {
         val props = Properties()
@@ -286,6 +289,7 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
                 |
                 |object ConnectConfig {
                 |    const val BASE_URL = "${connectBaseUrl.get()}"
+                |    const val LAN_ONLY = ${connectLanOnly.get()}
                 |}
                 """.trimMargin()
             )
@@ -463,6 +467,7 @@ val generateRuntimeConfigs = tasks.register<GenerateRuntimeConfigsTask>("generat
     // Our own builds carry the app key (secret LIVETV_APP_KEY) for cloud sync and the sports files.
     appKey.set(runtimeConfigValue("LIVETV_APP_KEY"))
     // Optional Connect service override for staging and emulator tests; empty uses production.
+    connectLanOnly.set(providers.gradleProperty("roostertv.connect.lanOnly").map { it.toBooleanStrict() }.orElse(false))
     connectBaseUrl.set(
         (findProperty("connectBaseUrl") as String?)?.trim().orEmpty()
             .ifBlank { runtimeConfigValue("CONNECT_BASE_URL") }

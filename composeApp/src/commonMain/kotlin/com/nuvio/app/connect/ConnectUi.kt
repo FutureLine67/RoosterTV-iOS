@@ -328,6 +328,7 @@ internal fun ConnectSheet(
                 modifier = Modifier.fillMaxWidth().verticalScroll(pageScroll).padding(16.dp),
             ) content@ {
                 ConnectLanPreviewButton()
+                if (ConnectConfig.LAN_ONLY) return@content
                 if (ui.busy) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(modifier = Modifier.width(20.dp).height(20.dp))
