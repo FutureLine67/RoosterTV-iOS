@@ -72,6 +72,7 @@ struct iOSApp: App {
     init() {
         ProcessMemory.shared.start()
         ConnectAirPlayPlatform.shared.install(presenter: ConnectAirPlayPresenterImpl.shared)
+        ConnectLanPreviewPlatform.shared.install(presenter: ConnectLANPreview.shared)
     }
 
     var body: some Scene {

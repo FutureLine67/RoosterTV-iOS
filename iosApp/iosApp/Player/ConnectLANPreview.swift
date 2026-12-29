@@ -1,0 +1,116 @@
+import ComposeApp
+import UIKit
+
+@MainActor
+final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresenter {
+    static let shared = ConnectLANPreview()
+
+    private struct Pairing {
+        let host: String
+        let port: UInt16
+        let pin: String
+        let id: String
+        let token: String
+    }
+
+    private var pairing: Pairing?
+    private var busy = false
+
+    func show() {
+        guard let host = presenter(), !busy else { return }
+        let dialog = UIAlertController(title: "Local pairing preview", message: nil, preferredStyle: .alert)
+        dialog.addTextField {
+            $0.placeholder = "TV pairing QR contents"
+            $0.isSecureTextEntry = true
+            $0.autocorrectionType = .no
+        }
+        dialog.addAction(UIAlertAction(title: "Pair TV", style: .default) { [weak self, weak dialog] _ in
+            let code = dialog?.textFields?.first?.text ?? ""
+            Task { await self?.pair(code) }
+        })
+        if pairing != nil {
+            dialog.addAction(UIAlertAction(title: "Check paired TV", style: .default) { [weak self] _ in
+                Task { await self?.check() }
+            })
+            dialog.addAction(UIAlertAction(title: "Play or pause TV", style: .default) { [weak self] _ in
+                Task { await self?.check(togglePlayback: true) }
+            })
+        }
+        dialog.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        host.present(dialog, animated: true)
+    }
+
+    private func pair(_ code: String) async {
+        guard !busy else { return }
+        busy = true
+        defer { busy = false }
+        do {
+            guard code.utf8.count <= 1024,
+                  let data = try JSONSerialization.jsonObject(with: Data(code.utf8)) as? [String: Any],
+                  data["v"] as? Int == 1, let host = data["host"] as? String,
+                  let rawPort = data["port"] as? Int, let port = UInt16(exactly: rawPort),
+                  let pin = data["pin"] as? String, let secret = data["secret"] as? String,
+                  secret.utf8.count == 43
+            else { throw ConnectLANClient.Failure.invalidFrame }
+            let client = try ConnectLANClient(host: host, port: port, pin: pin)
+            defer { client.close() }
+            let result = try await client.exchange(type: "pair", body: ["secret": secret])
+            guard let id = result["controllerId"] as? String, let token = result["token"] as? String
+            else { throw ConnectLANClient.Failure.invalidFrame }
+            pairing = Pairing(host: host, port: port, pin: pin, id: id, token: token)
+            report("TV paired on your local network.")
+        } catch {
+            report("Could not pair with the TV on this network.")
+        }
+    }
+
+    private func check(togglePlayback: Bool = false) async {
+        guard let pairing, !busy else { return }
+        busy = true
+        defer { busy = false }
+        do {
+            let client = try ConnectLANClient(host: pairing.host, port: pairing.port, pin: pairing.pin)
+            defer { client.close() }
+            let auth = try await client.exchange(type: "authenticate", body: ["controllerId": pairing.id, "token": pairing.token])
+            guard auth["controllerId"] as? String == pairing.id else { throw ConnectLANClient.Failure.invalidFrame }
+            let state = try await client.exchange(type: "state", body: [:])
+            if let current = state["current"] as? [String: Any], let playback = current["state"] as? String {
+                if togglePlayback, let sessionId = current["sessionId"] as? String,
+                   let itemId = current["itemId"] as? String, playback == "playing" || playback == "paused" {
+                    let paused = playback == "playing"
+                    let result = try await client.exchange(type: "setPaused", body: [
+                        "sessionId": sessionId, "itemId": itemId, "paused": paused
+                    ])
+                    if result["status"] as? String == "applied" {
+                        report(paused ? "Pause sent to the TV." : "Resume sent to the TV.")
+                    } else {
+                        report("The TV declined the playback command.")
+                    }
+                } else {
+                    report("TV playback is \(playback).")
+                }
+            } else {
+                report("TV connected. No local playback is active.")
+            }
+        } catch {
+            report("The paired TV is unavailable on this network.")
+        }
+    }
+
+    private func report(_ message: String) {
+        let alert = UIAlertController(title: "RoosterTV Connect", message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "OK", style: .default))
+        presenter()?.present(alert, animated: true)
+    }
+
+    private func presenter() -> UIViewController? {
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
+            .first(where: { $0.activationState == .foregroundActive && $0.keyWindow != nil }),
+            var controller = scene.keyWindow?.rootViewController
+        else { return nil }
+        while let presented = controller.presentedViewController, !presented.isBeingDismissed {
+            controller = presented
+        }
+        return controller
+    }
+}
