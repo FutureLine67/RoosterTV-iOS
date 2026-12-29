@@ -1,11 +1,12 @@
 import ComposeApp
+import Security
 import UIKit
 
 @MainActor
 final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresenter {
     static let shared = ConnectLANPreview()
 
-    private struct Pairing {
+    private struct Pairing: Codable {
         let host: String
         let port: UInt16
         let pin: String
@@ -13,8 +14,49 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         let token: String
     }
 
-    private var pairing: Pairing?
+    private var pairing = ConnectLANPreview.loadPairing()
     private var busy = false
+    private var autoplayClient: ConnectLANClient?
+    private var autoplayTask: Task<Void, Never>?
+
+    override private init() {
+        super.init()
+        NotificationCenter.default.addObserver(self, selector: #selector(stopAutoplay),
+                                               name: UIApplication.didEnterBackgroundNotification, object: nil)
+    }
+
+    @objc private func stopAutoplay() {
+        autoplayTask?.cancel()
+        autoplayTask = nil
+        autoplayClient?.close()
+        autoplayClient = nil
+    }
+
+    private func keepAutoplayConnected(_ client: ConnectLANClient, item: String) {
+        autoplayClient = client
+        autoplayTask = Task { @MainActor [weak self, weak client] in
+            guard let client else { return }
+            defer {
+                client.close()
+                if self?.autoplayClient === client {
+                    self?.autoplayClient = nil
+                    self?.autoplayTask = nil
+                }
+            }
+            do {
+                while !Task.isCancelled {
+                    try await Task.sleep(for: .seconds(5))
+                    guard let self, self.autoplayClient === client else { return }
+                    if self.busy { continue }
+                    self.busy = true
+                    defer { self.busy = false }
+                    let reply = try await client.exchange(type: "state", body: [:])
+                    guard let current = reply["current"] as? [String: Any],
+                          current["itemId"] as? String == item, current["state"] as? String != "error" else { return }
+                }
+            } catch {}
+        }
+    }
 
     func show() {
         guard let host = presenter(), !busy else { return }
@@ -40,6 +82,19 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
                     Task { await self?.handoff() }
                 })
             }
+            if ConnectPlaybackBridge.shared.snapshot().content?.kind == "episode" {
+                dialog.addAction(UIAlertAction(title: "Send episode with autoplay", style: .default) { [weak self] _ in
+                    Task { await self?.handoff(autoplay: true) }
+                })
+            }
+            if autoplayClient != nil {
+                dialog.addAction(UIAlertAction(title: "Cancel TV autoplay", style: .default) { [weak self] _ in
+                    self?.stopAutoplay()
+                })
+            }
+            dialog.addAction(UIAlertAction(title: "Forget paired TV", style: .destructive) { [weak self] _ in
+                self?.forgetPairing()
+            })
         }
         dialog.addAction(UIAlertAction(title: "Cancel", style: .cancel))
         host.present(dialog, animated: true)
@@ -47,6 +102,7 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
 
     private func pair(_ code: String) async {
         guard !busy else { return }
+        stopAutoplay()
         busy = true
         defer { busy = false }
         do {
@@ -62,11 +118,52 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
             let result = try await client.exchange(type: "pair", body: ["secret": secret])
             guard let id = result["controllerId"] as? String, let token = result["token"] as? String
             else { throw ConnectLANClient.Failure.invalidFrame }
-            pairing = Pairing(host: host, port: port, pin: pin, id: id, token: token)
+            let saved = Pairing(host: host, port: port, pin: pin, id: id, token: token)
+            try Self.savePairing(saved)
+            pairing = saved
             report("TV paired on your local network.")
         } catch {
             report("Could not pair with the TV on this network.")
         }
+    }
+
+    private static var pairingQuery: [String: Any] {
+        [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: "app.roostertv.connect.lan",
+            kSecAttrAccount as String: "paired-receiver-v1"
+        ]
+    }
+
+    private static func loadPairing() -> Pairing? {
+        var query = pairingQuery
+        query[kSecReturnData as String] = true
+        var value: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &value) == errSecSuccess, let value = value as? Data
+        else { return nil }
+        return try? JSONDecoder().decode(Pairing.self, from: value)
+    }
+
+    private static func savePairing(_ pairing: Pairing) throws {
+        let data = try JSONEncoder().encode(pairing)
+        let update = SecItemUpdate(pairingQuery as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+        if update == errSecSuccess { return }
+        guard update == errSecItemNotFound else { throw ConnectLANClient.Failure.disconnected }
+        var insert = pairingQuery
+        insert[kSecValueData as String] = data
+        insert[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+        guard SecItemAdd(insert as CFDictionary, nil) == errSecSuccess else { throw ConnectLANClient.Failure.disconnected }
+    }
+
+    private func forgetPairing() {
+        let result = SecItemDelete(Self.pairingQuery as CFDictionary)
+        guard result == errSecSuccess || result == errSecItemNotFound else {
+            report("Could not remove the local pairing.")
+            return
+        }
+        stopAutoplay()
+        pairing = nil
+        report("Local pairing removed from this phone.")
     }
 
     private func check(togglePlayback: Bool = false) async {
@@ -74,10 +171,13 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         busy = true
         defer { busy = false }
         do {
-            let client = try ConnectLANClient(host: pairing.host, port: pairing.port, pin: pairing.pin)
-            defer { client.close() }
-            let auth = try await client.exchange(type: "authenticate", body: ["controllerId": pairing.id, "token": pairing.token])
-            guard auth["controllerId"] as? String == pairing.id else { throw ConnectLANClient.Failure.invalidFrame }
+            let active = autoplayClient
+            let client = try active ?? ConnectLANClient(host: pairing.host, port: pairing.port, pin: pairing.pin)
+            defer { if active == nil { client.close() } }
+            if active == nil {
+                let auth = try await client.exchange(type: "authenticate", body: ["controllerId": pairing.id, "token": pairing.token])
+                guard auth["controllerId"] as? String == pairing.id else { throw ConnectLANClient.Failure.invalidFrame }
+            }
             let state = try await client.exchange(type: "state", body: [:])
             if let current = state["current"] as? [String: Any], let playback = current["state"] as? String {
                 if togglePlayback, let sessionId = current["sessionId"] as? String,
@@ -102,7 +202,7 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         }
     }
 
-    private func handoff() async {
+    private func handoff(autoplay: Bool = false) async {
         guard let pairing, !busy else { return }
         let playback = ConnectPlaybackBridge.shared.snapshot()
         guard let content = playback.content, let source = ConnectPlaybackBridge.shared.mediaSource(),
@@ -121,11 +221,12 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
             report("The stream is missing its playback identity.")
             return
         }
+        stopAutoplay()
         busy = true
         defer { busy = false }
         do {
             let client = try ConnectLANClient(host: pairing.host, port: pairing.port, pin: pairing.pin)
-            defer { client.close() }
+            defer { if autoplayClient !== client { client.close() } }
             let auth = try await client.exchange(type: "authenticate", body: ["controllerId": pairing.id, "token": pairing.token])
             guard auth["controllerId"] as? String == pairing.id else { throw ConnectLANClient.Failure.invalidFrame }
             var body: [String: Any] = [
@@ -148,7 +249,17 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
                     if ConnectPlaybackBridge.shared.snapshot().content == content {
                         ConnectRuntime.shared.finishCastTransfer(url: source.url.trimmingCharacters(in: .whitespacesAndNewlines))
                     }
-                    report("The TV confirmed playback.")
+                    if autoplay && type == "series" && UIApplication.shared.applicationState == .active {
+                        let reply = try? await client.exchange(type: "armNext", body: ["sessionId": session, "itemId": item])
+                        if reply?["status"] as? String == "applied" {
+                            keepAutoplayConnected(client, item: item)
+                            report("The TV confirmed playback and autoplay.")
+                            return
+                        }
+                        report("The TV confirmed playback. Autoplay is unavailable for this handoff.")
+                    } else {
+                        report("The TV confirmed playback.")
+                    }
                     return
                 }
                 if current["state"] as? String == "error" { break }
