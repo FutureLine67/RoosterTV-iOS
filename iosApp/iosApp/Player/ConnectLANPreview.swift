@@ -86,8 +86,18 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
                 Task { await self?.check() }
             })
             dialog.addAction(UIAlertAction(title: "Play or pause TV", style: .default) { [weak self] _ in
-                Task { await self?.check(togglePlayback: true) }
+                Task { await self?.check(.toggle) }
             })
+            let remoteActions: [(String, RemoteCommand)] = [
+                ("Back 10 seconds", .seek(-10_000)),
+                ("Forward 10 seconds", .seek(10_000)),
+                ("Stop TV playback", .stop)
+            ]
+            for (title, command) in remoteActions {
+                dialog.addAction(UIAlertAction(title: title, style: .default) { [weak self] _ in
+                    Task { await self?.check(command) }
+                })
+            }
             if ConnectPlaybackBridge.shared.snapshot().content != nil {
                 dialog.addAction(UIAlertAction(title: "Send current stream locally", style: .default) { [weak self] _ in
                     Task { await self?.handoff() }
@@ -265,7 +275,13 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         throw ConnectLANClient.Failure.disconnected
     }
 
-    private func check(togglePlayback: Bool = false) async {
+    private enum RemoteCommand {
+        case toggle
+        case seek(Int64)
+        case stop
+    }
+
+    private func check(_ command: RemoteCommand? = nil) async {
         guard let pairing, !busy else { return }
         busy = true
         defer { busy = false }
@@ -277,20 +293,39 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
             defer { if active == nil { client.close() } }
             let state = try await client.exchange(type: "state", body: [:])
             if let current = state["current"] as? [String: Any], let playback = current["state"] as? String {
-                if togglePlayback, let sessionId = current["sessionId"] as? String,
-                   let itemId = current["itemId"] as? String, playback == "playing" || playback == "paused" {
-                    let paused = playback == "playing"
-                    let result = try await client.exchange(type: "setPaused", body: [
-                        "sessionId": sessionId, "itemId": itemId, "paused": paused
-                    ])
-                    if result["status"] as? String == "applied" {
-                        report(paused ? "Pause sent to the TV." : "Resume sent to the TV.")
-                    } else {
-                        report("The TV declined the playback command.")
-                    }
-                } else {
+                guard let command, let sessionId = current["sessionId"] as? String,
+                      let itemId = current["itemId"] as? String,
+                      playback == "playing" || playback == "paused" else {
                     report("TV playback is \(playback).")
+                    return
                 }
+                var body: [String: Any] = ["sessionId": sessionId, "itemId": itemId]
+                let type: String
+                let confirmation: String
+                switch command {
+                case .toggle:
+                    type = "setPaused"
+                    body["paused"] = playback == "playing"
+                    confirmation = playback == "playing" ? "Pause sent to the TV." : "Resume sent to the TV."
+                case .seek(let offset):
+                    guard current["live"] as? Bool != true,
+                          let position = current["positionMs"] as? Int64, position >= 0,
+                          let duration = current["durationMs"] as? Int64, duration > 0 else {
+                        report("This TV stream cannot be seeked.")
+                        return
+                    }
+                    let boundedPosition = min(position, duration)
+                    type = "seekTo"
+                    body["positionMs"] = offset < 0
+                        ? max(0, boundedPosition + offset)
+                        : boundedPosition + min(offset, duration - boundedPosition)
+                    confirmation = "Seek sent to the TV."
+                case .stop:
+                    type = "stop"
+                    confirmation = "Stop sent to the TV."
+                }
+                let result = try await client.exchange(type: type, body: body)
+                report(result["status"] as? String == "applied" ? confirmation : "The TV declined the playback command.")
             } else {
                 report("TV connected. No local playback is active.")
             }
