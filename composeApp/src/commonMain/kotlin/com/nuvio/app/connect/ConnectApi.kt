@@ -39,6 +39,7 @@ interface ConnectApi {
     suspend fun prepare(token: String, body: JsonObject): PrepareResult
     suspend fun commit(token: String, body: JsonObject): CommitResult
     suspend fun cancel(token: String, body: JsonObject)
+    suspend fun confirmAdvance(token: String, body: JsonObject)
     suspend fun command(token: String, body: JsonObject): CommandResult
     suspend fun state(token: String, receiverId: String, controllerId: String?): ConnectSnapshot
     suspend fun waitState(token: String, body: JsonObject): StateResult
@@ -158,6 +159,9 @@ class HttpConnectApi(
 
     override suspend fun cancel(token: String, body: JsonObject) =
         postUnit(token, "sessions/cancel", body)
+
+    override suspend fun confirmAdvance(token: String, body: JsonObject) =
+        postUnit(token, "sessions/advance-confirm", body)
 
     override suspend fun command(token: String, body: JsonObject): CommandResult =
         post(token, "commands", body, CommandResult.serializer())
@@ -370,6 +374,26 @@ object ConnectBodies {
         if (expectedItemId != null) put("expectedItemId", expectedItemId)
         put("action", action)
         put("args", args)
+    }
+
+    fun confirmAdvance(
+        receiverId: String,
+        generation: String,
+        controllerId: String,
+        leaseId: String,
+        sessionId: String,
+        itemId: String,
+        intentId: String,
+    ): JsonObject = buildJsonObject {
+        put("v", 1)
+        put("requestId", connectRequestId("advance-confirm"))
+        put("receiverId", receiverId)
+        put("generation", generation)
+        put("controllerId", controllerId)
+        put("leaseId", leaseId)
+        put("sessionId", sessionId)
+        put("itemId", itemId)
+        put("intentId", intentId)
     }
 
     fun stateWait(receiverId: String, lastRevision: Int, waitMs: Long, controllerId: String? = null): JsonObject =

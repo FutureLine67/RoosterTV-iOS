@@ -22,10 +22,10 @@ Run the dependency script before building in Xcode or on the command line. It do
 To package the built app:
 
 ```sh
-app="$PWD/build/ios-derived-data/Build/Products/Release-iphoneos/Nuvio.app"
+app="$PWD/build/ios-derived-data/Build/Products/Release-iphoneos/RoosterTV.app"
 out="$PWD/dist/ios"
 mkdir -p "$out/Payload"
-ditto "$app" "$out/Payload/Nuvio.app"
+ditto "$app" "$out/Payload/RoosterTV.app"
 (cd "$out" && ditto -c -k --sequesterRsrc --keepParent Payload Nuvio-full-unsigned-arm64.ipa)
 shasum -a 256 "$out/Nuvio-full-unsigned-arm64.ipa" > "$out/SHA256SUMS"
 ```

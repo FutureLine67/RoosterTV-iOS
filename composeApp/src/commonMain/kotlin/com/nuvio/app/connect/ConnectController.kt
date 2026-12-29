@@ -18,6 +18,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.math.max
@@ -52,6 +53,8 @@ class ConnectController(
     // Slow TVs and software decoders can take 20 s or more to show the first frame.
     private val confirmTimeoutMs: Long = 45_000L,
     private val confirmPollMs: Long = 250L,
+    private val autoplayNextEpisodeEnabled: () -> Boolean = { false },
+    private val onHandoffEpisodeCompleted: (Int) -> Unit = {},
 ) {
     val controllerId: String = controllerId
     val installationId: String = installationId
@@ -64,6 +67,14 @@ class ConnectController(
     private val observerMutex = Mutex()
     private val remoteMutex = Mutex()
     private val directoryMutex = Mutex()
+    private val autoplayOrigin = MutableStateFlow<HandoffAutoplayOrigin?>(null)
+
+    private data class HandoffAutoplayOrigin(
+        val receiverId: String,
+        val generation: String,
+        val sessionId: String,
+        val profileId: Int,
+    )
 
     fun snapshot(): ConnectUiState = _ui.value
 
@@ -398,6 +409,7 @@ class ConnectController(
 
     /** Stops sending new plays to the TV. The phone stays paired for the remote. */
     fun endHandoff() {
+        autoplayOrigin.value = null
         _ui.update {
             if (it.selectedReceiver == null) it else it.copy(
                 handoffEnabled = false,
@@ -726,6 +738,11 @@ class ConnectController(
                 )
             }
         val session = ConnectActiveSession(receiver.receiverId, commit.sessionId, commit.itemId)
+        autoplayOrigin.value = if (state.mode == ConnectMode.Account && intent.mode == "handoff" && profileId != null) {
+            HandoffAutoplayOrigin(receiver.receiverId, generationNow, commit.sessionId, profileId)
+        } else {
+            null
+        }
         _ui.update { state ->
             state.copy(
                 activeSession = session,
@@ -1355,6 +1372,8 @@ class ConnectController(
 
     private suspend fun observeConnection() {
         var retryDelay = 1_000L
+        var lastConfirmedIntent: String? = null
+        var lastCompletedItem: ConnectActiveSession? = null
         while (true) {
             val state = ui.first { it.selectedReceiver != null }
             val receiver = checkNotNull(state.selectedReceiver)
@@ -1367,9 +1386,31 @@ class ConnectController(
             }
             try {
                 val token = activeToken() ?: throw ConnectApiException("AUTH_REQUIRED", "Waiting for sign-in.")
-                val snapshot = api.state(token, receiver.receiverId, controllerId.takeIf { state.mode == ConnectMode.Account })
+                val origin = autoplayOrigin.value
+                val observingHandoff = state.mode == ConnectMode.Account &&
+                    origin?.receiverId == receiver.receiverId && origin.generation == state.generation &&
+                    origin.sessionId == state.snapshot?.current?.sessionId && state.lease != null
+                val snapshot = if (observingHandoff) {
+                    api.waitState(
+                        token,
+                        ConnectBodies.stateWait(receiver.receiverId, state.snapshot?.revision ?: 0, 4_000L, controllerId),
+                    ).snapshot
+                } else {
+                    api.state(token, receiver.receiverId, controllerId.takeIf { state.mode == ConnectMode.Account })
+                }
                 if (!isCurrentReceiver(state)) continue
                 applySnapshot(receiver.receiverId, snapshot)
+                val latest = _ui.value
+                val completedOrigin = completedHandoffOrigin(latest)
+                if (completedOrigin != null) {
+                    val completedItem = latest.activeSession
+                    if (completedItem != null && completedItem != lastCompletedItem) {
+                        lastCompletedItem = completedItem
+                        onHandoffEpisodeCompleted(completedOrigin.profileId)
+                    }
+                    confirmHandoffAdvance(token, latest, completedOrigin, lastConfirmedIntent)
+                        ?.let { lastConfirmedIntent = it }
+                }
                 if (snapshot.isReachable && state.lease != null && state.lease.expiresAtMs - nowMs() < 25_000L) {
                     try {
                         renewLease()
@@ -1381,7 +1422,15 @@ class ConnectController(
                     }
                 }
                 retryDelay = 1_000L
-                delay(if (state.sheetVisible) 4_000L else 12_000L)
+                if (observingHandoff) {
+                    delay(100L)
+                } else {
+                    withTimeoutOrNull(if (state.sheetVisible) 4_000L else 12_000L) {
+                        ui.first {
+                            it.selectedReceiver?.receiverId != receiver.receiverId || it.activeSession != state.activeSession
+                        }
+                    }
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -1392,6 +1441,52 @@ class ConnectController(
                 retryDelay = (retryDelay * 2).coerceAtMost(8_000L)
             }
         }
+    }
+
+    private fun completedHandoffOrigin(state: ConnectUiState): HandoffAutoplayOrigin? {
+        val origin = autoplayOrigin.value ?: return null
+        val snapshot = state.snapshot ?: return null
+        val current = snapshot.current ?: return null
+        val kind = (current.content?.get("kind") as? JsonPrimitive)?.content
+        return origin.takeIf {
+            state.mode == ConnectMode.Account && state.selectedReceiver?.receiverId == origin.receiverId &&
+                snapshot.generation == origin.generation && snapshot.isReachable &&
+                current.sessionId == origin.sessionId && current.mode == "handoff" && kind == "episode" &&
+                current.naturalEnded && current.watchConfirmed && origin.profileId == activeProfileId()
+        }
+    }
+
+    private suspend fun confirmHandoffAdvance(
+        token: String,
+        state: ConnectUiState,
+        origin: HandoffAutoplayOrigin,
+        lastConfirmedIntent: String?,
+    ): String? {
+        val current = state.snapshot?.current ?: return null
+        val intent = current.advanceIntent ?: return null
+        val lease = state.lease ?: return null
+        val itemId = current.itemId ?: return null
+        val now = nowMs()
+        if (current.autoplaySuspended || !autoplayNextEpisodeEnabled() ||
+            lease.kind != "interactive" || lease.expiresAtMs <= now || lease.leaseId != intent.leaseId ||
+            itemId != intent.itemId || intent.expiresAtMs <= now ||
+            intent.confirmed || intent.intentId == lastConfirmedIntent || token != activeToken()
+        ) return null
+
+        try {
+            api.confirmAdvance(
+                token,
+                ConnectBodies.confirmAdvance(
+                    origin.receiverId, origin.generation, controllerId, lease.leaseId,
+                    origin.sessionId, itemId, intent.intentId,
+                ),
+            )
+        } catch (error: ConnectApiException) {
+            // A changed item, profile or lease can invalidate the intent while the request is in flight.
+            if (error.code in LOST_LEASE_ERRORS || error.code == "STALE_STATE") return null
+            throw error
+        }
+        return intent.intentId
     }
 
     private fun isCurrentReceiver(previous: ConnectUiState): Boolean {

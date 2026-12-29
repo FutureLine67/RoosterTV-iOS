@@ -226,7 +226,7 @@ jobs:
           IPA_BASENAME: ${{ steps.metadata.outputs.ipa_basename }}
         run: |
           set -euo pipefail
-          app="$RUNNER_TEMP/ios-derived-data/Build/Products/${IOS_CONFIGURATION}-iphoneos/Nuvio.app"
+          app="$RUNNER_TEMP/ios-derived-data/Build/Products/${IOS_CONFIGURATION}-iphoneos/RoosterTV.app"
           artifact_dir="$RUNNER_TEMP/unsigned-ios-artifact"
           ipa="$RUNNER_TEMP/$IPA_BASENAME.ipa"
           test -d "$app"
@@ -261,10 +261,10 @@ jobs:
             exit 1
           fi
           mkdir -p "$artifact_dir/Payload"
-          ditto "$app" "$artifact_dir/Payload/Nuvio.app"
+          ditto "$app" "$artifact_dir/Payload/RoosterTV.app"
           (cd "$artifact_dir" && ditto -c -k --sequesterRsrc --keepParent Payload "$ipa")
           unzip -tq "$ipa"
-          unzip -Z1 "$ipa" | grep -Fx 'Payload/Nuvio.app/Info.plist' >/dev/null
+          unzip -Z1 "$ipa" | grep -Fx 'Payload/RoosterTV.app/Info.plist' >/dev/null
           shasum -a 256 "$ipa" | awk '{print $1}' > "$RUNNER_TEMP/SHA256SUMS"
 
       - name: Write the job summary

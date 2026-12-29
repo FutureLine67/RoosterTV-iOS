@@ -1,6 +1,6 @@
 import AVFoundation
 import XCTest
-@testable import Nuvio
+@testable import RoosterTV
 
 @MainActor
 final class AirPlayStreamConversionTests: XCTestCase {

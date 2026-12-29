@@ -68,7 +68,7 @@
 		5E6593F7A7384ED9AF3F6D12 /* GoogleCast.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = GoogleCast.xcframework; path = "../build/ios-dependencies/google-cast/GoogleCast.xcframework"; sourceTree = SOURCE_ROOT; };
 		CC2B2E45A4E747D1BD96B97E /* video_srt.mkv */ = {isa = PBXFileReference; lastKnownFileType = file; name = video_srt.mkv; path = ../composeApp/src/androidHostTest/resources/autosync/video_srt.mkv; sourceTree = SOURCE_ROOT; };
 		46BFA2F128F04EFF96DC163E /* AirPlayStreamConversionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AirPlayStreamConversionTests.swift; sourceTree = "<group>"; };
-		07921B4E8F8546BEE682C2FE /* Nuvio.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Nuvio.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		07921B4E8F8546BEE682C2FE /* RoosterTV.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RoosterTV.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		0A1B2C3D4E5F60718293A4B5 /* DownloadsWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DownloadsWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		1C2673A436033CC351728D43 /* SubtitlePlaybackTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SubtitlePlaybackTests.swift; sourceTree = "<group>"; };
 		392AF87E6B301A2EF4CDCAC6 /* styled.ass */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text; path = styled.ass; sourceTree = "<group>"; };
@@ -188,7 +188,7 @@
 		AD93033A33973C81BB77B73A /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				07921B4E8F8546BEE682C2FE /* Nuvio.app */,
+				07921B4E8F8546BEE682C2FE /* RoosterTV.app */,
 				0A1B2C3D4E5F60718293A4B5 /* DownloadsWidgetExtension.appex */,
 				75DECEA6A716ACCF256DD05C /* SubtitleTests.xctest */,
 			);
@@ -266,6 +266,7 @@
 				5E6593F7A7384ED9AF3F6D13 /* Embed Frameworks */,
 				0A1B2C3D4E5F60718293A4BC /* Embed Foundation Extensions */,
 				2DAFDB313E32F227766A2072 /* Resources */,
+				45A1ED5B13F24C79A2DE6B04 /* Align ONNX Runtime Minimum OS */,
 			);
 			buildRules = (
 			);
@@ -281,8 +282,8 @@
 				5E6593F7A7384ED9AF3F6D15 /* GTMSessionFetcher */,
 				E603BFE30915ECF4124745D6 /* sherpa-onnx */,
 			);
-			productName = iosApp;
-			productReference = 07921B4E8F8546BEE682C2FE /* Nuvio.app */;
+			productName = RoosterTV;
+			productReference = 07921B4E8F8546BEE682C2FE /* RoosterTV.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -376,6 +377,21 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\nif [ -z \"$JAVA_HOME\" ] && [ -x \"/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home/bin/java\" ]; then\n  export JAVA_HOME=\"/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home\"\nfi\nif [ -n \"$JAVA_HOME\" ]; then\n  export PATH=\"$JAVA_HOME/bin:/opt/homebrew/bin:$PATH\"\nelse\n  export PATH=\"/opt/homebrew/bin:$PATH\"\nfi\nif [ -z \"$GRADLE_OPTS\" ]; then\n  export GRADLE_OPTS=\"-Xmx12288M -Dfile.encoding=UTF-8 -XX:MaxMetaspaceSize=2048m\"\nfi\nif [ -z \"$KOTLIN_DAEMON_JVMARGS\" ]; then\n  export KOTLIN_DAEMON_JVMARGS=\"-Xmx8192M\"\nfi\ncd \"$SRCROOT/..\"\n./gradlew --configure-on-demand :composeApp:embedAndSignAppleFrameworkForXcode\n";
+		};
+		45A1ED5B13F24C79A2DE6B04 /* Align ONNX Runtime Minimum OS */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/Configuration/align-onnxruntime-minimum-os.sh",
+				"$(TARGET_BUILD_DIR)/$(FRAMEWORKS_FOLDER_PATH)/onnxruntime.framework/Info.plist",
+			);
+			name = "Align ONNX Runtime Minimum OS";
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/bin/sh \"$SRCROOT/Configuration/align-onnxruntime-minimum-os.sh\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -552,7 +568,7 @@
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Nuvio.app/Nuvio";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/RoosterTV.app/RoosterTV";
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
@@ -724,7 +740,7 @@
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Nuvio.app/Nuvio";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/RoosterTV.app/RoosterTV";
 			};
 			name = Debug;
 		};

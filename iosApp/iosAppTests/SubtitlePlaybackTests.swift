@@ -1,7 +1,7 @@
 import XCTest
 import UIKit
 import ComposeApp
-@testable import Nuvio
+@testable import RoosterTV
 
 @MainActor
 final class SubtitlePlaybackTests: XCTestCase {

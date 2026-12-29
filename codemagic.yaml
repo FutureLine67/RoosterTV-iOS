@@ -170,7 +170,7 @@ workflows:
       - name: Package validated IPA
         script: |
           set -euo pipefail
-          app="$RUNNER_TEMP/ios-derived-data/Build/Products/${IOS_CONFIGURATION}-iphoneos/Nuvio.app"
+          app="$RUNNER_TEMP/ios-derived-data/Build/Products/${IOS_CONFIGURATION}-iphoneos/RoosterTV.app"
           artifact_dir="$RUNNER_TEMP/unsigned-ios-artifact"
           ipa="$RUNNER_TEMP/$IPA_BASENAME.ipa"
           test -d "$app"
@@ -202,9 +202,9 @@ workflows:
           fi
           
           mkdir -p "$artifact_dir/Payload"
-          ditto "$app" "$artifact_dir/Payload/Nuvio.app"
+          ditto "$app" "$artifact_dir/Payload/RoosterTV.app"
           (cd "$artifact_dir" && ditto -c -k --sequesterRsrc --keepParent Payload "$ipa")
           unzip -tq "$ipa"
-          unzip -Z1 "$ipa" | grep -Fxq 'Payload/Nuvio.app/Info.plist'
+          unzip -Z1 "$ipa" | grep -Fxq 'Payload/RoosterTV.app/Info.plist'
     artifacts:
       - .codemagic-build/*.ipa

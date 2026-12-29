@@ -5,11 +5,16 @@ package com.nuvio.app.connect
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import io.mockk.slot
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -97,6 +102,91 @@ class ConnectReachabilityTest {
         assertEquals(livingRoom, controller.snapshot().selectedReceiver)
         assertFalse(controller.snapshot().receiverReconnecting)
         assertTrue(controller.snapshot().handoffActive)
+    }
+
+    @Test
+    fun finishedEpisodeRefreshesHistoryAndOnlyItsOriginatingProfileConfirmsAutoplay() = runTest {
+        var tvState = ready
+        var profileId = 1
+        var autoplay = false
+        val completedProfiles = mutableListOf<Int>()
+        val confirmation = slot<JsonObject>()
+        val playing = ConnectCurrentState(
+            sessionId = "session-1",
+            itemId = "item-1",
+            mode = "handoff",
+            state = "playing",
+            watchConfirmed = true,
+            content = buildJsonObject { put("kind", "episode") },
+        )
+        coEvery { api.directory("account", "phone") } returns DirectoryResult(listOf(livingRoom))
+        coEvery { api.state("account", livingRoom.receiverId, "phone") } coAnswers { tvState }
+        coEvery { api.waitState("account", any()) } coAnswers { StateResult(snapshot = tvState) }
+        coEvery { api.acquire("account", any()) } returns LeaseResult(
+            status = "granted",
+            lease = LeaseInfo("lease-1", expiresAtMs = 60_000L),
+        )
+        coEvery { api.prepare("account", any()) } returns PrepareResult("pending-1", status = "prepared")
+        coEvery { api.commit("account", any()) } coAnswers {
+            tvState = ready.copy(revision = 1, current = playing)
+            CommitResult(sessionId = "session-1", itemId = "item-1")
+        }
+        coEvery { api.confirmAdvance("account", capture(confirmation)) } returns Unit
+
+        val controller = ConnectController(
+            api = api,
+            scope = backgroundScope,
+            accountToken = { "account" },
+            signedIn = { true },
+            activeProfileId = { profileId },
+            controllerId = "phone",
+            installationId = "install",
+            installationSecret = "secret",
+            nowMs = { 1_000L + currentTime },
+            autoplayNextEpisodeEnabled = { autoplay },
+            onHandoffEpisodeCompleted = { completedProfiles += it },
+        )
+        controller.selectReceiver(livingRoom)
+        controller.sendCurrentStream(
+            ConnectTransferIntent(
+                mode = "handoff",
+                content = ConnectContent("episode", catalogId = "tt2193021", videoId = "tt2193021:5:19", season = 5, episode = 19),
+                positionMs = 0L,
+                playing = false,
+                mediaRef = "media-1",
+            ),
+        )
+        runCurrent()
+
+        val intent = ConnectAdvanceIntent("intent-1", "item-1", "lease-1", expiresAtMs = 5_000L)
+        tvState = ready.copy(revision = 2, current = playing.copy(state = "ended", naturalEnded = true, advanceIntent = intent))
+        advanceTimeBy(100)
+        runCurrent()
+        assertEquals(listOf(1), completedProfiles)
+        coVerify(exactly = 0) { api.confirmAdvance(any(), any()) }
+
+        autoplay = true
+        profileId = 2
+        advanceTimeBy(100)
+        runCurrent()
+        coVerify(exactly = 0) { api.confirmAdvance(any(), any()) }
+
+        profileId = 1
+        tvState = tvState.copy(revision = 3, current = tvState.current?.copy(advanceIntent = intent.copy(itemId = "old-item")))
+        advanceTimeBy(100)
+        runCurrent()
+        coVerify(exactly = 0) { api.confirmAdvance(any(), any()) }
+
+        tvState = tvState.copy(revision = 4, current = tvState.current?.copy(advanceIntent = intent))
+        advanceTimeBy(300)
+        runCurrent()
+        coVerify(exactly = 1) { api.confirmAdvance("account", any()) }
+        val body = confirmation.captured
+        assertEquals("session-1", body["sessionId"]?.jsonPrimitive?.content)
+        assertEquals("item-1", body["itemId"]?.jsonPrimitive?.content)
+        assertEquals("lease-1", body["leaseId"]?.jsonPrimitive?.content)
+        assertEquals("intent-1", body["intentId"]?.jsonPrimitive?.content)
+        assertEquals(listOf(1), completedProfiles)
     }
 
     @Test

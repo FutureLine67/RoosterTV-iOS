@@ -4,7 +4,9 @@ import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthState
 import com.nuvio.app.core.network.SupabaseProvider
 import com.nuvio.app.core.network.createApiHttpClient
+import com.nuvio.app.core.sync.SyncManager
 import com.nuvio.app.core.ui.NuvioToastController
+import com.nuvio.app.features.player.PlayerSettingsRepository
 import com.nuvio.app.features.profiles.ProfileRepository
 import io.github.jan.supabase.auth.auth
 import kotlinx.coroutines.CancellationException
@@ -12,6 +14,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -47,6 +50,16 @@ object ConnectRuntime {
                 state is AuthState.Authenticated && !state.isAnonymous
             },
             activeProfileId = { ProfileRepository.activeProfileId },
+            autoplayNextEpisodeEnabled = {
+                PlayerSettingsRepository.uiState.value.streamAutoPlayNextEpisodeEnabled
+            },
+            onHandoffEpisodeCompleted = { profileId ->
+                scope.launch {
+                    // The receiver snapshot can arrive before its watch event reaches account sync.
+                    delay(2_500L)
+                    SyncManager.requestForegroundPull(profileId, force = true)
+                }
+            },
             profileLabel = { ProfileRepository.state.value.activeProfile?.name?.takeIf { it.isNotBlank() } },
             localPlayback = { ConnectPlaybackBridge.snapshot() },
             mediaSource = { ConnectPlaybackBridge.mediaSource() },
