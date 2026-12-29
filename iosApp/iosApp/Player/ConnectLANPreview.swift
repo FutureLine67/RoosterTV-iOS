@@ -82,6 +82,15 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
             self?.showQRPhotoPicker()
         })
         if pairing != nil {
+            dialog.addTextField {
+                $0.placeholder = "TV local IP or IP:port"
+                $0.keyboardType = .numbersAndPunctuation
+                $0.autocorrectionType = .no
+            }
+            dialog.addAction(UIAlertAction(title: "Reconnect by local address", style: .default) { [weak self, weak dialog] _ in
+                let address = dialog?.textFields?.last?.text ?? ""
+                Task { await self?.reconnectManually(address) }
+            })
             dialog.addAction(UIAlertAction(title: "Check paired TV", style: .default) { [weak self] _ in
                 Task { await self?.check() }
             })
@@ -242,7 +251,30 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         report("Local pairing removed from this phone.")
     }
 
-    private func reconnect(to pairing: Pairing) async throws -> ConnectLANClient {
+    private func reconnectManually(_ address: String) async {
+        guard let pairing, !busy else { return }
+        let parts = address.trimmingCharacters(in: .whitespacesAndNewlines)
+            .split(separator: ":", omittingEmptySubsequences: false)
+        guard let part = parts.first, parts.count <= 2, ConnectLANTransport.isLocalIPv4(String(part)),
+              let port = parts.count == 2 ? UInt16(parts[1]) : pairing.port, port > 0 else {
+            report("Enter a local IPv4 address with an optional port.")
+            return
+        }
+        busy = true
+        defer { busy = false }
+        let updated = Pairing(host: String(part), port: port, pin: pairing.pin, id: pairing.id, token: pairing.token)
+        do {
+            let client = try await reconnect(to: updated, rediscover: false)
+            defer { client.close() }
+            try Self.savePairing(updated)
+            self.pairing = updated
+            report("Reconnected to the paired TV.")
+        } catch {
+            report("Could not verify the paired TV at that address.")
+        }
+    }
+
+    private func reconnect(to pairing: Pairing, rediscover: Bool = true) async throws -> ConnectLANClient {
         func authenticate(host: String, port: UInt16) async throws -> ConnectLANClient {
             let client = try ConnectLANClient(host: host, port: port, pin: pairing.pin)
             do {
@@ -260,6 +292,7 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         }
 
         if let client = try? await authenticate(host: pairing.host, port: pairing.port) { return client }
+        guard rediscover else { throw ConnectLANClient.Failure.disconnected }
         try Task.checkCancellation()
         for endpoint in try await ConnectLANDiscovery().discover() {
             if endpoint.host == pairing.host && endpoint.port == pairing.port { continue }
