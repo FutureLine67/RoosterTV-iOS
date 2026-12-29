@@ -136,6 +136,16 @@ struct Watch: View {
     @State private var historySaving = false
     @State private var historySaved = false
     @State private var lanProgressSavedAt = Date.distantPast
+    @State private var lanProgressSave: Task<Void, Never>?
+    @State private var lanCompletionQueued = false
+
+    private func enqueueLANProgress(position: Double, duration: Double) {
+        let previous = lanProgressSave
+        lanProgressSave = Task { @MainActor in
+            await previous?.value
+            await account.saveCatalogProgress(item, position: position, duration: duration)
+        }
+    }
     @State private var connectAdapter: ConnectPlayerAdapter?
     func loadText(_ row:Row) async {
         guard let url = URL(string:row.text("url")), url.scheme == "https" else { return }
@@ -183,9 +193,11 @@ struct Watch: View {
                     if let playing = note.object as? AVPlayerItem, playing === player.currentItem, let connectAdapter {
                         Task { @MainActor in await connectAdapter.handlePlaybackEnded() }
                     } else if let playing = note.object as? AVPlayerItem, playing === player.currentItem,
-                              item.lanSessionId != nil, playing.duration.seconds.isFinite {
+                              item.lanSessionId != nil, !lanCompletionQueued {
                         let duration = playing.duration.seconds
-                        Task { await account.saveCatalogProgress(item, position: duration, duration: duration) }
+                        guard duration.isFinite, duration > 0 else { return }
+                        lanCompletionQueued = true
+                        enqueueLANProgress(position: duration, duration: duration)
                     }
                 }
                 .onReceive(player.publisher(for:\.status)) {
@@ -272,11 +284,10 @@ struct Watch: View {
                 let value = time.seconds
                 if let range = intro { showSkip = value >= range.0 && value < range.1 }
                 caption = cues.first { $0.0 <= value && value < $0.1 }?.2 ?? ""
-                if item.lanSessionId != nil, item.progress != nil, player.timeControlStatus == .playing,
-                   Date().timeIntervalSince(lanProgressSavedAt) >= 30 {
+                if item.lanSessionId != nil, item.progress != nil, !lanCompletionQueued,
+                   player.timeControlStatus == .playing, Date().timeIntervalSince(lanProgressSavedAt) >= 30 {
                     lanProgressSavedAt = Date()
-                    let duration = player.currentItem?.duration.seconds ?? 0
-                    Task { await account.saveCatalogProgress(item, position: value, duration: duration) }
+                    enqueueLANProgress(position: value, duration: player.currentItem?.duration.seconds ?? 0)
                 }
             }
             if let position = item.progress?.position, position > 0 {
@@ -318,7 +329,11 @@ struct Watch: View {
                 }
                 return
             }
-            Task { await account.saveCatalogProgress(item, position: position, duration: duration) }
+            if item.lanSessionId == nil {
+                Task { await account.saveCatalogProgress(item, position: position, duration: duration) }
+            } else if !lanCompletionQueued {
+                enqueueLANProgress(position: position, duration: duration)
+            }
             player.pause()
             if let tick { player.removeTimeObserver(tick); self.tick = nil }
             player.replaceCurrentItem(with:nil)
