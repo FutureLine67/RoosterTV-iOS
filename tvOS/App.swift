@@ -198,6 +198,7 @@ struct Watch: View {
                         guard duration.isFinite, duration > 0 else { return }
                         lanCompletionQueued = true
                         enqueueLANProgress(position: duration, duration: duration)
+                        account.lanConnect?.advanceAfterCompletion(item)
                     }
                 }
                 .onReceive(player.publisher(for:\.status)) {

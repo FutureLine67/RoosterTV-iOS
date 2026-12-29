@@ -16,6 +16,14 @@ final class ConnectLANPreviewReceiver: ObservableObject {
     weak var owner: ConnectReceiver?
     private weak var player: AVPlayer?
     private var itemId: UUID?
+    private var armedNext: UUID?
+    private var nextTask: Task<Void, Never>?
+
+    private func cancelNext() {
+        armedNext = nil
+        nextTask?.cancel()
+        nextTask = nil
+    }
 
     func start() {
         guard !running, let host = Self.localIPv4(), let address = IPv4Address(host) else {
@@ -30,7 +38,7 @@ final class ConnectLANPreviewReceiver: ObservableObject {
                 command: { [weak self] frame in
                     await self?.apply(frame) ?? ["status": "unavailable"]
                 },
-                disconnect: { _ in }
+                disconnect: { [weak self] _ in self?.cancelNext() }
             )
             payload = try pairing.issue(host: host, pin: receiver.publicKeyPin)
             running = true
@@ -48,6 +56,7 @@ final class ConnectLANPreviewReceiver: ObservableObject {
     }
 
     func stop() {
+        cancelNext()
         expiry?.cancel()
         expiry = nil
         listener.stop()
@@ -62,7 +71,11 @@ final class ConnectLANPreviewReceiver: ObservableObject {
     }
 
     func detach(item: Playing) {
-        if itemId == item.id { player = nil; itemId = nil }
+        if itemId == item.id {
+            cancelNext()
+            player = nil
+            itemId = nil
+        }
     }
 
     private func apply(_ frame: ConnectLANFrame) async -> [String: Any] {
@@ -106,10 +119,65 @@ final class ConnectLANPreviewReceiver: ObservableObject {
             let seconds = Double(ms) / 1000
             let target = duration.isFinite && duration > 0 ? min(seconds, duration) : seconds
             _ = await player.seek(to: CMTime(seconds: target, preferredTimescale: 600))
-        case "stop": account.playing = nil
+        case "armNext":
+            guard item.lanSessionId != nil, item.progress?.show.type == "series" else {
+                return ["status": "unsupported_media"]
+            }
+            if armedNext != item.id {
+                cancelNext()
+                armedNext = item.id
+            }
+        case "cancelNext": cancelNext()
+        case "stop":
+            cancelNext()
+            account.playing = nil
         default: return ["status": "unsupported_command"]
         }
         return ["status": "applied"]
+    }
+
+    func advanceAfterCompletion(_ item: Playing) {
+        guard armedNext == item.id, nextTask == nil, let owner, let account = owner.account,
+              let progress = item.progress, let season = progress.season, let episode = progress.episode,
+              let session = item.lanSessionId, let generation = item.progressSession, let profile = item.progressProfile
+        else { return }
+        nextTask = Task { @MainActor [weak self, weak account] in
+            guard let self, let account else { return }
+            defer {
+                if self.armedNext == item.id {
+                    self.armedNext = nil
+                    self.nextTask = nil
+                }
+            }
+            do {
+                let episodes: [Row]
+                #if STORE
+                episodes = try await account.storeEpisodes(progress.id)
+                #else
+                let data = try await account.object(cinema + "/meta/series/" + escape(progress.id) + ".json")
+                episodes = (data["meta"] as? Row)?.rows("videos") ?? []
+                #endif
+                let following = episodes.compactMap { row -> (season: Int, episode: Int, id: String)? in
+                    let id = row.text("id")
+                    guard !id.isEmpty, let s = Int(row.text("season")), let e = Int(row.text("episode")), e > 0,
+                          s == season && e > episode || s > season else { return nil }
+                    return (s, e, id)
+                }.min { ($0.season, $0.episode) < ($1.season, $1.episode) }
+                guard let following, !Task.isCancelled, self.armedNext == item.id,
+                      account.generation == generation, account.profile == profile else { return }
+                let sources = try await account.options("series", following.id, name: progress.show.name)
+                guard let source = sources.first, !Task.isCancelled, self.armedNext == item.id,
+                      account.playing?.id == item.id, account.generation == generation,
+                      account.profile == profile, !account.guest, !owner.guestGate else { return }
+                let nextProgress = CatalogProgress(show: progress.show, season: following.season,
+                                                   episode: following.episode, position: 0)
+                var next = source.tracking(nextProgress, profile: profile, session: generation)
+                next.lanSessionId = session
+                account.playing = next
+            } catch {
+                // Resolving the next item can fail without changing completed playback.
+            }
+        }
     }
 
     private func open(_ body: [String: Any], account: Account) -> [String: Any] {
