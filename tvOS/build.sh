@@ -21,7 +21,9 @@ info = dict(CFBundleDisplayName='RoosterTV', CFBundleName='RoosterTV',CFBundlePa
     CFBundleExecutable='RoosterTV', CFBundleSupportedPlatforms=['AppleTVOS'], UIDeviceFamily=[3],
     CFBundleIdentifier='cc.nolanslab.roostertv.tvos.'+os.environ['EDITION'],MinimumOSVersion='17.0',
     RoosterRelease="v"+config["MARKETING_VERSION"],CFBundleShortVersionString=marketing, CFBundleVersion=build,RoosterKey=os.environ['BACKEND_KEY'],
-    LSRequiresIPhoneOS=True,CFBundleInfoDictionaryVersion='6.0',UILaunchScreen={})
+    LSRequiresIPhoneOS=True,CFBundleInfoDictionaryVersion='6.0',UILaunchScreen={},
+    NSLocalNetworkUsageDescription='RoosterTV Connect lets paired devices control this Apple TV on your local network.',
+    NSBonjourServices=['_roostertv-connect._tcp'])
 with open('Payload/RoosterTV.app/Info.plist','wb') as f: plistlib.dump(info,f)
 PY
 if [[ "$EDITION" = appstore ]]; then
