@@ -35,6 +35,11 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
             dialog.addAction(UIAlertAction(title: "Play or pause TV", style: .default) { [weak self] _ in
                 Task { await self?.check(togglePlayback: true) }
             })
+            if ConnectPlaybackBridge.shared.snapshot().content != nil {
+                dialog.addAction(UIAlertAction(title: "Send current stream locally", style: .default) { [weak self] _ in
+                    Task { await self?.handoff() }
+                })
+            }
         }
         dialog.addAction(UIAlertAction(title: "Cancel", style: .cancel))
         host.present(dialog, animated: true)
@@ -94,6 +99,63 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
             }
         } catch {
             report("The paired TV is unavailable on this network.")
+        }
+    }
+
+    private func handoff() async {
+        guard let pairing, !busy else { return }
+        let playback = ConnectPlaybackBridge.shared.snapshot()
+        guard let content = playback.content, let source = ConnectPlaybackBridge.shared.mediaSource(),
+              source.headers.isEmpty else {
+            report("This stream is unavailable for local handoff.")
+            return
+        }
+        let type: String
+        switch content.kind {
+        case "movie": type = "movie"
+        case "episode": type = "series"
+        case "live": type = "live"
+        default: report("This item cannot be handed off locally yet."); return
+        }
+        guard let contentId = type == "live" ? content.stationId : content.catalogId else {
+            report("The stream is missing its playback identity.")
+            return
+        }
+        busy = true
+        defer { busy = false }
+        do {
+            let client = try ConnectLANClient(host: pairing.host, port: pairing.port, pin: pairing.pin)
+            defer { client.close() }
+            let auth = try await client.exchange(type: "authenticate", body: ["controllerId": pairing.id, "token": pairing.token])
+            guard auth["controllerId"] as? String == pairing.id else { throw ConnectLANClient.Failure.invalidFrame }
+            var body: [String: Any] = [
+                "title": playback.title ?? "RoosterTV", "contentType": type, "contentId": contentId,
+                "streamUrl": source.url, "positionMs": type == "live" ? Int64(0) : max(0, playback.positionMs)
+            ]
+            body["videoId"] = content.videoId
+            body["season"] = content.season?.intValue
+            body["episode"] = content.episode?.intValue
+            let opened = try await client.exchange(type: "openItem", body: body)
+            guard opened["status"] as? String == "opening", let session = opened["sessionId"] as? String,
+                  let item = opened["itemId"] as? String else { throw ConnectLANClient.Failure.invalidFrame }
+            for _ in 0..<40 {
+                try await Task.sleep(for: .milliseconds(250))
+                let state = try await client.exchange(type: "state", body: [:])
+                guard let current = state["current"] as? [String: Any],
+                      current["sessionId"] as? String == session, current["itemId"] as? String == item
+                else { continue }
+                if current["firstFrame"] as? Bool == true {
+                    if ConnectPlaybackBridge.shared.snapshot().content == content {
+                        ConnectRuntime.shared.finishCastTransfer(url: source.url.trimmingCharacters(in: .whitespacesAndNewlines))
+                    }
+                    report("The TV confirmed playback.")
+                    return
+                }
+                if current["state"] as? String == "error" { break }
+            }
+            report("The TV did not confirm playback.")
+        } catch {
+            report("The TV could not confirm this local handoff.")
         }
     }
 
