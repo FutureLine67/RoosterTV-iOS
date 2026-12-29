@@ -36,7 +36,7 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         autoplayClient = nil
     }
 
-    private func keepAutoplayConnected(_ client: ConnectLANClient, item: String) {
+    private func keepAutoplayConnected(_ client: ConnectLANClient, session: String) {
         autoplayClient = client
         autoplayTask = Task { @MainActor [weak self, weak client] in
             guard let client else { return }
@@ -56,7 +56,7 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
                     defer { self.busy = false }
                     let reply = try await client.exchange(type: "state", body: [:])
                     guard let current = reply["current"] as? [String: Any],
-                          current["itemId"] as? String == item, current["state"] as? String != "error" else { return }
+                          current["sessionId"] as? String == session, current["state"] as? String != "error" else { return }
                 }
             } catch {}
         }
@@ -318,7 +318,7 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
                     if autoplay && type == "series" && UIApplication.shared.applicationState == .active {
                         let reply = try? await client.exchange(type: "armNext", body: ["sessionId": session, "itemId": item])
                         if reply?["status"] as? String == "applied" {
-                            keepAutoplayConnected(client, item: item)
+                            keepAutoplayConnected(client, session: session)
                             report("The TV confirmed playback and autoplay.")
                             return
                         }
