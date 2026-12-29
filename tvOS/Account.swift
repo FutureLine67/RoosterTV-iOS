@@ -93,6 +93,7 @@ struct Playing: Identifiable {
     var progressSession: UUID?
     var liveHistory: LivePlaybackHistory?
     var connect: ConnectPlaybackContext? = nil
+    var lanSessionId: String? = nil
 
     func tracking(_ progress: CatalogProgress, profile: Int, session: UUID) -> Playing {
         var item = self
@@ -104,6 +105,7 @@ struct Playing: Identifiable {
     }
 }
 @MainActor final class Account: ObservableObject {
+    weak var lanConnect: ConnectLANPreviewReceiver?
     @Published var guest = false
     @Published var playlists: [Row] = []
     @Published var addons: [Row] = []

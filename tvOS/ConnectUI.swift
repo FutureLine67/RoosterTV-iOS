@@ -234,6 +234,9 @@ struct ConnectSettingsView: View {
 
                 Divider()
 
+                ConnectLANReceiverSettings(receiver: connect.lanPreview, makeQR: qrImage)
+                Divider()
+
                 Text("Connect a phone or remote").font(.title2).bold()
                 if let pairing = connect.pairing {
                     Text(pairing.groups.joined(separator: " "))

@@ -135,6 +135,7 @@ struct Watch: View {
     @State private var subtitleProblem = ""
     @State private var historySaving = false
     @State private var historySaved = false
+    @State private var lanProgressSavedAt = Date.distantPast
     @State private var connectAdapter: ConnectPlayerAdapter?
     func loadText(_ row:Row) async {
         guard let url = URL(string:row.text("url")), url.scheme == "https" else { return }
@@ -181,6 +182,10 @@ struct Watch: View {
                 .onReceive(NotificationCenter.default.publisher(for:AVPlayerItem.didPlayToEndTimeNotification)) { note in
                     if let playing = note.object as? AVPlayerItem, playing === player.currentItem, let connectAdapter {
                         Task { @MainActor in await connectAdapter.handlePlaybackEnded() }
+                    } else if let playing = note.object as? AVPlayerItem, playing === player.currentItem,
+                              item.lanSessionId != nil, playing.duration.seconds.isFinite {
+                        let duration = playing.duration.seconds
+                        Task { await account.saveCatalogProgress(item, position: duration, duration: duration) }
                     }
                 }
                 .onReceive(player.publisher(for:\.status)) {
@@ -262,10 +267,17 @@ struct Watch: View {
             let asset = AVPlayerItem(url:item.url)
             asset.preferredForwardBufferDuration = Double(buffer)
             player.replaceCurrentItem(with:asset)
+            account.lanConnect?.attach(player, item: item)
             tick = player.addPeriodicTimeObserver(forInterval:CMTime(seconds:0.25,preferredTimescale:600),queue:.main) { time in
                 let value = time.seconds
                 if let range = intro { showSkip = value >= range.0 && value < range.1 }
                 caption = cues.first { $0.0 <= value && value < $0.1 }?.2 ?? ""
+                if item.lanSessionId != nil, item.progress != nil, player.timeControlStatus == .playing,
+                   Date().timeIntervalSince(lanProgressSavedAt) >= 30 {
+                    lanProgressSavedAt = Date()
+                    let duration = player.currentItem?.duration.seconds ?? 0
+                    Task { await account.saveCatalogProgress(item, position: value, duration: duration) }
+                }
             }
             if let position = item.progress?.position, position > 0 {
                 await player.seek(to: CMTime(seconds: position, preferredTimescale: 600))
@@ -286,6 +298,7 @@ struct Watch: View {
             }
         }
         .onDisappear {
+            account.lanConnect?.detach(item: item)
             let position = player.currentTime().seconds
             let duration = player.currentItem?.duration.seconds ?? 0
             if let context = item.connect {

@@ -38,6 +38,7 @@ struct ConnectPairing: Identifiable, Equatable {
     let api: ConnectAPI
     let store: ConnectDeviceStore
     let resolver = ConnectTVSourceResolver()
+    let lanPreview = ConnectLANPreviewReceiver()
 
     weak var activeContext: ConnectPlaybackContext?
     weak var activeAdapter: ConnectPlayerAdapter?
@@ -72,6 +73,8 @@ struct ConnectPairing: Identifiable, Equatable {
 
     func bind(account: Account) {
         self.account = account
+        account.lanConnect = lanPreview
+        lanPreview.owner = self
         resolver.account = account
         guard !bound else { return }
         bound = true
@@ -87,6 +90,7 @@ struct ConnectPairing: Identifiable, Equatable {
     }
 
     func setForeground(_ foreground: Bool) {
+        if !foreground { lanPreview.stop() }
         if foreground == isForeground {
             if foreground, receiverEnabled, phase == .off {
                 registrationTask?.cancel()

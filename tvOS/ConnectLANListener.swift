@@ -12,6 +12,7 @@ final class ConnectLANListener {
     func start(
         identity: SecIdentity,
         label: String,
+        address: IPv4Address,
         authenticate: @escaping (ConnectLANFrame) -> [String: Any]?,
         isAuthorized: @escaping (String) -> Bool,
         command: @escaping (ConnectLANFrame) async -> [String: Any],
@@ -25,7 +26,8 @@ final class ConnectLANListener {
         sec_protocol_options_set_max_tls_protocol_version(tls.securityProtocolOptions, .TLSv13)
         let parameters = NWParameters(tls: tls, tcp: NWProtocolTCP.Options())
         parameters.prohibitedInterfaceTypes = [.cellular, .loopback, .other]
-        let listener = try NWListener(using: parameters, on: NWEndpoint.Port(integerLiteral: 47652))
+        parameters.requiredLocalEndpoint = .hostPort(host: .ipv4(address), port: NWEndpoint.Port(integerLiteral: 47652))
+        let listener = try NWListener(using: parameters)
         listener.service = NWListener.Service(
             name: label, type: "_roostertv-connect._tcp",
             txtRecord: NetService.data(fromTXTRecord: ["v": Data("1".utf8)])
@@ -72,6 +74,7 @@ final class ConnectLANListener {
     }
 
     func stop() {
+        listener?.newConnectionHandler = nil
         listener?.cancel()
         listener = nil
         peer?.cancel()
