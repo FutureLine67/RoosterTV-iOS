@@ -1,11 +1,12 @@
 import ComposeApp
+import Security
 import UIKit
 
 @MainActor
 final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresenter {
     static let shared = ConnectLANPreview()
 
-    private struct Pairing {
+    private struct Pairing: Codable {
         let host: String
         let port: UInt16
         let pin: String
@@ -13,7 +14,7 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         let token: String
     }
 
-    private var pairing: Pairing?
+    private var pairing = ConnectLANPreview.loadPairing()
     private var busy = false
 
     func show() {
@@ -40,6 +41,9 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
                     Task { await self?.handoff() }
                 })
             }
+            dialog.addAction(UIAlertAction(title: "Forget paired TV", style: .destructive) { [weak self] _ in
+                self?.forgetPairing()
+            })
         }
         dialog.addAction(UIAlertAction(title: "Cancel", style: .cancel))
         host.present(dialog, animated: true)
@@ -62,11 +66,51 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
             let result = try await client.exchange(type: "pair", body: ["secret": secret])
             guard let id = result["controllerId"] as? String, let token = result["token"] as? String
             else { throw ConnectLANClient.Failure.invalidFrame }
-            pairing = Pairing(host: host, port: port, pin: pin, id: id, token: token)
+            let saved = Pairing(host: host, port: port, pin: pin, id: id, token: token)
+            try Self.savePairing(saved)
+            pairing = saved
             report("TV paired on your local network.")
         } catch {
             report("Could not pair with the TV on this network.")
         }
+    }
+
+    private static var pairingQuery: [String: Any] {
+        [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: "app.roostertv.connect.lan",
+            kSecAttrAccount as String: "paired-receiver-v1"
+        ]
+    }
+
+    private static func loadPairing() -> Pairing? {
+        var query = pairingQuery
+        query[kSecReturnData as String] = true
+        var value: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &value) == errSecSuccess, let value = value as? Data
+        else { return nil }
+        return try? JSONDecoder().decode(Pairing.self, from: value)
+    }
+
+    private static func savePairing(_ pairing: Pairing) throws {
+        let data = try JSONEncoder().encode(pairing)
+        let update = SecItemUpdate(pairingQuery as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+        if update == errSecSuccess { return }
+        guard update == errSecItemNotFound else { throw ConnectLANClient.Failure.disconnected }
+        var insert = pairingQuery
+        insert[kSecValueData as String] = data
+        insert[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+        guard SecItemAdd(insert as CFDictionary, nil) == errSecSuccess else { throw ConnectLANClient.Failure.disconnected }
+    }
+
+    private func forgetPairing() {
+        let result = SecItemDelete(Self.pairingQuery as CFDictionary)
+        guard result == errSecSuccess || result == errSecItemNotFound else {
+            report("Could not remove the local pairing.")
+            return
+        }
+        pairing = nil
+        report("Local pairing removed from this phone.")
     }
 
     private func check(togglePlayback: Bool = false) async {
