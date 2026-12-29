@@ -1,4 +1,5 @@
 import CryptoKit
+import Darwin
 import Foundation
 import Network
 import Security
@@ -10,14 +11,18 @@ enum ConnectLANTransport {
         case invalidPin
     }
 
-    static func connection(host: String, port: UInt16, publicKeyPin: String) throws -> NWConnection {
+    static func isLocalIPv4(_ host: String) -> Bool {
         let octets = host.split(separator: ".", omittingEmptySubsequences: false)
         let bytes = octets.compactMap { UInt8($0) }
-        guard octets.count == 4, bytes.count == 4,
-              bytes[0] == 10 || (bytes[0] == 192 && bytes[1] == 168) ||
-              (bytes[0] == 172 && (16...31).contains(bytes[1])) ||
-              (bytes[0] == 169 && bytes[1] == 254),
-              let address = IPv4Address(host), port != 0, let endpointPort = NWEndpoint.Port(rawValue: port)
+        guard octets.count == 4, bytes.count == 4 else { return false }
+        return bytes[0] == 10 || (bytes[0] == 192 && bytes[1] == 168) ||
+            (bytes[0] == 172 && (16...31).contains(bytes[1])) ||
+            (bytes[0] == 169 && bytes[1] == 254)
+    }
+
+    static func connection(host: String, port: UInt16, publicKeyPin: String) throws -> NWConnection {
+        guard isLocalIPv4(host), let address = IPv4Address(host),
+              port != 0, let endpointPort = NWEndpoint.Port(rawValue: port)
         else { throw Failure.invalidEndpoint }
 
         let base64 = publicKeyPin.replacingOccurrences(of: "-", with: "+")
@@ -49,6 +54,53 @@ enum ConnectLANTransport {
 }
 
 @MainActor
+final class ConnectLANDiscovery: NSObject, @preconcurrency NetServiceBrowserDelegate, @preconcurrency NetServiceDelegate {
+    struct Address: Hashable {
+        let host: String
+        let port: UInt16
+    }
+
+    private let browser = NetServiceBrowser()
+    private var services: [NetService] = []
+    private var addresses: [Address] = []
+
+    func discover() async throws -> [Address] {
+        browser.delegate = self
+        browser.searchForServices(ofType: "_roostertv-connect._tcp.", inDomain: "local.")
+        defer {
+            browser.stop()
+            services.forEach { $0.stop() }
+        }
+        try await Task.sleep(for: .seconds(2))
+        return addresses
+    }
+
+    func netServiceBrowser(_ browser: NetServiceBrowser, didFind service: NetService, moreComing: Bool) {
+        guard services.count < 6 else { return }
+        services.append(service)
+        service.delegate = self
+        service.resolve(withTimeout: 1.5)
+    }
+
+    func netServiceDidResolveAddress(_ sender: NetService) {
+        guard let record = sender.txtRecordData(),
+              NetService.dictionary(fromTXTRecord: record)["v"] == Data("1".utf8),
+              let port = UInt16(exactly: sender.port), port != 0 else { return }
+
+        for bytes in sender.addresses ?? [] where bytes.count >= MemoryLayout<sockaddr_in>.size {
+            let address = bytes.withUnsafeBytes { $0.loadUnaligned(as: sockaddr_in.self) }
+            guard Int32(address.sin_family) == AF_INET else { continue }
+            let ipv4 = UInt32(bigEndian: address.sin_addr.s_addr)
+            let host = "\(ipv4 >> 24).\((ipv4 >> 16) & 255).\((ipv4 >> 8) & 255).\(ipv4 & 255)"
+            let candidate = Address(host: host, port: port)
+            guard ConnectLANTransport.isLocalIPv4(host), !addresses.contains(candidate) else { continue }
+            addresses.append(candidate)
+            break
+        }
+    }
+}
+
+@MainActor
 final class ConnectLANClient {
     enum Failure: Error {
         case busy
@@ -68,7 +120,7 @@ final class ConnectLANClient {
 
     func close() { connection.cancel() }
 
-    func exchange(type: String, body: [String: Any]) async throws -> [String: Any] {
+    func exchange(type: String, body: [String: Any], timeoutSeconds: Int? = nil) async throws -> [String: Any] {
         guard !exchanging else { throw Failure.busy }
         exchanging = true
         defer { exchanging = false }
@@ -84,7 +136,7 @@ final class ConnectLANClient {
         let connection = self.connection
         let timeout = Task {
             do {
-                try await Task.sleep(for: .seconds(type == "openItem" ? 20 : 5))
+                try await Task.sleep(for: .seconds(timeoutSeconds ?? (type == "openItem" ? 20 : 5)))
                 connection.cancel()
             } catch {}
         }

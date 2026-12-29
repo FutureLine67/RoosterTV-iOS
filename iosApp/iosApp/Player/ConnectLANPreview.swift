@@ -232,18 +232,49 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         report("Local pairing removed from this phone.")
     }
 
+    private func reconnect(to pairing: Pairing) async throws -> ConnectLANClient {
+        func authenticate(host: String, port: UInt16) async throws -> ConnectLANClient {
+            let client = try ConnectLANClient(host: host, port: port, pin: pairing.pin)
+            do {
+                let auth = try await client.exchange(type: "authenticate", body: [
+                    "controllerId": pairing.id, "token": pairing.token
+                ], timeoutSeconds: 2)
+                guard auth["controllerId"] as? String == pairing.id else {
+                    throw ConnectLANClient.Failure.invalidFrame
+                }
+                return client
+            } catch {
+                client.close()
+                throw error
+            }
+        }
+
+        if let client = try? await authenticate(host: pairing.host, port: pairing.port) { return client }
+        try Task.checkCancellation()
+        for endpoint in try await ConnectLANDiscovery().discover() {
+            if endpoint.host == pairing.host && endpoint.port == pairing.port { continue }
+            if let client = try? await authenticate(host: endpoint.host, port: endpoint.port) {
+                let updated = Pairing(host: endpoint.host, port: endpoint.port, pin: pairing.pin,
+                                      id: pairing.id, token: pairing.token)
+                try? Self.savePairing(updated)
+                self.pairing = updated
+                return client
+            }
+            try Task.checkCancellation()
+        }
+        throw ConnectLANClient.Failure.disconnected
+    }
+
     private func check(togglePlayback: Bool = false) async {
         guard let pairing, !busy else { return }
         busy = true
         defer { busy = false }
         do {
             let active = autoplayClient
-            let client = try active ?? ConnectLANClient(host: pairing.host, port: pairing.port, pin: pairing.pin)
+            let client: ConnectLANClient
+            if let active { client = active }
+            else { client = try await reconnect(to: pairing) }
             defer { if active == nil { client.close() } }
-            if active == nil {
-                let auth = try await client.exchange(type: "authenticate", body: ["controllerId": pairing.id, "token": pairing.token])
-                guard auth["controllerId"] as? String == pairing.id else { throw ConnectLANClient.Failure.invalidFrame }
-            }
             let state = try await client.exchange(type: "state", body: [:])
             if let current = state["current"] as? [String: Any], let playback = current["state"] as? String {
                 if togglePlayback, let sessionId = current["sessionId"] as? String,
@@ -291,10 +322,8 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         busy = true
         defer { busy = false }
         do {
-            let client = try ConnectLANClient(host: pairing.host, port: pairing.port, pin: pairing.pin)
+            let client = try await reconnect(to: pairing)
             defer { if autoplayClient !== client { client.close() } }
-            let auth = try await client.exchange(type: "authenticate", body: ["controllerId": pairing.id, "token": pairing.token])
-            guard auth["controllerId"] as? String == pairing.id else { throw ConnectLANClient.Failure.invalidFrame }
             var body: [String: Any] = [
                 "title": playback.title ?? "RoosterTV", "contentType": type, "contentId": contentId,
                 "streamUrl": source.url, "positionMs": type == "live" ? Int64(0) : max(0, playback.positionMs)
