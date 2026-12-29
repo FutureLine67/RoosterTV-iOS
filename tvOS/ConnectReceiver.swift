@@ -91,6 +91,10 @@ struct ConnectPairing: Identifiable, Equatable {
 
     func setForeground(_ foreground: Bool) {
         if !foreground { lanPreview.stop() }
+        #if CONNECT_LAN_ONLY
+        isForeground = foreground
+        return
+        #endif
         if foreground == isForeground {
             if foreground, receiverEnabled, phase == .off {
                 registrationTask?.cancel()
@@ -172,6 +176,9 @@ struct ConnectPairing: Identifiable, Equatable {
     }
 
     func startRegistration() async {
+        #if CONNECT_LAN_ONLY
+        return
+        #endif
         guard bound, receiverEnabled, isForeground, let account else { return }
         if registering { return }
         registering = true

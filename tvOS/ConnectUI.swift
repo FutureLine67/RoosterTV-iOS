@@ -220,6 +220,9 @@ struct ConnectSettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 30) {
                 Text("Rooster TV Connect").font(.largeTitle).bold()
+                ConnectLANReceiverSettings(receiver: connect.lanPreview, makeQR: qrImage)
+                #if !CONNECT_LAN_ONLY
+                Divider()
                 Text(statusText()).font(.title3)
                 if !connect.lastError.isEmpty {
                     Text(connect.lastError).foregroundStyle(.orange).frame(maxWidth: 900, alignment: .leading)
@@ -234,8 +237,6 @@ struct ConnectSettingsView: View {
 
                 Divider()
 
-                ConnectLANReceiverSettings(receiver: connect.lanPreview, makeQR: qrImage)
-                Divider()
 
                 Text("Connect a phone or remote").font(.title2).bold()
                 if let pairing = connect.pairing {
@@ -300,6 +301,7 @@ struct ConnectSettingsView: View {
                 Text("Privacy").font(.title2).bold()
                 Text("The TV reads media directly. No audio or video passes through Rooster TV Connect. Guest viewing history stays with the guest; the host account supplies media access only.")
                     .foregroundStyle(.secondary).frame(maxWidth: 900, alignment: .leading)
+                #endif
             }
             .padding(48)
             .frame(maxWidth: .infinity, alignment: .leading)

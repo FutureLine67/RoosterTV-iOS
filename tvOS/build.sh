@@ -2,6 +2,7 @@
 set -euo pipefail
 test -n "$BACKEND_KEY"
 flags=()
+if [[ "${CONNECT_LAN_ONLY:-}" = true ]]; then flags+=(-D CONNECT_LAN_ONLY); fi
 if [[ "$EDITION" = full ]]; then flags+=(-D FULL); else test "$EDITION" = appstore; flags+=(-D STORE); fi
 app=Payload/RoosterTV.app
 mkdir -p "$app"

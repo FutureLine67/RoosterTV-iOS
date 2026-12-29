@@ -156,6 +156,10 @@ final class ConnectAPI {
 
     func call(_ method: String, _ path: String, token: String? = nil, body: [String: Any]? = nil,
               timeout: TimeInterval = 35) async throws -> [String: Any] {
+        #if CONNECT_LAN_ONLY
+        throw ConnectAPIError(code: "LAN_ONLY", message: "Rooster TV Connect uses the local network.",
+                              status: 0, retryable: false, retryAfterMs: nil, operationId: nil)
+        #else
         let scheme = URL(string: base + path)?.scheme?.lowercased()
         let host = URL(string: base + path)?.host?.lowercased()
         let secureScheme = scheme == "https" || (scheme == "http" && (host == "localhost" || host == "127.0.0.1"))
@@ -213,5 +217,6 @@ final class ConnectAPI {
             retryAfterMs: ConnectRules.integer(error["retryAfterMs"]),
             operationId: ConnectRules.sanitizedDisplay(error["operationId"] as? String, limit: 96)
         )
+        #endif
     }
 }

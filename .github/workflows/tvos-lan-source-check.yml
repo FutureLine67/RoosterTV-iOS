@@ -21,5 +21,5 @@ jobs:
           EDITION: ${{ matrix.edition }}
         run: |
           xcrun --sdk appletvos swiftc -typecheck -parse-as-library -swift-version 5 \
-            -target arm64-apple-tvos17.0 -D "$EDITION" \
+            -target arm64-apple-tvos17.0 -D "$EDITION" -D CONNECT_LAN_ONLY \
             tvOS/*.swift iosApp/iosApp/RoosterOpening.swift
