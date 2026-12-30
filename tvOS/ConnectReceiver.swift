@@ -78,6 +78,10 @@ struct ConnectPairing: Identifiable, Equatable {
         resolver.account = account
         guard !bound else { return }
         bound = true
+        #if CONNECT_LAN_ONLY
+        if isForeground { lanPreview.startIfEnabled() }
+        return
+        #endif
         if receiverEnabled && isForeground {
             registrationTask = Task { @MainActor [weak self] in await self?.startRegistration() }
         }
@@ -90,11 +94,13 @@ struct ConnectPairing: Identifiable, Equatable {
     }
 
     func setForeground(_ foreground: Bool) {
-        if !foreground { lanPreview.stop() }
         #if CONNECT_LAN_ONLY
         isForeground = foreground
+        if foreground { lanPreview.startIfEnabled() }
+        else { lanPreview.stop(disarmAutoplay: false) }
         return
         #endif
+        if !foreground { lanPreview.stop() }
         if foreground == isForeground {
             if foreground, receiverEnabled, phase == .off {
                 registrationTask?.cancel()

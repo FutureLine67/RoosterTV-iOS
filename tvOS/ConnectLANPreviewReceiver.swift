@@ -16,6 +16,8 @@ final class ConnectLANPreviewReceiver: ObservableObject {
     private let listener = ConnectLANListener()
     private let pairing = ConnectLANPairing()
     private var expiry: Task<Void, Never>?
+    private var publicKeyPin: String?
+    private let enabledKey = "roostertv.connect.localReceiverEnabled"
     private var accountIdentity: ConnectLANAccountIdentity?
     weak var owner: ConnectReceiver?
     private weak var player: AVPlayer?
@@ -29,8 +31,19 @@ final class ConnectLANPreviewReceiver: ObservableObject {
         nextTask = nil
     }
 
-    func start() {
-        guard !running, let host = Self.localIPv4(), let address = IPv4Address(host) else {
+    func startIfEnabled() {
+        guard UserDefaults.standard.object(forKey: enabledKey) as? Bool != false else { return }
+        start()
+    }
+
+    func toggleReceiving() {
+        UserDefaults.standard.set(!running, forKey: enabledKey)
+        if running { stop() } else { start() }
+    }
+
+    private func start() {
+        guard !running else { return }
+        guard let host = Self.localIPv4(), let address = IPv4Address(host) else {
             message = "Connect the Apple TV to local Wi-Fi or Ethernet."
             return
         }
@@ -45,10 +58,21 @@ final class ConnectLANPreviewReceiver: ObservableObject {
                     await self?.apply(frame) ?? ["status": "unavailable"]
                 }
             )
-            payload = try pairing.issue(host: host, pin: receiver.publicKeyPin)
+            publicKeyPin = receiver.publicKeyPin
             localAddress = host
             running = true
             message = ""
+        } catch {
+            stop()
+            message = "The local receiver could not start."
+        }
+    }
+
+    func showGuestCode() {
+        guard running, let host = localAddress, let pin = publicKeyPin else { return }
+        expirationReset()
+        do {
+            payload = try pairing.issue(host: host, pin: pin)
             expiry = Task {
                 do {
                     try await Task.sleep(for: .seconds(120))
@@ -56,20 +80,24 @@ final class ConnectLANPreviewReceiver: ObservableObject {
                 } catch {}
             }
         } catch {
-            stop()
-            message = "The local receiver could not start."
+            message = "Could not generate a guest code."
         }
     }
 
-    func stop() {
-        cancelNext()
+    private func expirationReset() {
         expiry?.cancel()
         expiry = nil
+        payload = nil
+    }
+
+    func stop(disarmAutoplay: Bool = true) {
+        if disarmAutoplay { cancelNext() }
+        expirationReset()
         listener.stop()
         pairing.clear()
         accountIdentity = nil
         localAddress = nil
-        payload = nil
+        publicKeyPin = nil
         running = false
     }
 
@@ -276,8 +304,13 @@ struct ConnectLANReceiverSettings: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Button(receiver.running ? "Stop local receiver" : "Start local pairing preview") {
-                if receiver.running { receiver.stop() } else { receiver.start() }
+            Button(receiver.running ? "Stop local receiver" : "Start local receiver") {
+                receiver.toggleReceiving()
+            }
+            if receiver.running {
+                Button(receiver.payload == nil ? "Show guest code" : "New guest code") {
+                    receiver.showGuestCode()
+                }
             }
             if let payload = receiver.payload, let code = ConnectLANPairing.guestCode(from: payload) {
                 Text("Guest TV code")
