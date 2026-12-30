@@ -69,6 +69,7 @@ final class ConnectLANDiscovery: NSObject, @preconcurrency NetServiceBrowserDele
         let host: String
         let port: UInt16
         let candidatePin: String?
+        let transport: String?
     }
 
     private let browser = NetServiceBrowser()
@@ -99,6 +100,7 @@ final class ConnectLANDiscovery: NSObject, @preconcurrency NetServiceBrowserDele
         let attributes = NetService.dictionary(fromTXTRecord: record)
         guard attributes["v"] == Data("1".utf8) else { return }
         let advertisedPin = attributes["pin"].flatMap { String(data: $0, encoding: .ascii) }
+        let transport = attributes["transport"].flatMap { String(data: $0, encoding: .ascii) }
         let candidatePin = advertisedPin.flatMap { pin in
             ConnectLANAccountCredential.decode(Substring(pin))?.count == 32 ? pin : nil
         }
@@ -110,7 +112,7 @@ final class ConnectLANDiscovery: NSObject, @preconcurrency NetServiceBrowserDele
             let host = "\(ipv4 >> 24).\((ipv4 >> 16) & 255).\((ipv4 >> 8) & 255).\(ipv4 & 255)"
             guard ConnectLANTransport.isLocalIPv4(host),
                   !addresses.contains(where: { $0.host == host && $0.port == port }) else { continue }
-            let candidate = Address(name: sender.name, host: host, port: port, candidatePin: candidatePin)
+            let candidate = Address(name: sender.name, host: host, port: port, candidatePin: candidatePin, transport: transport)
             addresses.append(candidate)
             break
         }
@@ -215,7 +217,7 @@ final class ConnectLANClient {
         for local: ConnectLANAccountCredential,
         issuerKey: P256.Signing.PublicKey
     ) async throws -> (ConnectLANAccountCredential, Data) {
-        let identity = try await exchange(type: "accountIdentity", body: [:], timeoutSeconds: 2)
+        let identity = try await exchange(type: "accountIdentity", body: [:])
         guard let remoteCredential = identity["credential"] as? String,
               let nonce = identity["nonce"] as? String,
               let challenge = ConnectLANAccountCredential.decode(Substring(nonce)),
