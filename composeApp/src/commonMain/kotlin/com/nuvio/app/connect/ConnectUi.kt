@@ -818,7 +818,7 @@ internal fun RemotePlaybackPanel(
 }
 
 @Composable
-internal fun ConnectSection(title: String, content: @Composable () -> Unit) {
+private fun ConnectSection(title: String, content: @Composable () -> Unit) {
     val colors = MaterialTheme.nuvio.colors
     Surface(
         modifier = Modifier.fillMaxWidth(),
