@@ -28,7 +28,28 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
     private var selectedName: String?
     private var accountDeviceIDs: Set<String> = []
     private var guestTarget: ConnectLANDiscovery.Address?
-    private var hasReceiver: Bool { pairing != nil || accountReceiver != nil }
+    private var roku: ConnectLANRokuHTTP?
+    private var hasReceiver: Bool { pairing != nil || accountReceiver != nil || roku?.isConnected == true }
+
+    @MainActor
+    private enum RemoteConnection {
+        case tv(ConnectLANClient)
+        case roku(ConnectLANRokuHTTP)
+
+        var tv: ConnectLANClient? {
+            if case .tv(let client) = self { return client }
+            return nil
+        }
+
+        func close() { tv?.close() }
+
+        func exchange(type: String, body: [String: Any]) async throws -> [String: Any] {
+            switch self {
+            case .tv(let client): return try await client.exchange(type: type, body: body)
+            case .roku(let endpoint): return try await endpoint.exchange(type: type, body: body)
+            }
+        }
+    }
 
     private var autoplayClient: ConnectLANClient?
     private var autoplayTask: Task<Void, Never>?
@@ -142,6 +163,7 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
                 accountProbeInProgress = false
                 publishDevices(searching: false)
             }
+            if let roku, roku.isConnected { return }
             if let receiver = await findAccountReceiver(nearbyDevices) {
                 selectedName = receiver.name
                 ConnectLanPreviewPlatform.shared.updateSelection(connectedName: receiver.name, guestName: nil)
@@ -171,6 +193,8 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
             do {
                 let client = try await connectAccount(to: device)
                 client.close()
+                roku?.stop()
+                roku = nil
                 accountReceiver = device
                 selectedName = device.name
                 ConnectLanPreviewPlatform.shared.updateSelection(connectedName: device.name, guestName: nil)
@@ -268,6 +292,25 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         busy = true
         defer { busy = false }
         do {
+            if let target = guestTarget, target.transport == "roku-https-poll" {
+                guard let address = ConnectLANRokuHTTP.wifiAddress() else { throw ConnectLANRokuHTTP.Failure.unavailable }
+                let identity = try ConnectLANRokuIdentity.load(address: address)
+                roku?.stop()
+                roku = nil
+                let endpoint = try ConnectLANRokuHTTP(address: address, identity: identity, code: code)
+                do {
+                    try await endpoint.pair(with: target.host, port: target.port)
+                } catch {
+                    endpoint.stop()
+                    throw error
+                }
+                roku = endpoint
+                accountReceiver = nil
+                guestTarget = nil
+                selectedName = target.name
+                ConnectLanPreviewPlatform.shared.updateSelection(connectedName: selectedName, guestName: nil)
+                return
+            }
             let endpoint = try Self.guestEndpoint(from: code)
             let (host, port, pin, secret) = endpoint
             if let target = guestTarget,
@@ -284,6 +327,8 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
             let saved = Pairing(host: host, port: port, pin: pin, id: id, token: token)
             try Self.savePairing(saved)
             pairing = saved
+            roku?.stop()
+            roku = nil
             accountReceiver = nil
             guestTarget = nil
             selectedName = nearbyDevices.first(where: { $0.host == host && $0.port == port })?.name ?? host
@@ -355,6 +400,8 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         }
         stopAutoplay()
         pairing = nil
+        roku?.stop()
+        roku = nil
         accountReceiver = nil
         selectedName = nil
         ConnectLanPreviewPlatform.shared.updateSelection(connectedName: nil, guestName: nil)
@@ -435,9 +482,10 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         return client
     }
 
-    private func connectReceiver() async throws -> ConnectLANClient {
-        if let accountReceiver { return try await connectAccount(to: accountReceiver) }
-        if let pairing { return try await reconnect(to: pairing) }
+    private func connectReceiver() async throws -> RemoteConnection {
+        if let roku, roku.isConnected { return .roku(roku) }
+        if let accountReceiver { return .tv(try await connectAccount(to: accountReceiver)) }
+        if let pairing { return .tv(try await reconnect(to: pairing)) }
         throw ConnectLANClient.Failure.disconnected
     }
 
@@ -487,8 +535,8 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         defer { busy = false }
         do {
             let active = autoplayClient
-            let client: ConnectLANClient
-            if let active { client = active }
+            let client: RemoteConnection
+            if let active { client = .tv(active) }
             else { client = try await connectReceiver() }
             defer { if active == nil { client.close() } }
             let state = try await client.exchange(type: "state", body: [:])
@@ -558,7 +606,7 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         defer { busy = false }
         do {
             let client = try await connectReceiver()
-            defer { if autoplayClient !== client { client.close() } }
+            defer { if autoplayClient !== client.tv { client.close() } }
             var body: [String: Any] = [
                 "title": playback.title ?? "RoosterTV", "contentType": type, "contentId": contentId,
                 "streamUrl": source.url, "positionMs": type == "live" ? Int64(0) : max(0, playback.positionMs)
@@ -579,10 +627,10 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
                     if ConnectPlaybackBridge.shared.snapshot().content == content {
                         ConnectRuntime.shared.finishCastTransfer(url: source.url.trimmingCharacters(in: .whitespacesAndNewlines))
                     }
-                    if autoplay && type == "series" && UIApplication.shared.applicationState == .active {
+                    if autoplay, let direct = client.tv, type == "series", UIApplication.shared.applicationState == .active {
                         let reply = try? await client.exchange(type: "armNext", body: ["sessionId": session, "itemId": item])
                         if reply?["status"] as? String == "applied" {
-                            keepAutoplayConnected(client, session: session)
+                            keepAutoplayConnected(direct, session: session)
                             report("The TV confirmed playback and autoplay.")
                             return
                         }
