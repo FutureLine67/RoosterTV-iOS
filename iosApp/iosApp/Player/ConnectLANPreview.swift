@@ -193,6 +193,12 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         }
     }
 
+    func openGuestCode() {
+        guard !busy, !accountProbeInProgress else { return }
+        guestTarget = nil
+        ConnectLanPreviewPlatform.shared.updateSelection(connectedName: selectedName, guestName: "a TV")
+    }
+
     func dismissGuestCode() {
         guestTarget = nil
         ConnectLanPreviewPlatform.shared.updateSelection(connectedName: selectedName, guestName: nil)

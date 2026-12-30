@@ -28,11 +28,16 @@ internal fun NearbyConnectDevices(
     onSelect: (String) -> Unit,
     onPairGuest: (String) -> Unit,
     onDismissGuestCode: () -> Unit,
+    onOpenGuestCode: (() -> Unit)? = null,
+    guestCodeActions: (@Composable ((String) -> Unit) -> Unit)? = null,
 ) {
     NearbyConnectSection(title = "TVs on your local network") {
         if (searching) Text("Looking for RoosterTV devices…")
         else if (devices.isEmpty()) Text("No RoosterTV devices found on this network.")
         TextButton(onClick = { onDiscover() }, enabled = !searching) { Text("Refresh") }
+        if (!searching && connectedName == null && onOpenGuestCode != null) {
+            TextButton(onClick = onOpenGuestCode) { Text("Enter TV code") }
+        }
         connectedName?.let {
             Text("Connected to $it")
             TextButton(onClick = { onShow() }) { Text("Open remote") }
@@ -60,14 +65,17 @@ internal fun NearbyConnectDevices(
             onDismissRequest = { onDismissGuestCode() },
             title = { Text("Pair with $name") },
             text = {
-                OutlinedTextField(
-                    value = code,
-                    onValueChange = { code = it },
-                    label = { Text("Code shown on the TV") },
-                    visualTransformation = PasswordVisualTransformation(),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                Column {
+                    OutlinedTextField(
+                        value = code,
+                        onValueChange = { code = it },
+                        label = { Text("Code shown on the TV") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    guestCodeActions?.invoke { code = it }
+                }
             },
             confirmButton = {
                 TextButton(onClick = { onPairGuest(code) }, enabled = code.isNotBlank()) {

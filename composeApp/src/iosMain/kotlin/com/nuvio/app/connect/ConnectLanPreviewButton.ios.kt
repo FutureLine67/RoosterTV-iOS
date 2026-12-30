@@ -33,6 +33,7 @@ interface ConnectLanPreviewPresenter {
     fun select(id: String)
     fun pairGuest(code: String)
     fun dismissGuestCode()
+    fun openGuestCode()
     fun scanGuestCode()
 }
 
@@ -88,6 +89,7 @@ object ConnectLanPreviewPlatform {
     internal fun select(id: String) = presenter?.select(id)
     internal fun pairGuest(code: String) = presenter?.pairGuest(code)
     internal fun dismissGuestCode() = presenter?.dismissGuestCode()
+    internal fun openGuestCode() = presenter?.openGuestCode()
     internal fun scanGuestCode() = presenter?.scanGuestCode()
 }
 
@@ -114,5 +116,9 @@ internal actual fun ConnectLanPreviewButton() {
         onSelect = { platform.select(it) },
         onPairGuest = { platform.pairGuest(it) },
         onDismissGuestCode = { platform.dismissGuestCode() },
+        onOpenGuestCode = { platform.openGuestCode() },
+        guestCodeActions = {
+            TextButton(onClick = { platform.scanGuestCode() }) { Text("Use TV QR photo") }
+        },
     )
 }
