@@ -20,6 +20,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import coil3.compose.AsyncImage
 import com.nuvio.app.core.ui.NuvioInputField
+import com.nuvio.app.core.ui.NuvioLoadingIndicator
 import com.nuvio.app.core.ui.NuvioProgressBar
 import nuvio.composeapp.generated.resources.livetv_search_hint
 import nuvio.composeapp.generated.resources.livetv_guide_search_channels
@@ -191,11 +192,16 @@ fun LiveTvGuideScreen(
     var query by rememberSaveable { mutableStateOf("") }
     // Back from search: closes it, back to the group you were in (not out of Live TV).
     com.nuvio.app.core.ui.PlatformBackHandler(enabled = searching) { searching = false; query = "" }
-    val playlistChannels = state.visible.filter { playlistId == null || it.sourceId == playlistId }
+    val visible = state.visible
+    val playlistChannels = remember(visible, playlistId) {
+        if (playlistId == null) visible else visible.filter { it.sourceId == playlistId }
+    }
     // Search: channels by name, or every airing of a show in the guide.
     var searchShows by rememberSaveable { mutableStateOf(false) }
+    val channelSearch = searching && !searchShows && query.isNotBlank()
+    val searchResults = if (channelSearch) rememberLiveChannelSearch(visible, query, playlistId) else null
     val eligibleChannels = when {
-        searching && query.isNotBlank() -> remember(playlistChannels, query) { LiveTvViewState.search(playlistChannels, query) }
+        channelSearch || (searching && searchShows && query.isNotBlank()) -> searchResults.orEmpty()
         selectedGroupId == ChannelGroup.ALL -> remember(state, playlistChannels) { state.guideRows(playlistChannels) }
         else -> selected?.channels.orEmpty()
     }
@@ -494,7 +500,9 @@ fun LiveTvGuideScreen(
             verticalArrangement = Arrangement.spacedBy(RowGap),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(top = NuvioTokens.Space.s2, bottom = nuvioSafeBottomPadding(NuvioTokens.Space.s16)),
         ) {
-            if (channels.isEmpty() && (languageActive || coverageActive)) {
+            if (channelSearch && searchResults == null) {
+                item { NuvioLoadingIndicator(size = NuvioTokens.Space.s16) }
+            } else if (channels.isEmpty() && (languageActive || coverageActive)) {
                 item {
                     val message = when {
                         languageActive && languagesByKey == null -> Res.string.livetv_guide_filter_loading_languages
