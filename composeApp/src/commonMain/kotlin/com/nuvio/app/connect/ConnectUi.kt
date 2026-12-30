@@ -327,8 +327,7 @@ internal fun ConnectSheet(
             Column(
                 modifier = Modifier.fillMaxWidth().verticalScroll(pageScroll).padding(16.dp),
             ) content@ {
-                ConnectLanPreviewButton()
-                if (ConnectConfig.LAN_ONLY) return@content
+                if (!ConnectConfig.LAN_ONLY) ConnectLanPreviewButton()
                 if (ui.busy) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(modifier = Modifier.width(20.dp).height(20.dp))
@@ -370,6 +369,10 @@ internal fun ConnectSheet(
                     }
                 }
                 Spacer(Modifier.height(12.dp))
+                if (ConnectConfig.LAN_ONLY) {
+                    ConnectLanPreviewButton()
+                    return@content
+                }
 
                 Text(
                     if (ui.mode == ConnectMode.Guest) "Guest TV" else "TVs on this account",
@@ -815,7 +818,7 @@ internal fun RemotePlaybackPanel(
 }
 
 @Composable
-private fun ConnectSection(title: String, content: @Composable () -> Unit) {
+internal fun ConnectSection(title: String, content: @Composable () -> Unit) {
     val colors = MaterialTheme.nuvio.colors
     Surface(
         modifier = Modifier.fillMaxWidth(),

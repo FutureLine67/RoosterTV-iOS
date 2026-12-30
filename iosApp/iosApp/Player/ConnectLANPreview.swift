@@ -24,28 +24,10 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
     private let accountDeviceKey = P256.Signing.PrivateKey()
     private var accountReceiver: ConnectLANDiscovery.Address?
     private var accountProbeInProgress = false
-    private var roku: ConnectLANRokuHTTP?
-    private var hasReceiver: Bool { pairing != nil || accountReceiver != nil || roku?.isConnected == true }
+    private var nearbyDevices: [ConnectLANDiscovery.Address] = []
+    private var selectedName: String?
+    private var hasReceiver: Bool { pairing != nil || accountReceiver != nil }
 
-    @MainActor
-    private enum RemoteConnection {
-        case tv(ConnectLANClient)
-        case roku(ConnectLANRokuHTTP)
-
-        var tv: ConnectLANClient? {
-            if case .tv(let client) = self { return client }
-            return nil
-        }
-
-        func close() { tv?.close() }
-
-        func exchange(type: String, body: [String: Any]) async throws -> [String: Any] {
-            switch self {
-            case .tv(let client): return try await client.exchange(type: type, body: body)
-            case .roku(let endpoint): return try await endpoint.exchange(type: type, body: body)
-            }
-        }
-    }
     private var autoplayClient: ConnectLANClient?
     private var autoplayTask: Task<Void, Never>?
 
@@ -53,36 +35,6 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         super.init()
         NotificationCenter.default.addObserver(self, selector: #selector(stopAutoplay),
                                                name: UIApplication.didEnterBackgroundNotification, object: nil)
-    }
-
-    private func stopLANActivity() {
-        stopAutoplay()
-        roku?.stop()
-        roku = nil
-    }
-
-    private func startRokuPairing() {
-        guard let host = presenter(), let address = ConnectLANRokuHTTP.wifiAddress() else {
-            report("Connect this phone and Roku to the same Wi-Fi network.")
-            return
-        }
-        do {
-            stopLANActivity()
-            let identity = try ConnectLANRokuIdentity.load(address: address)
-            let endpoint = try ConnectLANRokuHTTP(address: address, identity: identity)
-            roku = endpoint
-            let pair = UIAlertController(title: "Connect Roku", message: "On Roku, open RoosterTV Connect and enter the local pairing text within two minutes.", preferredStyle: .alert)
-            pair.addAction(UIAlertAction(title: "Copy pairing text", style: .default) { _ in
-                UIPasteboard.general.setItems([["public.utf8-plain-text": endpoint.pairingPayload]],
-                                              options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(120)])
-            })
-            pair.addAction(UIAlertAction(title: "Cancel", style: .cancel) { [weak self] _ in
-                self?.stopLANActivity()
-            })
-            host.present(pair, animated: true)
-        } catch {
-            report("Could not start local Roku pairing.")
-        }
     }
 
     @objc private func stopAutoplay() {
@@ -121,34 +73,10 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
     func show() {
         guard let host = presenter(), !busy else { return }
         let dialog = UIAlertController(
-            title: "Rooster TV Connect",
-            message: "Looking for TVs on your local networkÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦",
+            title: "Rooster TV Remote",
+            message: selectedName,
             preferredStyle: .alert
         )
-        dialog.addTextField {
-            $0.placeholder = "Guest TV code"
-            $0.isSecureTextEntry = true
-            $0.autocorrectionType = .no
-        }
-        dialog.addAction(UIAlertAction(title: "Pair TV", style: .default) { [weak self, weak dialog] _ in
-            let code = dialog?.textFields?.first?.text ?? ""
-            Task { await self?.pair(code) }
-        })
-        dialog.addAction(UIAlertAction(title: "Choose QR photo", style: .default) { [weak self] _ in
-            self?.showQRPhotoPicker()
-        })
-        if roku?.isConnected == true {
-            dialog.addAction(UIAlertAction(title: "Disconnect Roku", style: .default) { [weak self] _ in
-                self?.stopLANActivity()
-            })
-        } else {
-            dialog.addAction(UIAlertAction(title: "Pair Roku", style: .default) { [weak self] _ in
-                Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(400))
-                    self?.startRokuPairing()
-                }
-            })
-        }
         if pairing != nil {
             dialog.addTextField {
                 $0.placeholder = "TV local IP or IP:port"
@@ -198,31 +126,63 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         }
         dialog.addAction(UIAlertAction(title: "Cancel", style: .cancel))
         host.present(dialog, animated: true)
-        Task { @MainActor [weak dialog] in
-            let nearby = (try? await ConnectLANDiscovery().discover()) ?? []
-            if self.roku?.isConnected == true {
-                dialog?.message = "Roku connected on your local network."
-                return
-            }
-            guard let dialog, dialog.presentingViewController != nil else { return }
-            if nearby.isEmpty {
-                dialog.message = "No TVs found. Make sure the TV is on the same network and its local receiver is running."
+    }
+
+    func discover() {
+        guard !accountProbeInProgress else { return }
+        accountProbeInProgress = true
+        publishDevices(searching: true)
+        Task {
+            nearbyDevices = (try? await ConnectLANDiscovery().discover()) ?? []
+            publishDevices(searching: false)
+            defer { accountProbeInProgress = false }
+            if let receiver = await findAccountReceiver(nearbyDevices) {
+                selectedName = receiver.name
+                ConnectLanPreviewPlatform.shared.updateSelection(connectedName: receiver.name, guestName: nil)
+            } else if let pairing, let device = nearbyDevices.first(where: {
+                $0.host == pairing.host && $0.port == pairing.port && ($0.candidatePin == nil || $0.candidatePin == pairing.pin)
+            }), let client = try? await reconnect(to: pairing, rediscover: false) {
+                client.close()
+                selectedName = device.name
+                ConnectLanPreviewPlatform.shared.updateSelection(connectedName: device.name, guestName: nil)
             } else {
-                let names = nearby.map { "\($0.name) (\($0.host))" }.joined(separator: "\n")
-                dialog.message = "TVs found on your local network:\n\(names)"
-                if let receiver = await self.findAccountReceiver(nearby), dialog.presentingViewController != nil {
-                    dialog.message = "Connected to \(receiver.name) on your local network.\n\n\(names)"
-                    if !dialog.actions.contains(where: { $0.title == "Check paired TV" }) {
-                        dialog.addAction(UIAlertAction(title: "Open TV controls", style: .default) { [weak self] _ in
-                            Task { @MainActor in
-                                try? await Task.sleep(for: .milliseconds(400))
-                                self?.show()
-                            }
-                        })
-                    }
-                }
+                selectedName = nil
+                ConnectLanPreviewPlatform.shared.updateSelection(connectedName: nil, guestName: nil)
             }
         }
+    }
+
+    func select(id: String) {
+        guard let device = nearbyDevices.first(where: { Self.deviceID($0) == id }) else { return }
+        Task {
+            if let client = try? await connectAccount(to: device) {
+                client.close()
+                accountReceiver = device
+                selectedName = device.name
+                ConnectLanPreviewPlatform.shared.updateSelection(connectedName: device.name, guestName: nil)
+            } else {
+                ConnectLanPreviewPlatform.shared.updateSelection(connectedName: selectedName, guestName: device.name)
+            }
+        }
+    }
+
+    func pairGuest(code: String) {
+        Task { await pair(code) }
+    }
+
+    func scanGuestCode() {
+        showQRPhotoPicker()
+    }
+
+    private static func deviceID(_ device: ConnectLANDiscovery.Address) -> String {
+        "\(device.host):\(device.port)"
+    }
+
+    private func publishDevices(searching: Bool) {
+        let devices = nearbyDevices.map {
+            ConnectLanDevice(id: Self.deviceID($0), name: $0.name)
+        }
+        ConnectLanPreviewPlatform.shared.updateDiscovery(devices: devices, searching: searching)
     }
 
     private func showQRPhotoPicker() {
@@ -296,8 +256,9 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
             let saved = Pairing(host: host, port: port, pin: pin, id: id, token: token)
             try Self.savePairing(saved)
             pairing = saved
-            roku?.stop()
-            roku = nil
+            accountReceiver = nil
+            selectedName = nearbyDevices.first(where: { $0.host == host && $0.port == port })?.name ?? host
+            ConnectLanPreviewPlatform.shared.updateSelection(connectedName: selectedName, guestName: nil)
             report("TV paired on your local network.")
         } catch {
             report("Could not pair with the TV on this network.")
@@ -365,6 +326,9 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         }
         stopAutoplay()
         pairing = nil
+        accountReceiver = nil
+        selectedName = nil
+        ConnectLanPreviewPlatform.shared.updateSelection(connectedName: nil, guestName: nil)
         report("Local pairing removed from this phone.")
     }
 
@@ -392,10 +356,6 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
     }
 
     private func findAccountReceiver(_ endpoints: [ConnectLANDiscovery.Address]) async -> ConnectLANDiscovery.Address? {
-        if let accountReceiver, endpoints.contains(accountReceiver) { return accountReceiver }
-        guard !accountProbeInProgress, endpoints.contains(where: { $0.candidatePin != nil }) else { return nil }
-        accountProbeInProgress = true
-        defer { accountProbeInProgress = false }
         for endpoint in endpoints where endpoint.candidatePin != nil {
             if let client = try? await connectAccount(to: endpoint) {
                 client.close()
@@ -424,10 +384,9 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         return client
     }
 
-    private func connectReceiver() async throws -> RemoteConnection {
-        if let roku, roku.isConnected { return .roku(roku) }
-        if let pairing { return .tv(try await reconnect(to: pairing)) }
-        if let accountReceiver { return .tv(try await connectAccount(to: accountReceiver)) }
+    private func connectReceiver() async throws -> ConnectLANClient {
+        if let accountReceiver { return try await connectAccount(to: accountReceiver) }
+        if let pairing { return try await reconnect(to: pairing) }
         throw ConnectLANClient.Failure.disconnected
     }
 
@@ -477,8 +436,8 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         defer { busy = false }
         do {
             let active = autoplayClient
-            let client: RemoteConnection
-            if let active { client = .tv(active) }
+            let client: ConnectLANClient
+            if let active { client = active }
             else { client = try await connectReceiver() }
             defer { if active == nil { client.close() } }
             let state = try await client.exchange(type: "state", body: [:])
@@ -548,7 +507,7 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         defer { busy = false }
         do {
             let client = try await connectReceiver()
-            defer { if autoplayClient !== client.tv { client.close() } }
+            defer { if autoplayClient !== client { client.close() } }
             var body: [String: Any] = [
                 "title": playback.title ?? "RoosterTV", "contentType": type, "contentId": contentId,
                 "streamUrl": source.url, "positionMs": type == "live" ? Int64(0) : max(0, playback.positionMs)
@@ -569,10 +528,10 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
                     if ConnectPlaybackBridge.shared.snapshot().content == content {
                         ConnectRuntime.shared.finishCastTransfer(url: source.url.trimmingCharacters(in: .whitespacesAndNewlines))
                     }
-                    if autoplay, let direct = client.tv, type == "series", UIApplication.shared.applicationState == .active {
+                    if autoplay && type == "series" && UIApplication.shared.applicationState == .active {
                         let reply = try? await client.exchange(type: "armNext", body: ["sessionId": session, "itemId": item])
                         if reply?["status"] as? String == "applied" {
-                            keepAutoplayConnected(direct, session: session)
+                            keepAutoplayConnected(client, session: session)
                             report("The TV confirmed playback and autoplay.")
                             return
                         }
