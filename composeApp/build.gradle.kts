@@ -467,7 +467,7 @@ val generateRuntimeConfigs = tasks.register<GenerateRuntimeConfigsTask>("generat
     // Our own builds carry the app key (secret LIVETV_APP_KEY) for cloud sync and the sports files.
     appKey.set(runtimeConfigValue("LIVETV_APP_KEY"))
     // Optional Connect service override for staging and emulator tests; empty uses production.
-    connectLanOnly.set(providers.gradleProperty("roostertv.connect.lanOnly").map { it.toBooleanStrict() }.orElse(false))
+    connectLanOnly.set(true)
     connectBaseUrl.set(
         (findProperty("connectBaseUrl") as String?)?.trim().orEmpty()
             .ifBlank { runtimeConfigValue("CONNECT_BASE_URL") }
