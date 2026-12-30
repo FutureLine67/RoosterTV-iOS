@@ -59,6 +59,8 @@ import com.nuvio.app.core.ui.NuvioPosterCard
 import com.nuvio.app.core.ui.LocalScreenActive
 import com.nuvio.app.features.profiles.ProfileRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
@@ -81,7 +83,7 @@ private const val MAX_HITS = 200
 private const val AHEAD_MS = 6L * 60 * 60 * 1000
 
 /** Channels whose name/number match first, then channels with a matching show in the next 6 hours. */
-internal fun liveTvSearchHits(
+internal suspend fun liveTvSearchHits(
     visible: List<LiveChannel>,
     programs: Map<String, List<EpgProgram>>,
     query: String,
@@ -100,7 +102,9 @@ internal fun liveTvSearchHits(
         out += LiveSearchHit(c, p, p != null)
         if (out.size >= MAX_HITS) return out
     }
+    val context = currentCoroutineContext()
     for (c in visible) {
+        context.ensureActive()
         if (c.key in seen) continue
         val p = guideFor(c, programs).firstOrNull {
             it.stopMs > now && it.startMs < now + AHEAD_MS && it.title.contains(q, ignoreCase = true)
@@ -115,6 +119,25 @@ internal fun liveTvSearchHits(
 private fun guideFor(c: LiveChannel, programs: Map<String, List<EpgProgram>>): List<EpgProgram> =
     programs[c.key] ?: c.tvgId?.let { programs[it] } ?: emptyList()
 
+/** Null while the current request is pending. */
+@Composable
+internal fun rememberLiveChannelSearch(
+    visible: List<LiveChannel>,
+    query: String,
+    playlistId: String?,
+): List<LiveChannel>? {
+    val term = query.trim()
+    if (term.isEmpty()) return emptyList()
+    var results by remember(visible, term, playlistId) { mutableStateOf<List<LiveChannel>?>(null) }
+    LaunchedEffect(visible, term, playlistId) {
+        delay(150)
+        results = withContext(Dispatchers.Default) {
+            LiveTvViewState.search(visible, term, playlistId)
+        }
+    }
+    return results
+}
+
 /** The "Live TV" row shown above the catalog rows in Search. Nothing shows when there are no matches. */
 @Composable
 internal fun LiveTvSearchRow(
@@ -123,19 +146,19 @@ internal fun LiveTvSearchRow(
 ) {
     val list by LiveTvViewState.list.collectAsStateWithLifecycle()
     val programs by LiveTvRepository.programs.collectAsStateWithLifecycle()
-    var hits by remember { mutableStateOf(emptyList<LiveSearchHit>()) }
+    val visible = list.visible
+    var hits by remember(query, visible, programs) { mutableStateOf(emptyList<LiveSearchHit>()) }
 
     LaunchedEffect(query) {
-        if (query.trim().length < 2) {
-            hits = emptyList()
-            return@LaunchedEffect
-        }
+        if (query.trim().length < 2) return@LaunchedEffect
         LiveTvRepository.ensureLoaded()
     }
-    LaunchedEffect(query, list.visible, programs) {
+    LaunchedEffect(query, visible, programs) {
         if (query.trim().length < 2) return@LaunchedEffect
         delay(300)
-        hits = liveTvSearchHits(list.visible, programs, query, LiveTvClock.nowMs())
+        hits = withContext(Dispatchers.Default) {
+            liveTvSearchHits(visible, programs, query, LiveTvClock.nowMs())
+        }
     }
     if (hits.isEmpty() || query.trim().length < 2) return
 

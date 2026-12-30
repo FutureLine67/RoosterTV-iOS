@@ -272,9 +272,10 @@ fun LiveTvScreen(
             .map { id -> ("$id/" to id) }
             .toList()
     }
-    val searchResults by remember(state.visible, query, playlistId) {
-        derivedStateOf { LiveTvViewState.search(state.visible.filter { playlistId == null || it.sourceId == playlistId }, query) }
-    }
+    val guideSearchSources = liveTvSearchSources(settings, LiveTvSearchOrigin.GUIDE)
+    val searchResults = if (searching && LiveTvSearchSource.LIVE in guideSearchSources) {
+        rememberLiveChannelSearch(state.visible, query, playlistId)
+    } else null
     val nowNext: Map<String, NowNext> = remember(programs, now) {
         LiveTvRepository.nowNext(programs.keys, now)
     }
@@ -382,7 +383,6 @@ fun LiveTvScreen(
                 }
             }
 
-            val guideSearchSources = liveTvSearchSources(settings, LiveTvSearchOrigin.GUIDE)
             val nonLiveSearch = searching && query.isNotBlank() && guideSearchSources.any { it != LiveTvSearchSource.LIVE }
             if (!state.hasSources && !nonLiveSearch) {
                 item { EmptyLiveTv(onOpenSettings) }
@@ -390,6 +390,10 @@ fun LiveTvScreen(
                 guideSearchSources.forEach { source ->
                     when (source) {
                         LiveTvSearchSource.LIVE -> {
+                            if (searchResults == null) {
+                                item { NuvioLoadingIndicator(size = NuvioTokens.Space.s16) }
+                                return@forEach
+                            }
                             if (searchResults.isEmpty()) item {
                                 Text(stringResource(Res.string.livetv_no_results), style = MaterialTheme.typography.bodyMedium, color = tokens.colors.textMuted, modifier = Modifier.padding(NuvioTokens.Space.s16))
                             }

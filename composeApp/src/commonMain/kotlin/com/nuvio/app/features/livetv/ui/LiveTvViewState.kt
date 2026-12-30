@@ -15,6 +15,8 @@ import com.nuvio.app.features.livetv.parental.ParentalControls
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -291,18 +293,34 @@ internal object LiveTvViewState {
      * that start with it, then a word that starts with it, then the rest. At the same match,
      * names A to Z, and each name's copies best quality first (4K, FHD, HD, no tag, SD, backups).
      */
-    fun search(visible: List<LiveChannel>, query: String): List<LiveChannel> {
+    suspend fun search(visible: List<LiveChannel>, query: String, playlistId: String? = null): List<LiveChannel> {
         val q = query.trim()
         if (q.isEmpty()) return emptyList()
-        val matched = visible.filter { it.name.contains(q, ignoreCase = true) || it.number.toString() == q }
-        if (matched.size < 2) return matched
-        val tiers = HashMap<String, Int>(matched.size)
-        val clean = HashMap<String, String>(matched.size)
-        for (c in matched) {
-            tiers[c.key] = if (c.number.toString() == q) 0 else nameMatchTier(c.name, q)
-            clean[c.key] = cleanChannelName(c.name)
+        val context = currentCoroutineContext()
+        val number = q.toIntOrNull()?.takeIf { it.toString() == q }
+        val matched = visible.filter { channel ->
+            context.ensureActive()
+            (playlistId == null || channel.sourceId == playlistId) &&
+                (channel.number == number || channel.name.contains(q, ignoreCase = true))
         }
-        return matched.sortedWith(compareBy<LiveChannel>({ tiers[it.key] ?: 3 }, { clean[it.key].orEmpty() }, { qualityRank(it.name) }))
+        if (matched.size < 2) return matched
+        val lowerQuery = q.lowercase()
+        val cleanQuery = lowerQuery.split(' ').filter { it.isNotEmpty() && it !in QUALITY_WORDS }
+            .joinToString(" ").ifEmpty { lowerQuery }
+        val ranked = matched.map { channel ->
+            context.ensureActive()
+            val words = cleanWords(channel.name)
+            val clean = words.joinToString(" ")
+            val tier = when {
+                channel.number == number || clean == cleanQuery -> 0
+                clean.startsWith(cleanQuery) -> 1
+                words.any { it.startsWith(cleanQuery) } -> 2
+                else -> 3
+            }
+            RankedChannel(channel, tier, clean, qualityRank(channel.name))
+        }
+        return ranked.sortedWith(compareBy(RankedChannel::tier, RankedChannel::cleanName, RankedChannel::quality))
+            .map { it.channel }
     }
 
     /** Words after a channel's name that only say which copy it is (its quality). */
@@ -313,7 +331,7 @@ internal object LiveTvViewState {
         name.substringAfterLast(':').substringAfterLast('|').trim().lowercase()
             .split(' ', '-', '_').filter { it.isNotEmpty() && it !in QUALITY_WORDS }
 
-    private fun cleanChannelName(name: String): String = cleanWords(name).joinToString(" ")
+    private data class RankedChannel(val channel: LiveChannel, val tier: Int, val cleanName: String, val quality: Int)
 
     /** How good this copy is, best first: 4K, then FHD, HD, no tag, SD, and backups last. */
     private fun qualityRank(name: String): Int {
@@ -328,18 +346,4 @@ internal object LiveTvViewState {
         }
     }
 
-    /** 0 = the channel's name is exactly [q], 1 = starts with it, 2 = a word in it starts with it, 3 = contains it. */
-    private fun nameMatchTier(name: String, q: String): Int {
-        val words = cleanWords(name)
-        val clean = words.joinToString(" ")
-        // Quality words typed in the search ("tnt hd") are dropped like the ones in channel names.
-        val query = q.lowercase().split(' ').filter { it.isNotEmpty() && it !in QUALITY_WORDS }.joinToString(" ")
-            .ifEmpty { q.lowercase() }
-        return when {
-            clean == query -> 0
-            clean.startsWith(query) -> 1
-            words.any { it.startsWith(query) } -> 2
-            else -> 3
-        }
-    }
 }
