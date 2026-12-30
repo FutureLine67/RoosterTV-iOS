@@ -217,7 +217,7 @@ final class ConnectLANClient {
         for local: ConnectLANAccountCredential,
         issuerKey: P256.Signing.PublicKey
     ) async throws -> (ConnectLANAccountCredential, Data) {
-        let identity = try await exchange(type: "accountIdentity", body: [:], timeoutSeconds: 2)
+        let identity = try await exchange(type: "accountIdentity", body: [:])
         guard let remoteCredential = identity["credential"] as? String,
               let nonce = identity["nonce"] as? String,
               let challenge = ConnectLANAccountCredential.decode(Substring(nonce)),

@@ -51,45 +51,33 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         }
     }
 
-    private var autoplayClient: ConnectLANClient?
-    private var autoplayTask: Task<Void, Never>?
+    private var autoplaySession: String?
 
-    override private init() {
-        super.init()
-        NotificationCenter.default.addObserver(self, selector: #selector(stopAutoplay),
-                                               name: UIApplication.didEnterBackgroundNotification, object: nil)
-    }
+    private override init() { super.init() }
 
-    @objc private func stopAutoplay() {
-        autoplayTask?.cancel()
-        autoplayTask = nil
-        autoplayClient?.close()
-        autoplayClient = nil
-    }
-
-    private func keepAutoplayConnected(_ client: ConnectLANClient, session: String) {
-        autoplayClient = client
-        autoplayTask = Task { @MainActor [weak self, weak client] in
-            guard let client else { return }
-            defer {
-                client.close()
-                if self?.autoplayClient === client {
-                    self?.autoplayClient = nil
-                    self?.autoplayTask = nil
-                }
+    private func cancelTVAutoplay() async {
+        guard let session = autoplaySession, !busy else { return }
+        busy = true
+        defer { busy = false }
+        do {
+            let client = try await connectReceiver()
+            defer { client.close() }
+            let state = try await client.exchange(type: "state", body: [:])
+            guard let current = state["current"] as? [String: Any],
+                  current["sessionId"] as? String == session, let item = current["itemId"] as? String else {
+                autoplaySession = nil
+                report("That handoff is no longer active.")
+                return
             }
-            do {
-                while !Task.isCancelled {
-                    try await Task.sleep(for: .seconds(5))
-                    guard let self, self.autoplayClient === client else { return }
-                    if self.busy { continue }
-                    self.busy = true
-                    defer { self.busy = false }
-                    let reply = try await client.exchange(type: "state", body: [:])
-                    guard let current = reply["current"] as? [String: Any],
-                          current["sessionId"] as? String == session, current["state"] as? String != "error" else { return }
-                }
-            } catch {}
+            let result = try await client.exchange(type: "cancelNext", body: ["sessionId": session, "itemId": item])
+            if result["status"] as? String == "applied" {
+                autoplaySession = nil
+                report("TV autoplay canceled.")
+            } else {
+                report("The TV declined the autoplay command.")
+            }
+        } catch {
+            report("Could not cancel autoplay on this network.")
         }
     }
 
@@ -138,9 +126,9 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
                     Task { await self?.handoff(autoplay: true) }
                 })
             }
-            if autoplayClient != nil {
+            if autoplaySession != nil {
                 dialog.addAction(UIAlertAction(title: "Cancel TV autoplay", style: .default) { [weak self] _ in
-                    self?.stopAutoplay()
+                    Task { await self?.cancelTVAutoplay() }
                 })
             }
             dialog.addAction(UIAlertAction(title: "Forget paired TV", style: .destructive) { [weak self] _ in
@@ -196,6 +184,7 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
                 roku?.stop()
                 roku = nil
                 accountReceiver = device
+                autoplaySession = nil
                 selectedName = device.name
                 ConnectLanPreviewPlatform.shared.updateSelection(connectedName: device.name, guestName: nil)
             } catch {
@@ -288,7 +277,7 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
 
     private func pair(_ code: String) async {
         guard !busy else { return }
-        stopAutoplay()
+        autoplaySession = nil
         busy = true
         defer { busy = false }
         do {
@@ -398,7 +387,7 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
             report("Could not remove the local pairing.")
             return
         }
-        stopAutoplay()
+        autoplaySession = nil
         pairing = nil
         roku?.stop()
         roku = nil
@@ -534,11 +523,8 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         busy = true
         defer { busy = false }
         do {
-            let active = autoplayClient
-            let client: RemoteConnection
-            if let active { client = .tv(active) }
-            else { client = try await connectReceiver() }
-            defer { if active == nil { client.close() } }
+            let client = try await connectReceiver()
+            defer { client.close() }
             let state = try await client.exchange(type: "state", body: [:])
             if let current = state["current"] as? [String: Any], let playback = current["state"] as? String {
                 guard let command, let sessionId = current["sessionId"] as? String,
@@ -601,12 +587,12 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
             report("The stream is missing its playback identity.")
             return
         }
-        stopAutoplay()
+        autoplaySession = nil
         busy = true
         defer { busy = false }
         do {
             let client = try await connectReceiver()
-            defer { if autoplayClient !== client.tv { client.close() } }
+            defer { client.close() }
             var body: [String: Any] = [
                 "title": playback.title ?? "RoosterTV", "contentType": type, "contentId": contentId,
                 "streamUrl": source.url, "positionMs": type == "live" ? Int64(0) : max(0, playback.positionMs)
@@ -627,10 +613,10 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
                     if ConnectPlaybackBridge.shared.snapshot().content == content {
                         ConnectRuntime.shared.finishCastTransfer(url: source.url.trimmingCharacters(in: .whitespacesAndNewlines))
                     }
-                    if autoplay, let direct = client.tv, type == "series", UIApplication.shared.applicationState == .active {
+                    if autoplay, client.tv != nil, type == "series" {
                         let reply = try? await client.exchange(type: "armNext", body: ["sessionId": session, "itemId": item])
                         if reply?["status"] as? String == "applied" {
-                            keepAutoplayConnected(direct, session: session)
+                            autoplaySession = session
                             report("The TV confirmed playback and autoplay.")
                             return
                         }
