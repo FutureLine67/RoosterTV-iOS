@@ -17,8 +17,7 @@ final class ConnectLANListener {
         address: IPv4Address,
         authenticate: @escaping (ConnectLANFrame) -> [String: Any]?,
         isAuthorized: @escaping (String) -> Bool,
-        command: @escaping (ConnectLANFrame) async -> [String: Any],
-        disconnect: @escaping (String) -> Void
+        command: @escaping (ConnectLANFrame) async -> [String: Any]
     ) throws {
         stop()
         guard let localIdentity = sec_identity_create(identity) else { throw ConnectLANFrame.Failure.malformed }
@@ -47,8 +46,6 @@ final class ConnectLANListener {
                         connection.cancel()
                         if self.peer === connection { self.peer = nil; self.peerTask = nil }
                     }
-                    var controller: String?
-                    defer { if let controller { disconnect(controller) } }
                     do {
                         let hello = try await Self.read(connection, sequence: 1, timeout: 5)
                         let sessionAuthorized: () -> Bool
@@ -67,7 +64,6 @@ final class ConnectLANListener {
                                 identity.stillSignedIn() && min(identity.device.expiry, credential.expiry) > Date()
                             }
                             guard sessionAuthorized() else { return }
-                            controller = credential.subject
                             try await Self.send(connection, bytes: proof.reply(type: "result", body: ["accountAuthenticated": true]))
                             sequence = 3
                         } else {
@@ -75,7 +71,6 @@ final class ConnectLANListener {
                                   let authorized = authenticate(hello),
                                   let id = authorized["controllerId"] as? String, isAuthorized(id)
                             else { return }
-                            controller = id
                             sessionAuthorized = { isAuthorized(id) }
                             try await Self.send(connection, bytes: hello.reply(type: "authenticated", body: authorized))
                         }

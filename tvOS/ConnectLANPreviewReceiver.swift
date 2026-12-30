@@ -43,8 +43,7 @@ final class ConnectLANPreviewReceiver: ObservableObject {
                 authenticate: pairing.authenticate, isAuthorized: pairing.isAuthorized,
                 command: { [weak self] frame in
                     await self?.apply(frame) ?? ["status": "unavailable"]
-                },
-                disconnect: { [weak self] _ in self?.cancelNext() }
+                }
             )
             payload = try pairing.issue(host: host, pin: receiver.publicKeyPin)
             localAddress = host
