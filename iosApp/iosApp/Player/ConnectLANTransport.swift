@@ -194,16 +194,7 @@ final class ConnectLANClient {
             guard local.deviceKey.x963Representation == deviceKey.publicKey.x963Representation else {
                 throw ConnectLANAccountCredential.Failure.invalidCredential
             }
-            let identity = try await exchange(type: "accountIdentity", body: [:])
-            guard let remoteCredential = identity["credential"] as? String,
-                  let nonce = identity["nonce"] as? String,
-                  let challenge = ConnectLANAccountCredential.decode(Substring(nonce)),
-                  challenge.count == 32 else { throw Failure.invalidFrame }
-            let receiver = try ConnectLANAccountCredential(remoteCredential, signedBy: issuerKey)
-            guard receiver.subject == local.subject, receiver.matchesReceiverPin(receiverPin),
-                  local.expiry > Date() else {
-                throw ConnectLANAccountCredential.Failure.invalidCredential
-            }
+            let (receiver, challenge) = try await accountChallenge(for: local, issuerKey: issuerKey)
 
             var proofInput = Data("roostertv-connect-account-v1".utf8)
             proofInput.append(challenge)
@@ -218,6 +209,23 @@ final class ConnectLANClient {
             close()
             throw error
         }
+    }
+
+    func accountChallenge(
+        for local: ConnectLANAccountCredential,
+        issuerKey: P256.Signing.PublicKey
+    ) async throws -> (ConnectLANAccountCredential, Data) {
+        let identity = try await exchange(type: "accountIdentity", body: [:], timeoutSeconds: 2)
+        guard let remoteCredential = identity["credential"] as? String,
+              let nonce = identity["nonce"] as? String,
+              let challenge = ConnectLANAccountCredential.decode(Substring(nonce)),
+              challenge.count == 32 else { throw Failure.invalidFrame }
+        let receiver = try ConnectLANAccountCredential(remoteCredential, signedBy: issuerKey)
+        guard receiver.subject == local.subject, receiver.matchesReceiverPin(receiverPin),
+              local.expiry > Date() else {
+            throw ConnectLANAccountCredential.Failure.invalidCredential
+        }
+        return (receiver, challenge)
     }
 
     private func send(_ frame: Data) async throws {

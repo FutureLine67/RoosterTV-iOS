@@ -1,6 +1,7 @@
 package com.nuvio.app.connect
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
@@ -34,13 +35,14 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 
-data class ConnectLanDevice(val id: String, val name: String)
+data class ConnectLanDevice(val id: String, val name: String, val onAccount: Boolean)
 
 interface ConnectLanPreviewPresenter {
     fun show()
     fun discover()
     fun select(id: String)
     fun pairGuest(code: String)
+    fun dismissGuestCode()
     fun scanGuestCode()
 }
 
@@ -95,6 +97,7 @@ object ConnectLanPreviewPlatform {
     internal fun discover() = presenter?.discover()
     internal fun select(id: String) = presenter?.select(id)
     internal fun pairGuest(code: String) = presenter?.pairGuest(code)
+    internal fun dismissGuestCode() = presenter?.dismissGuestCode()
     internal fun scanGuestCode() = presenter?.scanGuestCode()
 }
 
@@ -109,37 +112,56 @@ internal actual fun ConnectLanPreviewButton() {
     val searching by platform.searching.collectAsState()
     val connectedName by platform.connectedName.collectAsState()
     val guestName by platform.guestName.collectAsState()
-    var code by remember { mutableStateOf("") }
     LaunchedEffect(Unit) { platform.discover() }
 
     ConnectSection(title = "TVs on your local network") {
         if (searching) Text("Looking for RoosterTV devices…")
         else if (devices.isEmpty()) Text("No RoosterTV devices found on this network.")
-        devices.forEach { device ->
-            TextButton(onClick = { platform.select(device.id) }) { Text(device.name) }
-        }
         TextButton(onClick = { platform.discover() }, enabled = !searching) { Text("Refresh") }
         connectedName?.let {
             Text("Connected to $it")
             TextButton(onClick = { platform.show() }) { Text("Open remote") }
         }
     }
-    ConnectSection(title = guestName?.let { "Pair with $it" } ?: "Connect with code") {
-        OutlinedTextField(
-            value = code,
-            onValueChange = { code = it },
-            label = { Text("Guest TV code") },
-            visualTransformation = PasswordVisualTransformation(),
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        TextButton(
-            onClick = {
-                platform.pairGuest(code)
-                code = ""
+    if (!searching && devices.isNotEmpty()) {
+        val accountDevices = devices.filter { it.onAccount }
+        val otherDevices = devices.filterNot { it.onAccount }
+        ConnectSection(title = "On your account") {
+            if (accountDevices.isEmpty()) Text("No nearby devices on your account.")
+            accountDevices.forEach { device ->
+                TextButton(onClick = { platform.select(device.id) }) { Text(device.name) }
+            }
+        }
+        ConnectSection(title = "Other devices") {
+            if (otherDevices.isEmpty()) Text("No other nearby devices.")
+            otherDevices.forEach { device ->
+                TextButton(onClick = { platform.select(device.id) }) { Text(device.name) }
+            }
+        }
+    }
+    guestName?.let { name ->
+        var code by remember(name) { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { platform.dismissGuestCode() },
+            title = { Text("Pair with $name") },
+            text = {
+                OutlinedTextField(
+                    value = code,
+                    onValueChange = { code = it },
+                    label = { Text("Code shown on the TV") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             },
-            enabled = code.isNotBlank(),
-        ) { Text("Connect") }
-        TextButton(onClick = { platform.scanGuestCode() }) { Text("Choose QR photo") }
+            confirmButton = {
+                TextButton(onClick = { platform.pairGuest(code) }, enabled = code.isNotBlank()) {
+                    Text("Connect")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { platform.dismissGuestCode() }) { Text("Cancel") }
+            },
+        )
     }
 }

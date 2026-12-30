@@ -26,6 +26,8 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
     private var accountProbeInProgress = false
     private var nearbyDevices: [ConnectLANDiscovery.Address] = []
     private var selectedName: String?
+    private var accountDeviceIDs: Set<String> = []
+    private var guestTarget: ConnectLANDiscovery.Address?
     private var hasReceiver: Bool { pairing != nil || accountReceiver != nil }
 
     private var autoplayClient: ConnectLANClient?
@@ -131,11 +133,15 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
     func discover() {
         guard !accountProbeInProgress else { return }
         accountProbeInProgress = true
+        accountDeviceIDs.removeAll()
         publishDevices(searching: true)
         Task {
             nearbyDevices = (try? await ConnectLANDiscovery().discover()) ?? []
-            publishDevices(searching: false)
-            defer { accountProbeInProgress = false }
+            publishDevices(searching: true)
+            defer {
+                accountProbeInProgress = false
+                publishDevices(searching: false)
+            }
             if let receiver = await findAccountReceiver(nearbyDevices) {
                 selectedName = receiver.name
                 ConnectLanPreviewPlatform.shared.updateSelection(connectedName: receiver.name, guestName: nil)
@@ -153,17 +159,30 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
     }
 
     func select(id: String) {
-        guard let device = nearbyDevices.first(where: { Self.deviceID($0) == id }) else { return }
+        guard !accountProbeInProgress,
+              let device = nearbyDevices.first(where: { Self.deviceID($0) == id }) else { return }
+        if !accountDeviceIDs.contains(id) {
+            guestTarget = device
+            ConnectLanPreviewPlatform.shared.updateSelection(connectedName: selectedName, guestName: device.name)
+            return
+        }
+        guestTarget = nil
         Task {
-            if let client = try? await connectAccount(to: device) {
+            do {
+                let client = try await connectAccount(to: device)
                 client.close()
                 accountReceiver = device
                 selectedName = device.name
                 ConnectLanPreviewPlatform.shared.updateSelection(connectedName: device.name, guestName: nil)
-            } else {
-                ConnectLanPreviewPlatform.shared.updateSelection(connectedName: selectedName, guestName: device.name)
+            } catch {
+                report("Could not connect to \(device.name) on this network.")
             }
         }
+    }
+
+    func dismissGuestCode() {
+        guestTarget = nil
+        ConnectLanPreviewPlatform.shared.updateSelection(connectedName: selectedName, guestName: nil)
     }
 
     func pairGuest(code: String) {
@@ -180,7 +199,10 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
 
     private func publishDevices(searching: Bool) {
         let devices = nearbyDevices.map {
-            ConnectLanDevice(id: Self.deviceID($0), name: $0.name)
+            ConnectLanDevice(
+                id: Self.deviceID($0), name: $0.name,
+                onAccount: accountDeviceIDs.contains(Self.deviceID($0))
+            )
         }
         ConnectLanPreviewPlatform.shared.updateDiscovery(devices: devices, searching: searching)
     }
@@ -248,6 +270,12 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         do {
             let endpoint = try Self.guestEndpoint(from: code)
             let (host, port, pin, secret) = endpoint
+            if let target = guestTarget,
+               target.host != host || target.port != port ||
+                (target.candidatePin != nil && target.candidatePin != pin) {
+                report("Enter the code shown on \(target.name).")
+                return
+            }
             let client = try ConnectLANClient(host: host, port: port, pin: pin)
             defer { client.close() }
             let result = try await client.exchange(type: "pair", body: ["secret": secret])
@@ -257,6 +285,7 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
             try Self.savePairing(saved)
             pairing = saved
             accountReceiver = nil
+            guestTarget = nil
             selectedName = nearbyDevices.first(where: { $0.host == host && $0.port == port })?.name ?? host
             ConnectLanPreviewPlatform.shared.updateSelection(connectedName: selectedName, guestName: nil)
             report("TV paired on your local network.")
@@ -356,20 +385,30 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
     }
 
     private func findAccountReceiver(_ endpoints: [ConnectLANDiscovery.Address]) async -> ConnectLANDiscovery.Address? {
-        for endpoint in endpoints where endpoint.candidatePin != nil {
-            if let client = try? await connectAccount(to: endpoint) {
-                client.close()
-                accountReceiver = endpoint
-                return endpoint
+        let previous = accountReceiver
+        accountReceiver = nil
+        guard endpoints.contains(where: { $0.candidatePin != nil }),
+              let (credential, issuer) = try? await accountCredential(),
+              let local = try? ConnectLANAccountCredential(credential, signedBy: issuer) else { return nil }
+        for endpoint in endpoints {
+            guard let pin = endpoint.candidatePin,
+                  let client = try? ConnectLANClient(host: endpoint.host, port: endpoint.port, pin: pin) else { continue }
+            defer { client.close() }
+            if (try? await client.accountChallenge(for: local, issuerKey: issuer)) != nil {
+                accountDeviceIDs.insert(Self.deviceID(endpoint))
             }
         }
-        accountReceiver = nil
-        return nil
+        let accountDevices = endpoints.filter { accountDeviceIDs.contains(Self.deviceID($0)) }
+        let preferred = accountDevices.first { $0 == previous }
+        guard let first = preferred ?? accountDevices.first,
+              let client = try? await connectAccount(to: first, credential: credential, issuer: issuer) else { return nil }
+        client.close()
+        accountReceiver = first
+        return first
     }
 
-    private func connectAccount(to endpoint: ConnectLANDiscovery.Address) async throws -> ConnectLANClient {
-        guard let pin = endpoint.candidatePin,
-              let text = Bundle.main.object(forInfoDictionaryKey: "RoosterAccountDeviceIssuerSPKI") as? String,
+    private func accountCredential() async throws -> (String, P256.Signing.PublicKey) {
+        guard let text = Bundle.main.object(forInfoDictionaryKey: "RoosterAccountDeviceIssuerSPKI") as? String,
               let der = ConnectLANAccountCredential.decode(Substring(text)), let issuer = try? P256.Signing.PublicKey(derRepresentation: der) else {
             throw ConnectLANClient.Failure.disconnected
         }
@@ -379,6 +418,18 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         guard let credential = try await ConnectLanPreviewPlatform.shared.requestDeviceCredential(x: x, y: y) else {
             throw ConnectLANClient.Failure.disconnected
         }
+        return (credential, issuer)
+    }
+
+    private func connectAccount(to endpoint: ConnectLANDiscovery.Address) async throws -> ConnectLANClient {
+        let (credential, issuer) = try await accountCredential()
+        return try await connectAccount(to: endpoint, credential: credential, issuer: issuer)
+    }
+
+    private func connectAccount(
+        to endpoint: ConnectLANDiscovery.Address, credential: String, issuer: P256.Signing.PublicKey
+    ) async throws -> ConnectLANClient {
+        guard let pin = endpoint.candidatePin else { throw ConnectLANClient.Failure.disconnected }
         let client = try ConnectLANClient(host: endpoint.host, port: endpoint.port, pin: pin)
         try await client.authenticateAccount(credential: credential, deviceKey: accountDeviceKey, issuerKey: issuer)
         return client
