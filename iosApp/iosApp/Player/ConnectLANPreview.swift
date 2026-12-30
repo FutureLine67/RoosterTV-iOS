@@ -1,5 +1,6 @@
 import ComposeApp
 import CoreImage
+import CryptoKit
 import ImageIO
 import PhotosUI
 import Security
@@ -20,6 +21,10 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
 
     private var pairing = ConnectLANPreview.loadPairing()
     private var busy = false
+    private let accountDeviceKey = P256.Signing.PrivateKey()
+    private var accountReceiver: ConnectLANDiscovery.Address?
+    private var accountProbeInProgress = false
+    private var hasReceiver: Bool { pairing != nil || accountReceiver != nil }
     private var autoplayClient: ConnectLANClient?
     private var autoplayTask: Task<Void, Never>?
 
@@ -66,11 +71,11 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         guard let host = presenter(), !busy else { return }
         let dialog = UIAlertController(
             title: "Rooster TV Connect",
-            message: "Looking for TVs on your local network…",
+            message: "Looking for TVs on your local networkÃ¢â‚¬Â¦",
             preferredStyle: .alert
         )
         dialog.addTextField {
-            $0.placeholder = "TV pairing QR contents"
+            $0.placeholder = "Guest TV code"
             $0.isSecureTextEntry = true
             $0.autocorrectionType = .no
         }
@@ -91,6 +96,8 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
                 let address = dialog?.textFields?.last?.text ?? ""
                 Task { await self?.reconnectManually(address) }
             })
+        }
+        if hasReceiver {
             dialog.addAction(UIAlertAction(title: "Check paired TV", style: .default) { [weak self] _ in
                 Task { await self?.check() }
             })
@@ -136,6 +143,17 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
             } else {
                 let names = nearby.map { "\($0.name) (\($0.host))" }.joined(separator: "\n")
                 dialog.message = "TVs found on your local network:\n\(names)"
+                if let receiver = await self.findAccountReceiver(nearby), dialog.presentingViewController != nil {
+                    dialog.message = "Connected to \(receiver.name) on your local network.\n\n\(names)"
+                    if !dialog.actions.contains(where: { $0.title == "Check paired TV" }) {
+                        dialog.addAction(UIAlertAction(title: "Open TV controls", style: .default) { [weak self] _ in
+                            Task { @MainActor in
+                                try? await Task.sleep(for: .milliseconds(400))
+                                self?.show()
+                            }
+                        })
+                    }
+                }
             }
         }
     }
@@ -201,13 +219,8 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         busy = true
         defer { busy = false }
         do {
-            guard code.utf8.count <= 1024,
-                  let data = try JSONSerialization.jsonObject(with: Data(code.utf8)) as? [String: Any],
-                  data["v"] as? Int == 1, let host = data["host"] as? String,
-                  let rawPort = data["port"] as? Int, let port = UInt16(exactly: rawPort),
-                  let pin = data["pin"] as? String, let secret = data["secret"] as? String,
-                  secret.utf8.count == 43
-            else { throw ConnectLANClient.Failure.invalidFrame }
+            let endpoint = try Self.guestEndpoint(from: code)
+            let (host, port, pin, secret) = endpoint
             let client = try ConnectLANClient(host: host, port: port, pin: pin)
             defer { client.close() }
             let result = try await client.exchange(type: "pair", body: ["secret": secret])
@@ -220,6 +233,31 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         } catch {
             report("Could not pair with the TV on this network.")
         }
+    }
+
+    private static func guestEndpoint(from input: String) throws -> (String, UInt16, String, String) {
+        let code = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard code.utf8.count <= 1024 else { throw ConnectLANClient.Failure.invalidFrame }
+        if code.hasPrefix("RT1-") {
+            let encoded = code.dropFirst(4).filter { !$0.isWhitespace }
+            let base64 = encoded.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+            guard encoded.count == 94, let bytes = Data(base64Encoded: base64 + "=="),
+                  bytes.count == 70, ConnectLANTransport.base64URL(bytes) == encoded else {
+                throw ConnectLANClient.Failure.invalidFrame
+            }
+            let host = bytes.prefix(4).map { String($0) }.joined(separator: ".")
+            let port = (UInt16(bytes[4]) << 8) | UInt16(bytes[5])
+            let pin = ConnectLANTransport.base64URL(bytes[6..<38])
+            let secret = ConnectLANTransport.base64URL(bytes[38..<70])
+            return (host, port, pin, secret)
+        }
+        guard let data = try JSONSerialization.jsonObject(with: Data(code.utf8)) as? [String: Any],
+              data["v"] as? Int == 1, let host = data["host"] as? String,
+              let rawPort = data["port"] as? Int, let port = UInt16(exactly: rawPort),
+              let pin = data["pin"] as? String, let secret = data["secret"] as? String,
+              secret.utf8.count == 43
+        else { throw ConnectLANClient.Failure.invalidFrame }
+        return (host, port, pin, secret)
     }
 
     private static var pairingQuery: [String: Any] {
@@ -284,6 +322,45 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         }
     }
 
+    private func findAccountReceiver(_ endpoints: [ConnectLANDiscovery.Address]) async -> ConnectLANDiscovery.Address? {
+        if let accountReceiver, endpoints.contains(accountReceiver) { return accountReceiver }
+        guard !accountProbeInProgress, endpoints.contains(where: { $0.candidatePin != nil }) else { return nil }
+        accountProbeInProgress = true
+        defer { accountProbeInProgress = false }
+        for endpoint in endpoints where endpoint.candidatePin != nil {
+            if let client = try? await connectAccount(to: endpoint) {
+                client.close()
+                accountReceiver = endpoint
+                return endpoint
+            }
+        }
+        accountReceiver = nil
+        return nil
+    }
+
+    private func connectAccount(to endpoint: ConnectLANDiscovery.Address) async throws -> ConnectLANClient {
+        guard let pin = endpoint.candidatePin,
+              let text = Bundle.main.object(forInfoDictionaryKey: "RoosterAccountDeviceIssuerSPKI") as? String,
+              let der = ConnectLANAccountCredential.decode(Substring(text)), let issuer = try? P256.Signing.PublicKey(derRepresentation: der) else {
+            throw ConnectLANClient.Failure.disconnected
+        }
+        let point = accountDeviceKey.publicKey.x963Representation
+        let x = ConnectLANTransport.base64URL(point[1..<33])
+        let y = ConnectLANTransport.base64URL(point[33..<65])
+        guard let credential = try await ConnectLanPreviewPlatform.shared.requestDeviceCredential(x: x, y: y) else {
+            throw ConnectLANClient.Failure.disconnected
+        }
+        let client = try ConnectLANClient(host: endpoint.host, port: endpoint.port, pin: pin)
+        try await client.authenticateAccount(credential: credential, deviceKey: accountDeviceKey, issuerKey: issuer)
+        return client
+    }
+
+    private func connectReceiver() async throws -> ConnectLANClient {
+        if let pairing { return try await reconnect(to: pairing) }
+        if let accountReceiver { return try await connectAccount(to: accountReceiver) }
+        throw ConnectLANClient.Failure.disconnected
+    }
+
     private func reconnect(to pairing: Pairing, rediscover: Bool = true) async throws -> ConnectLANClient {
         func authenticate(host: String, port: UInt16) async throws -> ConnectLANClient {
             let client = try ConnectLANClient(host: host, port: port, pin: pairing.pin)
@@ -325,14 +402,14 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
     }
 
     private func check(_ command: RemoteCommand? = nil) async {
-        guard let pairing, !busy else { return }
+        guard hasReceiver, !busy else { return }
         busy = true
         defer { busy = false }
         do {
             let active = autoplayClient
             let client: ConnectLANClient
             if let active { client = active }
-            else { client = try await reconnect(to: pairing) }
+            else { client = try await connectReceiver() }
             defer { if active == nil { client.close() } }
             let state = try await client.exchange(type: "state", body: [:])
             if let current = state["current"] as? [String: Any], let playback = current["state"] as? String {
@@ -378,7 +455,7 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
     }
 
     private func handoff(autoplay: Bool = false) async {
-        guard let pairing, !busy else { return }
+        guard hasReceiver, !busy else { return }
         let playback = ConnectPlaybackBridge.shared.snapshot()
         guard let content = playback.content, let source = ConnectPlaybackBridge.shared.mediaSource(),
               source.headers.isEmpty else {
@@ -400,7 +477,7 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         busy = true
         defer { busy = false }
         do {
-            let client = try await reconnect(to: pairing)
+            let client = try await connectReceiver()
             defer { if autoplayClient !== client { client.close() } }
             var body: [String: Any] = [
                 "title": playback.title ?? "RoosterTV", "contentType": type, "contentId": contentId,
