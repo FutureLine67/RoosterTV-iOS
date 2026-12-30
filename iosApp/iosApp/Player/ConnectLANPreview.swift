@@ -613,7 +613,7 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
                     if ConnectPlaybackBridge.shared.snapshot().content == content {
                         ConnectRuntime.shared.finishCastTransfer(url: source.url.trimmingCharacters(in: .whitespacesAndNewlines))
                     }
-                    if autoplay, client.tv != nil, type == "series" {
+                    if autoplay, type == "series" {
                         let reply = try? await client.exchange(type: "armNext", body: ["sessionId": session, "itemId": item])
                         if reply?["status"] as? String == "applied" {
                             autoplaySession = session
