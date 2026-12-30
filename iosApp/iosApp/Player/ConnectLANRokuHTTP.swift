@@ -307,7 +307,7 @@ extension ConnectLANRokuHTTP {
         var interfaces: UnsafeMutablePointer<ifaddrs>?
         guard getifaddrs(&interfaces) == 0, let interfaces else { return nil }
         defer { freeifaddrs(interfaces) }
-        for entry in sequence(first: interfaces, next: { $0.pointee.ifa_next }) {
+        for entry in Swift.sequence(first: interfaces, next: { $0.pointee.ifa_next }) {
             let item = entry.pointee
             guard String(cString: item.ifa_name) == "en0", let address = item.ifa_addr,
                   Int32(address.pointee.sa_family) == AF_INET else { continue }
