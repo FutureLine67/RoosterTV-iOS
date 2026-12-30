@@ -16,6 +16,33 @@ final class ConnectLANPairing {
         return String(decoding: payload, as: UTF8.self)
     }
 
+    static func guestCode(from payload: String) -> String? {
+        guard let fields = (try? JSONSerialization.jsonObject(with: Data(payload.utf8))) as? [String: Any],
+              let host = fields["host"] as? String,
+              let port = fields["port"] as? Int, let destination = UInt16(exactly: port), destination > 0,
+              let pin = fields["pin"] as? String, let secret = fields["secret"] as? String,
+              let pinBytes = decodeGuestField(pin), let secretBytes = decodeGuestField(secret) else { return nil }
+        let octets = host.split(separator: ".", omittingEmptySubsequences: false).compactMap { UInt8($0) }
+        guard octets.count == 4, octets.map({ String($0) }).joined(separator: ".") == host else { return nil }
+        let endpoint = Data(octets + [UInt8(destination >> 8), UInt8(destination & 255)])
+        return "RT1-" + encodeGuestField(endpoint + pinBytes + secretBytes)
+    }
+
+    private static func decodeGuestField(_ field: String) -> Data? {
+        guard field.utf8.count == 43,
+              let bytes = Data(base64Encoded: field.replacingOccurrences(of: "-", with: "+")
+                .replacingOccurrences(of: "_", with: "/") + "="),
+              bytes.count == 32, encodeGuestField(bytes) == field else { return nil }
+        return bytes
+    }
+
+    private static func encodeGuestField(_ data: Data) -> String {
+        data.base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "=", with: "")
+    }
+
     func authenticate(_ frame: ConnectLANFrame) -> [String: Any]? {
         switch frame.type {
         case "pair":
@@ -52,10 +79,7 @@ final class ConnectLANPairing {
             SecRandomCopyBytes(kSecRandomDefault, buffer.count, buffer.baseAddress!)
         }
         guard status == errSecSuccess else { throw ConnectLANFrame.Failure.malformed }
-        return bytes.base64EncodedString()
-            .replacingOccurrences(of: "+", with: "-")
-            .replacingOccurrences(of: "/", with: "_")
-            .replacingOccurrences(of: "=", with: "")
+        return encodeGuestField(bytes)
     }
 
     private static func digest(_ token: String) -> Data { Data(SHA256.hash(data: Data(token.utf8))) }

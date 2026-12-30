@@ -143,6 +143,24 @@ struct Playing: Identifiable {
     var displayStorageOwner: String { guest ? "guest" : displayIdentity.isEmpty ? generation.uuidString : displayIdentity }
     var connectSignedIn: Bool { !token.isEmpty && !guest }
     func connectToken() -> String { token }
+
+    func issueLocalDeviceCredential(x: String, y: String) async throws -> String? {
+        guard connectSignedIn, let url = URL(string: backend + "/api/account/device-credential") else { return nil }
+        let owner = generation
+        var request = URLRequest(url: url, timeoutInterval: 4)
+        request.httpMethod = "POST"
+        request.httpShouldHandleCookies = false
+        request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONSerialization.data(withJSONObject: [
+            "publicKey": ["kty": "EC", "crv": "P-256", "x": x, "y": y]
+        ])
+        let (bytes, response) = try await privateSession.data(for: request)
+        guard generation == owner, connectSignedIn, bytes.count <= 4096,
+              (response as? HTTPURLResponse)?.statusCode == 200,
+              let result = try JSONSerialization.jsonObject(with: bytes) as? [String: Any] else { return nil }
+        return result["credential"] as? String
+    }
     // Same-account handoff selects the verified phone profile on this TV only.
     // It never writes the account-wide default and never loads channels.
     @discardableResult

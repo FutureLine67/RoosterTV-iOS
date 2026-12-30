@@ -1,4 +1,6 @@
+import CryptoKit
 import Darwin
+import Security
 import AVFoundation
 import Foundation
 import Network
@@ -14,6 +16,7 @@ final class ConnectLANPreviewReceiver: ObservableObject {
     private let listener = ConnectLANListener()
     private let pairing = ConnectLANPairing()
     private var expiry: Task<Void, Never>?
+    private var accountIdentity: ConnectLANAccountIdentity?
     weak var owner: ConnectReceiver?
     private weak var player: AVPlayer?
     private var itemId: UUID?
@@ -34,7 +37,9 @@ final class ConnectLANPreviewReceiver: ObservableObject {
         do {
             let receiver = try ConnectLANIdentity.load()
             try listener.start(
-                identity: receiver.identity, label: "RoosterTV Apple TV", address: address,
+                identity: receiver.identity, pin: receiver.publicKeyPin,
+                accountIdentity: { [weak self] in try await self?.verifiedIdentity(receiver.identity) },
+                label: "RoosterTV Apple TV", address: address,
                 authenticate: pairing.authenticate, isAuthorized: pairing.isAuthorized,
                 command: { [weak self] frame in
                     await self?.apply(frame) ?? ["status": "unavailable"]
@@ -63,10 +68,38 @@ final class ConnectLANPreviewReceiver: ObservableObject {
         expiry = nil
         listener.stop()
         pairing.clear()
-        payload = nil
+        accountIdentity = nil
         localAddress = nil
+        payload = nil
         running = false
     }
+
+    private func verifiedIdentity(_ identity: SecIdentity) async throws -> ConnectLANAccountIdentity? {
+        if let cached = accountIdentity, cached.stillSignedIn(), cached.device.expiry.timeIntervalSinceNow > 15 {
+            return cached
+        }
+        guard let account = owner?.account, account.connectSignedIn,
+              let spki = ConnectLANAccountCredential.decode(Self.issuerSpki) else { return nil }
+        var certificate: SecCertificate?
+        guard SecIdentityCopyCertificate(identity, &certificate) == errSecSuccess, let certificate,
+              let key = SecCertificateCopyKey(certificate),
+              let point = SecKeyCopyExternalRepresentation(key, nil) as Data?, point.count == 65 else { return nil }
+        let generation = account.generation
+        let x = ConnectLANAccountCredential.encode(point[1..<33])
+        let y = ConnectLANAccountCredential.encode(point[33..<65])
+        guard let issued = try await account.issueLocalDeviceCredential(x: x, y: y),
+              account.generation == generation, account.connectSignedIn else { return nil }
+        let issuer = try P256.Signing.PublicKey(derRepresentation: spki)
+        let device = try ConnectLANAccountCredential(issued, signedBy: issuer)
+        guard device.deviceKey.x963Representation == point else { return nil }
+        let cached = ConnectLANAccountIdentity(encoded: issued, device: device, issuer: issuer) { [weak account] in
+            account?.generation == generation && account?.connectSignedIn == true
+        }
+        accountIdentity = cached
+        return cached
+    }
+
+    private static let issuerSpki: Substring = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAELeHAIwrSEi9ysgciMx3iPltJb3GH7fyFuQrHWwSBOHlQTty6AX0l07oniTev_keX3CXe5dZsHOVYQmHNPFyiMg"
 
     func attach(_ player: AVPlayer, item: Playing) {
         self.player = player
@@ -246,6 +279,10 @@ struct ConnectLANReceiverSettings: View {
         VStack(alignment: .leading, spacing: 16) {
             Button(receiver.running ? "Stop local receiver" : "Start local pairing preview") {
                 if receiver.running { receiver.stop() } else { receiver.start() }
+            }
+            if let payload = receiver.payload, let code = ConnectLANPairing.guestCode(from: payload) {
+                Text("Guest TV code")
+                Text(code).font(.system(.body, design: .monospaced))
             }
             if let payload = receiver.payload, let image = makeQR(payload) {
                 Image(uiImage: image).interpolation(.none)

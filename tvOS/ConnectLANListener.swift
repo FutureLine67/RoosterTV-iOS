@@ -11,6 +11,8 @@ final class ConnectLANListener {
 
     func start(
         identity: SecIdentity,
+        pin: String,
+        accountIdentity: @escaping () async throws -> ConnectLANAccountIdentity?,
         label: String,
         address: IPv4Address,
         authenticate: @escaping (ConnectLANFrame) -> [String: Any]?,
@@ -30,7 +32,7 @@ final class ConnectLANListener {
         let listener = try NWListener(using: parameters)
         listener.service = NWListener.Service(
             name: label, type: "_roostertv-connect._tcp",
-            txtRecord: NetService.data(fromTXTRecord: ["v": Data("1".utf8)])
+            txtRecord: NetService.data(fromTXTRecord: ["v": Data("1".utf8), "pin": Data(pin.utf8)])
         )
         listener.newConnectionHandler = { [weak self] connection in
             Task { @MainActor in
@@ -49,16 +51,37 @@ final class ConnectLANListener {
                     defer { if let controller { disconnect(controller) } }
                     do {
                         let hello = try await Self.read(connection, sequence: 1, timeout: 5)
-                        guard ["pair", "authenticate"].contains(hello.type),
-                              let authorized = authenticate(hello),
-                              let id = authorized["controllerId"] as? String, isAuthorized(id)
-                        else { return }
-                        controller = id
-                        try await Self.send(connection, bytes: hello.reply(type: "authenticated", body: authorized))
+                        let sessionAuthorized: () -> Bool
                         var sequence = 2
+                        if hello.type == "accountIdentity" {
+                            guard let identity = try await accountIdentity(), identity.stillSignedIn(),
+                                  identity.device.expiry > Date() else { return }
+                            let challenge = try ConnectLANAccountIdentity.challenge()
+                            try await Self.send(connection, bytes: hello.reply(type: "result", body: [
+                                "credential": identity.encoded,
+                                "nonce": ConnectLANAccountCredential.encode(challenge)
+                            ]))
+                            let proof = try await Self.read(connection, sequence: 2, timeout: 5)
+                            let credential = try identity.authenticate(proof, challenge: challenge)
+                            sessionAuthorized = {
+                                identity.stillSignedIn() && min(identity.device.expiry, credential.expiry) > Date()
+                            }
+                            guard sessionAuthorized() else { return }
+                            controller = credential.subject
+                            try await Self.send(connection, bytes: proof.reply(type: "result", body: ["accountAuthenticated": true]))
+                            sequence = 3
+                        } else {
+                            guard ["pair", "authenticate"].contains(hello.type),
+                                  let authorized = authenticate(hello),
+                                  let id = authorized["controllerId"] as? String, isAuthorized(id)
+                            else { return }
+                            controller = id
+                            sessionAuthorized = { isAuthorized(id) }
+                            try await Self.send(connection, bytes: hello.reply(type: "authenticated", body: authorized))
+                        }
                         while !Task.isCancelled {
                             let frame = try await Self.read(connection, sequence: sequence, timeout: 15)
-                            guard isAuthorized(id) else { return }
+                            guard sessionAuthorized() else { return }
                             let body = frame.type == "ping" ? [:] : await command(frame)
                             try await Self.send(connection, bytes: frame.reply(type: "result", body: body))
                             sequence += 1
