@@ -1,7 +1,7 @@
 name: iOS LAN source check
 on:
   push:
-    branches: ['codex/ios-lan-connect']
+    branches: ['codex/ios-lan-connect', 'codex/ios-account-lan-validation']
     paths:
       - 'iosApp/iosApp/Player/ConnectLAN*.swift'
       - 'iosApp/iosApp.xcodeproj/**'
