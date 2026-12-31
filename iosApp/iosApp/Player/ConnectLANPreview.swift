@@ -23,6 +23,7 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
     private var busy = false
     private let accountDeviceKey = P256.Signing.PrivateKey()
     private var accountReceiver: ConnectLANDiscovery.Address?
+    private var accountReceiverOwner: String?
     private var accountProbeInProgress = false
     private var nearbyDevices: [ConnectLANDiscovery.Address] = []
     private var selectedName: String?
@@ -486,7 +487,6 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
 
     private func findAccountReceiver(_ endpoints: [ConnectLANDiscovery.Address]) async -> ConnectLANDiscovery.Address? {
         let previous = accountReceiver
-        accountReceiver = nil
         let accountId = ConnectLanPreviewPlatform.shared.signedInAccountId()
         let account = endpoints.contains { $0.candidatePin != nil || $0.supportsReverseAccount }
             ? (try? await accountCredential()) : nil
@@ -508,6 +508,8 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
             }
         }
         if let roku, roku.isConnected { return nil }
+        accountReceiver = nil
+        accountReceiverOwner = nil
         let accountDevices = endpoints.filter { accountDeviceIDs.contains(Self.deviceID($0)) }
         var candidates = accountDevices
         if let preferredIndex = candidates.firstIndex(where: { $0 == previous }) {
@@ -572,7 +574,6 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
                 throw error
             }
             roku = endpoint
-            accountReceiver = nil
         } else {
             guard let (credential, issuer) = account else { throw ConnectLANClient.Failure.disconnected }
             let client = try await connectAccount(to: device, credential: credential, issuer: issuer)
@@ -580,8 +581,9 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
             try Task.checkCancellation()
             roku?.stop()
             roku = nil
-            accountReceiver = device
         }
+        accountReceiver = device
+        accountReceiverOwner = accountId
     }
 
     private func rokuProofKeys() async throws -> [ConnectLANRokuHTTP.RokuProofKey] {
@@ -618,13 +620,30 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
     ) async throws -> ConnectLANClient {
         guard let pin = endpoint.candidatePin else { throw ConnectLANClient.Failure.disconnected }
         let client = try ConnectLANClient(host: endpoint.host, port: endpoint.port, pin: pin)
-        try await client.authenticateAccount(credential: credential, deviceKey: accountDeviceKey, issuerKey: issuer)
-        return client
+        do {
+            try await client.authenticateAccount(credential: credential, deviceKey: accountDeviceKey, issuerKey: issuer)
+            return client
+        } catch {
+            client.close()
+            throw error
+        }
     }
 
     private func connectReceiver() async throws -> RemoteConnection {
         if let roku, roku.isConnected { return .roku(roku) }
-        if let accountReceiver { return .tv(try await connectAccount(to: accountReceiver)) }
+        if let accountReceiver {
+            guard let owner = accountReceiverOwner, ConnectLanPreviewPlatform.shared.signedInAccountId() == owner else {
+                throw ConnectLANClient.Failure.disconnected
+            }
+            if accountReceiver.transport == "roku-https-poll" {
+                let account = accountReceiver.supportsRokuAccount ? nil : (try await accountCredential())
+                let keys = accountReceiver.supportsRokuAccount ? (try await rokuProofKeys()) : []
+                try await selectAccountReceiver(accountReceiver, account: account, rokuKeys: keys, accountId: owner)
+                guard let roku else { throw ConnectLANClient.Failure.disconnected }
+                return .roku(roku)
+            }
+            return .tv(try await connectAccount(to: accountReceiver))
+        }
         if let pairing { return .tv(try await reconnect(to: pairing)) }
         throw ConnectLANClient.Failure.disconnected
     }
