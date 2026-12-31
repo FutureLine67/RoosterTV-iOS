@@ -219,6 +219,57 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         showQRPhotoPicker()
     }
 
+    func findByAddress() {
+        guard !busy, !accountProbeInProgress, let host = presenter() else { return }
+        let dialog = UIAlertController(title: "Find TV by local address", message: nil, preferredStyle: .alert)
+        dialog.addTextField {
+            $0.placeholder = "TV local IP address"
+            $0.keyboardType = .numbersAndPunctuation
+            $0.autocorrectionType = .no
+        }
+        dialog.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        dialog.addAction(UIAlertAction(title: "Find TV", style: .default) { [weak self, weak dialog] _ in
+            let address = dialog?.textFields?.first?.text ?? ""
+            Task { await self?.findLocalReceiver(address) }
+        })
+        host.present(dialog, animated: true)
+    }
+
+    private func findLocalReceiver(_ input: String) async {
+        guard !busy, !accountProbeInProgress else { return }
+        let host = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard ConnectLANTransport.isLocalIPv4(host) else {
+            report("Enter the TV’s local IPv4 address.")
+            return
+        }
+        busy = true
+        defer { busy = false }
+        let accountId = ConnectLanPreviewPlatform.shared.signedInAccountId()
+        do {
+            let device = try await ConnectLANRokuHTTP.identify(host: host)
+            let id = Self.deviceID(device)
+            nearbyDevices.removeAll { Self.deviceID($0) == id }
+            nearbyDevices.append(device)
+            accountDeviceIDs.remove(id)
+            defer { publishDevices(searching: false) }
+            let account = device.supportsReverseAccount ? (try? await accountCredential()) : nil
+            let keys = device.supportsRokuAccount ? (try? await rokuProofKeys()) ?? [] : []
+            if await ownsReverseReceiver(device, account: account, rokuKeys: keys) {
+                accountDeviceIDs.insert(id)
+                try await selectAccountReceiver(device, account: account, rokuKeys: keys, accountId: accountId)
+                guestTarget = nil
+                selectedName = device.name
+                autoplaySession = nil
+                ConnectLanPreviewPlatform.shared.updateSelection(connectedName: selectedName, guestName: nil)
+            } else {
+                guestTarget = device
+                ConnectLanPreviewPlatform.shared.updateSelection(connectedName: selectedName, guestName: device.name)
+            }
+        } catch {
+            report("Could not connect to RoosterTV at that local address.")
+        }
+    }
+
     private static func deviceID(_ device: ConnectLANDiscovery.Address) -> String {
         "\(device.host):\(device.port)"
     }
@@ -441,23 +492,13 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
             ? (try? await accountCredential()) : nil
         let keys = endpoints.contains(where: \.supportsRokuAccount) ? (try? await rokuProofKeys()) ?? [] : []
         for endpoint in endpoints {
-            if endpoint.supportsRokuAccount {
-                if !keys.isEmpty, (try? await ConnectLANRokuHTTP.probeRokuAccount(
-                    host: endpoint.host, port: endpoint.port, keys: keys
-                )) != nil {
+            if endpoint.supportsRokuAccount || endpoint.supportsReverseAccount {
+                if await ownsReverseReceiver(endpoint, account: account, rokuKeys: keys) {
                     accountDeviceIDs.insert(Self.deviceID(endpoint))
                 }
                 continue
             }
             guard let (credential, issuer) = account else { continue }
-            if endpoint.supportsReverseAccount {
-                if (try? await ConnectLANRokuHTTP.probeAccount(
-                    host: endpoint.host, port: endpoint.port, credential: credential, key: accountDeviceKey, issuer: issuer
-                )) != nil {
-                    accountDeviceIDs.insert(Self.deviceID(endpoint))
-                }
-                continue
-            }
             guard let local = try? ConnectLANAccountCredential(credential, signedBy: issuer),
                   let pin = endpoint.candidatePin,
                   let client = try? ConnectLANClient(host: endpoint.host, port: endpoint.port, pin: pin) else { continue }
@@ -483,6 +524,21 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
             }
         }
         return nil
+    }
+
+    private func ownsReverseReceiver(
+        _ device: ConnectLANDiscovery.Address, account: (String, P256.Signing.PublicKey)?,
+        rokuKeys: [ConnectLANRokuHTTP.RokuProofKey]
+    ) async -> Bool {
+        if device.supportsRokuAccount, !rokuKeys.isEmpty {
+            return (try? await ConnectLANRokuHTTP.probeRokuAccount(host: device.host, port: device.port, keys: rokuKeys)) != nil
+        }
+        if device.supportsReverseAccount, let (credential, issuer) = account {
+            return (try? await ConnectLANRokuHTTP.probeAccount(
+                host: device.host, port: device.port, credential: credential, key: accountDeviceKey, issuer: issuer
+            )) != nil
+        }
+        return false
     }
 
     private func selectAccountReceiver(

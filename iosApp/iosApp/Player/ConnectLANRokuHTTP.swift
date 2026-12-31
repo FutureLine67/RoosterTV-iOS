@@ -115,6 +115,17 @@ final class ConnectLANRokuHTTP {
         try await waitForPairing()
     }
 
+    static func identify(host: String) async throws -> ConnectLANDiscovery.Address {
+        let reply = try await request(host: host, port: 47654, path: "identity")
+        guard reply["v"] as? Int == 1, reply["transport"] as? String == "roku-https-poll",
+              let name = reply["name"] as? String, !name.isEmpty, name.utf8.count <= 80,
+              name.rangeOfCharacter(from: .controlCharacters) == nil else { throw Failure.invalidRequest }
+        let account = reply["account"] as? String
+        return ConnectLANDiscovery.Address(name: name, host: host, port: 47654, candidatePin: nil,
+                                           transport: "roku-https-poll", supportsReverseAccount: account == "reverse-v1",
+                                           supportsRokuAccount: account == "roku-proof-v1")
+    }
+
     private static func request(host: String, port: UInt16, path: String, body: Data? = nil) async throws -> [String: Any] {
         guard ConnectLANTransport.isLocalIPv4(host), let address = IPv4Address(host), port == 47654 else {
             throw Failure.invalidRequest
