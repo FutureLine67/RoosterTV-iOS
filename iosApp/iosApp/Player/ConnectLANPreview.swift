@@ -441,12 +441,20 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
             }
         }
         let accountDevices = endpoints.filter { accountDeviceIDs.contains(Self.deviceID($0)) }
-        let preferred = accountDevices.first { $0 == previous }
-        guard let first = preferred ?? accountDevices.first,
-              let client = try? await connectAccount(to: first, credential: credential, issuer: issuer) else { return nil }
-        client.close()
-        accountReceiver = first
-        return first
+        var candidates = accountDevices
+        if let preferredIndex = candidates.firstIndex(where: { $0 == previous }) {
+            let preferred = candidates.remove(at: preferredIndex)
+            candidates.insert(preferred, at: 0)
+        }
+        for candidate in candidates {
+            guard !Task.isCancelled else { return nil }
+            guard let client = try? await connectAccount(to: candidate, credential: credential, issuer: issuer) else { continue }
+            client.close()
+            guard !Task.isCancelled else { return nil }
+            accountReceiver = candidate
+            return candidate
+        }
+        return nil
     }
 
     private func accountCredential() async throws -> (String, P256.Signing.PublicKey) {
