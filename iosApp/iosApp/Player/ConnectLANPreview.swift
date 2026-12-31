@@ -180,15 +180,16 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         }
         guestTarget = nil
         busy = true
+        let accountId = ConnectLanPreviewPlatform.shared.signedInAccountId()
         Task {
             defer { busy = false }
             do {
                 if device.supportsRokuAccount {
                     let keys = try await rokuProofKeys()
-                    try await selectAccountReceiver(device, account: nil, rokuKeys: keys)
+                    try await selectAccountReceiver(device, account: nil, rokuKeys: keys, accountId: accountId)
                 } else {
                     let account = try await accountCredential()
-                    try await selectAccountReceiver(device, account: account, rokuKeys: [])
+                    try await selectAccountReceiver(device, account: account, rokuKeys: [], accountId: accountId)
                 }
                 autoplaySession = nil
                 selectedName = device.name
@@ -435,6 +436,7 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
     private func findAccountReceiver(_ endpoints: [ConnectLANDiscovery.Address]) async -> ConnectLANDiscovery.Address? {
         let previous = accountReceiver
         accountReceiver = nil
+        let accountId = ConnectLanPreviewPlatform.shared.signedInAccountId()
         let account = endpoints.contains { $0.candidatePin != nil || $0.supportsReverseAccount }
             ? (try? await accountCredential()) : nil
         let keys = endpoints.contains(where: \.supportsRokuAccount) ? (try? await rokuProofKeys()) ?? [] : []
@@ -474,7 +476,7 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         for candidate in candidates {
             guard !Task.isCancelled else { return nil }
             do {
-                try await selectAccountReceiver(candidate, account: account, rokuKeys: keys)
+                try await selectAccountReceiver(candidate, account: account, rokuKeys: keys, accountId: accountId)
                 return candidate
             } catch {
                 if Task.isCancelled { return nil }
@@ -485,8 +487,11 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
 
     private func selectAccountReceiver(
         _ device: ConnectLANDiscovery.Address, account: (String, P256.Signing.PublicKey)?,
-        rokuKeys: [ConnectLANRokuHTTP.RokuProofKey]
+        rokuKeys: [ConnectLANRokuHTTP.RokuProofKey], accountId: String?
     ) async throws {
+        guard let accountId, ConnectLanPreviewPlatform.shared.signedInAccountId() == accountId else {
+            throw ConnectLANRokuHTTP.Failure.unavailable
+        }
         if device.transport == "roku-https-poll" {
             guard device.supportsRokuAccount ? !rokuKeys.isEmpty : account != nil else {
                 throw ConnectLANRokuHTTP.Failure.unavailable
@@ -495,7 +500,9 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
             let identity = try ConnectLANRokuIdentity.load(address: address)
             roku?.stop()
             roku = nil
-            let endpoint = try ConnectLANRokuHTTP(address: address, identity: identity)
+            let endpoint = try ConnectLANRokuHTTP(address: address, identity: identity, accountIsCurrent: {
+                ConnectLanPreviewPlatform.shared.signedInAccountId() == accountId
+            })
             do {
                 if device.supportsRokuAccount {
                     try await endpoint.pairRokuAccount(host: device.host, port: device.port, keys: rokuKeys)

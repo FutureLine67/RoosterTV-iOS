@@ -33,6 +33,7 @@ final class ConnectLANRokuHTTP {
     private let ticket: String
     private let clientNonce: String
     private var verifyAccountPair: (([String: Any]) -> Bool)?
+    private let accountIsCurrent: (() -> Bool)?
 
     struct RokuProofKey: Decodable {
         let epoch: Int
@@ -45,7 +46,8 @@ final class ConnectLANRokuHTTP {
         let keys: [RokuProofKey]
     }
 
-    init(address: IPv4Address, identity: SecIdentity, code: String? = nil) throws {
+    init(address: IPv4Address, identity: SecIdentity, code: String? = nil, accountIsCurrent: (() -> Bool)? = nil) throws {
+        self.accountIsCurrent = accountIsCurrent
         let host = address.debugDescription
         guard ConnectLANTransport.isLocalIPv4(host),
               let tlsIdentity = sec_identity_create(identity) else { throw Failure.unavailable }
@@ -273,7 +275,7 @@ final class ConnectLANRokuHTTP {
     }
 
     var isConnected: Bool {
-        lastSeen.map { Date().timeIntervalSince($0) < 15 } ?? false
+        accountIsCurrent?() != false && (lastSeen.map { Date().timeIntervalSince($0) < 15 } ?? false)
     }
 
     func stop() {
@@ -335,6 +337,7 @@ final class ConnectLANRokuHTTP {
     }
 
     private func handle(_ path: String, _ body: [String: Any]) -> [String: Any]? {
+        guard accountIsCurrent?() != false else { return nil }
         if path == "/lan-connect/pair" || path == "/lan-connect/pair-account" {
             guard clientID == nil, Date() < pairingExpiry,
                   let token = try? Self.random() else { return nil }

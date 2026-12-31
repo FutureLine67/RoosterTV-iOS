@@ -57,6 +57,9 @@ object ConnectLanPreviewPlatform {
 
     private val accountClient by lazy { createApiHttpClient() }
 
+    fun signedInAccountId(): String? =
+        (AuthRepository.state.value as? AuthState.Authenticated)?.takeUnless { it.isAnonymous }?.userId
+
     // Only the account host receives the login token. Swift and the TV receive
     // the short-lived device credential, which cannot be used to sign in.
     suspend fun requestDeviceCredential(x: String, y: String): String? {
