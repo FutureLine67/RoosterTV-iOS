@@ -6,7 +6,14 @@ set -eu
 framework="$TARGET_BUILD_DIR/$FRAMEWORKS_FOLDER_PATH/onnxruntime.framework"
 plist="$framework/Info.plist"
 executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$plist")
-load_commands=$(xcrun vtool -arch arm64 -show-build "$framework/$executable")
+binary="$framework/$executable"
+
+# The static XCFramework has no framework-level Mach-O deployment target.
+if /usr/bin/file -b "$binary" | grep -q 'current ar archive'; then
+    exit 0
+fi
+
+load_commands=$(xcrun vtool -arch arm64 -show-build "$binary")
 minimum_os=$(printf '%s\n' "$load_commands" | awk '$1 == "minos" { print $2; exit }')
 if [ -z "$minimum_os" ]; then
     echo "error: Could not read the iOS minimum version from ONNX Runtime." >&2

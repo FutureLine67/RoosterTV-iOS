@@ -316,7 +316,7 @@
 			packageReferences = (
 				F1E2D3C4B5A6F7E8D9C0B1A2 /* XCRemoteSwiftPackageReference "MPVKit" */,
 				5E6593F7A7384ED9AF3F6D16 /* XCRemoteSwiftPackageReference "gtm-session-fetcher" */,
-				75DBC0B8F3AD53303D6E38D2 /* XCRemoteSwiftPackageReference "sherpa-onnx" */,
+				75DBC0B8F3AD53303D6E38D2 /* XCLocalSwiftPackageReference "Packages/SherpaOnnxIOS" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = AD93033A33973C81BB77B73A /* Products */;
@@ -606,6 +606,7 @@
 					"$(inherited)",
 					"-framework",
 					SystemConfiguration,
+					"-lc++",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.roostertv;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -645,6 +646,7 @@
 					"$(inherited)",
 					"-framework",
 					SystemConfiguration,
+					"-lc++",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.roostertv.app;
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -787,6 +789,13 @@
 		};
 /* End XCConfigurationList section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		75DBC0B8F3AD53303D6E38D2 /* XCLocalSwiftPackageReference "Packages/SherpaOnnxIOS" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/SherpaOnnxIOS;
+		};
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCRemoteSwiftPackageReference section */
 		5E6593F7A7384ED9AF3F6D16 /* XCRemoteSwiftPackageReference "gtm-session-fetcher" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -794,14 +803,6 @@
 			requirement = {
 				kind = exactVersion;
 				version = 3.5.0;
-			};
-		};
-		75DBC0B8F3AD53303D6E38D2 /* XCRemoteSwiftPackageReference "sherpa-onnx" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/k2-fsa/sherpa-onnx";
-			requirement = {
-				kind = exactVersion;
-				version = 1.13.8;
 			};
 		};
 		F1E2D3C4B5A6F7E8D9C0B1A2 /* XCRemoteSwiftPackageReference "MPVKit" */ = {
@@ -827,7 +828,7 @@
 		};
 		E603BFE30915ECF4124745D6 /* sherpa-onnx */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 75DBC0B8F3AD53303D6E38D2 /* XCRemoteSwiftPackageReference "sherpa-onnx" */;
+			package = 75DBC0B8F3AD53303D6E38D2 /* XCLocalSwiftPackageReference "Packages/SherpaOnnxIOS" */;
 			productName = "sherpa-onnx";
 		};
 /* End XCSwiftPackageProductDependency section */

@@ -1,10 +1,14 @@
 package com.nuvio.app.connect
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -14,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.nuvio.app.core.ui.nuvio
 
 data class ConnectLanDevice(val id: String, val name: String, val onAccount: Boolean)
 
@@ -35,12 +40,12 @@ internal fun NearbyConnectDevices(
     NearbyConnectSection(title = "TVs on your local network") {
         if (searching) Text("Looking for RoosterTV devices…")
         else if (devices.isEmpty()) Text("No RoosterTV devices found on this network.")
-        TextButton(onClick = { onDiscover() }, enabled = !searching) { Text("Refresh") }
+        NearbyConnectAction("Refresh", onClick = onDiscover, enabled = !searching)
         if (!searching && devices.isEmpty() && onFindByAddress != null) {
-            TextButton(onClick = onFindByAddress) { Text("Find by local address") }
+            NearbyConnectAction("Find by local address", onClick = onFindByAddress)
         }
         if (!searching && connectedName == null && onOpenGuestCode != null) {
-            TextButton(onClick = onOpenGuestCode) { Text("Enter TV code") }
+            NearbyConnectAction("Enter TV code", onClick = onOpenGuestCode)
         }
         connectedName?.let {
             Text("Connected to $it")
@@ -90,6 +95,24 @@ internal fun NearbyConnectDevices(
                 TextButton(onClick = { onDismissGuestCode() }) { Text("Cancel") }
             },
         )
+    }
+}
+
+@Composable
+private fun NearbyConnectAction(label: String, onClick: () -> Unit, enabled: Boolean = true) {
+    val colors = MaterialTheme.nuvio.colors
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = colors.focusBackground,
+            contentColor = colors.textPrimary,
+        ),
+        border = BorderStroke(1.dp, if (enabled) colors.borderSelected else colors.borderStrong),
+    ) {
+        Text(label)
     }
 }
 
