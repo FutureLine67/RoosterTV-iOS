@@ -222,7 +222,7 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
 
     func findByAddress() {
         guard !busy, !accountProbeInProgress, let host = presenter() else { return }
-        let dialog = UIAlertController(title: "Find TV by local address", message: nil, preferredStyle: .alert)
+        let dialog = UIAlertController(title: "Find TV by local address", message: "Enter the TV’s local IP address. RoosterTV uses its default Connect port automatically.", preferredStyle: .alert)
         dialog.addTextField {
             $0.placeholder = "TV local IP address"
             $0.keyboardType = .numbersAndPunctuation
