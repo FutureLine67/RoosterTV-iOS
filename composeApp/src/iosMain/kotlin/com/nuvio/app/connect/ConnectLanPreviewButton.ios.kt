@@ -60,10 +60,6 @@ object ConnectLanPreviewPlatform {
     // Only the account host receives the login token. Swift and the TV receive
     // the short-lived device credential, which cannot be used to sign in.
     suspend fun requestDeviceCredential(x: String, y: String): String? {
-        val account = AuthRepository.state.value as? AuthState.Authenticated ?: return null
-        if (account.isAnonymous) return null
-        val session = SupabaseProvider.client.auth.currentSessionOrNull() ?: return null
-        if (session.user?.id != account.userId) return null
         val payload = buildJsonObject {
             putJsonObject("publicKey") {
                 put("kty", "EC")
@@ -72,12 +68,25 @@ object ConnectLanPreviewPlatform {
                 put("y", y)
             }
         }
+        val response = requestAccountProof(payload.toString()) ?: return null
+        return Json.parseToJsonElement(response).jsonObject["credential"]?.jsonPrimitive?.contentOrNull
+    }
+
+    suspend fun requestRokuAccountProof(): String? =
+        requestAccountProof(buildJsonObject { put("mode", "roku-lan-account-v1") }.toString())
+
+    private suspend fun requestAccountProof(payload: String): String? {
+        val account = AuthRepository.state.value as? AuthState.Authenticated ?: return null
+        if (account.isAnonymous) return null
+        val session = SupabaseProvider.client.auth.currentSessionOrNull() ?: return null
+        if (session.user?.id != account.userId) return null
         val response = accountClient.post("https://api.roostertv.app/api/account/device-credential") {
             header(HttpHeaders.Authorization, "Bearer ${session.accessToken}")
-            setBody(TextContent(payload.toString(), ContentType.Application.Json))
+            setBody(TextContent(payload, ContentType.Application.Json))
         }
         if (response.status.value != 200 || AuthRepository.state.value != account) return null
-        return Json.parseToJsonElement(response.bodyAsText()).jsonObject["credential"]?.jsonPrimitive?.contentOrNull
+        val text = response.bodyAsText()
+        return text.takeIf { it.length <= 4096 }
     }
 
     fun install(presenter: ConnectLanPreviewPresenter) {

@@ -20,7 +20,7 @@ final class ConnectLANRokuHTTP {
 
     private let queue = DispatchQueue(label: "app.roostertv.connect.roku-http")
     private let listener: NWListener
-    private let pairingSecret: Data?
+    private var pairingSecret: Data?
     private let pairingExpiry: Date
     private var clientID: String?
     private var clientToken: Data?
@@ -33,6 +33,17 @@ final class ConnectLANRokuHTTP {
     private let ticket: String
     private let clientNonce: String
     private var verifyAccountPair: (([String: Any]) -> Bool)?
+
+    struct RokuProofKey: Decodable {
+        let epoch: Int
+        let expiresAt: Int
+        let key: String
+    }
+
+    struct RokuProofResponse: Decodable {
+        let mode: String
+        let keys: [RokuProofKey]
+    }
 
     init(address: IPv4Address, identity: SecIdentity, code: String? = nil) throws {
         let host = address.debugDescription
@@ -172,6 +183,60 @@ final class ConnectLANRokuHTTP {
         defer { verifyAccountPair = nil }
         _ = try await Self.request(host: host, port: port, path: "account-open", body: exchange.body)
         try await waitForPairing()
+    }
+
+    static func probeRokuAccount(host: String, port: UInt16, keys: [RokuProofKey]) async throws {
+        let nonce = ConnectLANTransport.base64URL(try random())
+        let exchange = try await rokuAccountOffer(host: host, port: port, keys: keys, clientNonce: nonce)
+        let response = try await request(host: host, port: port, path: "roku-account-probe", body: exchange.body)
+        guard let text = response["proof"] as? String,
+              let supplied = Self.hexBytes(text),
+              zip(supplied, exchange.receiverProof).reduce(UInt8(0), { $0 | ($1.0 ^ $1.1) }) == 0 else {
+            throw Failure.invalidRequest
+        }
+    }
+
+    func pairRokuAccount(host: String, port: UInt16, keys: [RokuProofKey]) async throws {
+        guard guestRequest == nil else { throw Failure.invalidRequest }
+        let exchange = try await Self.rokuAccountOffer(host: host, port: port, keys: keys,
+                                                       clientNonce: clientNonce, ticket: ticket)
+        pairingSecret = Data(SHA256.hash(data: exchange.pairProof))
+        _ = try await Self.request(host: host, port: port, path: "roku-account-open", body: exchange.body)
+        try await waitForPairing()
+    }
+
+    private static func rokuAccountOffer(
+        host: String, port: UInt16, keys: [RokuProofKey], clientNonce: String, ticket: String = ""
+    ) async throws -> (body: Data, receiverProof: Data, pairProof: Data) {
+        let challenge = try await request(host: host, port: port, path: "roku-account-challenge")
+        guard let nonce = challenge["nonce"] as? String,
+              nonce.range(of: "^[a-f0-9]{12}4[a-f0-9]{3}[89ab][a-f0-9]{15}$", options: .regularExpression) != nil,
+              let epoch = challenge["epoch"] as? Int,
+              let entry = keys.first(where: { $0.epoch == epoch && $0.expiresAt > Int(Date().timeIntervalSince1970) }),
+              let bytes = decodeToken(entry.key) else { throw Failure.invalidRequest }
+        let key = SymmetricKey(data: bytes)
+        func mac(_ role: String) -> Data {
+            let text = "roku-lan-account-v1.\(role).\(host).\(epoch).\(nonce).\(clientNonce).\(ticket)"
+            return Data(HMAC<SHA256>.authenticationCode(for: Data(text.utf8), using: key))
+        }
+        let proof = mac("controller").map { String(format: "%02x", $0) }.joined()
+        let body = try JSONSerialization.data(withJSONObject: [
+            "epoch": epoch, "nonce": nonce, "clientNonce": clientNonce, "proof": proof, "ticket": ticket
+        ])
+        return (body, mac("receiver"), mac("pair"))
+    }
+
+    private static func hexBytes(_ text: String) -> Data? {
+        guard text.range(of: "^[a-f0-9]{64}$", options: .regularExpression) != nil else { return nil }
+        var bytes = Data()
+        var cursor = text.startIndex
+        while cursor < text.endIndex {
+            let end = text.index(cursor, offsetBy: 2)
+            guard let value = UInt8(text[cursor..<end], radix: 16) else { return nil }
+            bytes.append(value)
+            cursor = end
+        }
+        return bytes
     }
 
     private static func accountOffer(

@@ -183,8 +183,13 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         Task {
             defer { busy = false }
             do {
-                let (credential, issuer) = try await accountCredential()
-                try await selectAccountReceiver(device, credential: credential, issuer: issuer)
+                if device.supportsRokuAccount {
+                    let keys = try await rokuProofKeys()
+                    try await selectAccountReceiver(device, account: nil, rokuKeys: keys)
+                } else {
+                    let account = try await accountCredential()
+                    try await selectAccountReceiver(device, account: account, rokuKeys: [])
+                }
                 autoplaySession = nil
                 selectedName = device.name
                 ConnectLanPreviewPlatform.shared.updateSelection(connectedName: device.name, guestName: nil)
@@ -430,10 +435,19 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
     private func findAccountReceiver(_ endpoints: [ConnectLANDiscovery.Address]) async -> ConnectLANDiscovery.Address? {
         let previous = accountReceiver
         accountReceiver = nil
-        guard endpoints.contains(where: { $0.candidatePin != nil || $0.supportsReverseAccount }),
-              let (credential, issuer) = try? await accountCredential(),
-              let local = try? ConnectLANAccountCredential(credential, signedBy: issuer) else { return nil }
+        let account = endpoints.contains { $0.candidatePin != nil || $0.supportsReverseAccount }
+            ? (try? await accountCredential()) : nil
+        let keys = endpoints.contains(where: \.supportsRokuAccount) ? (try? await rokuProofKeys()) ?? [] : []
         for endpoint in endpoints {
+            if endpoint.supportsRokuAccount {
+                if !keys.isEmpty, (try? await ConnectLANRokuHTTP.probeRokuAccount(
+                    host: endpoint.host, port: endpoint.port, keys: keys
+                )) != nil {
+                    accountDeviceIDs.insert(Self.deviceID(endpoint))
+                }
+                continue
+            }
+            guard let (credential, issuer) = account else { continue }
             if endpoint.supportsReverseAccount {
                 if (try? await ConnectLANRokuHTTP.probeAccount(
                     host: endpoint.host, port: endpoint.port, credential: credential, key: accountDeviceKey, issuer: issuer
@@ -442,7 +456,8 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
                 }
                 continue
             }
-            guard let pin = endpoint.candidatePin,
+            guard let local = try? ConnectLANAccountCredential(credential, signedBy: issuer),
+                  let pin = endpoint.candidatePin,
                   let client = try? ConnectLANClient(host: endpoint.host, port: endpoint.port, pin: pin) else { continue }
             defer { client.close() }
             if (try? await client.accountChallenge(for: local, issuerKey: issuer)) != nil {
@@ -459,7 +474,7 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
         for candidate in candidates {
             guard !Task.isCancelled else { return nil }
             do {
-                try await selectAccountReceiver(candidate, credential: credential, issuer: issuer)
+                try await selectAccountReceiver(candidate, account: account, rokuKeys: keys)
                 return candidate
             } catch {
                 if Task.isCancelled { return nil }
@@ -469,17 +484,25 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
     }
 
     private func selectAccountReceiver(
-        _ device: ConnectLANDiscovery.Address, credential: String, issuer: P256.Signing.PublicKey
+        _ device: ConnectLANDiscovery.Address, account: (String, P256.Signing.PublicKey)?,
+        rokuKeys: [ConnectLANRokuHTTP.RokuProofKey]
     ) async throws {
         if device.transport == "roku-https-poll" {
+            guard device.supportsRokuAccount ? !rokuKeys.isEmpty : account != nil else {
+                throw ConnectLANRokuHTTP.Failure.unavailable
+            }
             guard let address = ConnectLANRokuHTTP.wifiAddress() else { throw ConnectLANRokuHTTP.Failure.unavailable }
             let identity = try ConnectLANRokuIdentity.load(address: address)
             roku?.stop()
             roku = nil
             let endpoint = try ConnectLANRokuHTTP(address: address, identity: identity)
             do {
-                try await endpoint.pairAccount(host: device.host, port: device.port, credential: credential,
-                                               key: accountDeviceKey, issuer: issuer)
+                if device.supportsRokuAccount {
+                    try await endpoint.pairRokuAccount(host: device.host, port: device.port, keys: rokuKeys)
+                } else if let (credential, issuer) = account {
+                    try await endpoint.pairAccount(host: device.host, port: device.port, credential: credential,
+                                                   key: accountDeviceKey, issuer: issuer)
+                }
                 try Task.checkCancellation()
             } catch {
                 endpoint.stop()
@@ -488,6 +511,7 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
             roku = endpoint
             accountReceiver = nil
         } else {
+            guard let (credential, issuer) = account else { throw ConnectLANClient.Failure.disconnected }
             let client = try await connectAccount(to: device, credential: credential, issuer: issuer)
             client.close()
             try Task.checkCancellation()
@@ -495,6 +519,16 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
             roku = nil
             accountReceiver = device
         }
+    }
+
+    private func rokuProofKeys() async throws -> [ConnectLANRokuHTTP.RokuProofKey] {
+        guard let text = try await ConnectLanPreviewPlatform.shared.requestRokuAccountProof(),
+              text.utf8.count <= 4096 else { throw ConnectLANRokuHTTP.Failure.unavailable }
+        let response = try JSONDecoder().decode(ConnectLANRokuHTTP.RokuProofResponse.self, from: Data(text.utf8))
+        guard response.mode == "roku-lan-account-v1", (1...2).contains(response.keys.count) else {
+            throw ConnectLANRokuHTTP.Failure.invalidRequest
+        }
+        return response.keys
     }
 
     private func accountCredential() async throws -> (String, P256.Signing.PublicKey) {
