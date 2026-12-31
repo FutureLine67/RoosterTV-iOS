@@ -3,7 +3,6 @@ package com.nuvio.app.connect
 import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthState
 import com.nuvio.app.core.network.SupabaseProvider
-import com.nuvio.app.core.network.createApiHttpClient
 import com.nuvio.app.core.sync.SyncManager
 import com.nuvio.app.core.ui.NuvioToastController
 import com.nuvio.app.features.player.PlayerSettingsRepository
@@ -39,10 +38,7 @@ object ConnectRuntime {
 
     val controller: ConnectController by lazy {
         ConnectController(
-            api = HttpConnectApi(
-                createApiHttpClient(),
-                ConnectConfig.BASE_URL.ifBlank { HttpConnectApi.DEFAULT_BASE_URL },
-            ),
+            api = LocalOnlyConnectApi,
             scope = scope,
             accountToken = { SupabaseProvider.client.auth.currentSessionOrNull()?.accessToken },
             signedIn = {

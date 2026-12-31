@@ -1,15 +1,6 @@
 package com.nuvio.app.connect
 
-import io.ktor.client.HttpClient
-import io.ktor.client.request.header
-import io.ktor.client.request.request
-import io.ktor.client.request.setBody
-import io.ktor.client.statement.bodyAsText
-import io.ktor.http.ContentType
-import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
-import io.ktor.http.content.TextContent
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -47,14 +38,7 @@ interface ConnectApi {
     suspend fun revoke(token: String, body: JsonObject): RevokeResult
 }
 
-class HttpConnectApi(
-    private val client: HttpClient,
-    private val baseUrl: String = DEFAULT_BASE_URL,
-) : ConnectApi {
-    companion object {
-        const val DEFAULT_BASE_URL = "https://api.roostertv.app/api/connect/v1"
-    }
-
+internal object LocalOnlyConnectApi : ConnectApi {
     private val json = Json {
         ignoreUnknownKeys = true
         explicitNulls = false
@@ -62,70 +46,14 @@ class HttpConnectApi(
         isLenient = false
     }
 
-    private suspend fun call(
-        method: HttpMethod,
-        path: String,
-        token: String?,
-        body: JsonObject? = null,
-    ): JsonElement {
-        if (ConnectConfig.LAN_ONLY) {
-            throw ConnectApiException(
-                code = "LAN_ONLY",
-                message = "Pair with a device on your local network to use Rooster TV Connect.",
-                retryable = false,
-            )
-        }
-        val url = if (path.startsWith("http")) path else "$baseUrl/${path.trimStart('/')}"
-        val response = try {
-            client.request(url) {
-                this.method = method
-                if (token != null) header(HttpHeaders.Authorization, "Bearer $token")
-                header(HttpHeaders.Accept, ContentType.Application.Json.toString())
-                if (body != null) {
-                    header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
-                    setBody(TextContent(json.encodeToString(JsonObject.serializer(), body), ContentType.Application.Json))
-                }
-            }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            throw ConnectApiException(
-                code = "UNAVAILABLE",
-                message = "The Connect service cannot be reached. Check your connection.",
-                retryable = true,
-                retryAfterMs = 2_000,
-            )
-        }
-        val text = response.bodyAsText()
-        val root = try {
-            json.parseToJsonElement(text).jsonObject
-        } catch (_: Throwable) {
-            throw ConnectApiException(
-                code = "UNAVAILABLE",
-                message = "The Connect service returned an invalid response.",
-                retryable = response.status.value >= 500,
-                httpStatus = response.status.value,
-            )
-        }
-        if (root["ok"]?.jsonPrimitive?.booleanOrNull != true) {
-            val error = root["error"] as? JsonObject
-            val code = error?.get("code")?.jsonPrimitive?.contentOrNull ?: "UNAVAILABLE"
-            val message = error?.get("message")?.jsonPrimitive?.contentOrNull
-                ?: "The service is not available. Try again."
-            val retryable = error?.get("retryable")?.jsonPrimitive?.booleanOrNull == true
-            val retryAfter = error?.get("retryAfterMs")?.jsonPrimitive?.contentOrNull?.toLongOrNull()
-            val operationId = error?.get("operationId")?.jsonPrimitive?.contentOrNull
-            throw ConnectApiException(
-                code = code,
-                message = message,
-                retryable = retryable,
-                retryAfterMs = retryAfter,
-                httpStatus = response.status.value,
-                operationId = operationId,
-            )
-        }
-        return root["result"] ?: JsonNull
-    }
+    @Suppress("UNUSED_PARAMETER")
+    private fun call(method: HttpMethod, path: String, token: String?, body: JsonObject? = null): JsonElement =
+        throw ConnectApiException(
+            code = "LAN_ONLY",
+            message = "Pair with a device on your local network to use Rooster TV Connect.",
+            retryable = false,
+        )
+
 
     private suspend fun <T> post(token: String?, path: String, body: JsonObject, deserializer: kotlinx.serialization.DeserializationStrategy<T>): T =
         json.decodeFromJsonElement(deserializer, call(HttpMethod.Post, path, token, body))
