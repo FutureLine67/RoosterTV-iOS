@@ -70,6 +70,7 @@ final class ConnectLANDiscovery: NSObject, @preconcurrency NetServiceBrowserDele
         let port: UInt16
         let candidatePin: String?
         let transport: String?
+        let supportsReverseAccount: Bool
     }
 
     private let browser = NetServiceBrowser()
@@ -101,6 +102,7 @@ final class ConnectLANDiscovery: NSObject, @preconcurrency NetServiceBrowserDele
         guard attributes["v"] == Data("1".utf8) else { return }
         let advertisedPin = attributes["pin"].flatMap { String(data: $0, encoding: .ascii) }
         let transport = attributes["transport"].flatMap { String(data: $0, encoding: .ascii) }
+        let supportsReverseAccount = transport == "roku-https-poll" && attributes["account"] == Data("reverse-v1".utf8)
         let candidatePin = advertisedPin.flatMap { pin in
             ConnectLANAccountCredential.decode(Substring(pin))?.count == 32 ? pin : nil
         }
@@ -112,7 +114,8 @@ final class ConnectLANDiscovery: NSObject, @preconcurrency NetServiceBrowserDele
             let host = "\(ipv4 >> 24).\((ipv4 >> 16) & 255).\((ipv4 >> 8) & 255).\(ipv4 & 255)"
             guard ConnectLANTransport.isLocalIPv4(host),
                   !addresses.contains(where: { $0.host == host && $0.port == port }) else { continue }
-            let candidate = Address(name: sender.name, host: host, port: port, candidatePin: candidatePin, transport: transport)
+            let candidate = Address(name: sender.name, host: host, port: port, candidatePin: candidatePin,
+                                    transport: transport, supportsReverseAccount: supportsReverseAccount)
             addresses.append(candidate)
             break
         }

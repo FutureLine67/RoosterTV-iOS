@@ -20,7 +20,7 @@ final class ConnectLANRokuHTTP {
 
     private let queue = DispatchQueue(label: "app.roostertv.connect.roku-http")
     private let listener: NWListener
-    private let pairingSecret: Data
+    private let pairingSecret: Data?
     private let pairingExpiry: Date
     private var clientID: String?
     private var clientToken: Data?
@@ -29,9 +29,12 @@ final class ConnectLANRokuHTTP {
     private var pending: Pending?
     private var connections: [ObjectIdentifier: NWConnection] = [:]
 
-    private let guestRequest: Data
+    private let guestRequest: Data?
+    private let ticket: String
+    private let clientNonce: String
+    private var verifyAccountPair: (([String: Any]) -> Bool)?
 
-    init(address: IPv4Address, identity: SecIdentity, code: String) throws {
+    init(address: IPv4Address, identity: SecIdentity, code: String? = nil) throws {
         let host = address.debugDescription
         guard ConnectLANTransport.isLocalIPv4(host),
               let tlsIdentity = sec_identity_create(identity) else { throw Failure.unavailable }
@@ -39,35 +42,18 @@ final class ConnectLANRokuHTTP {
         guard SecIdentityCopyCertificate(identity, &certificate) == errSecSuccess,
               let certificate else { throw Failure.unavailable }
 
-        let text = code.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard text.uppercased().hasPrefix("RR1-") else { throw Failure.invalidRequest }
-        let hex = text.dropFirst(4).filter { !$0.isWhitespace && $0 != "-" }.lowercased()
-        guard hex.range(of: "^[a-f0-9]{12}4[a-f0-9]{3}[89ab][a-f0-9]{15}$", options: .regularExpression) != nil else {
-            throw Failure.invalidRequest
-        }
-        var keyBytes = Data()
-        var index = hex.startIndex
-        while index < hex.endIndex {
-            let end = hex.index(index, offsetBy: 2)
-            guard let byte = UInt8(hex[index..<end], radix: 16) else { throw Failure.invalidRequest }
-            keyBytes.append(byte)
-            index = end
-        }
-        let key = SymmetricKey(data: keyBytes)
-        let nonce = try Self.random()
+        let nonce = ConnectLANTransport.base64URL(try Self.random())
         let pem = "-----BEGIN CERTIFICATE-----\n" +
             (SecCertificateCopyData(certificate) as Data).base64EncodedString(options: .lineLength64Characters) +
             "\n-----END CERTIFICATE-----\n"
-        let ticket = try JSONSerialization.data(withJSONObject: [
-            "v": 1, "host": host, "port": 47653,
-            "nonce": ConnectLANTransport.base64URL(nonce), "certificate": pem
+        let offer = try JSONSerialization.data(withJSONObject: [
+            "v": 1, "host": host, "port": 47653, "nonce": nonce, "certificate": pem
         ]).base64EncodedString()
-        func mac(_ domain: String) -> Data {
-            Data(HMAC<SHA256>.authenticationCode(for: Data("\(domain).\(ticket)".utf8), using: key))
-        }
-        let proof = mac("roostertv-roku-guest-v1").map { String(format: "%02x", $0) }.joined()
-        guestRequest = try JSONSerialization.data(withJSONObject: ["ticket": ticket, "proof": proof])
-        pairingSecret = Data(SHA256.hash(data: mac("roostertv-roku-poll-v1")))
+        ticket = offer
+        clientNonce = nonce
+        let guest = try code.map { try Self.guestOffer(code: $0, ticket: offer) }
+        guestRequest = guest?.0
+        pairingSecret = guest?.1
         pairingExpiry = Date().addingTimeInterval(120)
 
         let tls = NWProtocolTLS.Options()
@@ -86,35 +72,139 @@ final class ConnectLANRokuHTTP {
         listener.start(queue: queue)
     }
 
+    private static func guestOffer(code: String, ticket: String) throws -> (Data, Data) {
+        let text = code.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard text.uppercased().hasPrefix("RR1-") else { throw Failure.invalidRequest }
+        let hex = text.dropFirst(4).filter { !$0.isWhitespace && $0 != "-" }.lowercased()
+        guard hex.range(of: "^[a-f0-9]{12}4[a-f0-9]{3}[89ab][a-f0-9]{15}$", options: .regularExpression) != nil else {
+            throw Failure.invalidRequest
+        }
+        var keyBytes = Data()
+        var index = hex.startIndex
+        while index < hex.endIndex {
+            let end = hex.index(index, offsetBy: 2)
+            guard let byte = UInt8(hex[index..<end], radix: 16) else { throw Failure.invalidRequest }
+            keyBytes.append(byte)
+            index = end
+        }
+        let key = SymmetricKey(data: keyBytes)
+        func mac(_ domain: String) -> Data {
+            Data(HMAC<SHA256>.authenticationCode(for: Data("\(domain).\(ticket)".utf8), using: key))
+        }
+        let proof = mac("roostertv-roku-guest-v1").map { String(format: "%02x", $0) }.joined()
+        let body = try JSONSerialization.data(withJSONObject: ["ticket": ticket, "proof": proof])
+        return (body, Data(SHA256.hash(data: mac("roostertv-roku-poll-v1"))))
+    }
+
     func pair(with host: String, port: UInt16) async throws {
+        guard let guestRequest else { throw Failure.invalidRequest }
+        _ = try await Self.request(host: host, port: port, path: "guest", body: guestRequest)
+        try await waitForPairing()
+    }
+
+    private static func request(host: String, port: UInt16, path: String, body: Data? = nil) async throws -> [String: Any] {
         guard ConnectLANTransport.isLocalIPv4(host), let address = IPv4Address(host), port == 47654 else {
             throw Failure.invalidRequest
         }
         let parameters = NWParameters.tcp
         parameters.prohibitedInterfaceTypes = [.cellular, .loopback, .other]
         let connection = NWConnection(host: .ipv4(address), port: NWEndpoint.Port(integerLiteral: 47654), using: parameters)
-        connection.start(queue: queue)
+        connection.start(queue: .global(qos: .userInitiated))
         let expire = Task {
             do { try await Task.sleep(for: .seconds(5)); connection.cancel() } catch {}
         }
         do {
             defer { expire.cancel(); connection.cancel() }
-            let header = "POST /lan-connect/guest HTTP/1.1\r\nHost: \(host):47654\r\nContent-Type: application/json\r\nContent-Length: \(guestRequest.count)\r\nConnection: close\r\n\r\n"
-            try await Self.send(Data(header.utf8) + guestRequest, to: connection)
+            let method = body == nil ? "GET" : "POST"
+            let header = "\(method) /lan-connect/\(path) HTTP/1.1\r\nHost: \(host):47654\r\nContent-Type: application/json\r\nContent-Length: \(body?.count ?? 0)\r\nConnection: close\r\n\r\n"
+            try await Self.send(Data(header.utf8) + (body ?? Data()), to: connection)
             var response = Data()
             let marker = Data([13, 10, 13, 10])
             while response.range(of: marker) == nil {
                 guard response.count < 2048 else { throw Failure.invalidRequest }
                 response.append(try await Self.receive(connection, maximum: 2048 - response.count))
             }
-            guard response.starts(with: Data("HTTP/1.1 200 ".utf8)) else { throw Failure.invalidRequest }
+            guard response.starts(with: Data("HTTP/1.1 200 ".utf8)), let end = response.range(of: marker) else {
+                throw Failure.invalidRequest
+            }
+            if path == "guest" { return [:] }
+            let headers = String(decoding: response[..<end.lowerBound], as: UTF8.self)
+            guard let lengthHeader = headers.components(separatedBy: "\r\n").first(where: {
+                $0.lowercased().hasPrefix("content-length:")
+            }), let length = Int(String(lengthHeader.dropFirst(15)).trimmingCharacters(in: .whitespaces)),
+                  (1...4096).contains(length) else { throw Failure.invalidRequest }
+            var payload = Data(response[end.upperBound...])
+            while payload.count < length {
+                payload.append(try await Self.receive(connection, maximum: length - payload.count))
+            }
+            guard payload.count == length, let object = try JSONSerialization.jsonObject(with: payload) as? [String: Any] else {
+                throw Failure.invalidRequest
+            }
+            return object
         }
+    }
+
+    private func waitForPairing() async throws {
         let clock = ContinuousClock()
         let deadline = clock.now.advanced(by: .seconds(10))
         while !isConnected {
             guard clock.now < deadline else { throw Failure.timeout }
             try await Task.sleep(for: .milliseconds(150))
         }
+    }
+
+    static func probeAccount(
+        host: String, port: UInt16, credential: String, key: P256.Signing.PrivateKey, issuer: P256.Signing.PublicKey
+    ) async throws {
+        let exchange = try await accountOffer(host: host, port: port, credential: credential, key: key,
+                                              issuer: issuer, clientNonce: ConnectLANTransport.base64URL(try random()))
+        let reply = try await request(host: host, port: port, path: "account-probe", body: exchange.body)
+        guard exchange.verify(reply) else { throw Failure.invalidRequest }
+    }
+
+    func pairAccount(
+        host: String, port: UInt16, credential: String, key: P256.Signing.PrivateKey, issuer: P256.Signing.PublicKey
+    ) async throws {
+        guard guestRequest == nil else { throw Failure.invalidRequest }
+        let exchange = try await Self.accountOffer(host: host, port: port, credential: credential, key: key,
+                                                   issuer: issuer, clientNonce: clientNonce, ticket: ticket)
+        verifyAccountPair = exchange.verify
+        defer { verifyAccountPair = nil }
+        _ = try await Self.request(host: host, port: port, path: "account-open", body: exchange.body)
+        try await waitForPairing()
+    }
+
+    private static func accountOffer(
+        host: String, port: UInt16, credential: String, key: P256.Signing.PrivateKey,
+        issuer: P256.Signing.PublicKey, clientNonce: String, ticket: String? = nil
+    ) async throws -> (body: Data, verify: ([String: Any]) -> Bool) {
+        let local = try ConnectLANAccountCredential(credential, signedBy: issuer)
+        let challenge = try await request(host: host, port: port, path: "account-challenge")
+        guard let nonce = challenge["nonce"] as? String, decodeToken(nonce) != nil else {
+            throw Failure.invalidRequest
+        }
+        func transcript(role: String, token: String) -> Data {
+            func digest(_ value: String) -> String {
+                ConnectLANTransport.base64URL(Data(SHA256.hash(data: Data(value.utf8))))
+            }
+            var fields = ["roostertv-reverse-account-v1", role, host, nonce, clientNonce, digest(token)]
+            if let ticket { fields.append(digest(ticket)) }
+            return Data(fields.joined(separator: ".").utf8)
+        }
+        let proof = try key.signature(for: transcript(role: "controller", token: credential))
+        var payload: [String: Any] = [
+            "nonce": nonce, "clientNonce": clientNonce, "credential": credential,
+            "proof": ConnectLANTransport.base64URL(proof.derRepresentation)
+        ]
+        if let ticket { payload["ticket"] = ticket }
+        return (try JSONSerialization.data(withJSONObject: payload), { reply in
+            guard let token = reply["credential"] as? String,
+                  let remote = try? ConnectLANAccountCredential(token, signedBy: issuer), remote.subject == local.subject,
+                  let text = reply["proof"] as? String, text.utf8.count <= 100,
+                  let der = ConnectLANAccountCredential.decode(Substring(text)),
+                  let signature = try? P256.Signing.ECDSASignature(derRepresentation: der) else { return false }
+            return remote.deviceKey.isValidSignature(signature, for: transcript(role: "receiver", token: token))
+        })
     }
 
     var isConnected: Bool {
@@ -180,11 +270,15 @@ final class ConnectLANRokuHTTP {
     }
 
     private func handle(_ path: String, _ body: [String: Any]) -> [String: Any]? {
-        if path == "/lan-connect/pair" {
+        if path == "/lan-connect/pair" || path == "/lan-connect/pair-account" {
             guard clientID == nil, Date() < pairingExpiry,
-                  let text = body["secret"] as? String, let secret = Self.decodeToken(text),
-                  Self.matches(secret, digest: pairingSecret),
                   let token = try? Self.random() else { return nil }
+            if path == "/lan-connect/pair-account" {
+                guard verifyAccountPair?(body) == true else { return nil }
+            } else {
+                guard let pairingSecret, let text = body["secret"] as? String,
+                      let secret = Self.decodeToken(text), Self.matches(secret, digest: pairingSecret) else { return nil }
+            }
             let id = UUID().uuidString
             clientID = id
             clientToken = Data(SHA256.hash(data: token))
@@ -248,7 +342,7 @@ final class ConnectLANRokuHTTP {
         guard request.count == 3, request[0] == "POST",
               request[2] == "HTTP/1.1" || request[2] == "HTTP/1.0" else { throw Failure.invalidRequest }
         let path = String(request[1])
-        guard ["/lan-connect/pair", "/lan-connect/poll", "/lan-connect/reply"].contains(path) else {
+        guard ["/lan-connect/pair", "/lan-connect/pair-account", "/lan-connect/poll", "/lan-connect/reply"].contains(path) else {
             throw Failure.invalidRequest
         }
         var length: Int?
