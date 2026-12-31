@@ -151,8 +151,9 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
                 accountProbeInProgress = false
                 publishDevices(searching: false)
             }
+            let accountMatch = await findAccountReceiver(nearbyDevices)
             if let roku, roku.isConnected { return }
-            if let receiver = await findAccountReceiver(nearbyDevices) {
+            if let receiver = accountMatch {
                 selectedName = receiver.name
                 ConnectLanPreviewPlatform.shared.updateSelection(connectedName: receiver.name, guestName: nil)
             } else if let pairing, let device = nearbyDevices.first(where: {
@@ -440,6 +441,7 @@ final class ConnectLANPreview: NSObject, @preconcurrency ConnectLanPreviewPresen
                 accountDeviceIDs.insert(Self.deviceID(endpoint))
             }
         }
+        if let roku, roku.isConnected { return nil }
         let accountDevices = endpoints.filter { accountDeviceIDs.contains(Self.deviceID($0)) }
         var candidates = accountDevices
         if let preferredIndex = candidates.firstIndex(where: { $0 == previous }) {
