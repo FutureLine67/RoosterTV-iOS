@@ -7,7 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		00D03D91225651D5731ABC43 /* sherpa-onnx in Frameworks */ = {isa = PBXBuildFile; productRef = E603BFE30915ECF4124745D6 /* sherpa-onnx */; };
+		00D03D91225651D5731ABC43 /* sherpa-onnx.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2D15B456C1874F1C90ECB7DA /* sherpa-onnx.xcframework */; };
 		0A1B2C3D4E5F60718293A4BD /* DownloadsWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 0A1B2C3D4E5F60718293A4B5 /* DownloadsWidgetExtension.appex */; };
 		3C52BB7FC3584C698C5E945E /* AirPlayStreamConversionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46BFA2F128F04EFF96DC163E /* AirPlayStreamConversionTests.swift */; };
 		48F16EBC823E83EAAA09C0FE /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 85E7C6938899908633B6C313 /* Foundation.framework */; };
@@ -17,6 +17,7 @@
 		5E6593F7A7384ED9AF3F6D11 /* GoogleCast.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 5E6593F7A7384ED9AF3F6D12 /* GoogleCast.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		5E6593F7A7384ED9AF3F6D14 /* GTMSessionFetcher in Frameworks */ = {isa = PBXBuildFile; productRef = 5E6593F7A7384ED9AF3F6D15 /* GTMSessionFetcher */; };
 		7397CF462F80FE3A00AC0F84 /* MPVKit in Frameworks */ = {isa = PBXBuildFile; productRef = A1B2C3D4E5F6A7B8C9D0E1F2 /* MPVKit */; };
+		79E145D0158B43B5BDE50935 /* onnxruntime.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 39C786E4BEAF49CD9D78ABEF /* onnxruntime.xcframework */; };
 		C775C0E7A7F486CE63FEB866 /* SubtitlePlaybackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C2673A436033CC351728D43 /* SubtitlePlaybackTests.swift */; };
 		D75367F201804429A5C79AFB /* video_srt.mkv in Resources */ = {isa = PBXBuildFile; fileRef = CC2B2E45A4E747D1BD96B97E /* video_srt.mkv */; };
 		E13BB6F776079BECB1C385AE /* styled.ass in Resources */ = {isa = PBXBuildFile; fileRef = 392AF87E6B301A2EF4CDCAC6 /* styled.ass */; };
@@ -68,6 +69,8 @@
 		07921B4E8F8546BEE682C2FE /* RoosterTV.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RoosterTV.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		0A1B2C3D4E5F60718293A4B5 /* DownloadsWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DownloadsWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		1C2673A436033CC351728D43 /* SubtitlePlaybackTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SubtitlePlaybackTests.swift; sourceTree = "<group>"; };
+		2D15B456C1874F1C90ECB7DA /* sherpa-onnx.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = "sherpa-onnx.xcframework"; path = "../build/ios-dependencies/speech/sherpa-onnx.xcframework"; sourceTree = SOURCE_ROOT; };
+		39C786E4BEAF49CD9D78ABEF /* onnxruntime.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = onnxruntime.xcframework; path = "../build/ios-dependencies/speech/onnxruntime.xcframework"; sourceTree = SOURCE_ROOT; };
 		392AF87E6B301A2EF4CDCAC6 /* styled.ass */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text; path = styled.ass; sourceTree = "<group>"; };
 		46BFA2F128F04EFF96DC163E /* AirPlayStreamConversionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AirPlayStreamConversionTests.swift; sourceTree = "<group>"; };
 		5E6593F7A7384ED9AF3F6D12 /* GoogleCast.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = GoogleCast.xcframework; path = "../build/ios-dependencies/google-cast/GoogleCast.xcframework"; sourceTree = SOURCE_ROOT; };
@@ -137,7 +140,8 @@
 				7397CF462F80FE3A00AC0F84 /* MPVKit in Frameworks */,
 				5E6593F7A7384ED9AF3F6D10 /* GoogleCast.xcframework in Frameworks */,
 				5E6593F7A7384ED9AF3F6D14 /* GTMSessionFetcher in Frameworks */,
-				00D03D91225651D5731ABC43 /* sherpa-onnx in Frameworks */,
+				00D03D91225651D5731ABC43 /* sherpa-onnx.xcframework in Frameworks */,
+				79E145D0158B43B5BDE50935 /* onnxruntime.xcframework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -199,6 +203,8 @@
 			isa = PBXGroup;
 			children = (
 				5E6593F7A7384ED9AF3F6D12 /* GoogleCast.xcframework */,
+				2D15B456C1874F1C90ECB7DA /* sherpa-onnx.xcframework */,
+				39C786E4BEAF49CD9D78ABEF /* onnxruntime.xcframework */,
 				A69B6B59F80CBAA134D4DA98 /* iOS */,
 			);
 			name = Frameworks;
@@ -266,7 +272,6 @@
 				5E6593F7A7384ED9AF3F6D13 /* Embed Frameworks */,
 				0A1B2C3D4E5F60718293A4BC /* Embed Foundation Extensions */,
 				2DAFDB313E32F227766A2072 /* Resources */,
-				45A1ED5B13F24C79A2DE6B04 /* Align ONNX Runtime Minimum OS */,
 			);
 			buildRules = (
 			);
@@ -280,7 +285,6 @@
 			packageProductDependencies = (
 				A1B2C3D4E5F6A7B8C9D0E1F2 /* MPVKit */,
 				5E6593F7A7384ED9AF3F6D15 /* GTMSessionFetcher */,
-				E603BFE30915ECF4124745D6 /* sherpa-onnx */,
 			);
 			productName = RoosterTV;
 			productReference = 07921B4E8F8546BEE682C2FE /* RoosterTV.app */;
@@ -316,7 +320,6 @@
 			packageReferences = (
 				F1E2D3C4B5A6F7E8D9C0B1A2 /* XCRemoteSwiftPackageReference "MPVKit" */,
 				5E6593F7A7384ED9AF3F6D16 /* XCRemoteSwiftPackageReference "gtm-session-fetcher" */,
-				75DBC0B8F3AD53303D6E38D2 /* XCLocalSwiftPackageReference "Packages/SherpaOnnxIOS" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = AD93033A33973C81BB77B73A /* Products */;
@@ -359,23 +362,6 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		45A1ED5B13F24C79A2DE6B04 /* Align ONNX Runtime Minimum OS */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputPaths = (
-				"$(SRCROOT)/Configuration/align-onnxruntime-minimum-os.sh",
-				"$(TARGET_BUILD_DIR)/$(FRAMEWORKS_FOLDER_PATH)/onnxruntime.framework/Info.plist",
-			);
-			name = "Align ONNX Runtime Minimum OS";
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "/bin/sh \"$SRCROOT/Configuration/align-onnxruntime-minimum-os.sh\"\n";
-		};
 		8C96BAEBBE1F4269A0BADC2B /* Compile Kotlin Framework */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
@@ -789,13 +775,6 @@
 		};
 /* End XCConfigurationList section */
 
-/* Begin XCLocalSwiftPackageReference section */
-		75DBC0B8F3AD53303D6E38D2 /* XCLocalSwiftPackageReference "Packages/SherpaOnnxIOS" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = Packages/SherpaOnnxIOS;
-		};
-/* End XCLocalSwiftPackageReference section */
-
 /* Begin XCRemoteSwiftPackageReference section */
 		5E6593F7A7384ED9AF3F6D16 /* XCRemoteSwiftPackageReference "gtm-session-fetcher" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -825,11 +804,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = F1E2D3C4B5A6F7E8D9C0B1A2 /* XCRemoteSwiftPackageReference "MPVKit" */;
 			productName = MPVKit;
-		};
-		E603BFE30915ECF4124745D6 /* sherpa-onnx */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 75DBC0B8F3AD53303D6E38D2 /* XCLocalSwiftPackageReference "Packages/SherpaOnnxIOS" */;
-			productName = "sherpa-onnx";
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

@@ -47,7 +47,59 @@ prepare_google_cast() (
     echo "Prepared Google Cast ${version} at ${framework}"
 )
 
+prepare_ios_static_framework() (
+    local framework_name="$1"
+    local executable_name="$2"
+    local url="$3"
+    local checksum="$4"
+    local artifact_directory="${repository_root}/build/ios-dependencies/speech"
+    local framework="${artifact_directory}/${framework_name}.xcframework"
+    local stamp="${artifact_directory}/.${framework_name}-sha256"
+    local executable="${executable_name}.framework/${executable_name}"
+
+    if [[ -f "${framework}/Info.plist" \
+        && -f "${framework}/ios-arm64/${executable}" \
+        && -f "${framework}/ios-arm64_x86_64-simulator/${executable}" \
+        && -f "${stamp}" && "$(cat "${stamp}")" == "${checksum}" ]]; then
+        return
+    fi
+
+    mkdir -p "${artifact_directory}"
+    local temporary_directory
+    temporary_directory="$(mktemp -d "${artifact_directory}/.${framework_name}.XXXXXX")"
+    trap 'rm -rf "${temporary_directory}"' EXIT
+
+    local archive="${temporary_directory}/framework.zip"
+    curl --fail --location --retry 5 --retry-all-errors --silent --show-error \
+        --output "${archive}" "${url}"
+    if [[ "$(shasum -a 256 "${archive}" | awk '{print $1}')" != "${checksum}" ]]; then
+        echo "${framework_name} iOS package checksum mismatch." >&2
+        return 1
+    fi
+
+    unzip -q "${archive}" -d "${temporary_directory}"
+    local extracted
+    extracted="$(find "${temporary_directory}" -type d -name "${framework_name}.xcframework" -print -quit)"
+    if [[ -z "${extracted}" || ! -f "${extracted}/Info.plist" \
+        || ! -f "${extracted}/ios-arm64/${executable}" \
+        || ! -f "${extracted}/ios-arm64_x86_64-simulator/${executable}" ]]; then
+        echo "${framework_name} iOS package does not contain the required slices." >&2
+        return 1
+    fi
+
+    rm -rf "${framework}"
+    mv "${extracted}" "${framework}"
+    printf '%s\n' "${checksum}" > "${stamp}"
+    echo "Prepared ${framework_name} at ${framework}"
+)
+
 prepare_google_cast
+prepare_ios_static_framework sherpa-onnx SherpaOnnxC \
+    "https://github.com/k2-fsa/sherpa-onnx/releases/download/xcframework/sherpa-onnx-v1.13.8-ios-static.xcframework.zip" \
+    "6b8e769cb153343270fdccbe92e3b3db0d1c421d67fa0989ab01fdf5b2fcf2de"
+prepare_ios_static_framework onnxruntime onnxruntime \
+    "https://github.com/csukuangfj/onnxruntime-libs/releases/download/v1.28.2/onnxruntime-ios-static-xcframework-1.28.2.xcframework.zip" \
+    "2c2299acbb461d26d4bac4bc85985d40e7c7177ed6072703ae0846d88b0b4599"
 
 engine_version=0.1.7
 engine_checksum=be47a8726c00b990baecd5a41cfe0ba4cc4065d50cdc56020d44c710ee6f5b87
